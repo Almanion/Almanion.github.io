@@ -90,6 +90,7 @@ assert.deepEqual(classify(["tools/signal-ci-scope.js"]), { suite: "all", campaig
 assert.deepEqual(classify(["bookmarks.js", "styles/bookmarks.css", "tests/bookmarks.test.js", "tests/user-data-sync-integration.test.js", "geometry-formulas.html"]),
   { suite: "reader", campaign: false });
 const matcenterInterface = ["matcenter.html", "matcenter/50-render.js",
+  "matcenter/40-personal-progress.js", "matcenter/65-workspace.js",
   "styles/matcenter-refresh.css", "e2e/matcenter-workspace.spec.js"];
 assert.deepEqual(classify([...matcenterInterface, "script.js", "note-runtime.js", "styles/note-filter.css"]),
   { suite: "reader", campaign: false });

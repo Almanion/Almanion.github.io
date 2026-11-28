@@ -1,6 +1,4 @@
 /* Matcenter task selection inside the shared print dialog. */
-body.matcenter-page #mcPrintButton { width:auto; min-height:36px; padding:.5rem .65rem; margin-left:auto; flex:0 0 auto; }
-body.matcenter-page #mcPrintButton svg { width:17px; height:17px; }
 .mc-print-selection {
     --mc-print-tint: color-mix(in srgb, var(--mc-accent) 10%, var(--mc-surface));
     --mc-print-panel: color-mix(in srgb, var(--mc-line) 23%, var(--mc-surface));
@@ -183,8 +181,6 @@ body.matcenter-page #mcPrintButton svg { width:17px; height:17px; }
 #mcPrintPreviewBar { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
 #mcPrintDialog:has(#mcPrintPreview:not([hidden])) .print-export-dialog { height:min(820px,calc(100dvh - 2rem)); }
 @media(max-width:768px) {
-    body.matcenter-page .mc-series-row { grid-template-columns:auto minmax(0,1fr) auto; }
-    body.matcenter-page #mcPrintButton { grid-column:3; grid-row:1; margin:0; font-size:.75rem; gap:.3rem; }
     #mcPrintPreview iframe { min-height:0; }
 }
 @media (max-width: 680px) {

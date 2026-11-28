@@ -11,7 +11,7 @@
     const taskNumber = task => String(task.numberText ?? task.number);
 
     function loadStyles() {
-        if (!stylesReady) stylesReady = Promise.all(['styles/print.css?v=20261006-1', 'styles/matcenter-print.css?v=20261127-task-picker'].map(href => new Promise((resolve, reject) => {
+        if (!stylesReady) stylesReady = Promise.all(['styles/print.css?v=20261006-1', 'styles/matcenter-print.css?v=20261129-1'].map(href => new Promise((resolve, reject) => {
             const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = href;
             link.onload = resolve; link.onerror = () => { link.remove(); reject(new Error('Печатное оформление не загрузилось.')); };
             document.head.append(link);
@@ -372,7 +372,11 @@
         const tasks = sourceTasks().sort(byTaskNumber);
         if (token !== revision || isOpen() || !tasks.length) return;
         createDialog();
-        lastFocus = document.activeElement === document.body ? $('mcPrintButton') : document.activeElement;
+        lastFocus = document.activeElement;
+        if (lastFocus === document.body) {
+            const printButton = $('mcPrintButton');
+            lastFocus = printButton.closest('[inert]') ? mobileMenuButton() || document.querySelector('.sidebar-expand-btn') : printButton;
+        }
         clearPreview();
         const series = MatcenterWorkspaceModel.seriesList(tasks, currentGrade).map(createSeriesOption);
         const selectedSeriesKey = getSelectedMatcenterSeries()?.key;

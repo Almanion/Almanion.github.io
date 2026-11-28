@@ -74,6 +74,15 @@ async function ready(page) {
     await expect(page.locator('#tasksContainer .task-card').first()).toBeVisible();
 }
 
+const mobileMenuToggle = page => page.locator('#expBottomNav [aria-controls="sidebar"]:visible, #menuToggle:visible').first();
+
+async function openMatcenterMenu(page) {
+    if (page.viewportSize().width <= 768) {
+        await mobileMenuToggle(page).click();
+        await expect(page.locator('#sidebar')).toHaveClass(/\bopen\b/);
+    }
+}
+
 for (const width of [1280, 375]) {
     test(`password entry without registration, rejection and session restore at ${width}px`, async ({page}) => {
         await page.setViewportSize({width,height:800});
@@ -132,13 +141,13 @@ test('guest password session keeps the real account sign-in available', async ({
 
 test('published HTML must not reuse the old cached Matcenter runtime for printing',async({page})=>{
     const errors=await setup(page);
-    await page.route('**/matcenter/runtime.js?v=20261127-task-picker',route=>route.fulfill({contentType:'application/javascript',
+    await page.route('**/matcenter/runtime.js?v=20261128-unreviewed-picker',route=>route.fulfill({contentType:'application/javascript',
         body:'window.MatcenterRuntime={ensure:()=>Promise.reject(new Error("Stale cached runtime"))};'}));
     await page.goto('/matcenter.html?grade=grade-10'); await ready(page);
-    await expect(page.locator('script[src^="matcenter/runtime.js"]')).toHaveAttribute('src','matcenter/runtime.js?v=20261128-unreviewed-picker');
+    await expect(page.locator('script[src^="matcenter/runtime.js"]')).toHaveAttribute('src','matcenter/runtime.js?v=20261129-1');
     await page.locator('#mcPrintButton').click();
     await expect(page.locator('#mcPrintDialog')).toBeVisible();
-    await expect(page.locator('script[data-matcenter-feature="print"]')).toHaveAttribute('src','matcenter/75-print.js?v=20261128-unreviewed-picker');
+    await expect(page.locator('script[data-matcenter-feature="print"]')).toHaveAttribute('src','matcenter/75-print.js?v=20261129-1');
     expect(errors).toEqual([]);
 });
 
@@ -299,7 +308,7 @@ test('selected tasks print together across series and from the legacy archive',a
 test('legacy archives can print unreviewed tasks without invented series',async({page})=>{
     const errors=await setup(page);
     await page.goto('/matcenter.html?grade=grade-9');await ready(page);
-    await page.locator('#mcPrintButton').click();
+    await page.keyboard.press('Control+p');
     await expect(page.getByRole('radio',{name:'Серии',exact:true})).toBeDisabled();
     await expect(page.getByRole('radio',{name:'Неразобранные',exact:true})).toBeChecked();
     await expect(page.locator('#mcPrintCount')).toContainText('130 задач');
@@ -413,8 +422,7 @@ for (const old of [false,true]) test(`series print dialog is usable at 320px, ol
     const errors=await setup(page,{old,dark:true});
     await page.setViewportSize({width:320,height:760});
     await page.goto('/matcenter.html?grade=grade-10'); await ready(page);
-    const button=await page.locator('#mcPrintButton').boundingBox();
-    expect(button.x).toBeGreaterThanOrEqual(0); expect(button.x+button.width).toBeLessThanOrEqual(320);
+    await expect(page.locator('#sidebar')).toHaveJSProperty('inert',true);
     await page.keyboard.press('Control+p');
     await expect(page.getByRole('radio',{name:'Серии',exact:true})).toBeFocused();
     await expect(page.locator('[data-mc-print-action="print"]')).toBeDisabled();
@@ -636,7 +644,7 @@ for (const dark of [false,true]) test(`real KaTeX renders legacy indices and del
         expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('matcenter_tasks_cache')).tasks.find(t=>t.number===854).description)).toBe(raw);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
         await page.screenshot({path:info.outputPath(`real-math-${width}.png`)});
-        if (width <= 768) await page.locator('#mcFilterToggle').click();
+        await openMatcenterMenu(page);
         await page.locator('[data-mc-view="compact"]').click();
         await legacyCard.locator('.task-condition-toggle').click();
         await expect(legacyCard.locator('.katex')).toHaveCount(3);
@@ -792,6 +800,7 @@ for (const old of [false, true]) test(`series pickers are compact, newest first 
         await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
         await expect(select).toHaveValue(model.seriesKey({ ...yearTasks[1], _endpointIdx: 3 }));
         await expect(page.locator('#tasksContainer .task-number-label')).toHaveText('Задача 120');
+        await openMatcenterMenu(page);
         await page.locator('#mcPrintButton').click();
         const printSelect = page.locator('#mcPrintSeries');
         await expect(printSelect).toBeVisible();
@@ -930,14 +939,12 @@ test('mobile compact controls fit and keep one task column in both themes', asyn
         expect(await page.locator('.mc-series-divider').first().evaluate(el=>el.getBoundingClientRect().height)).toBeLessThan(40);
         await expect(page.locator('#mcSearchScope')).toBeHidden();
         await page.locator('#mcFilterToggle').click();
-        for (const button of ['#mcSearchScope', '#statusFilter', '.mc-view-switch']) {
+        for (const button of ['#mcSearchScope', '#statusFilter']) {
             const r = await page.locator(button).boundingBox();
             expect(r.x).toBeGreaterThanOrEqual(0);
             expect(r.x + r.width).toBeLessThanOrEqual(width + 1);
         }
-        const shareBounds = await page.locator('.matcenter-share-solved-btn').boundingBox();
-        expect(shareBounds.height).toBeLessThanOrEqual(44);
-        expect(shareBounds.x + shareBounds.width).toBeLessThanOrEqual(width);
+        await expect(page.locator('#sidebar .mc-view-switch')).toHaveCount(1);
         await page.screenshot({ path: info.outputPath(`mobile-${width}.png`) });
     }
     expect(errors).toEqual([]);
@@ -973,7 +980,7 @@ test('a saved feed preference preserves the Matcenter toolbar and reading mode',
     await ready(page);
     await expect(page.locator('body')).toHaveClass(/exp-prism/);
     await expect(page.locator('body')).not.toHaveAttribute('data-reader-layout', /.+/);
-    await page.locator('#mcFilterToggle').click();
+    await openMatcenterMenu(page);
     await page.locator('[data-mc-view="reading"]').click();
     await expect(page.locator('#tasksContainer .task-card.open')).toHaveCount(6);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
@@ -997,7 +1004,7 @@ for (const dark of [false, true]) test(`camp menu order and proportional three-d
         await page.setViewportSize({width,height:844});
         await page.goto('/matcenter.html?grade=grade-camp-2026');
         await ready(page);
-        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261127-hint-row');
+        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261129-1');
         expect(await page.locator('#gradeSwitcher [data-grade]').evaluateAll(els=>els.map(el=>el.dataset.grade))).toEqual(order);
         expect(await page.locator('#mcSidebarGrade option').evaluateAll(els=>els.map(el=>el.value))).toEqual(order);
         const active = page.locator('#gradeSwitcher [data-grade="grade-camp-2026"]');
@@ -1087,13 +1094,13 @@ test('sidebar exposes categories, compact grade selection and search on desktop 
         await page.setViewportSize({ width, height: 844 });
         await page.goto('/matcenter.html?grade=grade-10');
         await ready(page);
-        if (width < 769) await page.evaluate(() => openMobileMenu());
+        await openMatcenterMenu(page);
         await expect(page.locator('#mcSidebarGrade')).toHaveValue('grade-10');
         await expect(page.locator('#sidebar .nav-link')).toHaveCount(4);
         await page.locator('#sidebar a[href="#current-series"]').click();
         await expect(page.locator('#current-series')).toBeVisible();
         await expect(page.locator('#sidebar a[href="#current-series"]')).toHaveAttribute('aria-current', 'page');
-        if (width < 769) await page.evaluate(() => openMobileMenu());
+        await openMatcenterMenu(page);
         await page.locator('#mcSidebarGrade').selectOption('grade-summer-9-10');
         await expect(page.locator('#sidebar .nav-link')).toHaveCount(9);
         await expect(page.locator('#mcSidebarGrade')).toBeFocused();
@@ -1103,10 +1110,68 @@ test('sidebar exposes categories, compact grade selection and search on desktop 
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
         await page.locator('#sidebar a[href="#topic-mayskie"]').click();
         await expect(page.locator('#allTasksTitle')).toContainText('Майские сборы');
-        if (width < 769) await page.evaluate(() => openMobileMenu());
+        await openMatcenterMenu(page);
         await page.locator('#mcSidebarSearch').click();
         await expect(page.locator('#searchInput')).toBeFocused();
         if (width < 769) await expect(page.locator('#sidebar')).not.toHaveClass(/open/);
+    }
+    expect(errors).toEqual([]);
+});
+
+test('Matcenter actions and personal progress live in the shared desktop and mobile menu', async ({ page }, info) => {
+    const errors = await setup(page, { dark: true });
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true, value: { writeText: async value => { window.mcCopiedProgress = value; } }
+        });
+    });
+    for (const width of [1440, 320]) {
+        await page.setViewportSize({ width, height: 820 });
+        await page.goto('/matcenter.html?grade=grade-9&view=compact');
+        await ready(page);
+        const sidebar = page.locator('#sidebar');
+        const main = page.locator('main');
+        const print = sidebar.locator('#mcPrintButton');
+        const share = sidebar.locator('#shareSolvedTasksBtn');
+        await expect(main.locator('#mcPrintButton, [data-refresh], .mc-view-switch, #matcenterProgress')).toHaveCount(0);
+        await expect(main.locator('#gradeSwitcher, #searchInput, #statsContainer')).toHaveCount(3);
+        await expect(main.locator('#mcSeriesRow')).toBeHidden();
+        await page.screenshot({ path: info.outputPath(`main-${width}.png`) });
+        await openMatcenterMenu(page);
+        await expect(sidebar.locator('#solvedCount')).toHaveText('1');
+        await expect(sidebar.locator('#solvedTotal')).toHaveText('130');
+        await expect(share).toBeVisible();
+        await page.screenshot({ path: info.outputPath(`menu-${width}.png`) });
+
+        const refresh = sidebar.getByRole('button', { name: 'Обновить данные' });
+        const reloadRequest = page.waitForRequest(request => request.url().includes('script.google.com') &&
+            JSON.parse(request.postData() || '{}').action === 'academicYearTasks');
+        await refresh.click();
+        await reloadRequest;
+        await expect(refresh).toBeEnabled();
+
+        await print.click();
+        await expect(page.locator('#mcPrintDialog')).toBeVisible();
+        await expect(page.getByRole('radio',{name:'Неразобранные',exact:true})).toBeFocused();
+        if (width <= 768) await expect(sidebar).toHaveJSProperty('inert',true);
+        await page.keyboard.press('Escape');
+        await expect(width <= 768 ? mobileMenuToggle(page) : print).toBeFocused();
+
+        await openMatcenterMenu(page);
+        await share.click();
+        const shareMenu = page.locator('#matcenterSolvedShareMenu');
+        await expect(shareMenu).toBeVisible();
+        await expect(shareMenu.getByRole('button', { name: 'Telegram' })).toBeFocused();
+        await shareMenu.getByRole('button', { name: 'Скопировать текст' }).click();
+        await expect.poll(() => page.evaluate(() => window.mcCopiedProgress)).toBe('1: 12');
+        await expect(shareMenu).toBeHidden();
+        await expect(width <= 768 ? mobileMenuToggle(page) : share).toBeFocused();
+
+        await openMatcenterMenu(page);
+        await sidebar.getByRole('button', { name: 'Чтение' }).click();
+        await expect(main.locator('.task-card').first()).toHaveClass(/\bopen\b/);
+        if (width <= 768) await expect(sidebar).toHaveJSProperty('inert',true);
     }
     expect(errors).toEqual([]);
 });

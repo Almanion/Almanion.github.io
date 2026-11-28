@@ -71,7 +71,8 @@ const adminFiles = new Set([
 // These assets only feed MatCenter. Its interface and access checks still run
 // with the other educational pages.
 const matcenterFiles = new Set([
-  "matcenter.html", "matcenter/20-auth.js", "matcenter/50-render.js",
+  "matcenter.html", "matcenter/20-auth.js", "matcenter/40-personal-progress.js", "matcenter/50-render.js",
+  "matcenter/65-workspace.js",
   "matcenter/75-print.js", "matcenter/runtime.js",
   "styles/matcenter-refresh.css", "styles/matcenter-print.css",
   "e2e/matcenter-workspace.spec.js", "tests/matcenter-performance.test.js",

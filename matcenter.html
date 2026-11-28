@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="style-new.css?v=20260929-2">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
-    <link rel="stylesheet" href="styles/matcenter-refresh.css?v=20261127-hint-row">
+    <link rel="stylesheet" href="styles/matcenter-refresh.css?v=20261129-1">
 </head>
 <body class="matcenter-page">
     <script>window.AlmanionThemeBootstrap.applyBody();</script>
@@ -40,7 +40,21 @@
             <!-- Кнопка настроек создается автоматически через settings.js -->
             <button class="close-sidebar" id="closeSidebar" aria-label="Закрыть меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>
         </div>
-        
+        <div class="print-export-menu-slot mc-menu-actions" role="group" aria-label="Действия с задачами">
+            <button type="button" id="mcPrintButton" class="print-export-button" aria-haspopup="dialog" aria-controls="mcPrintDialog" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l3 3V11"/><path d="M14 3.75V7h3"/><path d="M6 14.5h12a2 2 0 0 1 2 2v2.75H4V16.5a2 2 0 0 1 2-2Z"/><path d="M7 19.25v1h10v-1M7.5 11h9"/></svg>
+                <span class="print-export-label">Печать</span>
+            </button>
+            <button type="button" id="mcRefreshButton" class="reader-tool-menu-button refresh-button" data-refresh aria-label="Обновить данные">
+                <svg class="icon icon-refresh" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.45 6.36L3 16"/><path d="M3 12a9 9 0 0 1 15.45-6.36L21 8"/><polyline points="21 3 21 8 16 8"/><polyline points="3 21 3 16 8 16"/></svg>
+                <span>Обновить</span>
+            </button>
+        </div>
+        <div class="mc-view-switch" role="group" aria-label="Отображение задач">
+            <button type="button" data-mc-view="compact" aria-pressed="true">Компактно</button>
+            <button type="button" data-mc-view="reading" aria-pressed="false">Чтение</button>
+        </div>
+
         <nav class="nav-menu">
             <div class="nav-section">
                 <h3 id="gradeNavTitle">10 класс</h3>
@@ -51,7 +65,23 @@
                     <li><a href="#unsolved" class="nav-link">Неразобранные</a></li>
                 </ul>
             </div>
-            
+            <div class="matcenter-progress" id="matcenterProgress" hidden>
+                <div class="matcenter-progress-head">
+                    <span class="matcenter-progress-title">Ваш прогресс</span>
+                    <span class="matcenter-progress-value" aria-live="polite"><b id="solvedCount">0</b> из <span id="solvedTotal">0</span> решено <small class="matcenter-progress-percent" id="solvedProgressPercent">0%</small></span>
+                    <button type="button" class="matcenter-share-solved-btn" id="shareSolvedTasksBtn" aria-label="Поделиться решёнными задачами" aria-expanded="false" aria-controls="matcenterSolvedShareMenu" title="Поделиться решёнными задачами">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="18" cy="5" r="3"/>
+                            <circle cx="6" cy="12" r="3"/>
+                            <circle cx="18" cy="19" r="3"/>
+                            <path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="matcenter-progress-track">
+                    <div class="matcenter-progress-fill" id="solvedProgressFill" style="width: 0%"></div>
+                </div>
+            </div>
             <div class="nav-section logout-section" id="logoutSection" style="display: none;">
                 <button id="logoutButton" class="logout-button-sidebar">
                     <span class="logout-icon" aria-hidden="true">
@@ -125,7 +155,6 @@
     <main class="main-content">
         <header class="page-header matcenter-page-header">
             <h1>Матцентр</h1>
-            <p class="subtitle">Архив задач</p>
         </header>
 
         <nav class="mc-grades" id="gradeSwitcher" aria-label="Класс или летняя серия">
@@ -143,24 +172,19 @@
                 <input type="search" id="searchInput" placeholder="Номер или текст задачи" aria-label="Номер или текст задачи" autocomplete="off">
                 <button type="button" id="searchClearBtn" class="search-clear-btn" aria-label="Очистить поиск">×</button>
             </div>
-            <button class="mc-filter-toggle" id="mcFilterToggle" type="button" aria-expanded="false" aria-controls="mcFilterOptions" aria-label="Фильтры и вид задач"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg></button>
+            <button class="mc-filter-toggle" id="mcFilterToggle" type="button" aria-expanded="false" aria-controls="mcFilterOptions" aria-label="Фильтры задач"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg></button>
             <div class="mc-filter-options" id="mcFilterOptions">
-            <select class="mc-select" id="mcSearchScope" aria-label="Область поиска">
-                <option value="section">В разделе</option>
-                <option value="archive">Весь архив</option>
-            </select>
-            <select class="mc-select" id="statusFilter" aria-label="Статус задачи"><option value="">Все статусы</option></select>
-            <div class="mc-view-switch" role="group" aria-label="Отображение задач">
-                <button type="button" data-mc-view="compact" aria-pressed="true">Компактно</button>
-                <button type="button" data-mc-view="reading" aria-pressed="false">Чтение</button>
-            </div>
+                <select class="mc-select" id="mcSearchScope" aria-label="Область поиска">
+                    <option value="section">В разделе</option>
+                    <option value="archive">Весь архив</option>
+                </select>
+                <select class="mc-select" id="statusFilter" aria-label="Статус задачи"><option value="">Все статусы</option></select>
             </div>
         </div>
         <div class="mc-series-row" id="mcSeriesRow" hidden>
             <label for="mcSeriesSelect">Серия</label>
             <select class="mc-select mc-series-select" id="mcSeriesSelect" aria-label="История серий"></select>
             <span id="mcSeriesSummary"></span>
-            <button type="button" id="mcPrintButton" class="print-export-button" aria-haspopup="dialog" aria-controls="mcPrintDialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l3 3V11"/><path d="M14 3.75V7h3"/><path d="M6 14.5h12a2 2 0 0 1 2 2v2.75H4V16.5a2 2 0 0 1 2-2Z"/><path d="M7 19.25v1h10v-1M7.5 11h9"/></svg><span class="print-export-label">Печать</span></button>
         </div>
         <p id="mcResultSummary" class="mc-result-summary" role="status" aria-live="polite" hidden></p>
 
@@ -173,29 +197,6 @@
                 <button type="button" class="stat-card clickable" data-filter="unsolved" aria-pressed="false">Неразобранные <span id="unsolvedTasks">—</span></button>
             </nav>
 
-            <!-- Личный прогресс решённых задач (виден только вошедшим пользователям) -->
-            <div class="matcenter-progress" id="matcenterProgress" hidden aria-live="polite">
-                <div class="matcenter-progress-head">
-                    <span class="matcenter-progress-title">
-                        <span class="matcenter-progress-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
-                        <span>Ваш прогресс</span>
-                    </span>
-                    <span class="matcenter-progress-actions">
-                        <span class="matcenter-progress-value"><b id="solvedCount">0</b> из <span id="solvedTotal">0</span> решено <small class="matcenter-progress-percent" id="solvedProgressPercent">0%</small></span>
-                        <button type="button" class="matcenter-share-solved-btn" id="shareSolvedTasksBtn" aria-label="Поделиться решёнными задачами" title="Поделиться решёнными задачами">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="18" cy="5" r="3"/>
-                                <circle cx="6" cy="12" r="3"/>
-                                <circle cx="18" cy="19" r="3"/>
-                                <path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/>
-                            </svg>
-                        </button>
-                    </span>
-                </div>
-                <div class="matcenter-progress-track">
-                    <div class="matcenter-progress-fill" id="solvedProgressFill" style="width: 0%"></div>
-                </div>
-            </div>
         </section>
 
         <!-- Общее сообщение о загрузке / ошибке — видно во всех секциях -->
@@ -211,7 +212,6 @@
         <section class="content-section matcenter-task-view" id="all-tasks">
             <div class="part-title-row">
                 <h2 class="part-title" id="allTasksTitle">10 класс — все задачи</h2>
-                <button type="button" class="refresh-button" data-refresh title="Обновить данные" aria-label="Обновить данные"><svg class="icon icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.45 6.36L3 16"/><path d="M3 12a9 9 0 0 1 15.45-6.36L21 8"/><polyline points="21 3 21 8 16 8"/><polyline points="3 21 3 16 8 16"/></svg></button>
             </div>
             <div id="tasksContainer" class="tasks-container"></div>
         </section>
@@ -220,7 +220,6 @@
         <section class="content-section matcenter-task-view" id="current-series" style="display: none;">
             <div class="part-title-row">
                 <h2 class="part-title" id="currentSeriesTitle">Текущая серия</h2>
-                <button type="button" class="refresh-button" data-refresh title="Обновить данные" aria-label="Обновить данные"><svg class="icon icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.45 6.36L3 16"/><path d="M3 12a9 9 0 0 1 15.45-6.36L21 8"/><polyline points="21 3 21 8 16 8"/><polyline points="3 21 3 16 8 16"/></svg></button>
             </div>
             <div id="currentSeriesContainer" class="tasks-container"></div>
         </section>
@@ -229,7 +228,6 @@
         <section class="content-section matcenter-task-view" id="postponed" style="display: none;">
             <div class="part-title-row">
                 <h2 class="part-title" id="postponedTitle">Откладыши</h2>
-                <button type="button" class="refresh-button" data-refresh title="Обновить данные" aria-label="Обновить данные"><svg class="icon icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.45 6.36L3 16"/><path d="M3 12a9 9 0 0 1 15.45-6.36L21 8"/><polyline points="21 3 21 8 16 8"/><polyline points="3 21 3 16 8 16"/></svg></button>
             </div>
             <div id="postponedContainer" class="tasks-container"></div>
         </section>
@@ -238,7 +236,6 @@
         <section class="content-section matcenter-task-view" id="unsolved" style="display: none;">
             <div class="part-title-row">
                 <h2 class="part-title" id="unsolvedTitle">Неразобранные задачи</h2>
-                <button type="button" class="refresh-button" data-refresh title="Обновить данные" aria-label="Обновить данные"><svg class="icon icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.45 6.36L3 16"/><path d="M3 12a9 9 0 0 1 15.45-6.36L21 8"/><polyline points="21 3 21 8 16 8"/><polyline points="3 21 3 16 8 16"/></svg></button>
             </div>
             <div id="unsolvedContainer" class="tasks-container"></div>
         </section>
@@ -269,11 +266,11 @@
     <script defer src="matcenter/25-cache.js?v=20260911-1"></script>
     <script defer src="matcenter/35-workspace-model.js?v=20261013-print2"></script>
     <script defer src="matcenter/30-data.js?v=20261010-series1"></script>
-    <script defer src="matcenter/40-personal-progress.js?v=20261010-compact2"></script>
+    <script defer src="matcenter/40-personal-progress.js?v=20261129-1"></script>
     <script defer src="matcenter/50-render.js?v=20261127-hint-row"></script>
     <script defer src="matcenter/60-navigation-search.js?v=20261009-repairs1"></script>
-    <script defer src="matcenter/65-workspace.js?v=20261013-print3"></script>
-    <script defer src="matcenter/runtime.js?v=20261128-unreviewed-picker"></script>
+    <script defer src="matcenter/65-workspace.js?v=20261129-1"></script>
+    <script defer src="matcenter/runtime.js?v=20261129-1"></script>
     <script defer src="account.js?v=20261114-guest"></script>
 </body>
 </html>

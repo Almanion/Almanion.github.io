@@ -565,10 +565,10 @@ function initSolvedTasksShare() {
     });
 
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') hideSolvedTasksShareMenu();
+        if (event.key === 'Escape') hideSolvedTasksShareMenu(true);
     });
 
-    window.addEventListener('resize', hideSolvedTasksShareMenu, { passive: true });
+    window.addEventListener('resize', () => hideSolvedTasksShareMenu(), { passive: true });
 }
 
 function updateSolvedTasksShareButton(solved, total) {
@@ -647,22 +647,28 @@ function showSolvedTasksShareMenu(anchorBtn, payload) {
     const menu = ensureSolvedTasksShareMenu();
     if (!menu || !anchorBtn) return;
 
+    const rect = anchorBtn.getBoundingClientRect();
+    if (window.innerWidth <= 768) closeMobileMenu();
     menu.hidden = false;
     menu.dataset.shareText = payload.text;
 
     const summary = menu.querySelector('.matcenter-share-summary');
     if (summary) summary.textContent = `${formatPersonalSolvedCount(payload.count)} из ${payload.total} решено`;
 
-    const rect = anchorBtn.getBoundingClientRect();
     const menuWidth = Math.min(280, window.innerWidth - 24);
     const left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth));
-    const top = Math.min(window.innerHeight - 16, rect.bottom + 10);
-
     menu.style.width = `${menuWidth}px`;
     menu.style.left = `${left}px`;
+    const height = menu.offsetHeight;
+    const top = rect.bottom + height + 22 <= window.innerHeight ? rect.bottom + 10 : Math.max(12, rect.top - height - 10);
     menu.style.top = `${top}px`;
 
-    requestAnimationFrame(() => menu.classList.add('is-open'));
+    anchorBtn.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => {
+        if (menu.hidden) return;
+        menu.classList.add('is-open');
+        menu.querySelector('button')?.focus({ preventScroll: true });
+    });
 }
 
 function ensureSolvedTasksShareMenu() {
@@ -688,7 +694,7 @@ function ensureSolvedTasksShareMenu() {
     telegram.addEventListener('click', () => {
         const text = menu.dataset.shareText || '';
         const shareUrl = `https://t.me/share/url?text=${encodeURIComponent(text)}`;
-        hideSolvedTasksShareMenu();
+        hideSolvedTasksShareMenu(true);
         window.open(shareUrl, '_blank', 'noopener,noreferrer');
     });
 
@@ -699,7 +705,7 @@ function ensureSolvedTasksShareMenu() {
     copy.addEventListener('click', async () => {
         const text = menu.dataset.shareText || '';
         const ok = await copySolvedShareText(text);
-        hideSolvedTasksShareMenu();
+        hideSolvedTasksShareMenu(true);
         showPersonalSolvedNotice(ok ? 'Текст скопирован' : 'Не удалось скопировать текст');
     });
 
@@ -708,11 +714,19 @@ function ensureSolvedTasksShareMenu() {
     return menu;
 }
 
-function hideSolvedTasksShareMenu() {
+function hideSolvedTasksShareMenu(restoreFocus = false) {
     const menu = document.getElementById('matcenterSolvedShareMenu');
-    if (!menu) return;
+    if (!menu || menu.hidden) return;
+    const focusInside = menu.contains(document.activeElement);
     menu.classList.remove('is-open');
     menu.hidden = true;
+    const button = document.getElementById('shareSolvedTasksBtn');
+    button?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus || focusInside) {
+        const anchorVisible = button?.getClientRects().length && !button.closest('[inert]');
+        const target = anchorVisible ? button : mobileMenuButton() || document.querySelector('.sidebar-expand-btn');
+        target?.focus({ preventScroll: true });
+    }
 }
 
 async function copySolvedShareText(text) {

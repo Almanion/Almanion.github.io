@@ -21,9 +21,8 @@ function syncMatcenterWorkspace() {
     const select = document.getElementById('mcSeriesSelect');
     if (!select) return;
     const series = MatcenterWorkspaceModel.seriesList(allTasks, currentGrade);
-    const printable = authToken && getTasksForCurrentGrade().length;
-    document.getElementById('mcSeriesRow').hidden = !series.length && !printable;
-    select.hidden = select.previousElementSibling.hidden = !series.length;
+    const printable = authToken && getTasksForCurrentGrade().some(task => Number.isInteger(task.number));
+    document.getElementById('mcSeriesRow').hidden = !series.length;
     document.getElementById('mcPrintButton').disabled = !printable;
     const options = [{ key: '', label: 'Все задачи' }].concat(series.map(s => ({
         key: s.key, label: [s.title, s.date ? s.date.split('-').reverse().join('.') : ''].filter(Boolean).join(' · '),
@@ -188,21 +187,32 @@ function saveMatcenterReadingPlace() {
 
 function initMatcenterWorkspace() {
     matcenterWorkspaceReady = true;
-    function openSeriesPrint() {
-        MatcenterRuntime.ensure('print').then(() => window.MatcenterSeriesPrint.open())
-            .catch(() => showPersonalSolvedNotice('Не удалось открыть печать. Попробуйте снова.'));
+    const printButton = document.getElementById('mcPrintButton');
+    async function openSeriesPrint() {
+        if (printButton.disabled || window.MatcenterSeriesPrint?.isOpen()) return;
+        try {
+            await MatcenterRuntime.ensure('print');
+            if (printButton.disabled) return;
+            closeMobileMenu();
+            await window.MatcenterSeriesPrint.open();
+        } catch (_) {
+            showPersonalSolvedNotice('Не удалось открыть печать. Попробуйте снова.');
+        }
     }
-    document.getElementById('mcPrintButton').addEventListener('click', openSeriesPrint);
+    printButton.addEventListener('click', openSeriesPrint);
     document.addEventListener('keydown', event => {
         if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyP'
-            && authToken && !document.getElementById('mcSeriesRow').hidden) {
+            && authToken && !printButton.disabled) {
             event.preventDefault();
-            if (!window.MatcenterSeriesPrint?.isOpen()) openSeriesPrint();
+            openSeriesPrint();
         }
     });
     const filterToggle = document.getElementById('mcFilterToggle');
     filterToggle?.addEventListener('click', () => filterToggle.setAttribute('aria-expanded', String(filterToggle.getAttribute('aria-expanded') !== 'true')));
-    document.querySelectorAll('[data-mc-view]').forEach(button => button.addEventListener('click', () => setMatcenterReadingMode(button.dataset.mcView)));
+    document.querySelectorAll('[data-mc-view]').forEach(button => button.addEventListener('click', () => {
+        setMatcenterReadingMode(button.dataset.mcView);
+        closeMobileMenu();
+    }));
     document.getElementById('mcSearchScope').addEventListener('change', () => { rememberMatcenterRoute(false); runSearch(); });
     document.getElementById('mcSeriesSelect').addEventListener('change', event => {
         matcenterSelectedSeries = event.target.value;
