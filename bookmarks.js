@@ -371,11 +371,16 @@
         return normalizeText(box && (box.innerText || box.textContent)).slice(0, 320);
     }
 
+    function formulaTitle(source) {
+        const expression = source.replace(/\\begin\{[^}]+\}/g, '').trim().split(/&?=|\\\\/)[0];
+        return window.AlmanionSearchText?.plainText(expression).trim().slice(0, 80) || copy.types.formula;
+    }
+
     function getBookmarkTitle(box) {
         const strong = box.querySelector('strong');
         if (strong && normalizeText(strong.textContent)) return normalizeText(strong.textContent).slice(0, 140);
         const formula = formulaSource(box);
-        if (formula && window.AlmanionSearchText) return window.AlmanionSearchText.plainText(formula).slice(0, 140);
+        if (formula) return formulaTitle(formula);
         const preview = getBookmarkPreview(box);
         return preview.split(/[.!?]\s/)[0].slice(0, 140) || copy.types.other;
     }
@@ -886,11 +891,15 @@
 
     function bookmarkDisplayData(bookmark) {
         const box = pageMatches(bookmark) ? findBoxById(bookmark.id, bookmark) : null;
-        if (!box) return {
-            title: bookmark.title || bookmark.preview || copy.types.other,
-            excerpt: bookmark.excerpt || bookmark.preview || '',
-            type: bookmark.type || 'other'
-        };
+        if (!box) {
+            const title = bookmark.title || bookmark.preview || copy.types.other;
+            const rawFormula = bookmark.type === 'formula' && /^\\(?:\[|\(|begin)/.test(title);
+            return {
+                title: rawFormula ? formulaTitle(bookmark.formula || title) : title,
+                excerpt: bookmark.excerpt || bookmark.preview || '',
+                type: bookmark.type || 'other'
+            };
+        }
         const title = getBookmarkTitle(box);
         return { title: title, excerpt: getBookmarkExcerpt(box, title), type: getBoxType(box) };
     }

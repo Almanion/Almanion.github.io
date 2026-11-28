@@ -113,6 +113,21 @@ test('bookmarks change subject with one click and share the mobile reading break
     await expect(page.locator('.nav-highlight')).toBeInViewport();
 });
 
+test('a saved equation has a readable label and an expandable preview offline', async ({ page }) => {
+    await page.goto('/physics-10.html');
+    await page.evaluate(async () => {
+        await AlmanionNoteRuntime.ensure('bookmarks');
+        window.dispatchEvent(new CustomEvent('almanion:content-ready', { detail: {root: document} }));
+        document.querySelector('[data-note-block="maxwell-characteristic-speeds"] > .bookmark-btn').click();
+        AlmanionBookmarks.open();
+    });
+    const card = page.locator('.bm-card[data-bm-type="formula"]');
+    await expect(card.locator('strong')).toHaveText(/наиболее/);
+    await expect(card.locator('strong')).not.toContainText('\\');
+    await card.locator('summary').click();
+    await expect(card.locator('.bm-preview[open] > div')).toBeVisible();
+});
+
 test('home searches across subjects on demand, restores focus and opens the exact paragraph', async ({ page }) => {
     const indices = [];
     page.on('request', request => { if (request.url().endsWith('/search-index.json')) indices.push(request.url()); });

@@ -365,7 +365,15 @@ body.bookmarks-reordering {
     cursor: pointer;
 }
 .bm-card-copy { display: grid; gap: .15rem; }
-.bm-card-copy strong { font-size: .87rem; line-height: 1.35; overflow-wrap: anywhere; }
+.bm-card-copy strong {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: .87rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
 .bm-card-type { color: var(--text-secondary); font-size: .68rem; }
 .bm-card-type::before {
     content: '';

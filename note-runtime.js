@@ -120,6 +120,7 @@
         return Promise.all([
             loadStyle('featureStyles'),
             loadStyle('bookmarksStyles'),
+            loadScript('searchText').catch(function () {}),
             loadScript('dataSync')
         ]).then(function () { return loadScript('bookmarks'); })
             .then(function () { return loadStyle('readerToolsStyles'); })
