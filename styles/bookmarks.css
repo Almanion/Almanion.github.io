@@ -542,7 +542,7 @@ body.bookmarks-reordering {
     border: 0;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
     body.bookmarks-open { overflow: hidden; }
     .bookmarks-overlay { align-items: flex-end; }
     .bookmarks-panel {
@@ -571,6 +571,17 @@ body.bookmarks-reordering {
     .bookmarks-search input { font-size: 1rem; }
     .bm-card-delete, .bm-drag-handle { min-width: 40px; min-height: 44px; }
     .bookmarks-manage { min-height: 36px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+    .bookmarks-panel { height: 90dvh; }
+    .bookmarks-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .35rem;
+    }
+    .bookmarks-search { flex: 1 1 12rem; }
+    .bookmarks-scope, .bookmarks-manage { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
     .bookmarks-panel, .bookmark-btn.bookmark-pop { animation: none; }

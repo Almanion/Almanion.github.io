@@ -350,6 +350,20 @@ test.describe('touch study', () => {
         await expect(page.locator('#bookmarksModal')).toBeHidden();
     });
 
+    test('a landscape phone keeps bookmarks in a bottom sheet', async ({ page }) => {
+        await page.setViewportSize({ width: 844, height: 390 });
+        await page.goto('/physics-10.html');
+        await page.locator('#readerRail [data-reader-tool="bookmarks"]').tap();
+        await expect(page.locator('body > #bookmarksOverlay [aria-modal="true"]')).toBeVisible();
+        const bounds = await page.locator('#bookmarksModal').boundingBox();
+        expect(bounds.width).toBe(844);
+        expect(bounds.height).toBeCloseTo(351, 0);
+        await expect.poll(async () => {
+            const box = await page.locator('#bookmarksModal').boundingBox();
+            return box.y + box.height;
+        }).toBeCloseTo(390, 0);
+    });
+
     test('a finger draft can be compared, resumed, erased with a pen and undone', async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'The hardware pen protocol is exercised in Chromium.');
         await page.goto('/physics-10.html');

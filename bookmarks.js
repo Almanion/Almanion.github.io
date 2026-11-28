@@ -56,7 +56,7 @@
     let bookmarkCacheKey = LOCAL_BOOKMARKS_KEY + '_guest';
     let bookmarks = {};
     let panelOpen = false;
-    const phone = matchMedia('(max-width: 768px)');
+    const phone = matchMedia('(max-width: 768px), (pointer: coarse) and (orientation: landscape) and (max-height: 540px)');
     let panelScope = 'current';
     let managing = false;
     let sidebarWasCollapsed = false;
