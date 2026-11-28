@@ -10,7 +10,7 @@
     const versions = {
         experiments: 'experiment-notebook.js?v=20261014-1',
         featureStyles: 'styles/site/features.css?v=20261127-1',
-        bookmarksStyles: 'styles/bookmarks.css?v=20260920-2',
+        bookmarksStyles: 'styles/bookmarks.css?v=20261129-1',
         editorStyles: 'styles/note-editor.css?v=20261126-2',
         readerToolsStyles: 'styles/reader-tools.css?v=20261002-2',
         personalNotes: 'personal-notes.js?v=20261121-4',
@@ -33,7 +33,7 @@
         dataSync: 'data-sync.js?v=20260908-1',
         analytics: 'firebase-analytics.js?v=20261009-4',
         account: 'account.js?v=20261127-forecast-inbox',
-        bookmarks: 'bookmarks.js?v=20261122-4',
+        bookmarks: 'bookmarks.js?v=20261129-1',
         editor: 'note-editor.js?v=20261126-2'
     };
 
@@ -220,7 +220,8 @@
             button.dataset.readerTool = action.key;
             button.title = action.label;
             button.setAttribute('aria-label', action.label);
-            button.setAttribute('aria-haspopup', 'dialog');
+            if (action.key === 'bookmarks') button.setAttribute('aria-controls', 'bookmarksOverlay');
+            else button.setAttribute('aria-haspopup', 'dialog');
             button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + action.icon + '</svg>';
             button.addEventListener('click', async () => {
                 if (!action.feature) {

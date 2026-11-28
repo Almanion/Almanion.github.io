@@ -95,6 +95,24 @@ test('collapsed reader shortcuts open the existing dialogs and reclaim focus', a
     }
 });
 
+test('bookmarks change subject with one click and share the mobile reading breakpoint', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('sidebarCollapsed', 'true'));
+    await page.setViewportSize({ width: 985, height: 893 });
+    await page.goto('/physics-10.html#opytnye-obosnovaniya-mkt');
+    await page.locator('.topic:visible .bookmark-btn').first().click();
+    await page.goto('/chemistry-10.html');
+    await page.locator('#readerRail [data-reader-tool="bookmarks"]').click();
+    await expect(page.locator('#sidebar #bookmarksModal')).toBeVisible();
+    await expect(page.locator('.bm-card')).toHaveCount(0);
+    await page.getByRole('button', { name: /Все предметы/ }).click();
+    await expect(page.locator('.bm-topic h3')).toContainText('Физика');
+    await page.setViewportSize({ width: 740, height: 820 });
+    await expect(page.locator('body > #bookmarksOverlay [aria-modal="true"]')).toBeVisible();
+    await page.locator('.bm-card-main').click();
+    await expect(page).toHaveURL(/physics-10\.html#opytnye-obosnovaniya-mkt/);
+    await expect(page.locator('.nav-highlight')).toBeInViewport();
+});
+
 test('home searches across subjects on demand, restores focus and opens the exact paragraph', async ({ page }) => {
     const indices = [];
     page.on('request', request => { if (request.url().endsWith('/search-index.json')) indices.push(request.url()); });

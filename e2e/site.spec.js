@@ -134,7 +134,9 @@ test('bookmarks stay usable offline and behave as a responsive library', async f
     const sourceButtons = page.locator('.main-content .bookmark-btn');
     await expect(sourceButtons.first()).toBeVisible();
     await page.evaluate(function () {
-        Array.from(document.querySelectorAll('.main-content .bookmark-btn')).slice(0, 3).forEach(function (button) {
+        const first = document.querySelector('.main-content .bookmark-btn');
+        const another = [...document.querySelectorAll('article.topic')].find(topic => !topic.contains(first) && topic.querySelectorAll('.bookmark-btn').length >= 2);
+        [first, ...Array.from(another.querySelectorAll('.bookmark-btn')).slice(0, 2)].forEach(function (button) {
             button.click();
         });
     });
@@ -168,30 +170,39 @@ test('bookmarks stay usable offline and behave as a responsive library', async f
         const bounds = element.getBoundingClientRect();
         return { right: Math.round(bounds.right), viewport: innerWidth, height: Math.round(bounds.height) };
     });
-    expect(panelGeometry.right).toBe(panelGeometry.viewport);
+    await expect(page.locator('#sidebar #bookmarksModal')).toBeVisible();
+    await expect(page.locator('#sidebar .nav-menu')).toBeHidden();
+    expect(panelGeometry.right).toBeLessThan(panelGeometry.viewport / 2);
+    await expect(page.locator('.bm-card-delete')).toHaveCount(0);
+    await expect(page.locator('[data-bm-scope="current"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.bm-preview summary').first().click();
+    await expect(page.locator('.bm-preview[open] > div')).toBeVisible();
+    await page.getByRole('button', { name: 'Упорядочить' }).click();
     expect(panelGeometry.height).toBe(820);
 
-    const orderBeforeDrag = await page.locator('#bookmarksList > .bm-card').evaluateAll(function (cards) {
+    const orderBeforeDrag = await page.locator('#bookmarksList .bm-card').evaluateAll(function (cards) {
         return cards.map(function (card) { return card.dataset.bmId; });
     });
-    const dragHandle = page.locator('#bookmarksList > .bm-card .bm-drag-handle').first();
+    await expect(page.locator('.bm-topic')).toHaveCount(2);
+    const group = page.locator('.bm-topic').filter({ has: page.locator('.bm-card:nth-of-type(2)') });
+    const dragHandle = group.locator('.bm-drag-handle').first();
     const dragBounds = await dragHandle.boundingBox();
-    const lastBounds = await page.locator('#bookmarksList > .bm-card').last().boundingBox();
+    const lastBounds = await group.locator('.bm-card').last().boundingBox();
     await page.mouse.move(dragBounds.x + dragBounds.width / 2, dragBounds.y + dragBounds.height / 2);
     await page.mouse.down();
     await page.mouse.move(lastBounds.x + lastBounds.width / 2, lastBounds.y + lastBounds.height - 4, { steps: 8 });
     await page.mouse.up();
-    await expect(page.locator('#bookmarksList > .bm-card')).toHaveCount(3);
-    const orderAfterDrag = await page.locator('#bookmarksList > .bm-card').evaluateAll(function (cards) {
+    await expect(page.locator('#bookmarksList .bm-card')).toHaveCount(3);
+    const orderAfterDrag = await page.locator('#bookmarksList .bm-card').evaluateAll(function (cards) {
         return cards.map(function (card) { return card.dataset.bmId; });
     });
     expect(new Set(orderAfterDrag).size).toBe(3);
     expect(orderAfterDrag).not.toEqual(orderBeforeDrag);
     await page.waitForTimeout(650);
-    await expect(page.locator('#bookmarksList > .bm-card')).toHaveCount(3);
+    await expect(page.locator('#bookmarksList .bm-card')).toHaveCount(3);
 
-    const firstTitle = await page.locator('.bm-card-copy strong').first().textContent();
-    await page.locator('#bookmarksSearch').fill(firstTitle.slice(0, 8));
+    const firstTitle = await sourceButtons.first().locator('xpath=..').locator('strong').first().textContent();
+    await page.locator('#bookmarksSearch').fill(firstTitle);
     await expect.poll(async function () { return page.locator('.bm-card').count(); }).toBeLessThan(3);
     expect(await page.locator('.bm-card').count()).toBeGreaterThan(0);
     await page.locator('.bookmarks-search-clear').click();
@@ -221,6 +232,17 @@ test('bookmarks stay usable offline and behave as a responsive library', async f
         return { left: Math.round(bounds.left), bottom: Math.round(bounds.bottom), width: Math.round(bounds.width) };
     });
     expect(mobileGeometry).toEqual({ left: 0, bottom: 844, width: 390 });
+    expect((await page.locator('#bookmarksModal').boundingBox()).height).toBeCloseTo(844 * .67, 0);
+    const grip = await page.locator('.bookmarks-grabber').boundingBox();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y - 140, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.locator('.bookmarks-grabber')).toHaveAttribute('aria-pressed', 'true');
+    expect((await page.locator('#bookmarksModal').boundingBox()).height).toBeGreaterThan(800);
+    await page.locator('.bm-card-main').first().click();
+    await expect(page.locator('#bookmarksModal')).toBeHidden();
+    await expect(page.locator('.nav-highlight').first()).toBeInViewport();
     await expectNoHorizontalOverflow(page);
 });
 

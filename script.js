@@ -883,6 +883,7 @@ function initSidebarCollapse() {
     expandBtn.setAttribute('aria-controls', sidebar.id);
     if (isReader) {
         tabletReaderWidth.addEventListener('change', () => {
+            if (window.innerWidth > 768 && sidebar.classList.contains('bookmarks-view')) return;
             const collapsed = usesTabletDrawer() || (window.innerWidth > 768 && _safeGet('sidebarCollapsed') === 'true');
             const focusInside = sidebar.contains(document.activeElement);
             const focusOnRail = document.activeElement?.closest('.reader-rail');
@@ -919,24 +920,25 @@ function initSidebarCollapse() {
     });
 }
 
-function collapseSidebar() {
+function collapseSidebar(persist = true) {
     const sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
 
+    if (sidebar.classList.contains('bookmarks-view')) window.AlmanionBookmarks?.close();
     sidebar.classList.add('collapsed');
     document.body.classList.add('sidebar-collapsed');
-    if (!usesTabletDrawer()) _safeSet('sidebarCollapsed', 'true');
+    if (persist && !usesTabletDrawer()) _safeSet('sidebarCollapsed', 'true');
     syncSidebarVisibility(sidebar);
     document.querySelector('.sidebar-expand-btn')?.focus({ preventScroll: true });
 }
 
-function expandSidebar(opener) {
+function expandSidebar(opener, persist = true) {
     const sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
 
     sidebar.classList.remove('collapsed');
     document.body.classList.remove('sidebar-collapsed');
-    if (!usesTabletDrawer()) _safeSet('sidebarCollapsed', 'false');
+    if (persist && !usesTabletDrawer()) _safeSet('sidebarCollapsed', 'false');
     syncSidebarVisibility(sidebar);
     sidebar.querySelector('.sidebar-collapse-btn')?.focus({ preventScroll: true });
     revealCurrentNav(sidebar, !!opener);
@@ -1372,15 +1374,16 @@ function initExpBottomNav() {
     };
 
     function clickById(id) { const el = document.getElementById(id); if (el) el.click(); }
-    function openBookmarks() {
+    function openBookmarks(event) {
+        const opener = event.currentTarget;
         if (window.AlmanionBookmarks && typeof window.AlmanionBookmarks.open === 'function') {
-            window.AlmanionBookmarks.open();
+            window.AlmanionBookmarks.open(opener);
             return;
         }
         if (window.AlmanionNoteRuntime && typeof window.AlmanionNoteRuntime.ensure === 'function') {
             window.AlmanionNoteRuntime.ensure('bookmarks').then(function () {
                 if (window.AlmanionBookmarks && typeof window.AlmanionBookmarks.open === 'function') {
-                    window.AlmanionBookmarks.open();
+                    window.AlmanionBookmarks.open(opener);
                 } else {
                     clickById('bookmarksBtn');
                 }
@@ -1435,7 +1438,8 @@ function initExpBottomNav() {
         b.type = 'button';
         b.className = 'exp-bn-item';
         b.setAttribute('aria-label', it.label);
-        if (it.label === 'Учить') b.setAttribute('aria-haspopup', 'dialog');
+        if (it.label === 'Учить' || it.act === openBookmarks) b.setAttribute('aria-haspopup', 'dialog');
+        if (it.act === openBookmarks) b.setAttribute('aria-controls', 'bookmarksOverlay');
         if (it.act === openSearch && !isMatcenter) {
             b.setAttribute('aria-haspopup', 'dialog');
             b.setAttribute('aria-controls', 'readerSearchDialog');

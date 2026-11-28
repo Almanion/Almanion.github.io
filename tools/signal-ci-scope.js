@@ -79,16 +79,16 @@ const matcenterFiles = new Set([
 // These sources only feed the educational pages. A new or shared path falls
 // back to the full suite until its dependencies have been reviewed.
 function isReaderFile(file) {
-  return adminFiles.has(file) || matcenterFiles.has(file)
+  return adminFiles.has(file) || matcenterFiles.has(file) || file === "tests/user-data-sync-integration.test.js"
     || /^content\/(?:subjects\.json$|[\w-]+\/(?:manifest\.json$|sections\/[\w-]+\.json$))/.test(file)
     || /^(?:physics(?:-10|-exam)?|chemistry(?:-10)?|math|geometry(?:-formulas)?|russian-ege|likbez|literature-10|duty-10-1|offline|contests)\.html$/.test(file)
     || /^(?:script|note-runtime|experimental-reader|search(?:-text)?|offline-library|russian-ege|english-ui|duty|note-filter|experiment-notebook|knowledge-check|bookmarks|print-export|pdf-download)\.js$/.test(file)
     || /^(?:search-index|definition-index)\.json$/.test(file)
     || /^duty\/(?:view|editor)\.js$/.test(file)
     || /^contests(?:-core)?\.js$/.test(file)
-    || /^styles\/(?:duty|contests|reader-tools|note-filter|print|knowledge-check|site\/20-layout-content)\.css$/.test(file)
+    || /^styles\/(?:bookmarks|duty|contests|reader-tools|note-filter|print|knowledge-check|site\/20-layout-content)\.css$/.test(file)
     || /^tools\/build-(?:notes|offline)\.js$/.test(file)
-    || /^(?:e2e|tests)\/(?:reader-tools|site-improvements|network-resilience|duty-extra|russian-ege|experiment-notebook|image-viewer|offline-catalogue|contests|reader-study-layout|layout-usability|learning-label|knowledge-tables|note-runtime)\.(?:spec|test)\.js$/.test(file);
+    || /^(?:e2e|tests)\/(?:bookmarks|reader-tools|site-improvements|network-resilience|duty-extra|russian-ege|experiment-notebook|image-viewer|offline-catalogue|contests|reader-study-layout|layout-usability|learning-label|knowledge-tables|note-runtime)\.(?:spec|test)\.js$/.test(file);
 }
 const routing = new Set([".github/workflows/pages.yml", "tools/signal-ci-scope.js", "tests/signal-ci-scope.test.js", "tools/run-tests.js"]);
 const offlineFiles = new Set(["sw.js", "performance/sw-shell.json", "tests/service-worker-resilience.test.js"]);

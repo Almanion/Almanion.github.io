@@ -36,10 +36,10 @@ assert.match(script, /className = 'bm-drop-placeholder'/,
 assert.match(script, /Array\.from\(new Set\(\(orderedIds \|\| \[\]\)/,
     'persisted bookmark order must never contain duplicate ids');
 
-assert.match(css, /\.bookmarks-panel[\s\S]*width:\s*min\(36rem/,
-    'desktop bookmarks must use a compact side panel');
-assert.match(css, /@media \(max-width: 720px\)[\s\S]*\.bookmarks-panel[\s\S]*border-radius:\s*20px 20px 0 0/,
-    'mobile bookmarks must use a bottom sheet');
+assert.match(css, /\.bookmarks-view > \.bookmarks-overlay[\s\S]*?position:\s*static/,
+    'desktop bookmarks must be inside the contents sidebar');
+assert.match(css, /@media \(max-width: 768px\)[\s\S]*?height:\s*67dvh/,
+    'mobile bookmarks must open as a partial-height sheet');
 assert.match(css, /\.bookmark-btn:not\(\.bookmarked\):hover \.bookmark-icon[\s\S]*fill:\s*none !important/,
     'hover must not make an unsaved bookmark look filled');
 assert.match(css, /\.copyable-block > \.bookmark-btn[\s\S]*position:\s*absolute/,
@@ -51,9 +51,9 @@ assert.match(runtime, /ensure\('bookmarks'\)/,
 
 ['geometry-formulas.html', 'physics-exam.html'].forEach(function (page) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
-    assert.match(html, /styles\/bookmarks\.css\?v=20260920-2/,
+    assert.match(html, /styles\/bookmarks\.css\?v=20261129-1/,
         page + ' must load the redesigned bookmarks layer');
-    assert.match(html, /bookmarks\.js\?v=20260920-3/,
+    assert.match(html, /bookmarks\.js\?v=20261129-1/,
         page + ' must load the current bookmarks runtime');
 });
 

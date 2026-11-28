@@ -87,6 +87,8 @@ assert.deepEqual(classify([note, "sw.js"]), { suite: "web", campaign: false });
 assert.deepEqual(classify([note, "game-source/signal-frontier/src/engine.js"]), { suite: "all", campaign: true });
 assert.deepEqual(classify([note, "unreviewed.js"]), { suite: "all", campaign: true });
 assert.deepEqual(classify(["tools/signal-ci-scope.js"]), { suite: "all", campaign: true });
+assert.deepEqual(classify(["bookmarks.js", "styles/bookmarks.css", "tests/bookmarks.test.js", "tests/user-data-sync-integration.test.js", "geometry-formulas.html"]),
+  { suite: "reader", campaign: false });
 const matcenterInterface = ["matcenter.html", "matcenter/50-render.js",
   "styles/matcenter-refresh.css", "e2e/matcenter-workspace.spec.js"];
 assert.deepEqual(classify([...matcenterInterface, "script.js", "note-runtime.js", "styles/note-filter.css"]),

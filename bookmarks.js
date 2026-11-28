@@ -18,8 +18,8 @@
         || /(^|\/)english(?:\.html)?$/i.test(location.pathname);
     const copy = isEnglish ? {
         sidebar: 'Bookmarks', title: 'Bookmarks', close: 'Close bookmarks',
-        search: 'Search bookmarks', clear: 'Clear search', all: 'All',
-        current: 'This page', reorder: 'Drag the handle to reorder bookmarks',
+        search: 'Search bookmarks', clear: 'Clear search', all: 'All subjects',
+        current: 'This subject',
         emptyTitle: 'No bookmarks yet', emptyText: 'Save a useful block and it will appear here.',
         noResultsTitle: 'Nothing found', noResultsText: 'Try a different query or reset the filter.',
         open: 'Open block', remove: 'Remove bookmark', add: 'Add bookmark',
@@ -32,8 +32,8 @@
         }
     } : {
         sidebar: 'Закладки', title: 'Закладки', close: 'Закрыть закладки',
-        search: 'Поиск по закладкам', clear: 'Очистить поиск', all: 'Все',
-        current: 'Эта страница', reorder: 'Тяните за ручку, чтобы менять порядок закладок',
+        search: 'Поиск по закладкам', clear: 'Очистить поиск', all: 'Все предметы',
+        current: 'Этот предмет',
         emptyTitle: 'Закладок пока нет', emptyText: 'Сохраните полезный блок — он появится здесь.',
         noResultsTitle: 'Ничего не найдено', noResultsText: 'Попробуйте другой запрос или сбросьте фильтр.',
         open: 'Перейти к блоку', remove: 'Удалить закладку', add: 'Добавить в закладки',
@@ -56,14 +56,16 @@
     let bookmarkCacheKey = LOCAL_BOOKMARKS_KEY + '_guest';
     let bookmarks = {};
     let panelOpen = false;
-    let panelScope = 'all';
+    const phone = matchMedia('(max-width: 768px)');
+    let panelScope = 'current';
+    let managing = false;
+    let sidebarWasCollapsed = false;
     let panelQuery = '';
     let lastFocusedElement = null;
     let lastRemoved = null;
     let lastLocalWriteAt = 0;
     let restoreAttempts = 0;
     let restoreTimer = 0;
-    let savedBodyOverflow = '';
     let activeDrag = null;
     let pendingPanelRender = false;
     let orderPersisting = false;
@@ -372,6 +374,8 @@
     function getBookmarkTitle(box) {
         const strong = box.querySelector('strong');
         if (strong && normalizeText(strong.textContent)) return normalizeText(strong.textContent).slice(0, 140);
+        const formula = formulaSource(box);
+        if (formula && window.AlmanionSearchText) return window.AlmanionSearchText.plainText(formula).slice(0, 140);
         const preview = getBookmarkPreview(box);
         return preview.split(/[.!?]\s/)[0].slice(0, 140) || copy.types.other;
     }
@@ -401,6 +405,13 @@
         return normalizeText(document.title).split(/\s+[|·—]\s+/)[0] || location.pathname;
     }
 
+    function formulaSource(box) {
+        if (!box?.classList.contains('formula-box')) return '';
+        const annotation = box.querySelector('annotation[encoding="application/x-tex"]');
+        const raw = annotation?.textContent || box.textContent.match(/\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)/)?.slice(1).find(Boolean);
+        return (raw || '').trim().slice(0, 2000);
+    }
+
     function bookmarkMetadata(box) {
         const topic = box.closest('.topic[id], .content-section[id]');
         const title = getBookmarkTitle(box);
@@ -410,6 +421,7 @@
             topicId: topic ? topic.id : '',
             topicTitle: getTopicTitle(topic),
             blockKey: getBlockKey(box),
+            formula: formulaSource(box),
             title: title,
             excerpt: getBookmarkExcerpt(box, title),
             preview: getBookmarkPreview(box),
@@ -589,12 +601,12 @@
             button.innerHTML = bookmarkSvg(false) + '<span>' + copy.sidebar + '</span><span class="bookmarks-sidebar-count" hidden></span>';
             container.appendChild(button);
         }
-        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-haspopup', String(phone.matches ? 'dialog' : 'false'));
         button.setAttribute('aria-controls', 'bookmarksOverlay');
         button.setAttribute('aria-expanded', 'false');
         if (button.dataset.bookmarksBound !== 'true') {
             button.dataset.bookmarksBound = 'true';
-            button.addEventListener('click', openBookmarksPanel);
+            button.addEventListener('click', () => openBookmarksPanel(button));
         }
         refreshSidebarCount();
     }
@@ -605,23 +617,24 @@
 
         overlay = document.createElement('div');
         overlay.id = 'bookmarksOverlay';
-        overlay.className = 'auth-overlay bookmarks-overlay hidden';
+        overlay.className = 'bookmarks-overlay';
+        overlay.hidden = true;
         overlay.setAttribute('aria-hidden', 'true');
         overlay.innerHTML = [
             '<section id="bookmarksModal" class="bookmarks-panel" role="dialog" aria-modal="true" aria-labelledby="bookmarksTitle" tabindex="-1">',
-            '  <div class="bookmarks-grabber" aria-hidden="true"></div>',
+            '  <button class="bookmarks-grabber" type="button" aria-pressed="false" aria-label="' + (isEnglish ? 'Full height' : 'На весь экран') + '"></button>',
             '  <header class="bookmarks-header">',
-            '    <div class="bookmarks-heading-icon">' + bookmarkSvg(false) + '</div>',
-            '    <div class="bookmarks-heading-copy"><h2 id="bookmarksTitle">' + copy.title + '</h2><p><span id="bookmarksTotal">0</span></p></div>',
+            '    <button class="bookmarks-back" type="button" aria-label="' + (isEnglish ? 'Back to contents' : 'К оглавлению') + '" title="' + (isEnglish ? 'Back to contents' : 'К оглавлению') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>',
+            '    <div class="bookmarks-heading-copy"><h2 id="bookmarksTitle">' + copy.title + '</h2></div>',
             '    <button type="button" class="bookmarks-close" aria-label="' + copy.close + '"><span aria-hidden="true">×</span></button>',
             '  </header>',
             '  <div class="bookmarks-tools">',
             '    <label class="bookmarks-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="bookmarksSearch" type="search" autocomplete="off" placeholder="' + copy.search + '" aria-label="' + copy.search + '"><button type="button" class="bookmarks-search-clear" aria-label="' + copy.clear + '" hidden>×</button></label>',
             '    <div class="bookmarks-scope" role="group" aria-label="' + copy.title + '">',
-            '      <button type="button" data-bm-scope="all" aria-pressed="true"><span>' + copy.all + '</span><b id="bookmarksAllCount">0</b></button>',
-            '      <button type="button" data-bm-scope="current" aria-pressed="false"><span>' + copy.current + '</span><b id="bookmarksCurrentCount">0</b></button>',
+            '      <button type="button" data-bm-scope="current"><span>' + copy.current + '</span><b id="bookmarksCurrentCount"></b></button>',
+            '      <button type="button" data-bm-scope="all"><span>' + copy.all + '</span><b id="bookmarksAllCount"></b></button>',
             '    </div>',
-            '    <p class="bookmarks-reorder-hint" id="bookmarksReorderHint">' + copy.reorder + '</p>',
+            '    <button type="button" class="bookmarks-manage" aria-pressed="false"></button>',
             '  </div>',
             '  <div class="bookmarks-list" id="bookmarksList" tabindex="-1"></div>',
             '  <div class="bookmarks-undo" id="bookmarksUndo" role="status" aria-live="polite" hidden><span>' + copy.undoText + '</span><button type="button">' + copy.undo + '</button></div>',
@@ -634,6 +647,18 @@
             if (event.target === overlay) closeBookmarksPanel();
         });
         overlay.querySelector('.bookmarks-close').addEventListener('click', closeBookmarksPanel);
+        overlay.querySelector('.bookmarks-back').addEventListener('click', () => closeBookmarksPanel(true));
+        overlay.querySelector('.bookmarks-manage').addEventListener('click', () => {
+            managing = !managing;
+            renderBookmarksList();
+        });
+        phone.addEventListener('change', () => {
+            updateLaunchers();
+            if (panelOpen) {
+                placeBookmarksPanel(overlay);
+                overlay.querySelector('#bookmarksModal').focus({ preventScroll: true });
+            }
+        });
         const search = overlay.querySelector('#bookmarksSearch');
         const clear = overlay.querySelector('.bookmarks-search-clear');
         search.addEventListener('input', function () {
@@ -660,35 +685,71 @@
         return overlay;
     }
 
-    function openBookmarksPanel() {
-        const overlay = ensurePanel();
-        if (panelOpen) {
-            renderBookmarksList();
-            return;
+    function placeBookmarksPanel(overlay) {
+        const sidebar = document.getElementById('sidebar');
+        const dock = !phone.matches && sidebar;
+        const panel = overlay.querySelector('#bookmarksModal');
+        sidebar?.classList.toggle('bookmarks-view', !!dock);
+        if (dock) {
+            sidebarWasCollapsed = sidebar.classList.contains('collapsed');
+            if (sidebarWasCollapsed) window.expandSidebar?.(null, false);
+            sidebar.append(overlay);
+        } else {
+            if (phone.matches && sidebar?.classList.contains('open')) window.closeMobileMenu?.(false);
+            document.body.append(overlay);
+            sidebarWasCollapsed = false;
         }
-        lastFocusedElement = document.activeElement;
+        panel.setAttribute('role', dock ? 'region' : 'dialog');
+        if (dock) panel.removeAttribute('aria-modal');
+        else panel.setAttribute('aria-modal', 'true');
+    }
+
+    function updateLaunchers() {
+        for (const button of document.querySelectorAll('[aria-controls="bookmarksOverlay"]')) {
+            button.setAttribute('aria-expanded', String(panelOpen));
+            if (phone.matches) button.setAttribute('aria-haspopup', 'dialog');
+            else button.removeAttribute('aria-haspopup');
+        }
+    }
+
+    function openBookmarksPanel(opener) {
+        const overlay = ensurePanel();
+        if (panelOpen) return;
+        lastFocusedElement = opener || document.activeElement;
         panelOpen = true;
-        savedBodyOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
+        managing = false;
+        panelScope = 'current';
+        panelQuery = '';
+        overlay.querySelector('#bookmarksSearch').value = '';
+        overlay.querySelector('.bookmarks-search-clear').hidden = true;
+        overlay.classList.remove('sheet-expanded');
+        overlay.querySelector('.bookmarks-grabber').setAttribute('aria-pressed', 'false');
+        placeBookmarksPanel(overlay);
+        overlay.hidden = false;
         document.body.classList.add('bookmarks-open');
-        overlay.classList.remove('hidden');
         overlay.setAttribute('aria-hidden', 'false');
-        document.getElementById('bookmarksBtn')?.setAttribute('aria-expanded', 'true');
+        updateLaunchers();
         renderBookmarksList();
+        overlay.querySelector('#bookmarksList').scrollTop = 0;
         overlay.querySelector('#bookmarksModal').focus({ preventScroll: true });
     }
 
-    function closeBookmarksPanel() {
+    function closeBookmarksPanel(showContents = false) {
         const overlay = document.getElementById('bookmarksOverlay');
         if (!overlay || !panelOpen) return;
         if (activeDrag) finishActiveDrag(true);
         panelOpen = false;
-        overlay.classList.add('hidden');
+        overlay.hidden = true;
         overlay.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = savedBodyOverflow;
         document.body.classList.remove('bookmarks-open');
-        document.getElementById('bookmarksBtn')?.setAttribute('aria-expanded', 'false');
-        if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') lastFocusedElement.focus();
+        const sidebar = document.getElementById('sidebar');
+        sidebar?.classList.remove('bookmarks-view');
+        updateLaunchers();
+        if (sidebarWasCollapsed && !phone.matches && showContents !== true) window.collapseSidebar?.(false);
+        const target = showContents === true ? document.getElementById('bookmarksBtn') : lastFocusedElement;
+        const fallback = phone.matches ? document.querySelector('#expBottomNav [aria-controls="bookmarksOverlay"]')
+            : document.querySelector('.sidebar-collapsed .reader-rail [data-reader-tool="bookmarks"]') || document.getElementById('bookmarksBtn');
+        (target?.getClientRects().length && !target.closest('[inert]') ? target : fallback)?.focus({ preventScroll: true });
     }
 
     function handlePanelKeydown(event) {
@@ -697,7 +758,7 @@
             closeBookmarksPanel();
             return;
         }
-        if (event.key !== 'Tab') return;
+        if (event.key !== 'Tab' || !phone.matches) return;
         const overlay = document.getElementById('bookmarksOverlay');
         const focusable = Array.from(overlay.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
             .filter(function (node) { return !node.hidden && node.offsetParent !== null; });
@@ -715,35 +776,39 @@
 
     function initBookmarksSwipe(overlay) {
         const handle = overlay.querySelector('.bookmarks-grabber');
-        const header = overlay.querySelector('.bookmarks-header');
-        let startY = 0;
-        let deltaY = 0;
-        let tracking = false;
-        function start(event) {
-            if (innerWidth > 720 || event.pointerType === 'mouse') return;
-            startY = event.clientY;
-            deltaY = 0;
-            tracking = true;
-            try { event.currentTarget.setPointerCapture(event.pointerId); } catch (_) {}
+        const panel = overlay.querySelector('.bookmarks-panel');
+        let drag = null;
+        let suppressClick = false;
+        function expand(expanded) {
+            overlay.classList.toggle('sheet-expanded', expanded);
+            handle.setAttribute('aria-pressed', String(expanded));
         }
-        function move(event) {
-            if (!tracking) return;
-            deltaY = Math.max(0, event.clientY - startY);
-            overlay.querySelector('.bookmarks-panel').style.transform = 'translateY(' + deltaY + 'px)';
-        }
-        function end() {
-            if (!tracking) return;
-            tracking = false;
-            const panel = overlay.querySelector('.bookmarks-panel');
-            if (deltaY > 90) closeBookmarksPanel();
-            panel.style.transform = '';
-        }
-        [handle, header].forEach(function (target) {
-            target.addEventListener('pointerdown', start);
-            target.addEventListener('pointermove', move);
-            target.addEventListener('pointerup', end);
-            target.addEventListener('pointercancel', end);
+        handle.addEventListener('click', () => {
+            if (!suppressClick) expand(!overlay.classList.contains('sheet-expanded'));
+            suppressClick = false;
         });
+        handle.addEventListener('pointerdown', event => {
+            if (!event.isPrimary || event.button !== 0) return;
+            suppressClick = false;
+            drag = { id: event.pointerId, y: event.clientY, height: panel.offsetHeight };
+            handle.setPointerCapture(event.pointerId);
+        });
+        handle.addEventListener('pointermove', event => {
+            if (drag?.id !== event.pointerId) return;
+            panel.style.height = Math.max(120, drag.height + drag.y - event.clientY) + 'px';
+        });
+        function finish(event) {
+            if (drag?.id !== event.pointerId) return;
+            const distance = drag.y - event.clientY;
+            drag = null;
+            panel.style.height = '';
+            if (event.type === 'pointercancel' || Math.abs(distance) < 12) return;
+            suppressClick = true;
+            if (distance < -70 && !overlay.classList.contains('sheet-expanded')) closeBookmarksPanel();
+            else expand(distance > 0);
+        }
+        handle.addEventListener('pointerup', finish);
+        handle.addEventListener('pointercancel', finish);
     }
 
     function matchesSearch(bookmark) {
@@ -753,7 +818,7 @@
     }
 
     function canReorder() {
-        return panelScope === 'all' && !panelQuery;
+        return managing && !panelQuery;
     }
 
     function renderBookmarksList() {
@@ -771,30 +836,46 @@
         const scoped = panelScope === 'current' ? current : all;
         const visible = scoped.filter(matchesSearch);
 
-        overlay.querySelector('#bookmarksTotal').textContent = all.length === 1
-            ? (isEnglish ? '1 saved block' : '1 сохранённый блок')
-            : (isEnglish ? all.length + ' saved blocks' : all.length + ' сохранённых блоков');
+        const manage = overlay.querySelector('.bookmarks-manage');
+        manage.hidden = !visible.length && !managing;
+        manage.setAttribute('aria-pressed', String(managing));
+        manage.textContent = managing ? (isEnglish ? 'Done' : 'Готово') : (isEnglish ? 'Organize' : 'Упорядочить');
         overlay.querySelector('#bookmarksAllCount').textContent = all.length;
         overlay.querySelector('#bookmarksCurrentCount').textContent = current.length;
         overlay.querySelectorAll('[data-bm-scope]').forEach(function (button) {
             button.setAttribute('aria-pressed', button.dataset.bmScope === panelScope ? 'true' : 'false');
         });
-        overlay.querySelector('#bookmarksReorderHint').hidden = !canReorder() || all.length < 2;
 
         list.textContent = '';
         if (!visible.length) {
             const empty = document.createElement('div');
             empty.className = 'bookmarks-empty';
-            const noResults = !!panelQuery || (panelScope === 'current' && all.length > 0);
+            const otherSubjectsOnly = panelScope === 'current' && all.length > 0 && !panelQuery;
+            const emptyTitle = otherSubjectsOnly ? (isEnglish ? 'No bookmarks in this subject' : 'В этом предмете пока нет закладок') : copy.emptyTitle;
             empty.innerHTML = bookmarkSvg(false)
-                + '<h3>' + (noResults ? copy.noResultsTitle : copy.emptyTitle) + '</h3>'
-                + '<p>' + (noResults ? copy.noResultsText : copy.emptyText) + '</p>';
+                + '<h3>' + (panelQuery ? copy.noResultsTitle : emptyTitle) + '</h3>'
+                + '<p>' + (panelQuery ? copy.noResultsText : copy.emptyText) + '</p>';
             list.appendChild(empty);
         } else {
             const fragment = document.createDocumentFragment();
-            visible.forEach(function (bookmark) { fragment.appendChild(createBookmarkCard(bookmark, canReorder())); });
+            const groups = new Map();
+            for (const bookmark of visible) {
+                const topic = bookmark.topicTitle || bookmark.topicId || (isEnglish ? 'Other topics' : 'Другие темы');
+                const key = JSON.stringify([normalizePath(bookmark.page), bookmark.topicId || topic]);
+                let group = groups.get(key);
+                if (!group) {
+                    group = document.createElement('section');
+                    group.className = 'bm-topic';
+                    const heading = document.createElement('h3');
+                    heading.textContent = panelScope === 'all' && bookmark.pageTitle ? bookmark.pageTitle + ' · ' + topic : topic;
+                    group.append(heading);
+                    groups.set(key, group);
+                    fragment.append(group);
+                    if (canReorder()) initDragSort(group);
+                }
+                group.append(createBookmarkCard(bookmark, canReorder()));
+            }
             list.appendChild(fragment);
-            if (canReorder()) initDragSort(list);
         }
         requestAnimationFrame(function () {
             list.scrollTop = previousScroll;
@@ -822,29 +903,37 @@
         card.dataset.bmType = data.type;
         card.style.setProperty('--bm-type', getTypeColor(data.type));
 
-        const meta = document.createElement('div');
-        meta.className = 'bm-card-meta';
-        const type = document.createElement('span');
-        type.className = 'bm-card-type';
-        type.textContent = copy.types[data.type] || copy.types.other;
-        meta.appendChild(type);
-        const context = document.createElement('span');
-        context.className = 'bm-card-context';
-        context.textContent = [bookmark.pageTitle, bookmark.topicTitle].filter(Boolean).join(' · ') || copy.currentPage;
-        context.title = context.textContent;
-        meta.appendChild(context);
-        card.appendChild(meta);
-
         const main = document.createElement('button');
         main.type = 'button';
         main.className = 'bm-card-main';
-        main.innerHTML = '<span class="bm-card-copy"><strong></strong><span></span></span><span class="bm-card-open-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>';
+        main.innerHTML = '<span class="bm-card-copy"><span class="bm-card-type"></span><strong></strong></span>';
+        main.querySelector('.bm-card-type').textContent = copy.types[data.type] || copy.types.other;
         main.querySelector('strong').textContent = data.title;
-        main.querySelector('.bm-card-copy > span').textContent = data.excerpt;
         main.setAttribute('aria-label', copy.open + ': ' + data.title);
-        main.addEventListener('click', function () { navigateToBookmark(bookmark); });
-        card.appendChild(main);
-
+        main.addEventListener('click', () => navigateToBookmark(bookmark));
+        card.append(main);
+        if (!managing) {
+            const formula = bookmark.formula || (pageMatches(bookmark) && formulaSource(findBoxById(bookmark.id, bookmark)));
+            const excerpt = data.excerpt || data.title;
+            if (formula || excerpt) {
+                const preview = document.createElement('details');
+                preview.className = 'bm-preview';
+                const summary = document.createElement('summary');
+                summary.setAttribute('aria-label', (isEnglish ? 'Preview ' : 'Предпросмотр — ') + data.title);
+                summary.title = summary.getAttribute('aria-label');
+                summary.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+                const content = document.createElement('div');
+                content.textContent = formula ? (window.AlmanionSearchText?.plainText(formula) || formula) : excerpt;
+                preview.append(summary, content);
+                if (formula) preview.addEventListener('toggle', () => {
+                    if (preview.open && window.katex && !content.querySelector('.katex')) {
+                        window.katex.render(formula, content, { displayMode: true, throwOnError: false, trust: false });
+                    }
+                });
+                card.append(preview);
+            }
+            return card;
+        }
         const actions = document.createElement('div');
         actions.className = 'bm-card-actions';
         if (reorderEnabled) {
@@ -896,6 +985,10 @@
     function persistOrder(orderedIds) {
         orderedIds = Array.from(new Set((orderedIds || []).filter(function (id) { return hasBookmark(id); })));
         if (!orderedIds.length) return;
+        // Replace only this topic's positions in the global manual order.
+        const moving = new Set(orderedIds);
+        let cursor = 0;
+        orderedIds = sortedEntries().map(entry => moving.has(entry.id) ? orderedIds[cursor++] : entry.id);
         const updatedAt = Date.now();
         lastLocalWriteAt = updatedAt;
         orderPersisting = true;
@@ -936,7 +1029,7 @@
             + (Array.from(list.querySelectorAll('.bm-card')).indexOf(card) + 1));
         renderBookmarksList();
         requestAnimationFrame(function () {
-            list.querySelector('[data-bm-id="' + CSS.escape(movedId) + '"] .bm-drag-handle')?.focus();
+            document.getElementById('bookmarksList').querySelector('[data-bm-id="' + CSS.escape(movedId) + '"] .bm-drag-handle')?.focus();
         });
     }
 
@@ -969,12 +1062,13 @@
         state.card.style.top = top + 'px';
         placeDropPlaceholder(state, event.clientY);
 
-        const bounds = state.list.getBoundingClientRect();
+        const scrollArea = state.list.closest('.bookmarks-list');
+        const bounds = scrollArea.getBoundingClientRect();
         const edge = 58;
         if (event.clientY < bounds.top + edge) {
-            state.list.scrollTop -= Math.ceil((bounds.top + edge - event.clientY) / 4);
+            scrollArea.scrollTop -= Math.ceil((bounds.top + edge - event.clientY) / 4);
         } else if (event.clientY > bounds.bottom - edge) {
-            state.list.scrollTop += Math.ceil((event.clientY - (bounds.bottom - edge)) / 4);
+            scrollArea.scrollTop += Math.ceil((event.clientY - (bounds.bottom - edge)) / 4);
         }
     }
 
@@ -1017,7 +1111,7 @@
         pendingPanelRender = false;
         if (shouldRender && panelOpen) renderBookmarksList();
         if (!cancelled && panelOpen) requestAnimationFrame(function () {
-            state.list.querySelector('[data-bm-id="' + CSS.escape(movedId) + '"] .bm-drag-handle')?.focus();
+            document.getElementById('bookmarksList').querySelector('[data-bm-id="' + CSS.escape(movedId) + '"] .bm-drag-handle')?.focus();
         });
     }
 
@@ -1142,6 +1236,7 @@
     }
 
     function highlightBookmarkTarget(box, smooth) {
+        window.AlmanionNoteFilter?.revealMatch(box);
         box.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
         box.classList.add('nav-highlight');
         setTimeout(function () { box.classList.remove('nav-highlight'); }, 1500);
