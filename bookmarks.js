@@ -371,26 +371,138 @@
         return normalizeText(box && (box.innerText || box.textContent)).slice(0, 320);
     }
 
-    function formulaTitle(source) {
-        const expression = source.replace(/\\begin\{[^}]+\}/g, '').trim().split(/&?=|\\\\/)[0];
-        return window.AlmanionSearchText?.plainText(expression).trim().slice(0, 80) || copy.types.formula;
-    }
-
-    function getBookmarkTitle(box) {
-        const strong = box.querySelector('strong');
-        if (strong && normalizeText(strong.textContent)) return normalizeText(strong.textContent).slice(0, 140);
-        const formula = formulaSource(box);
-        if (formula) return formulaTitle(formula);
-        const preview = getBookmarkPreview(box);
-        return preview.split(/[.!?]\s/)[0].slice(0, 140) || copy.types.other;
-    }
-
-    function getBookmarkExcerpt(box, title) {
-        let preview = getBookmarkPreview(box);
-        if (title && preview.toLocaleLowerCase().startsWith(title.toLocaleLowerCase())) {
-            preview = preview.slice(title.length).replace(/^\s*(?:—|–|-|:|\.)\s*/, '');
+    // Keep TeX separate from the text used by search, accessibility and other readers.
+    function mathParts(source) {
+        const parts = [];
+        const tokens = /\\\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$\$([\s\S]*?)\$\$|\$((?:\\.|[^$\\\n])+?)\$/g;
+        let end = 0;
+        for (const match of source.matchAll(tokens)) {
+            if (match[0] === '\\$') continue;
+            if (match.index > end) parts.push({ text: source.slice(end, match.index) });
+            parts.push({
+                text: match[0], tex: match[1] ?? match[2] ?? match[3] ?? match[4],
+                display: match[1] !== undefined || match[3] !== undefined
+            });
+            end = match.index + match[0].length;
         }
-        return preview.slice(0, 260);
+        if (end < source.length) parts.push({ text: source.slice(end) });
+        return parts;
+    }
+
+    function normalizedSource(node) {
+        return mathParts(blockSource(node)).map(part =>
+            part.tex === undefined ? part.text.replace(/\s+/g, ' ') : part.text
+        ).join('').trim();
+    }
+
+    function excerptSource(source, limit, firstSentence = false) {
+        let result = '';
+        for (const part of mathParts(source)) {
+            if (result.length >= limit) break;
+            if (part.tex !== undefined) {
+                result += part.text; // A fraction or environment must stay intact.
+            } else {
+                const text = firstSentence ? part.text.split(/[.!?]\s/, 1)[0] : part.text;
+                result += text.slice(0, limit - result.length);
+                if (text !== part.text) break;
+            }
+        }
+        return result.trim();
+    }
+
+    function mathLabel(tex) {
+        return window.AlmanionSearchText?.plainText(tex) || tex;
+    }
+
+    function plainLabel(source) {
+        return mathParts(source).map(part => part.tex === undefined ? part.text : mathLabel(part.tex)).join('');
+    }
+
+    function blockSource(node) {
+        if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
+        if (node.nodeType !== Node.ELEMENT_NODE || node.matches('button, script, style, svg, [hidden]')) return '';
+        if (node.matches('.katex')) {
+            const tex = node.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
+            if (tex) return node.closest('.katex-display') ? '\\[' + tex + '\\]' : '\\(' + tex + '\\)';
+        }
+        if (node.tagName === 'BR') return ' ';
+        const text = Array.from(node.childNodes, blockSource).join('');
+        return node.matches('p, div, li, tr, td, th, h2, h3, h4') ? ' ' + text + ' ' : text;
+    }
+
+    function shortEquation(tex) {
+        if (tex.length <= 70 && !tex.includes('\\begin')) return '\\(' + tex + '\\)';
+        const lhs = tex.replace(/^\\begin\{(?:aligned|gathered|align\*?)\}/, '').split(/&?=|\\\\/)[0].trim();
+        return lhs.length && lhs.length <= 70 && !lhs.includes('\\begin') ? '\\(' + lhs + '\\)' : copy.types.formula;
+    }
+
+    function blockDisplayData(box) {
+        const source = normalizedSource(box);
+        const type = getBoxType(box);
+        const strong = box.querySelector('strong');
+        const formula = type === 'formula' ? mathParts(source).find(part => part.tex !== undefined)?.tex : '';
+        const title = (strong && excerptSource(normalizedSource(strong), 140))
+            || (formula && shortEquation(formula)) || excerptSource(source, 140, true) || copy.types.other;
+        const body = source.startsWith(title) ? source.slice(title.length).replace(/^\s*[—–:.-]?\s*/, '') : source;
+        return { type, formula, title, source, excerpt: type === 'formula' ? source : excerptSource(body || source, 260) };
+    }
+
+    const bookmarkScript = document.currentScript?.src || location.href;
+    let mathAssets;
+    function loadBookmarkMath() {
+        if (mathAssets) return mathAssets;
+        const base = new URL('vendor/katex/', bookmarkScript);
+        function loadAsset(filename, style, directory = base) {
+            const tag = document.createElement(style ? 'link' : 'script');
+            if (style) tag.rel = 'stylesheet';
+            const attribute = style ? 'href' : 'src';
+            tag[attribute] = new URL(filename, directory).href;
+            return new Promise((resolve, reject) => {
+                tag.onload = resolve;
+                tag.onerror = () => {
+                    tag.remove();
+                    if (directory === base && base.protocol === 'file:') {
+                        resolve(loadAsset(filename, style, new URL('node_modules/katex/dist/', bookmarkScript)));
+                    } else reject(new Error('KaTeX asset unavailable'));
+                };
+                document.head.append(tag);
+            });
+        }
+        const styled = Array.from(document.querySelectorAll('link[rel="stylesheet"][href*="katex.min.css"]')).some(link => link.sheet);
+        mathAssets = Promise.all([
+            styled || loadAsset('katex.min.css', true),
+            window.katex || loadAsset('katex.min.js', false)
+        ]).then(() => window.katex).catch(() => { mathAssets = null; return null; });
+        return mathAssets;
+    }
+
+    function renderBookmarkText(element, source, compact = false) {
+        const formulas = [];
+        element.replaceChildren();
+        for (const part of mathParts(source)) {
+            if (part.tex === undefined) {
+                element.append(document.createTextNode(part.text));
+                continue;
+            }
+            const span = document.createElement('span');
+            span.className = part.display && !compact ? 'bm-math-display' : 'bm-math-inline';
+            span.textContent = mathLabel(part.tex);
+            element.append(span);
+            formulas.push({ span, tex: part.tex, displayMode: part.display && !compact });
+        }
+        if (!formulas.length) { element.dataset.mathReady = 'true'; return; }
+        loadBookmarkMath().then(engine => {
+            if (!engine || !element.isConnected) return;
+            for (const {span, tex, displayMode} of formulas) {
+                try {
+                    engine.render(tex, span, {
+                        displayMode, trust: false, throwOnError: true,
+                        macros: typeof KATEX_OPTIONS === 'undefined' ? {} : { ...KATEX_OPTIONS.macros }
+                    });
+                } catch (_) { span.textContent = tex; }
+            }
+            element.dataset.mathReady = 'true';
+        });
     }
 
     function getBoxType(box) {
@@ -401,7 +513,7 @@
     function getTopicTitle(topic) {
         if (!topic) return '';
         const heading = topic.querySelector(':scope > .topic-title, :scope > h1, :scope > h2, :scope > h3');
-        return normalizeText(heading && heading.textContent);
+        return heading ? normalizedSource(heading) : '';
     }
 
     function cleanPageTitle() {
@@ -410,27 +522,23 @@
         return normalizeText(document.title).split(/\s+[|·—]\s+/)[0] || location.pathname;
     }
 
-    function formulaSource(box) {
-        if (!box?.classList.contains('formula-box')) return '';
-        const annotation = box.querySelector('annotation[encoding="application/x-tex"]');
-        const raw = annotation?.textContent || box.textContent.match(/\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)/)?.slice(1).find(Boolean);
-        return (raw || '').trim().slice(0, 2000);
-    }
-
     function bookmarkMetadata(box) {
         const topic = box.closest('.topic[id], .content-section[id]');
-        const title = getBookmarkTitle(box);
+        const data = blockDisplayData(box);
+        const title = plainLabel(data.title);
+        const excerpt = plainLabel(data.excerpt);
         return {
             page: location.pathname,
             pageTitle: cleanPageTitle(),
             topicId: topic ? topic.id : '',
             topicTitle: getTopicTitle(topic),
             blockKey: getBlockKey(box),
-            formula: formulaSource(box),
-            title: title,
-            excerpt: getBookmarkExcerpt(box, title),
-            preview: getBookmarkPreview(box),
-            type: getBoxType(box)
+            formula: data.formula || '',
+            title, excerpt,
+            mathTitle: data.title !== title ? data.title : '',
+            mathExcerpt: data.excerpt !== excerpt ? data.excerpt : '',
+            preview: plainLabel(excerptSource(data.source, 320)).slice(0, 320),
+            type: data.type
         };
     }
 
@@ -818,7 +926,7 @@
 
     function matchesSearch(bookmark) {
         if (!panelQuery) return true;
-        return [bookmark.title, bookmark.excerpt, bookmark.preview, bookmark.topicTitle, bookmark.pageTitle, copy.types[bookmark.type]]
+        return [bookmark.title, bookmark.excerpt, bookmark.formula, bookmark.mathTitle, bookmark.mathExcerpt, bookmark.preview, bookmark.topicTitle, bookmark.pageTitle, copy.types[bookmark.type]]
             .map(normalizeText).join(' ').toLocaleLowerCase().includes(panelQuery);
     }
 
@@ -872,7 +980,7 @@
                     group = document.createElement('section');
                     group.className = 'bm-topic';
                     const heading = document.createElement('h3');
-                    heading.textContent = panelScope === 'all' && bookmark.pageTitle ? bookmark.pageTitle + ' · ' + topic : topic;
+                    renderBookmarkText(heading, panelScope === 'all' && bookmark.pageTitle ? bookmark.pageTitle + ' · ' + topic : topic, true);
                     group.append(heading);
                     groups.set(key, group);
                     fragment.append(group);
@@ -891,17 +999,50 @@
 
     function bookmarkDisplayData(bookmark) {
         const box = pageMatches(bookmark) ? findBoxById(bookmark.id, bookmark) : null;
-        if (!box) {
-            const title = bookmark.title || bookmark.preview || copy.types.other;
-            const rawFormula = bookmark.type === 'formula' && /^\\(?:\[|\(|begin)/.test(title);
-            return {
-                title: rawFormula ? formulaTitle(bookmark.formula || title) : title,
-                excerpt: bookmark.excerpt || bookmark.preview || '',
-                type: bookmark.type || 'other'
-            };
-        }
-        const title = getBookmarkTitle(box);
-        return { title: title, excerpt: getBookmarkExcerpt(box, title), type: getBoxType(box) };
+        if (box) return blockDisplayData(box);
+        const title = bookmark.mathTitle || bookmark.title || bookmark.preview || copy.types.other;
+        const type = bookmark.type || 'other';
+        const oldEquation = type === 'formula' && bookmark.formula && !bookmark.mathExcerpt;
+        return {
+            title: oldEquation && (!bookmark.title || /^\\(?:\[|\(|begin)/.test(title) || title === plainLabel(shortEquation(bookmark.formula)) || title === mathLabel(bookmark.formula))
+                ? shortEquation(bookmark.formula) : title,
+            excerpt: bookmark.mathExcerpt || (oldEquation ? '\\[' + bookmark.formula + '\\]' : bookmark.excerpt || bookmark.preview || title),
+            type
+        };
+    }
+
+    // Older snapshots sometimes contain only the flattened glyphs. Recover their
+    // preview from the public lesson on demand, without rewriting the saved record.
+    let publicPages;
+    const legacyPages = new Map();
+    async function originalBookmarkData(bookmark) {
+        if (!bookmark.page || pageMatches(bookmark) || 'mathExcerpt' in bookmark) return null;
+        try {
+            const url = new URL(bookmark.page, location.href);
+            if (url.origin !== location.origin || url.protocol === 'file:') return null;
+            if (!publicPages) {
+                publicPages = fetch(new URL('content/subjects.json', bookmarkScript)).then(async response => {
+                    if (!response.ok) throw new Error('Subject list unavailable');
+                    const subjects = await response.json();
+                    return new Set([...subjects.map(subject => subject.page), 'physics-exam.html', 'geometry-formulas.html']
+                        .map(file => new URL(file, bookmarkScript).href));
+                }).catch(error => { publicPages = null; throw error; });
+            }
+            if (!(await publicPages).has(url.href)) return null;
+            if (!legacyPages.has(url.href)) {
+                const load = fetch(url).then(async response => {
+                    if (!response.ok) throw new Error('Lesson unavailable');
+                    const template = document.createElement('template');
+                    template.innerHTML = await response.text();
+                    return template.content;
+                }).catch(error => { legacyPages.delete(url.href); throw error; });
+                if (legacyPages.size >= 3) legacyPages.delete(legacyPages.keys().next().value);
+                legacyPages.set(url.href, load);
+            }
+            const root = await legacyPages.get(url.href);
+            const box = findBoxById(bookmark.id, bookmark, root);
+            return box ? blockDisplayData(box) : null;
+        } catch (_) { return null; }
     }
 
     function createBookmarkCard(bookmark, reorderEnabled) {
@@ -917,27 +1058,36 @@
         main.className = 'bm-card-main';
         main.innerHTML = '<span class="bm-card-copy"><span class="bm-card-type"></span><strong></strong></span>';
         main.querySelector('.bm-card-type').textContent = copy.types[data.type] || copy.types.other;
-        main.querySelector('strong').textContent = data.title;
-        main.setAttribute('aria-label', copy.open + ': ' + data.title);
+        renderBookmarkText(main.querySelector('strong'), data.title, true);
+        const label = plainLabel(data.title);
+        main.setAttribute('aria-label', copy.open + ': ' + label);
         main.addEventListener('click', () => navigateToBookmark(bookmark));
         card.append(main);
         if (!managing) {
-            const formula = bookmark.formula || (pageMatches(bookmark) && formulaSource(findBoxById(bookmark.id, bookmark)));
             const excerpt = data.excerpt || data.title;
-            if (formula || excerpt) {
+            if (excerpt) {
                 const preview = document.createElement('details');
                 preview.className = 'bm-preview';
                 const summary = document.createElement('summary');
-                summary.setAttribute('aria-label', (isEnglish ? 'Preview ' : 'Предпросмотр — ') + data.title);
+                summary.setAttribute('aria-label', (isEnglish ? 'Preview ' : 'Предпросмотр — ') + label);
                 summary.title = summary.getAttribute('aria-label');
                 summary.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
                 const content = document.createElement('div');
-                content.textContent = formula ? (window.AlmanionSearchText?.plainText(formula) || formula) : excerpt;
                 preview.append(summary, content);
-                if (formula) preview.addEventListener('toggle', () => {
-                    if (preview.open && window.katex && !content.querySelector('.katex')) {
-                        window.katex.render(formula, content, { displayMode: true, throwOnError: false, trust: false });
-                    }
+                let restored = false;
+                preview.addEventListener('toggle', async () => {
+                    if (!preview.open) return;
+                    if (!content.dataset.mathReady) renderBookmarkText(content, excerpt);
+                    if (restored) return;
+                    const original = await originalBookmarkData(bookmark);
+                    if (!original || !preview.isConnected || !preview.open) return;
+                    restored = true;
+                    renderBookmarkText(main.querySelector('strong'), original.title, true);
+                    const name = plainLabel(original.title);
+                    main.setAttribute('aria-label', copy.open + ': ' + name);
+                    summary.title = (isEnglish ? 'Preview ' : 'Предпросмотр — ') + name;
+                    summary.setAttribute('aria-label', summary.title);
+                    renderBookmarkText(content, original.excerpt);
                 });
                 card.append(preview);
             }
@@ -949,7 +1099,7 @@
             const handle = document.createElement('button');
             handle.type = 'button';
             handle.className = 'bm-drag-handle';
-            handle.setAttribute('aria-label', copy.move + ': ' + data.title);
+            handle.setAttribute('aria-label', copy.move + ': ' + label);
             handle.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
             handle.addEventListener('keydown', function (event) {
                 if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -961,7 +1111,7 @@
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'bm-card-delete';
-        remove.setAttribute('aria-label', copy.remove + ': ' + data.title);
+        remove.setAttribute('aria-label', copy.remove + ': ' + label);
         remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/></svg>';
         remove.addEventListener('click', function () { deleteBookmarkFromPanel(bookmark); });
         actions.appendChild(remove);
@@ -1197,14 +1347,14 @@
         }[type] || '#727889';
     }
 
-    function findBoxById(bookmarkId, bookmark) {
+    function findBoxById(bookmarkId, bookmark, root = document) {
         let key = bookmark && bookmark.blockKey;
         const marker = String(bookmarkId || '').indexOf('__b__');
         if (!key && marker >= 0) {
             try { key = decodeURIComponent(String(bookmarkId).slice(marker + 5)); } catch (_) {}
         }
         if (key) {
-            const found = Array.from(document.querySelectorAll(BLOCK_SELECTOR)).find(function (box) {
+            const found = Array.from(root.querySelectorAll(BLOCK_SELECTOR)).find(function (box) {
                 return getBlockKey(box) === key;
             });
             if (found) return found;
@@ -1215,7 +1365,7 @@
             : String(bookmarkId || '');
         const parts = scoped.split('_');
         const index = Number.parseInt(parts.pop(), 10);
-        const topic = document.getElementById(parts.join('_'));
+        const topic = root.getElementById(parts.join('_'));
         if (!topic || !Number.isFinite(index)) return null;
         return Array.from(topic.querySelectorAll(BLOCK_SELECTOR)).filter(isTopLevelBlock)[index] || null;
     }

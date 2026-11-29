@@ -166,7 +166,7 @@ body:not(.no-hover) .bookmark-btn:not(.bookmarked):hover .bookmark-icon,
     cursor: pointer;
 }
 .bookmarks-close { font-size: 1.5rem; }
-.bookmarks-back svg, .bm-preview svg { width: 18px; height: 18px; }
+.bookmarks-back svg, .bm-preview summary > svg { width: 18px; height: 18px; }
 .bookmarks-close:hover, .bookmarks-back:hover, .bookmarks-search-clear:hover { background: var(--bg-tertiary); }
 .bookmarks-back, .bookmarks-view .bookmarks-close, .bookmarks-search-clear[hidden] { display: none; }
 .bookmarks-view .bookmarks-back { display: grid; }
@@ -364,7 +364,7 @@ body.bookmarks-reordering {
     text-align: start;
     cursor: pointer;
 }
-.bm-card-copy { display: grid; gap: .15rem; }
+.bm-card-copy { display: grid; gap: .15rem; min-width: 0; }
 .bm-card-copy strong {
     display: -webkit-box;
     overflow: hidden;
@@ -410,6 +410,21 @@ body.bookmarks-reordering {
     overflow-wrap: anywhere;
     font-size: .85rem;
     line-height: 1.5;
+}
+.bm-card-copy strong:has(.bm-math-inline) {
+    display: block;
+    -webkit-line-clamp: unset;
+}
+.bm-math-inline { white-space: nowrap; }
+.bm-math-display {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+.bm-math-display > .katex-display {
+    width: max-content;
+    margin: .3em 0;
 }
 .bm-card-actions { gap: .1rem; padding-inline-end: .25rem; }
 .bm-drag-handle,

@@ -51,9 +51,9 @@ assert.match(runtime, /ensure\('bookmarks'\)/,
 
 ['geometry-formulas.html', 'physics-exam.html'].forEach(function (page) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
-    assert.match(html, /styles\/bookmarks\.css\?v=20261129-1/,
+    assert.match(html, /styles\/bookmarks\.css\?v=20261129-2/,
         page + ' must load the redesigned bookmarks layer');
-    assert.match(html, /bookmarks\.js\?v=20261129-1/,
+    assert.match(html, /bookmarks\.js\?v=20261129-2/,
         page + ' must load the current bookmarks runtime');
 });
 

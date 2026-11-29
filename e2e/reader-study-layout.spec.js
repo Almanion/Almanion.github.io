@@ -122,10 +122,57 @@ test('a saved equation has a readable label and an expandable preview offline', 
         AlmanionBookmarks.open();
     });
     const card = page.locator('.bm-card[data-bm-type="formula"]');
-    await expect(card.locator('strong')).toHaveText(/наиболее/);
-    await expect(card.locator('strong')).not.toContainText('\\');
+    await expect(card.locator('strong .katex-html')).toContainText('наиболее');
     await card.locator('summary').click();
-    await expect(card.locator('.bm-preview[open] > div')).toBeVisible();
+    await expect(card.locator('.bm-preview .katex-display annotation')).toContainText('\\begin{aligned}');
+    await expect(card.locator('.katex-error')).toHaveCount(0);
+});
+
+test('bookmarks keep mixed text and complete TeX on a phone in another subject', async ({ page }) => {
+    await page.setViewportSize({ width: 350, height: 800 });
+    await page.goto('/physics-10.html');
+    const equation = await page.evaluate(async () => {
+        await AlmanionNoteRuntime.ensure('bookmarks');
+        const box = document.createElement('div');
+        box.className = 'definition-box';
+        box.dataset.noteBlock = 'bookmark-tex-test';
+        box.innerHTML = '<strong>Давление <i></i></strong><p></p>';
+        document.querySelector('.topic').append(box);
+        katex.render('p_0', box.querySelector('i'));
+        const equation = Array.from({ length: 40 }, (_, i) => 'x_{' + i + '}').join('+');
+        box.querySelector('p').textContent = 'Сумма $a^2$ и ' + '\\(\\frac{b}{c}\\)' + '. $$' + equation + '$$';
+        window.dispatchEvent(new CustomEvent('almanion:content-ready', { detail: {root: box.parentElement} }));
+        box.querySelector('.bookmark-btn').click();
+        return equation;
+    });
+    await page.goto('/russian-ege.html');
+    await expect(page.locator('script[src*="katex.min.js"]')).toHaveCount(0);
+    await page.evaluate(async () => { await AlmanionNoteRuntime.ensure('bookmarks'); AlmanionBookmarks.open(); });
+    await page.getByRole('button', { name: /Все предметы/ }).click();
+    const card = page.locator('.bm-card');
+    await expect(card.locator('strong annotation')).toHaveText('p_0');
+    await card.locator('summary').click();
+    await expect(card.locator('.bm-preview annotation')).toHaveText(['a^2', '\\frac{b}{c}', equation]);
+    const display = card.locator('.bm-math-display');
+    await expect.poll(() => display.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+    expect(await page.locator('#bookmarksList').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await expect(card.locator('.bm-preview')).toContainText('Сумма');
+    await expect(card.locator('.katex-error')).toHaveCount(0);
+});
+
+test('old cross-subject bookmarks recover missing TeX from their original block', async ({ page }) => {
+    const id = 'physics-10__b__maxwell-characteristic-speeds';
+    await page.addInitScript(id => localStorage.setItem('almanion_bookmarks_guest', JSON.stringify({
+        [id]: { page: '/physics-10.html', blockKey: 'maxwell-characteristic-speeds', topicId: 'speeds',
+            title: 'Скорости', excerpt: 'vсредняя', type: 'formula', timestamp: 10 }
+    })), id);
+    await page.goto('/russian-ege.html');
+    await page.evaluate(async () => { await AlmanionNoteRuntime.ensure('bookmarks'); AlmanionBookmarks.open(); });
+    await page.getByRole('button', { name: /Все предметы/ }).click();
+    const card = page.locator('.bm-card');
+    await card.locator('summary').click();
+    await expect(card.locator('.bm-preview .katex-display annotation')).toContainText('\\end{aligned}');
+    await expect(card.locator('strong .katex-html')).toContainText('наиболее');
 });
 
 test('home searches across subjects on demand, restores focus and opens the exact paragraph', async ({ page }) => {
