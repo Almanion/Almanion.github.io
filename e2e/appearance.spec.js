@@ -25,7 +25,7 @@ function mockAvatarAccount(expTheme) {
         ref(key) {
             const isIdentity = key === 'accountProfiles/' + user.uid + '/identity';
             const record = key === 'accountProfiles/' + user.uid ? { identity: { color: 'ink' } }
-                : key === '.info/connected' ? true : null;
+                : key === '.info/connected' || key.endsWith('/contentEditor') ? true : null;
             const snapshot = { val: () => record, exists: () => record !== null };
             return {
                 once: async () => snapshot,
@@ -44,6 +44,48 @@ function mockAvatarAccount(expTheme) {
     database.ServerValue = { TIMESTAMP: 0 };
     window.firebase = { apps: [{}], initializeApp() {}, auth, database };
 }
+
+test('account menu has consistent pointer and keyboard feedback across pages', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 860 });
+    await page.addInitScript(mockAvatarAccount, 'dark');
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+        ? route.continue() : route.abort());
+    for (const path of ['/', '/physics-10.html', '/matcenter.html', '/forecast.html']) {
+        await page.goto(path);
+        await page.waitForFunction(() => window.AlmanionAccount?.getUser());
+        await page.evaluate(() => window.AlmanionAccount.openAccount());
+        const menu = page.getByRole('dialog', { name: 'Профиль' });
+        const items = menu.locator('.auth-submit');
+        await expect(items).toHaveCount(5);
+        const masks = await items.evaluateAll(nodes => nodes.map(node => getComputedStyle(node, '::before').maskImage));
+        expect(masks.every(mask => mask.includes('image/svg+xml'))).toBe(true);
+        expect(new Set(masks).size).toBe(5);
+        const profile = menu.getByRole('link', { name: 'Мой профиль' });
+        await profile.hover();
+        await expect(profile).toHaveCSS('background-color', 'rgb(28, 29, 51)');
+        await expect(profile).toHaveCSS('transform', 'none');
+        await expect(profile).toHaveCSS('box-shadow', 'none');
+        await profile.focus();
+        await page.keyboard.press('Tab');
+        const editor = menu.getByRole('link', { name: 'Конструктор конспектов' });
+        await expect(editor).toBeFocused();
+        await expect(editor).toHaveCSS('outline-style', 'solid');
+        await menu.getByRole('button', { name: 'Выйти' }).focus();
+        await page.keyboard.press('Tab');
+        await expect(menu.getByRole('button', { name: 'Закрыть' })).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(menu.getByRole('button', { name: 'Выйти' })).toBeFocused();
+        await page.setViewportSize({ width: 320, height: 568 });
+        const dimensions = await items.evaluateAll(nodes => nodes.map(node => {
+            const { left, right, height } = node.getBoundingClientRect();
+            return height >= 44 && left >= 0 && right <= innerWidth && node.scrollWidth <= node.clientWidth + 1;
+        }));
+        expect(dimensions.every(Boolean)).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await page.setViewportSize({ width: 1440, height: 860 });
+    }
+});
 
 test('avatar surfaces animate only with full site motion and respect reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });

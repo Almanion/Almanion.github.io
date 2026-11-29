@@ -285,6 +285,7 @@
         if (!btn) return;
         btn.classList.toggle('is-loading', !authStateKnown);
         if (user) {
+            loadAccountMenuStyle();
             const name = identity.nickname || user.displayName || user.email || '';
             const forecastCount = reviewSources.forecast?.count || 0;
             btn.classList.add('signed-in');
@@ -618,6 +619,16 @@
         ov.className = 'auth-overlay hidden';
         ov.addEventListener('click', function (e) { if (e.target === ov) hideOverlay(); });
         ov.addEventListener('keydown', function (event) {
+            if (event.key === 'Tab' && ov.querySelector('.account-session-modal')) {
+                const controls = Array.from(ov.querySelectorAll('a[href], button:not(:disabled), summary'))
+                    .filter(control => control.tabIndex >= 0 && control.getClientRects().length);
+                if (!controls.length) return;
+                const current = controls.indexOf(document.activeElement);
+                const next = (current + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+                event.preventDefault();
+                controls[next].focus();
+                return;
+            }
             if (event.key !== 'Escape') return;
             event.preventDefault();
             hideOverlay();
@@ -1002,7 +1013,18 @@
     }
 
     // ---------- Окно «вы вошли» ----------
+    function loadAccountMenuStyle() {
+        if (document.querySelector('link[data-account-menu]')) return;
+        const sheet = document.createElement('link');
+        sheet.rel = 'stylesheet';
+        sheet.dataset.accountMenu = '';
+        sheet.href = new URL('styles/account-menu.css?v=20261129-1', profileUrl).href;
+        sheet.addEventListener('error', () => sheet.remove(), { once: true });
+        document.head.appendChild(sheet);
+    }
+
     function openAccountMenu() {
+        loadAccountMenuStyle();
         const ov = ensureOverlay();
         const email = (user && user.email) || 'Аккаунт';
         const appleLinked = user.providerData?.some(function (provider) { return provider.providerId === 'apple.com'; });

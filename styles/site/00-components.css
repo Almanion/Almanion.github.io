@@ -857,8 +857,8 @@ body:not(.no-hover) .kc-answer-remember:hover { background: var(--success-color)
     transition: color 150ms ease, background-color 150ms ease, transform 120ms ease;
 }
 
-#accountOverlay .auth-submit:hover:not(:disabled) { background: var(--accent-hover); }
-#accountOverlay .auth-submit:active:not(:disabled) { transform: scale(0.985); }
+#accountOverlay .account-modal:not(.account-session-modal) .auth-submit:hover:not(:disabled) { background: var(--accent-hover); }
+#accountOverlay .account-modal:not(.account-session-modal) .auth-submit:active:not(:disabled) { transform: scale(0.985); }
 
 .matcenter-auth-home {
     display: flex;
@@ -1033,8 +1033,6 @@ body:not(.no-hover) .kc-answer-remember:hover { background: var(--success-color)
 .account-identity > div { min-width: 0; }
 #accountOverlay .account-identity h2 { margin: 0 0 3px; }
 #accountOverlay .account-identity .account-email { margin: 0; font-size: .85rem; font-weight: 480; color: var(--text-secondary) !important; overflow-wrap: anywhere; word-break: normal; }
-#accountOverlay .account-session-modal .account-editor-link:not(#accProfile) { background: var(--bg-tertiary); color: var(--text-primary); }
-#accountOverlay .account-session-modal .account-editor-link:not(#accProfile):hover { background: var(--border-color); }
 #accIdentityName { overflow-wrap: anywhere; }
 body.dark-theme .sidebar-header .account-btn { background: rgba(255,255,255,0.2); color: #fff; }
 body.dark-theme .sidebar-header .account-btn:hover { background: rgba(255,255,255,0.3); }
@@ -1121,9 +1119,6 @@ body:is(.exp-dark, .dark-theme) .account-apple-dark { display: block; }
 .account-link { display: block; margin: 0.8rem auto 0; background: none; border: none; color: var(--accent-color); font: inherit; font-size: 0.85rem; cursor: pointer; }
 .account-link:hover { text-decoration: underline; }
 .account-link:disabled { opacity: 0.62; cursor: wait; text-decoration: none; }
-#accountOverlay .account-signout { color: white; background: #ae383b; }
-#accountOverlay .account-signout:hover:not(:disabled) { background: #912d30; }
-
 /* ============================================
    Нижняя навигация — нативный мобильный экспериментальный дизайн
    ============================================ */
