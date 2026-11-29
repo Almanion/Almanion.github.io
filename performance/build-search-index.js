@@ -63,7 +63,7 @@ function parseEntries(html, page) {
         if (frame.entry) {
             const index = activeEntries.lastIndexOf(frame.entry);
             if (index >= 0) activeEntries.splice(index, 1);
-            const text = plainText(frame.entry.text.join(' '));
+            const text = frame.entry.text.join(' ').replace(/\s+/g, ' ').trim();
             if (!frame.entry.title && frame.entry.accentWord) frame.entry.title = text;
             if (frame.entry.id && text && !frame.entry.hasAccentChildren) {
                 entries.push({

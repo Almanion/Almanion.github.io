@@ -49,6 +49,25 @@ function decision(uid, status, extra = {}) {
             }));
         }
 
+        const reader = 'note-review-reader';
+        const report = uid => {
+            const id = viewer.ref('noteErrorReports').push().key;
+            return { ['noteErrorReports/' + id]: { authorUid: uid, page: 'physics-10.html', topic: 'law', block: 'equation',
+                title: 'Закон', quote: 'p', comment: 'Уточните индекс', submittedAt: serverTime(), status: 'pending' },
+                ['noteErrorClocks/' + uid]: { id, at: serverTime() } };
+        };
+        const first = report(reader);
+        const target = Object.keys(first)[0];
+        await assertFails(anonymous.ref().update(report('note-review-guest')));
+        await assertFails(viewer.ref(target).set(first[target]));
+        await assertFails(viewer.ref().update(report(AUTHOR)));
+        await assertSucceeds(viewer.ref().update(first));
+        await assertFails(viewer.ref().update(report(reader)));
+        await assertFails(viewer.ref(target).once('value'));
+        await assertSucceeds(owner.ref('noteErrorReports').orderByChild('status').equalTo('pending').once('value'));
+        await assertFails(other.ref(target + '/status').set('resolved'));
+        await assertSucceeds(owner.ref(target + '/status').set('resolved'));
+
         const id = author.ref('noteReviewInbox').push().key;
         const inbox = 'noteReviewInbox/' + id;
         const version = 'noteReviewVersions/' + id;

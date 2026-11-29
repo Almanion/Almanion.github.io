@@ -2,6 +2,7 @@
     'use strict';
 
     const kinds = {
+        reports: { label: 'Ошибки', icon: 'error' },
         notes: { label: 'Конспекты', page: 'admin.html', section: 'reviews', icon: 'notes' },
         art: { label: 'Фон', page: 'index.html', section: 'background-review', icon: 'art' },
         forecast: { label: 'Прогнозы', page: 'forecast.html', section: '', icon: 'forecast' }
@@ -31,7 +32,7 @@
     const formatter = new Intl.NumberFormat('ru-RU');
 
     function counts(model) {
-        const awaiting = (model.notes?.count || 0) + (model.art?.count || 0);
+        const awaiting = (model.notes?.count || 0) + (model.art?.count || 0) + (model.reports?.count || 0);
         const unread = model.forecast?.count || 0;
         const summary = [awaiting && formatter.format(awaiting) + ' на проверке',
             unread && formatter.format(unread) + (unread === 1 ? ' новое' : ' новых')].filter(Boolean).join(' · ');
@@ -66,7 +67,7 @@
         return { key, label: (sameYear ? dateShort : dateLong).format(at) };
     }
 
-    function create({ baseUrl, retry, markForecast }) {
+    function create({ baseUrl, retry, markForecast, resolveReport }) {
         const bell = button('account-notifications-trigger');
         bell.id = 'accountNotificationsBtn';
         bell.setAttribute('aria-haspopup', 'dialog');
@@ -165,6 +166,15 @@
             icon(tail, 'arrow');
             link.append(decoration, copy, tail);
             row.append(link);
+            if (item.kind === 'reports') {
+                const done = button('account-notifications-mark', 'Отметить разобранным');
+                done.onclick = async () => {
+                    done.disabled = true;
+                    try { await resolveReport(item.id); }
+                    catch (_) { done.textContent = 'Повторить'; done.disabled = false; }
+                };
+                row.append(done);
+            }
             return row;
         }
 

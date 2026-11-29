@@ -131,6 +131,11 @@ document.addEventListener('DOMContentLoaded', () => {
     initSidebarCollapse();
     initCopyableBlocks();
     initSelectionDefinitions();
+    if (document.querySelector('.main-content .topic, .main-content .content-section[id]')) {
+        const script = document.createElement('script');
+        script.src = 'reading-place.js?v=20261130';
+        document.head.append(script);
+    }
 });
 
 // ============================================
@@ -1099,11 +1104,11 @@ function initSelectionDefinitions() {
         const selection = window.getSelection();
         const element = selection?.anchorNode?.nodeType === 1 ? selection.anchorNode : selection?.anchorNode?.parentElement;
         const text = selection?.toString().trim();
-        if (!text || text.length > 100 || !element?.closest('.main-content') || element.closest('input, textarea, [contenteditable]')) return;
+        if (!text || text.length > 600 || !element?.closest('.main-content') || element.closest('input, textarea, [contenteditable]')) return;
         pending = Promise.all([
-            resource('link', 'styles/selection-definitions.css?v=20261004-1'),
+            resource('link', 'styles/selection-definitions.css?v=20261130'),
             window.AlmanionSafeHtml ? Promise.resolve() : resource('script', 'safe-html.js?v=20261004-1')
-        ]).then(() => resource('script', 'selection-definitions.js?v=20261009-3')).catch(() => {
+        ]).then(() => resource('script', 'selection-definitions.js?v=20261130')).catch(() => {
             window.AlmanionToast?.show('Не удалось загрузить поиск определений. Выделите слово ещё раз.', { type: 'error' });
         }).finally(() => { pending = null; });
     });

@@ -53,7 +53,7 @@ assert.match(runtime, /ensure\('bookmarks'\)/,
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     assert.match(html, /styles\/bookmarks\.css\?v=20261129-2/,
         page + ' must load the redesigned bookmarks layer');
-    assert.match(html, /bookmarks\.js\?v=20261129-2/,
+    assert.match(html, /bookmarks\.js\?v=20261130-1/,
         page + ' must load the current bookmarks runtime');
 });
 

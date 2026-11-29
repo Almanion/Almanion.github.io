@@ -106,9 +106,14 @@
             const element = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
             if (!element?.closest('.main-content') || element.closest('input, textarea, [contenteditable], .selection-definition-popover, .reader-tool-dialog')) return null;
             const text = selected.toString().trim();
-            if (!text || text.length > 100 || text.split(/\s+/).length > 6) return null;
+            const start = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+            const end = range.endContainer.nodeType === 1 ? range.endContainer : range.endContainer.parentElement;
+            const from = win.AlmanionReading?.address(start), to = win.AlmanionReading?.address(end);
+            const report = from?.block && from.topic === to?.topic && from.block === to.block ? from : null;
+            const lookup = text.length <= 100 && text.split(/\s+/).length <= 6;
+            if (!text || text.length > 600 || (!lookup && !report)) return null;
             const rect = Array.from(range.getClientRects()).find(r => r.width && r.height && r.bottom > 0 && r.top < win.innerHeight);
-            return rect ? { text, range: range.cloneRange() } : null;
+            return rect ? { text, lookup, report, range: range.cloneRange() } : null;
         }
         function close() {
             generation++; current = ''; anchor = null;
@@ -138,12 +143,74 @@
         function shell(text) {
             create(); popup.replaceChildren(); popup.hidden = false;
             const header = doc.createElement('header');
-            const title = doc.createElement('strong'); title.textContent = text;
+            const title = doc.createElement('strong'); title.textContent = text.length > 100 ? text.slice(0, 97) + '…' : text;
             const button = doc.createElement('button'); button.type = 'button'; button.dataset.definitionClose = '';
             button.setAttribute('aria-label', label('Закрыть определение', 'Close definition')); button.textContent = '×';
             header.append(title, button);
             const body = doc.createElement('div'); body.className = 'selection-definition-body'; body.setAttribute('aria-live', 'polite');
             popup.append(header, body); return body;
+        }
+        function composeReport(selected) {
+            const dialog = doc.createElement('dialog');
+            dialog.className = 'note-report-dialog';
+            dialog.setAttribute('aria-label', 'Сообщить об ошибке');
+            dialog.innerHTML = '<form><h2>Сообщить об ошибке</h2><blockquote></blockquote>' +
+                '<label>Что исправить?<textarea required maxlength="1000" rows="4"></textarea></label>' +
+                '<p role="status"></p><footer><button type="button">Отмена</button><button type="submit">Отправить</button></footer></form>';
+            const form = dialog.querySelector('form'), input = form.querySelector('textarea');
+            const status = form.querySelector('[role=status]'), submit = form.querySelector('[type=submit]');
+            const quote = selected.text;
+            form.querySelector('blockquote').textContent = quote;
+            const account = () => win.AlmanionAccount?.getUser?.();
+            const cancel = form.querySelector('[type=button]');
+            cancel.onclick = () => dialog.close();
+            const update = () => { submit.textContent = account()?.email ? 'Отправить' : 'Войти и отправить'; };
+            win.addEventListener('almanion-account-ready', update);
+            dialog.addEventListener('close', () => {
+                win.removeEventListener('almanion-account-ready', update); dialog.remove();
+            });
+            form.onsubmit = async event => {
+                event.preventDefault();
+                const comment = input.value.trim();
+                if (!comment) { input.focus(); return; }
+                if (!win.AlmanionAccount) {
+                    try { await win.AlmanionNoteRuntime?.ensure('account'); } catch (_) { /* Offer a retry below. */ }
+                }
+                if (!account()?.email) {
+                    if (!win.AlmanionAccount?.openLogin) { status.textContent = 'Аккаунт пока недоступен. Попробуйте ещё раз.'; return; }
+                    dialog.close();
+                    win.AlmanionAccount.openLogin();
+                    const overlay = doc.getElementById('accountOverlay');
+                    if (overlay) {
+                        const observer = new MutationObserver(() => {
+                            if (!overlay.classList.contains('hidden')) return;
+                            observer.disconnect();
+                            composeReport({ ...selected, draft: comment });
+                        });
+                        observer.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+                    }
+                    return;
+                }
+                if (submit.disabled) return;
+                if (!win.navigator.onLine) { status.textContent = 'Нет сети. Текст сохранён в этом окне.'; return; }
+                submit.disabled = true; status.textContent = 'Отправляем…';
+                try {
+                    const db = win.firebase.database();
+                    const uid = account().uid, id = db.ref('noteErrorReports').push().key;
+                    const at = win.firebase.database.ServerValue.TIMESTAMP;
+                    await db.ref().update({
+                        ['noteErrorReports/' + id]: { ...selected.report, title: selected.report.title.slice(0, 180),
+                            quote, comment, authorUid: uid, submittedAt: at, status: 'pending' },
+                        ['noteErrorClocks/' + uid]: { id, at }
+                    });
+                    status.textContent = 'Сообщение отправлено.';
+                    input.readOnly = true; submit.hidden = true; cancel.textContent = 'Готово';
+                } catch (_) {
+                    status.textContent = 'Не удалось отправить. Между сообщениями должно пройти 30 секунд. Попробуйте ещё раз.';
+                } finally { submit.disabled = false; }
+            };
+            input.value = selected.draft || '';
+            doc.body.append(dialog); update(); dialog.showModal(); input.focus();
         }
         function position() {
             if (!popup || popup.hidden || !anchor) return;
@@ -179,11 +246,20 @@
             if (Date.now() < dismissUntil) return;
             const selected = keptSelection || selection();
             if (!selected) { if (Date.now() >= preserveUntil && !popup?.contains(doc.activeElement)) close(); return; }
+            const sameAnchor = anchor?.startContainer === selected.range.startContainer;
             anchor = selected.range;
-            if (selected.text === current && popup && !popup.hidden) { position(); return; }
+            if (sameAnchor && selected.text === current && popup && !popup.hidden) { position(); return; }
             current = selected.text;
             const turn = ++generation;
             const body = shell(selected.text);
+            if (selected.report) {
+                const action = doc.createElement('button');
+                action.type = 'button'; action.className = 'selection-report-action';
+                action.textContent = 'Сообщить об ошибке';
+                action.onclick = () => { composeReport(selected); close(); };
+                popup.append(action);
+            }
+            if (selected.lookup === false) { body.hidden = true; position(); return; }
             body.textContent = label('Ищем определение…', 'Looking up definition…'); position();
             const local = localDefinitions();
             const immediate = find((indexLoader.peek() || []).concat(local), selected.text);

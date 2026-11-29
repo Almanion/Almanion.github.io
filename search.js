@@ -3,9 +3,9 @@
 (function () {
     'use strict';
 
-    const { plainText } = window.AlmanionSearchText;
+    const { plainText, mathParts, loadMath } = window.AlmanionSearchText;
     const FALLBACK_INDEX_VERSION = '2026-10-02';
-    const CACHE_KEY = 'almanion_search_prebuilt_v4';
+    const CACHE_KEY = 'almanion_search_prebuilt_v5';
     const PAGES = [
         { path: 'physics.html', label: 'Физика' },
         { path: 'chemistry.html', label: 'Химия' },
@@ -62,7 +62,7 @@
         const clone = node.cloneNode(true);
         clone.querySelectorAll('.katex, mjx-container').forEach(math => {
             const tex = math.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
-            if (tex) math.replaceWith(document.createTextNode(tex));
+            if (tex) math.replaceWith(document.createTextNode('\\(' + tex + '\\)'));
         });
         clone.querySelectorAll([
             'script', 'style', '.bookmark-btn', '.copy-block-btn', '.formula-copy-btn',
@@ -72,7 +72,7 @@
             block.before(' ');
             block.after(' ');
         });
-        return plainText(clone.textContent);
+        return clone.textContent.replace(/\s+/g, ' ').trim();
     }
 
     function entriesFromDocument(doc, page) {
@@ -85,13 +85,14 @@
                 ? node.querySelector('.accent-word')
                 : node.querySelector('.topic-title, .part-title, h1, h2, h3');
             const title = plainText(heading?.textContent) || `Раздел ${order + 1}`;
-            const text = textFromNode(node);
+            const source = textFromNode(node);
+            const text = plainText(source);
             return {
                 page: page.path,
                 subject: page.label,
                 id: node.id,
                 title,
-                text,
+                text, source,
                 normalizedTitle: normalize(title),
                 normalizedText: normalize(text)
             };
@@ -120,10 +121,12 @@
 
     function normalizeIndexEntry(entry) {
         const title = plainText(entry?.title);
-        const text = plainText(entry?.text);
+        const source = String(entry?.source || entry?.text || '');
+        const text = plainText(source);
         return {
             page: pagePath(entry?.page),
             subject: String(entry?.subject || ''),
+            source,
             id: String(entry?.id || ''),
             title,
             text,
@@ -269,10 +272,45 @@
         return normalize(plainText(query)).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     }
 
+    const abbreviations = new Map([
+        ['мкт', /молекулярно[- ]кинетическ\p{L}* теори/u],
+        ['кпд', /коэффициент полезного действия/u],
+        ['эдс', /электродвижущ\p{L}* сил/u],
+        ['овр', /окислительно[- ]восстановительн\p{L}* реакци/u]
+    ]);
+
+    function oneEdit(a, b) {
+        if (Math.abs(a.length - b.length) > 1) return false;
+        let i = 0;
+        while (i < a.length && a[i] === b[i]) i++;
+        if (a.length !== b.length) {
+            const [short, long] = a.length < b.length ? [a, b] : [b, a];
+            return short.slice(i) === long.slice(i + 1);
+        }
+        return a.slice(i + 1) === b.slice(i + 1) ||
+            (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    }
+
+    function suggestedQuery(entries, tokens) {
+        if (tokens.length > 8) return '';
+        for (const entry of entries) {
+            const words = entry.title.match(/[\p{L}]+/gu) || [];
+            for (let i = 0; i < tokens.length; i++) {
+                if (tokens[i].length < 4 || entry.normalizedTitle.includes(tokens[i])) continue;
+                const word = words.find(word => oneEdit(tokens[i], normalize(word)));
+                if (!word) continue;
+                const corrected = tokens.slice(); corrected[i] = word;
+                if (scoreEntry(entry, corrected.map(normalize)) >= 0) return corrected.join(' ');
+            }
+        }
+        return '';
+    }
+
     function scoreEntry(entry, tokens) {
-        if (!tokens.every(token => entry.normalizedText.includes(token))) return -1;
+        if (!tokens.every(token => entry.normalizedText.includes(token) || abbreviations.get(token)?.test(entry.normalizedText))) return -1;
         let score = currentPath === entry.page ? 4 : 0;
         tokens.forEach(token => {
+            if (abbreviations.get(token)?.test(entry.normalizedTitle)) score += 85 + (entry.normalizedTitle.includes('основные положения') ? 25 : 0);
             if (entry.normalizedTitle === token) score += 120;
             else if (entry.normalizedTitle.startsWith(token)) score += 72;
             else if (entry.normalizedTitle.includes(token)) score += 44;
@@ -283,7 +321,7 @@
         return score;
     }
 
-    function snippetFor(entry, tokens) {
+    function snippetFor(entry, tokens, rich = false) {
         const beginsWithTitle = entry.normalizedText.startsWith(entry.normalizedTitle);
         const body = beginsWithTitle ? entry.text.slice(entry.title.length).trimStart() : entry.text;
         const lower = beginsWithTitle ? entry.normalizedText.slice(entry.normalizedTitle.length).trimStart() : entry.normalizedText;
@@ -295,6 +333,27 @@
         if (position < 0) position = 0;
         const start = Math.max(0, position - 72);
         const end = Math.min(body.length, position + 170);
+        if (rich) {
+            const source = entry.source || entry.text;
+            const offset = beginsWithTitle ? entry.text.length - body.length : 0;
+            const parts = mathParts(source);
+            if (parts.some(part => part.tex !== undefined)) {
+                let cursor = 0, html = '';
+                for (const part of parts) {
+                    const label = part.tex === undefined ? part.text : plainText(part.tex);
+                    const next = cursor + label.length;
+                    if (next > start + offset && cursor < end + offset) {
+                        html += part.tex === undefined
+                            ? highlight(label.slice(Math.max(0, start + offset - cursor), end + offset - cursor), tokens)
+                            : '<span data-search-tex="' + encodeURIComponent(part.tex) + '">' + escapeHtml(label) + '</span>';
+                    }
+                    cursor = next;
+                    if (cursor >= end + offset) break;
+                }
+                return (start ? '…' : '') + html + (end < body.length ? '…' : '');
+            }
+            return highlight(snippetFor(entry, tokens), tokens);
+        }
         return `${start ? '…' : ''}${body.slice(start, end).trim()}${end < body.length ? '…' : ''}`;
     }
 
@@ -321,6 +380,16 @@
         if (!state.results.length) {
             state.count.textContent = 'Ничего не найдено';
             state.list.innerHTML = '<div class="site-search-empty">Попробуйте более короткий запрос или другое написание.</div>';
+            if (state.suggestion) {
+                const choice = document.createElement('button');
+                choice.type = 'button'; choice.className = 'search-result-item';
+                choice.textContent = 'Искать «' + state.suggestion + '»';
+                choice.onclick = () => {
+                    state.input.value = state.suggestion;
+                    state.input.focus(); run(state.input.value);
+                };
+                state.list.replaceChildren(choice);
+            }
             return;
         }
 
@@ -333,9 +402,20 @@
                     <strong>${highlight(entry.title, tokens)}</strong>
                     <small>${escapeHtml(entry.subject)}</small>
                 </span>
-                <span class="search-result-snippet">${highlight(snippetFor(entry, tokens), tokens)}</span>
+                <span class="search-result-snippet">${snippetFor(entry, tokens, true)}</span>
             </a>`).join('');
 
+        const equations = [...state.list.querySelectorAll('[data-search-tex]')];
+        if (equations.length) loadMath().then(engine => {
+            if (!engine) return;
+            for (const node of equations) {
+                if (!node.isConnected) continue;
+                try { engine.render(decodeURIComponent(node.dataset.searchTex), node, {
+                    trust: false, throwOnError: true,
+                    macros: typeof KATEX_OPTIONS === 'undefined' ? {} : { ...KATEX_OPTIONS.macros }
+                }); } catch (_) { /* Keep the readable text fallback. */ }
+            }
+        });
         state.list.querySelectorAll('[data-search-index]').forEach(button => {
             const result = state.results[Number(button.dataset.searchIndex)];
             button.addEventListener('click', event => {
@@ -402,6 +482,7 @@
             return true;
         });
         state.matches = distinct.map(item => item.entry);
+        state.suggestion = distinct.length ? '' : suggestedQuery(entries, tokens);
         state.results = state.matches.slice(0, 36);
         state.selected = -1;
         render(tokens);

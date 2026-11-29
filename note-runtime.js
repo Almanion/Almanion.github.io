@@ -19,8 +19,8 @@
         filterStyles: 'styles/note-filter.css?v=20261127-2',
         filter: 'note-filter.js?v=20261121-4',
         settings: 'settings.js?v=20261127-1',
-        searchText: 'search-text.js?v=20261121-2',
-        search: 'search.js?v=20261122-4',
+        searchText: 'search-text.js?v=20261130-1',
+        search: 'search.js?v=20261130-1',
         print: 'print-export.js?v=20261123-4',
         knowledge: 'knowledge-check.js?v=20261127-study-setup',
         knowledgeStyles: 'styles/knowledge-check.css?v=20261127-study-setup-2',
@@ -32,8 +32,8 @@
         firebaseConfig: 'firebase-config.js?v=20261126-1',
         dataSync: 'data-sync.js?v=20260908-1',
         analytics: 'firebase-analytics.js?v=20261009-4',
-        account: 'account.js?v=20261127-forecast-inbox',
-        bookmarks: 'bookmarks.js?v=20261129-2',
+        account: 'account.js?v=20261130-1',
+        bookmarks: 'bookmarks.js?v=20261130-1',
         editor: 'note-editor.js?v=20261126-2'
     };
 
@@ -120,7 +120,7 @@
         return Promise.all([
             loadStyle('featureStyles'),
             loadStyle('bookmarksStyles'),
-            loadScript('searchText').catch(function () {}),
+            loadScript('searchText'),
             loadScript('dataSync')
         ]).then(function () { return loadScript('bookmarks'); })
             .then(function () { return loadStyle('readerToolsStyles'); })

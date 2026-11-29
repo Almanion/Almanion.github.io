@@ -19,3 +19,21 @@
 .selection-definition-body .katex-display { overflow-x: auto; overflow-y: hidden; }
 .selection-definition-body svg { max-width: 100%; height: auto; }
 @media print { .selection-definition-popover { display: none !important; } }
+
+.selection-definition-popover .selection-report-action {
+    display: block; margin-top: .6rem; padding: .5rem 0; border: 0; background: transparent;
+    color: var(--accent-color); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.note-report-dialog {
+    box-sizing: border-box; width: min(28rem, calc(100vw - 24px)); max-height: 85dvh;
+    overflow: auto; border: 1px solid var(--border-color); border-radius: 16px;
+    padding: clamp(16px, 4vw, 28px); background: var(--bg-card, var(--bg-secondary)); color: var(--text-primary);
+}
+.note-report-dialog::backdrop { background: rgb(0 0 0 / .48); }
+.note-report-dialog h2 { margin: 0; font-size: 1.25rem; }
+.note-report-dialog blockquote { margin: 14px 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--accent-color); max-height: 8em; overflow: auto; overflow-wrap: anywhere; }
+.note-report-dialog label, .note-report-dialog textarea { display: block; }
+.note-report-dialog textarea { box-sizing: border-box; width: 100%; margin-top: 6px; border-radius: 8px; padding: .65rem; background: var(--bg-primary); color: inherit; border: 1px solid var(--border-color); font: inherit; }
+.note-report-dialog footer { display: flex; justify-content: flex-end; gap: .5rem; }
+.note-report-dialog button { min-height: 42px; padding: 0 .8rem; border-radius: 9px; color: inherit; background: var(--bg-secondary); border: 1px solid var(--border-color); cursor: pointer; }
+.note-report-dialog [type=submit] { font-weight: 650; }

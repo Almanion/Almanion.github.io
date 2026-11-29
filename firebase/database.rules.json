@@ -962,6 +962,62 @@
       }
     },
 
+    "noteErrorReports": {
+      ".read": "auth != null && auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2'",
+      ".indexOn": [
+        "status"
+      ],
+      "$id": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email != null && !data.exists() && newData.exists() && (!root.child('noteErrorClocks').child(auth.uid).exists() || root.child('noteErrorClocks').child(auth.uid).child('at').val() <= now - 30000) && newData.parent().parent().child('noteErrorClocks').child(auth.uid).child('at').val() === now && newData.parent().parent().child('noteErrorClocks').child(auth.uid).child('id').val() === $id && newData.child('authorUid').val() === auth.uid && newData.child('submittedAt').val() === now && newData.child('status').val() === 'pending'",
+        ".validate": "$id.matches(/^[-_A-Za-z0-9]{20}$/) && newData.hasChildren(['authorUid', 'page', 'topic', 'block', 'title', 'quote', 'comment', 'status', 'submittedAt'])",
+        "authorUid": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+        },
+        "page": {
+          ".validate": "newData.isString() && newData.val().matches(/^(physics(-10|-exam)?|chemistry(-10)?|math|geometry(-formulas)?|likbez|literature-10|russian-ege)\\.html$/)"
+        },
+        "topic": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 180"
+        },
+        "block": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 180"
+        },
+        "quote": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 600"
+        },
+        "comment": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000"
+        },
+        "submittedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "status": {
+          ".write": "auth != null && auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2' && data.val() === 'pending' && newData.val() === 'resolved'",
+          ".validate": "newData.val() === 'pending' || newData.val() === 'resolved'"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "noteErrorClocks": {
+      "$uid": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email != null && auth.uid === $uid && newData.exists() && (!data.exists() || data.child('at').val() <= now - 30000)",
+        ".validate": "newData.hasChildren(['at','id']) && !root.child('noteErrorReports').child(newData.child('id').val()).exists() && newData.parent().parent().child('noteErrorReports').child(newData.child('id').val()).child('authorUid').val() === auth.uid",
+        "at": {
+          ".validate": "newData.val() === now"
+        },
+        "id": {
+          ".validate": "newData.isString() && newData.val().matches(/^[-_A-Za-z0-9]{20}$/)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "noteReviewInbox": {
       ".indexOn": ["status", "authorUid"],
       ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2' || (query.orderByChild === 'authorUid' && query.equalTo === auth.uid))",

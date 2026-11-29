@@ -372,22 +372,7 @@
     }
 
     // Keep TeX separate from the text used by search, accessibility and other readers.
-    function mathParts(source) {
-        const parts = [];
-        const tokens = /\\\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$\$([\s\S]*?)\$\$|\$((?:\\.|[^$\\\n])+?)\$/g;
-        let end = 0;
-        for (const match of source.matchAll(tokens)) {
-            if (match[0] === '\\$') continue;
-            if (match.index > end) parts.push({ text: source.slice(end, match.index) });
-            parts.push({
-                text: match[0], tex: match[1] ?? match[2] ?? match[3] ?? match[4],
-                display: match[1] !== undefined || match[3] !== undefined
-            });
-            end = match.index + match[0].length;
-        }
-        if (end < source.length) parts.push({ text: source.slice(end) });
-        return parts;
-    }
+    const { mathParts, loadMath } = window.AlmanionSearchText;
 
     function normalizedSource(node) {
         return mathParts(blockSource(node)).map(part =>
@@ -447,35 +432,6 @@
         return { type, formula, title, source, excerpt: type === 'formula' ? source : excerptSource(body || source, 260) };
     }
 
-    const bookmarkScript = document.currentScript?.src || location.href;
-    let mathAssets;
-    function loadBookmarkMath() {
-        if (mathAssets) return mathAssets;
-        const base = new URL('vendor/katex/', bookmarkScript);
-        function loadAsset(filename, style, directory = base) {
-            const tag = document.createElement(style ? 'link' : 'script');
-            if (style) tag.rel = 'stylesheet';
-            const attribute = style ? 'href' : 'src';
-            tag[attribute] = new URL(filename, directory).href;
-            return new Promise((resolve, reject) => {
-                tag.onload = resolve;
-                tag.onerror = () => {
-                    tag.remove();
-                    if (directory === base && base.protocol === 'file:') {
-                        resolve(loadAsset(filename, style, new URL('node_modules/katex/dist/', bookmarkScript)));
-                    } else reject(new Error('KaTeX asset unavailable'));
-                };
-                document.head.append(tag);
-            });
-        }
-        const styled = Array.from(document.querySelectorAll('link[rel="stylesheet"][href*="katex.min.css"]')).some(link => link.sheet);
-        mathAssets = Promise.all([
-            styled || loadAsset('katex.min.css', true),
-            window.katex || loadAsset('katex.min.js', false)
-        ]).then(() => window.katex).catch(() => { mathAssets = null; return null; });
-        return mathAssets;
-    }
-
     function renderBookmarkText(element, source, compact = false) {
         const formulas = [];
         element.replaceChildren();
@@ -491,7 +447,7 @@
             formulas.push({ span, tex: part.tex, displayMode: part.display && !compact });
         }
         if (!formulas.length) { element.dataset.mathReady = 'true'; return; }
-        loadBookmarkMath().then(engine => {
+        loadMath().then(engine => {
             if (!engine || !element.isConnected) return;
             for (const {span, tex, displayMode} of formulas) {
                 try {

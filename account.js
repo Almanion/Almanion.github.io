@@ -44,7 +44,7 @@
     let homeAccessGeneration = 0;
     let homeRolesRef = null;
     let homeRolesHandler = null;
-    const reviewPaths = { notes: 'noteReviewInbox', art: 'homeArt/submissions' };
+    const reviewPaths = { notes: 'noteReviewInbox', art: 'homeArt/submissions', reports: 'noteErrorReports' };
     const reviewWatches = new Map();
     const reviewSources = {};
     let reviewOwnerUid = '';
@@ -348,7 +348,7 @@
     function loadReviewAssets() {
         if (reviewAssets) return reviewAssets;
         const script = document.createElement('script');
-        script.src = new URL('account-notifications.js?v=20261127-forecast-inbox', profileUrl).href;
+        script.src = new URL('account-notifications.js?v=20261130-1', profileUrl).href;
         const css = document.createElement('link');
         css.rel = 'stylesheet';
         css.href = new URL('styles/account-notifications.css?v=20261127-forecast-inbox', profileUrl).href;
@@ -378,6 +378,10 @@
                         if (reviewSources[kind]?.status === 'error') watchReviewSource(kind);
                     }
                     if (reviewSources.forecast?.status === 'error') retryForecastNotices();
+                },
+                resolveReport(id) {
+                    if (!reviewOwnerUid || !/^[-_A-Za-z0-9]{20}$/.test(id)) return Promise.reject(new Error('Недоступно'));
+                    return db.ref('noteErrorReports/' + id + '/status').set('resolved');
                 },
                 markForecast(id, afterClick) {
                     forecastWatch?.inbox?.mark(id, afterClick);
@@ -498,7 +502,7 @@
             live.setAttribute('role', 'status');
             document.body.appendChild(live);
         }
-        live.textContent = kind === 'art' ? 'Новый фон главной на проверке.' : 'Новая версия конспекта на проверке.';
+        live.textContent = kind === 'reports' ? 'Новое сообщение об ошибке в конспекте.' : kind === 'art' ? 'Новый фон главной на проверке.' : 'Новая версия конспекта на проверке.';
     }
 
     function watchReviewSource(kind) {
@@ -525,6 +529,14 @@
             for (const [id, record] of Object.entries(snapshot.val?.() || {})) {
                 if (!/^[-_A-Za-z0-9]{20}$/.test(id) || !record || typeof record !== 'object') continue;
                 const at = Number(record.submittedAt);
+                if (kind === 'reports') {
+                    if (!/^(?:physics(?:-10|-exam)?|chemistry(?:-10)?|math|geometry(?:-formulas)?|likbez|literature-10|russian-ege)\.html$/.test(record.page)) continue;
+                    const url = new URL(record.page, profileUrl);
+                    url.hash = encodeURIComponent(record.topic); url.searchParams.set('block', record.block);
+                    entries.push({ id, kind, at, context: 'Ошибка · ' + record.title,
+                        title: record.comment, description: '«' + record.quote + '»', href: url.href });
+                    continue;
+                }
                 entries.push({
                     id, kind,
                     at: Number.isFinite(at) && at > 0 && at <= 8_640_000_000_000_000 ? at : 0,

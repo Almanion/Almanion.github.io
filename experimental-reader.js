@@ -698,6 +698,9 @@
     const positions = new Map();
     function writeLocation(id, options) {
         const url = new URL(location.href);
+        if (decodeURIComponent(url.hash.slice(1)) !== id) {
+            url.searchParams.delete('resume'); url.searchParams.delete('block');
+        }
         url.hash = id;
         if (location.protocol !== 'file:') {
             if (options.find) url.searchParams.set('find', options.find);
