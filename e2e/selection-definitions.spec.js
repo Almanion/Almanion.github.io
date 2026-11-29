@@ -154,3 +154,40 @@ test('small-screen filters scroll internally at 125% scale and native selection 
     await expectBlockActionTouchTargets(buttons);
     await context.close();
 });
+
+test('a quoted correction reaches the owner inbox model and opens its original block', async ({ page }) => {
+    const user = { uid: 'test-reader', email: 'reader@example.test' };
+    await page.goto('/physics-10.html');
+    await expect(page.locator('.exp-reader-current')).toBeVisible();
+    const selected = await page.evaluate(user => {
+        window.AlmanionAccount = { getUser: () => user };
+        const database = () => ({ ref: () => ({ push: () => ({ key: '-1234567890123456789' }),
+            update: async data => { window.reportWrite = data; } }) });
+        database.ServerValue = { TIMESTAMP: 1234 };
+        window.firebase = { database };
+        const el = document.querySelector('.exp-reader-current .definition-box strong');
+        const range = document.createRange(); range.selectNodeContents(el);
+        el.scrollIntoView({ block: 'center' }); getSelection().removeAllRanges(); getSelection().addRange(range);
+        return { quote: range.toString(), block: AlmanionReading.address(el).block };
+    }, user);
+    await page.getByRole('button', { name: 'Сообщить об ошибке' }).click();
+    await page.getByLabel('Что исправить?').fill('Уточните обозначение <p>.');
+    await page.getByRole('button', { name: 'Отправить', exact: true }).click();
+    await expect(page.getByText('Сообщение отправлено.')).toBeVisible();
+    const item = await page.evaluate(() => window.reportWrite['noteErrorReports/-1234567890123456789']);
+    expect(item).toMatchObject({ quote: selected.quote, block: selected.block, status: 'pending', authorUid: user.uid });
+    await page.addScriptTag({ url: '/account-notifications.js' });
+    await page.evaluate(item => {
+        const href = new URL(item.page, location.href);
+        href.searchParams.set('block', item.block); href.hash = item.topic;
+        const panel = window.AlmanionAccountNotifications.create({baseUrl: location.href, resolveReport: async () => {}});
+        document.body.append(panel.bell);
+        panel.update({ reports: { status: 'ready', count: 1, entries: [{ id: 'sample', kind: 'reports', at: 1234,
+            context: item.title, title: item.comment, description: item.quote, href: href.href }] } });
+        panel.show(panel.bell);
+    }, item);
+    const entry = page.locator('.account-notifications-entry[data-kind=reports]');
+    await expect(entry).toContainText(selected.quote);
+    await entry.click();
+    await expect(page.locator('[data-note-block="' + selected.block + '"]').first()).toBeInViewport();
+});

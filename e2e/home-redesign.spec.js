@@ -167,3 +167,24 @@ test('five personalized shortcuts can be edited, saved and restored without hidi
     await expect(page.locator('.home-additional-section a[href="likbez.html"]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThan(2);
 });
+
+for (const width of [390, 1280]) {
+    test('returns from home to a reading block at ' + width, async ({ page }) => {
+        await page.setViewportSize({ width, height: 750 });
+        const topic = 'izoprotsessy-gazovye-zakony';
+        await page.goto('/physics-10.html#' + topic);
+        await expect(page.locator('.topic.exp-reader-current')).toHaveAttribute('id', topic);
+        await page.locator('#' + topic + ' [data-note-block]').nth(12).evaluate(el => el.scrollIntoView({ block: 'start' }));
+        const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('almanion.reading.physics-10.html')));
+        await expect.poll(async () => (await stored())?.block).toBeTruthy();
+        const before = await stored();
+        await page.goto('/');
+        const link = page.locator('.home-reading-resume[href*="physics-10"]').first();
+        await expect(link).toHaveAttribute('href', /resume=1#izoprotsessy/);
+        await expect(page.locator('a.home-reading-start[href="physics-10.html"]').first()).toBeVisible();
+        await link.click();
+        await expect(page.locator('.exp-reader-current')).toHaveAttribute('id', topic);
+        const box = page.locator('[data-note-block="' + before.block + '"]').first();
+        await expect(box).toBeInViewport();
+    });
+}

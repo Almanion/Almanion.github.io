@@ -372,6 +372,7 @@
     }
 
     // Keep TeX separate from the text used by search, accessibility and other readers.
+    const bookmarkScript = document.currentScript?.src || location.href;
     const { mathParts, loadMath } = window.AlmanionSearchText;
 
     function normalizedSource(node) {

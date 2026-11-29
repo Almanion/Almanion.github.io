@@ -113,7 +113,7 @@ jobs:
       - name: Verify published lesson content in the readers, search, study and print
         if: needs.scope.outputs.suite == 'content'
         run: >-
-          npx playwright test '[/\\](note-reading|note-filter|knowledge-tables|experiment-notebook|reader-tools|reading-continuity|selection-definitions|site-improvements|print-(structure|pagination)|watch(-feed)?|home-redesign)\.spec\.js$'
+          npx playwright test '[/\\](note-reading|note-filter|knowledge-tables|experiment-notebook|reader-tools|selection-definitions|site-improvements|print-(structure|pagination)|watch(-feed)?|home-redesign)\.spec\.js$'
 
       - name: Check all desktop and mobile interfaces
         if: needs.scope.outputs.suite == 'all' || needs.scope.outputs.suite == 'web'
