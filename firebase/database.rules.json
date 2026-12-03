@@ -962,19 +962,24 @@
       }
     },
 
-    "singleVisitDec03": {
-      ".write": "auth != null && ((data.child('capsule').exists() && data.child('key').isString() && !data.child('claim').exists() && !newData.child('capsule').exists() && newData.child('key').val() === data.child('key').val() && newData.child('claim').val() === auth.uid) || (data.child('claim').val() === auth.uid && !data.child('capsule').exists() && !newData.exists()))",
-      "capsule": {
-        ".read": true
-      },
-      "key": {
-        ".read": "auth != null && data.parent().child('claim').val() === auth.uid"
-      },
-      "claim": {
-        ".validate": "newData.isString() && newData.val() === auth.uid"
-      },
-      "$other": {
-        ".validate": false
+    "singleVisitDec03Repeat": {
+      "$lane": {
+        ".write": "auth != null && (($lane === 'owner' && auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2') || ($lane === 'visitor' && auth.uid !== '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2')) && ((data.child('open').val() === true && data.child('capsule').exists() && data.child('key').isString() && !data.child('claim').exists() && !newData.child('open').exists() && !newData.child('capsule').exists() && newData.child('key').val() === data.child('key').val() && newData.child('claim').val() === auth.uid) || (data.child('claim').val() === auth.uid && !data.child('capsule').exists() && !newData.exists()))",
+        "open": {
+          ".read": true
+        },
+        "capsule": {
+          ".read": "auth != null && (($lane === 'owner' && auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2') || ($lane === 'visitor' && auth.uid !== '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2'))"
+        },
+        "key": {
+          ".read": "auth != null && data.parent().child('claim').val() === auth.uid"
+        },
+        "claim": {
+          ".validate": "newData.isString() && newData.val() === auth.uid"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "noteErrorReports": {

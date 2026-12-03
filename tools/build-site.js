@@ -202,8 +202,10 @@ function build(options) {
     const firebaseSource = fs.readFileSync(path.join(root, 'firebase-config.js'), 'utf8');
     const apiKey = firebaseSource.match(/\bapiKey:\s*"([\w-]+)"/)[1];
     const database = firebaseSource.match(/\bdatabaseURL:\s*"(https:\/\/[\w.-]+)\/?"/)[1];
-    const visitScript = '<script defer src="/single-visit.js" data-api-key="' + apiKey +
-        '" data-database="' + database + '"></script>';
+    const projectId = firebaseSource.match(/\bprojectId:\s*"([\w-]+)"/)[1];
+    const appId = firebaseSource.match(/\bappId:\s*"([\w:-]+)"/)[1];
+    const visitScript = '<script defer src="/single-visit.js?v=20261203-2" data-api-key="' + apiKey +
+        '" data-database="' + database + '" data-project-id="' + projectId + '" data-app-id="' + appId + '"></script>';
     const notes = NotesBuilder.build({ root, output });
     // Note generation can read source HTML again, reintroducing checkout line
     // endings. Normalize those generated pages before any manifest/hash reads.
