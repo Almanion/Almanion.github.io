@@ -1014,7 +1014,7 @@ body.home-page .grade-panel .subject-card:nth-child(odd):has(+ [data-subject="li
 @media (pointer: coarse) {
     /* Leave room for a 44px touch target around the compact control. */
     .home-reading-resume { margin-block: 6px; }
-    .home-reading-resume::before { content: ""; position: absolute; inset: -6px 0; }
+    .home-reading-resume::before { content: ""; position: absolute; inset: -7px -1px; }
 }
 @media (max-width: 768px) {
     body.home-page .home-quick-grid[data-count="3"] > .home-reading-card { padding-inline: 5px; }
