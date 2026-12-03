@@ -267,7 +267,7 @@ function build(options) {
             .replace(/(href=["'](?:\.\.\/)?styles\/site\/(?:index|reader|features)\.css)(?:\?[^"']*)?(["'])/g, '$1?v=20261127-1$2')
             .replace(/(src=["'](?:\.\.\/)?settings\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261127-1$2')
             .replace(/(src=["'](?:\.\.\/)?(?:experimental-reader|script|bookmarks|search|search-text)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261130-1$2')
-            .replace(/(src=["'](?:\.\.\/)?(?:note-runtime|account)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261203-inbox-read$2');
+            .replace(/(src=["'](?:\.\.\/)?(?:note-runtime|account)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261203-1$2');
         // The browser decides whether to take a navigation snapshot before
         // deferred scripts run. Make the opt-in available with the first bytes of HTML.
         const transitionLink = /[ \t]*<link rel="stylesheet" href="styles\/page-transitions\.css[^"]*">\n/;

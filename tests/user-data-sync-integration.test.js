@@ -38,7 +38,7 @@ accountPages.forEach((file) => {
 
 const runtime = read('note-runtime.js');
 assert.match(runtime, /dataSync:\s*'data-sync\.js\?v=20260908-1'/);
-assert.match(runtime, /account:\s*'account\.js\?v=20261203-inbox-read'/);
+assert.match(runtime, /account:\s*'account\.js\?v=20261203-1'/);
 assert.match(runtime, /bookmarks:\s*'bookmarks\.js\?v=[\w-]+'/);
 assert.match(runtime, /bookmarksStyles:\s*'styles\/bookmarks\.css\?v=[\w-]+'/);
 const matcenterRuntime = read(path.join('matcenter', 'runtime.js'));

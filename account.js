@@ -406,7 +406,7 @@
     function loadReviewAssets() {
         if (reviewAssets) return reviewAssets;
         const script = document.createElement('script');
-        script.src = new URL('account-notifications.js?v=20261203-inbox-read', profileUrl).href;
+        script.src = new URL('account-notifications.js?v=20261203-1', profileUrl).href;
         const css = document.createElement('link');
         css.rel = 'stylesheet';
         css.href = new URL('styles/account-notifications.css?v=20261127-forecast-inbox', profileUrl).href;
