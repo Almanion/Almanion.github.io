@@ -1,5 +1,6 @@
 {
   "rootFiles": [
+    "single-visit.js",
     "account.js",
     "account-notifications.js",
     "admin-dashboard.js",

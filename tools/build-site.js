@@ -199,6 +199,11 @@ function build(options) {
     SignalBuild.build(root);
     resetOutput(root, output);
     const copied = copyPublicFiles(root, output, config);
+    const firebaseSource = fs.readFileSync(path.join(root, 'firebase-config.js'), 'utf8');
+    const apiKey = firebaseSource.match(/\bapiKey:\s*"([\w-]+)"/)[1];
+    const database = firebaseSource.match(/\bdatabaseURL:\s*"(https:\/\/[\w.-]+)\/?"/)[1];
+    const visitScript = '<script defer src="/single-visit.js" data-api-key="' + apiKey +
+        '" data-database="' + database + '"></script>';
     const notes = NotesBuilder.build({ root, output });
     // Note generation can read source HTML again, reintroducing checkout line
     // endings. Normalize those generated pages before any manifest/hash reads.
@@ -274,6 +279,10 @@ function build(options) {
             if (!published.includes('cdn.jsdelivr.net/npm/')) {
                 published = published.replace(/<link rel="preconnect" href="https:\/\/cdn\.jsdelivr\.net" crossorigin>/g, '');
             }
+        }
+        // Original standalone game packages are kept byte-exact in regular releases.
+        if (process.env.ALMANION_VISIT_STANDALONE === '1' || !/^(?:games|literature)\//.test(file)) {
+            published = published.replace(/<\/head>/i, visitScript + '\n</head>');
         }
         if (published !== html) fs.writeFileSync(absolute, published);
     }
