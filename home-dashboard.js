@@ -232,6 +232,13 @@
                 heading.after(resume);
                 group.append(...card.childNodes); card.replaceWith(group);
             }
+            if (doc.querySelector('.home-reading-resume') && !doc.getElementById('homeReadingStyles')) {
+                const stylesheet = doc.createElement('link');
+                stylesheet.id = 'homeReadingStyles';
+                stylesheet.rel = 'stylesheet';
+                stylesheet.href = 'styles/home-reading-resume.css';
+                doc.head.append(stylesheet);
+            }
         }
 
         function renderGeographyLink(account) {

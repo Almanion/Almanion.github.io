@@ -181,6 +181,7 @@ for (const width of [390, 1280]) {
         await page.goto('/');
         const link = page.locator('.home-reading-resume[href*="physics-10"]').first();
         await expect(link).toHaveAttribute('href', /resume=1#izoprotsessy/);
+        await expect(link).toHaveCSS('min-height', '32px');
         await expect(page.locator('a.home-reading-start[href="physics-10.html"]').first()).toBeVisible();
         await link.click();
         await expect(page.locator('.exp-reader-current')).toHaveAttribute('id', topic);

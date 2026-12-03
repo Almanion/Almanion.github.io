@@ -1,0 +1,58 @@
+.home-reading-card { container: reading-card / inline-size; }
+.home-reading-card .card-body { max-inline-size: 100%; }
+.home-reading-card .home-quick-copy { align-items: flex-start; }
+.home-quick-copy > .home-reading-resume { order: 1; }
+
+.home-reading-resume {
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    box-sizing: border-box;
+    min-block-size: 32px;
+    border-color: color-mix(in srgb, var(--text-secondary) 64%, var(--border-color));
+    background: color-mix(in srgb, var(--subject-color) 6%, var(--bg-secondary));
+    font-size: .8125rem;
+    font-weight: 550;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+    touch-action: manipulation;
+}
+.home-reading-resume::after {
+    content: "";
+    flex: none;
+    inline-size: .85rem;
+    block-size: .85rem;
+    background: var(--subject-color);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10m-4-4 4 4-4 4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+@container reading-card (max-width: 15rem) {
+    .home-reading-resume { padding-inline: .375rem; }
+    .home-reading-resume::after { display: none; }
+}
+@container reading-card (max-width: 7rem) {
+    .home-reading-resume { font-size: .75rem; }
+}
+@media (hover: hover) and (pointer: fine) {
+    .home-reading-resume:hover {
+        border-color: var(--subject-color);
+        background: color-mix(in srgb, var(--subject-color) 12%, var(--bg-secondary));
+    }
+}
+.home-reading-resume:active { background: color-mix(in srgb, var(--subject-color) 18%, var(--bg-secondary)); }
+.home-reading-resume:focus-visible { outline: 2px solid var(--subject-color); outline-offset: 2px; }
+@media (pointer: coarse) {
+    /* Leave room for a 44px touch target around the compact control. */
+    .home-reading-resume { margin-block: 6px; }
+    .home-reading-resume::before { content: ""; position: absolute; inset: -7px -1px; }
+}
+@media (max-width: 768px) {
+    body.home-page .home-quick-grid[data-count="3"] > .home-reading-card { padding-inline: 5px; }
+    body.home-page .home-quick-grid[data-count="3"] .home-reading-card .card-body {
+        flex: 1;
+        align-items: stretch;
+        inline-size: 100%;
+    }
+    .home-quick-grid[data-count="3"] .home-reading-card .home-quick-copy { row-gap: 6px; }
+    .home-quick-grid[data-count="3"] .home-reading-resume { margin-block-start: auto; }
+}

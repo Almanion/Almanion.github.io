@@ -58,7 +58,7 @@ function build({ root, site }) {
         }
         OPTIONAL.forEach(file => add('/' + file, file));
         if (/\bexperiment-box\b/.test(fs.readFileSync(path.join(site, subject.page), 'utf8'))) add('/experiment-notebook.js', 'experiment-notebook.js');
-        ['index.html', 'offline.html', 'content/subjects.json', 'search-index.json', 'definition-index.json', 'selection-definitions.js', 'styles/selection-definitions.css', 'manifest.json'].forEach(file => add('/' + file, file));
+        ['index.html', 'styles/home-reading-resume.css', 'offline.html', 'content/subjects.json', 'search-index.json', 'definition-index.json', 'selection-definitions.js', 'styles/selection-definitions.css', 'manifest.json'].forEach(file => add('/' + file, file));
         add('/' + manifestPath, manifestPath);
         (manifest.sections || []).forEach(entry => {
             const sectionPath = 'content/' + subject.id + '/sections/' + (typeof entry === 'string' ? entry : entry.id) + '.json';

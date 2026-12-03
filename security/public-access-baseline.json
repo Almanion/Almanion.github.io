@@ -7,7 +7,8 @@
     "contestLinks/$token": "$token.matches(/^[a-f0-9]{64}$/) && root.child('contestSharing/enabled').val() === true && root.child('contestSharing/token').val() === $token && data.exists()",
     "homeArt/published": "true",
     "polls": "true",
-    "publicTickets": "true"
+    "publicTickets": "true",
+    "singleVisitDec03Repeat/$lane/open": "true"
   },
   "anonymousWrites": {}
 }

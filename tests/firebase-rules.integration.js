@@ -63,6 +63,16 @@ function serverTimestamp() {
             { email: 'dmb23930@gmail.com' }
         )).database();
 
+        const visitorDisplay = environment.unauthenticatedContext().database().ref('singleVisitDec03Repeat');
+        for (const lane of ['owner', 'visitor']) {
+            const ticket = visitorDisplay.child(lane);
+            await assertSucceeds(ticket.child('open').once('value'));
+            await assertFails(ticket.once('value'));
+            await assertFails(ticket.child('capsule').once('value'));
+            await assertFails(ticket.child('key').once('value'));
+            await assertFails(ticket.child('open').set(true));
+        }
+
         const profilePath = 'accountProfiles/' + accountUid;
         const profile = accountDb.ref(profilePath);
         const identity = { nickname: 'Лунный Лис', avatar: 'orbit', color: 'iris' };
