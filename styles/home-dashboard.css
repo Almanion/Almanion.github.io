@@ -976,7 +976,7 @@ body.home-page .grade-panel .subject-card:nth-child(odd):has(+ [data-subject="li
     min-block-size: 32px;
     margin-block-start: .375rem;
     padding: .25rem .625rem;
-    border: 1px solid color-mix(in srgb, var(--text-secondary) 42%, var(--border-color));
+    border: 1px solid color-mix(in srgb, var(--text-secondary) 64%, var(--border-color));
     border-radius: 8px;
     background: color-mix(in srgb, var(--subject-color) 6%, var(--bg-secondary));
     color: var(--text-primary);
