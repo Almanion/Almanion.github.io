@@ -191,12 +191,13 @@ test('home searches across subjects on demand, restores focus and opens the exac
     const result = page.locator('.search-result-item').filter({ hasText: 'Закон Дальтона' }).first();
     await expect(result).toBeVisible();
     expect(await result.innerText()).not.toMatch(/\\[()[\]]|Дальтонадавление/);
-    const target = await result.getAttribute('href');
     await page.locator('#searchInput').fill('Дальтон');
-    await expect(result).toBeVisible();
+    const target = new URL('/physics-10.html#zakon-daltona', page.url());
+    target.searchParams.set('find', 'Дальтон');
+    await expect(result).toHaveAttribute('href', target.href);
     expect(indices).toHaveLength(1);
     await result.click();
-    await expect(page).toHaveURL(target);
+    await expect(page).toHaveURL(target.href);
 });
 
 test('broad searches reveal additional matches without another download', async ({ page }) => {
