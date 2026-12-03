@@ -47,6 +47,7 @@
     const reviewPaths = { notes: 'noteReviewInbox', art: 'homeArt/submissions', reports: 'noteErrorReports' };
     const reviewWatches = new Map();
     const reviewSources = {};
+    const readReviews = new Map();
     let reviewOwnerUid = '';
     let reviewPanel = null;
     let reviewAssets = null;
@@ -287,11 +288,10 @@
         if (user) {
             loadAccountMenuStyle();
             const name = identity.nickname || user.displayName || user.email || '';
-            const forecastCount = reviewSources.forecast?.count || 0;
             btn.classList.add('signed-in');
             btn.title = name || 'Аккаунт';
             btn.setAttribute('aria-label', 'Аккаунт: ' + (name || 'вошли') +
-                (reviewCount && !reviewPanel?.bell.isConnected ? (forecastCount ? '. Уведомления: ' : '. Версий на проверке: ') + reviewCount : ''));
+                (reviewCount && !reviewPanel?.bell.isConnected ? '. Новых уведомлений: ' + reviewCount : ''));
             btn.innerHTML = avatarMarkup(identity, name);
             if (reviewCount && !reviewPanel?.bell.isConnected) {
                 const count = document.createElement('span');
@@ -325,14 +325,72 @@
         link.setAttribute('aria-haspopup', reviewPanel ? 'dialog' : 'false');
     }
 
+    function reviewReadKey(kind) {
+        return 'almanion:reviews:read:' + reviewOwnerUid + ':' + kind;
+    }
+
+    function storedReviewIds(value) {
+        try {
+            const ids = JSON.parse(value);
+            if (Array.isArray(ids)) return ids.filter(id => typeof id === 'string');
+        } catch { /* Keep the in-memory receipts if storage is unavailable. */ }
+        return [];
+    }
+
+    function markListedNotifications(entries) {
+        let changed = false;
+        for (const [kind, seen] of readReviews) {
+            const listed = entries.filter(item => item.kind === kind);
+            if (!listed.some(item => !seen.has(item.id))) continue;
+            const key = reviewReadKey(kind);
+            for (const id of storedReviewIds(sGet(key))) seen.add(id);
+            // Keep the entire visible queue, even when it contains more than 200 requests.
+            const ids = new Set([...Array.from(seen).slice(-200), ...listed.map(item => item.id)]);
+            readReviews.set(kind, ids);
+            sSet(key, JSON.stringify([...ids]));
+            changed = true;
+        }
+        if (entries.some(item => item.kind === 'forecast' && item.unread) && forecastWatch?.inbox) {
+            forecastWatch.inbox.mark();
+            return true;
+        }
+        if (changed) showReviewCounts();
+        return changed;
+    }
+
+    window.addEventListener('storage', event => {
+        for (const [kind, seen] of readReviews) {
+            if (event.key !== reviewReadKey(kind) || !event.newValue) continue;
+            for (const id of storedReviewIds(event.newValue)) seen.add(id);
+            // Concurrent tabs may have acknowledged different snapshots of the same queue.
+            const stored = new Set(storedReviewIds(sGet(event.key)));
+            const size = stored.size;
+            for (const item of reviewSources[kind]?.entries || []) {
+                if (seen.has(item.id)) stored.add(item.id);
+            }
+            if (stored.size > size) sSet(event.key, JSON.stringify([...stored]));
+            showReviewCounts();
+            break;
+        }
+    });
+
     function showReviewCounts() {
-        if (reviewPanel && notificationUid) reviewPanel.update(reviewSources);
-        const count = Object.values(reviewSources).reduce((sum, source) => sum + source.count, 0);
+        let count = 0;
+        for (const [kind, source] of Object.entries(reviewSources)) {
+            count += source.count;
+            const seen = readReviews.get(kind);
+            if (!seen) continue;
+            for (const item of source.entries) {
+                item.unread = !seen.has(item.id);
+                if (!item.unread) count--;
+            }
+        }
         if (reviewCount !== count) {
             reviewCount = count;
             updateButton();
         }
         updateReviewLink();
+        if (reviewPanel && notificationUid) reviewPanel.update(reviewSources, count);
     }
 
     function loadNotificationAsset(node) {
@@ -348,7 +406,7 @@
     function loadReviewAssets() {
         if (reviewAssets) return reviewAssets;
         const script = document.createElement('script');
-        script.src = new URL('account-notifications.js?v=20261130-1', profileUrl).href;
+        script.src = new URL('account-notifications.js?v=20261203-inbox-read', profileUrl).href;
         const css = document.createElement('link');
         css.rel = 'stylesheet';
         css.href = new URL('styles/account-notifications.css?v=20261127-forecast-inbox', profileUrl).href;
@@ -383,9 +441,7 @@
                     if (!reviewOwnerUid || !/^[-_A-Za-z0-9]{20}$/.test(id)) return Promise.reject(new Error('Недоступно'));
                     return db.ref('noteErrorReports/' + id + '/status').set('resolved');
                 },
-                markForecast(id, afterClick) {
-                    forecastWatch?.inbox?.mark(id, afterClick);
-                }
+                markListedNotifications
             });
             const controls = isForecastPage() ? document.querySelector('.forecast-header .sidebar-header-buttons')
                 : (reviewOwnerUid || forecastParticipant) && document.getElementById('homeControls');
@@ -546,7 +602,7 @@
                     author: String(record.authorEmail || '')
                 });
             }
-            const count = snapshot.numChildren?.() ?? entries.length;
+            const count = typeof snapshot.val === 'function' ? entries.length : snapshot.numChildren?.() || 0;
             reviewSources[kind] = { status: 'ready', count, entries };
             showReviewCounts();
             if (previous.status === 'ready') {
@@ -569,6 +625,12 @@
         const ownerUid = isReviewOwner(account) ? account.uid : '';
         notificationUid = uid;
         reviewOwnerUid = ownerUid;
+        readReviews.clear();
+        if (ownerUid) {
+            for (const kind of Object.keys(reviewPaths)) {
+                readReviews.set(kind, new Set(storedReviewIds(sGet(reviewReadKey(kind)))));
+            }
+        }
         for (const stop of reviewWatches.values()) stop();
         reviewWatches.clear();
         forecastPresenceOff?.();

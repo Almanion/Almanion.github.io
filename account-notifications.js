@@ -31,12 +31,11 @@
     const time = new Intl.DateTimeFormat('ru-RU', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     const formatter = new Intl.NumberFormat('ru-RU');
 
-    function counts(model) {
+    function listSummary(model) {
         const awaiting = (model.notes?.count || 0) + (model.art?.count || 0) + (model.reports?.count || 0);
         const unread = model.forecast?.count || 0;
-        const summary = [awaiting && formatter.format(awaiting) + ' на проверке',
+        return [awaiting && formatter.format(awaiting) + ' на проверке',
             unread && formatter.format(unread) + (unread === 1 ? ' новое' : ' новых')].filter(Boolean).join(' · ');
-        return { count: awaiting + unread, summary };
     }
 
     function element(tag, className, text) {
@@ -67,7 +66,7 @@
         return { key, label: (sameYear ? dateShort : dateLong).format(at) };
     }
 
-    function create({ baseUrl, retry, markForecast, resolveReport }) {
+    function create({ baseUrl, retry, markForecast, markListedNotifications, resolveReport }) {
         const bell = button('account-notifications-trigger');
         bell.id = 'accountNotificationsBtn';
         bell.setAttribute('aria-haspopup', 'dialog');
@@ -118,9 +117,7 @@
             art: linkTo('art', '', 'К проверке фона'),
             forecast: linkTo('forecast', '', 'К прогнозам')
         };
-        const markAll = button('account-notifications-mark', 'Прочитать все');
-        markAll.addEventListener('click', () => { close.focus({ preventScroll: true }); markForecast(); });
-        footer.append(...Object.values(footerLinks), markAll);
+        footer.append(...Object.values(footerLinks));
         dialog.append(head, filters, scroll, footer);
 
         let model = null;
@@ -145,7 +142,6 @@
             link.className = 'account-notifications-entry';
             link.dataset.kind = item.kind;
             link.dataset.notificationKey = item.kind + ':' + item.id;
-            if (item.seenKey) link.dataset.seenKey = item.seenKey;
             link.toggleAttribute('data-unread', Boolean(item.unread));
             const decoration = element('span', 'account-notifications-entry-icon');
             icon(decoration, kinds[item.kind].icon);
@@ -225,7 +221,7 @@
             const active = document.activeElement;
             const activeKey = active?.dataset.notificationKey;
             const stateWasFocused = state.contains(active);
-            const caption = counts(model).summary;
+            const caption = listSummary(model);
             if (summary.textContent !== caption) summary.textContent = caption;
             summary.hidden = !caption;
             const offerFilter = Object.keys(kinds).filter(kind => kind === 'forecast'
@@ -242,12 +238,16 @@
             }
             const sources = filter === 'all' ? Object.values(model) : [model[filter]];
             const entries = sources.flatMap(source => source.entries).sort((a, b) => b.at - a.at || b.id.localeCompare(a.id));
+            if (!document.hidden && entries.some(item => item.unread)) {
+                if (markListedNotifications?.(entries)) return;
+                // An already open page can still be running the previous account script.
+                if (!markListedNotifications && markForecast) { markForecast(); return; }
+            }
             const error = sources.some(source => source.status === 'error');
             const loading = sources.some(source => source.status === 'loading');
             renderState(error ? 'error' : loading && !entries.length ? 'loading' : !entries.length ? 'empty' : '',
                 Boolean(entries.length), filter === 'forecast' || Boolean(model.forecast));
             for (const [kind, link] of Object.entries(footerLinks)) link.hidden = !model[kind] || (filter === 'forecast' && kind !== 'forecast');
-            markAll.hidden = !model.forecast?.count || !['all', 'forecast'].includes(filter);
             renderGroups(entries);
             if (activeKey || stateWasFocused) {
                 const replacement = Array.from(groups.querySelectorAll('.account-notifications-entry'))
@@ -256,12 +256,11 @@
             }
         }
 
-        function update(next) {
+        function update(next, count = Object.values(next).reduce((sum, source) => sum + source.count, 0)) {
             model = next;
-            const { count, summary } = counts(next);
             badge.textContent = count > 99 ? '99+' : String(count);
             badge.hidden = !count;
-            bell.setAttribute('aria-label', summary ? 'Уведомления · ' + summary : 'Уведомления');
+            bell.setAttribute('aria-label', count ? 'Уведомления · непрочитанных: ' + formatter.format(count) : 'Уведомления');
             bell.title = 'Уведомления';
             renderDialog();
         }
@@ -304,10 +303,10 @@
             const link = event.target.closest('a');
             if (!link) return;
             if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) dialog.close();
-            if (link.hasAttribute('data-unread')) markForecast(link.dataset.seenKey, true);
         });
         const adjustPosition = () => { if (dialog.open) place(); };
         window.addEventListener('resize', adjustPosition);
+        document.addEventListener('visibilitychange', renderDialog);
 
         return {
             bell, show, update,
@@ -321,6 +320,7 @@
                 bell.remove();
                 dialog.remove();
                 window.removeEventListener('resize', adjustPosition);
+                document.removeEventListener('visibilitychange', renderDialog);
             }
         };
     }

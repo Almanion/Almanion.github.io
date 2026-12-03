@@ -317,6 +317,7 @@ test('account bell updates a partial fill, opens the exact order and explains it
     await bell.click();
     const partial = panel.getByRole('link', { name:/Заявка исполнена частично/ });
     await expect(partial).toContainText('2 из 6 долей');
+    await expect(badge).toBeHidden();
     await expect(partial).toHaveAttribute('href', new RegExp('event=' + day + '&order=' + id + '#orderListTitle$'));
     await partial.click();
     const row = page.locator('[data-order="' + id + '"]');
@@ -358,8 +359,8 @@ test('account bell updates a partial fill, opens the exact order and explains it
     await expect(badge).toHaveText('2');
     await bell.click();
     await expect(panel.getByRole('link', { name:/Очки возвращены/ })).toHaveAttribute('href', new RegExp('event=' + canceled + '#eventResult$'));
-    await panel.getByRole('button', { name:'Прочитать все' }).click();
     await expect(badge).toBeHidden();
+    await expect(panel.locator('[data-unread]')).toHaveCount(0);
     await expect(panel.getByRole('link', { name:/Очки возвращены/ })).toBeVisible();
     await page.evaluate(() => window.changeForecastAccount({uid:'someone-else'}));
     await expect(panel).toBeHidden();

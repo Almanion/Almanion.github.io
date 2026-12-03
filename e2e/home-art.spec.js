@@ -4,7 +4,7 @@ const { test, expect } = require('@playwright/test');
 
 test.use({ serviceWorkers: 'block' });
 
-const reviewSources = { notes: 'noteReviewInbox', art: 'homeArt/submissions' };
+const reviewSources = { notes: 'noteReviewInbox', art: 'homeArt/submissions', reports: 'noteErrorReports' };
 const sharedReviewId = 'pending0000000000000';
 
 async function prepareHomepage(page, { actor = 'editor', existing = false, unavailable = [], initialArt = [] } = {}) {
@@ -17,7 +17,8 @@ async function prepareHomepage(page, { actor = 'editor', existing = false, unava
             'adminRoles/editor': { contentEditor: true }, 'adminRoles/editor/contentEditor': true,
             'homeArt/published': existing ? { revision: 'published00000000000', drawing: JSON.stringify([publishedStroke]), publishedAt: Date.now() } : null,
             [reviewSources.art]: {},
-            [reviewSources.notes]: {}
+            [reviewSources.notes]: {},
+            [reviewSources.reports]: {}
         };
         const snapshot = value => ({
             val: () => value ?? null,
@@ -63,7 +64,14 @@ async function prepareHomepage(page, { actor = 'editor', existing = false, unava
                         }
                     };
                 },
-                set: async () => {}, update: async () => {}, remove: async () => {},
+                async set(value) {
+                    const match = /^noteErrorReports\/([\w-]{20})\/status$/.exec(path);
+                    if (match) {
+                        data[reviewSources.reports][match[1]].status = value;
+                        notify(reviewSources.reports);
+                    }
+                },
+                update: async () => {}, remove: async () => {},
                 transaction: async () => ({ snapshot: read(), committed: false }),
                 onDisconnect: () => ({ remove: async () => {}, cancel: async () => {} })
             };
@@ -268,8 +276,21 @@ test('visitors see the approved art and only the owner receives review notices',
     const inbox = page.getByRole('dialog', { name: 'Уведомления', exact: true });
     await expect(inbox.getByText('Нет заявок на проверку')).toBeVisible();
     await page.evaluate(() => window.artFixture.incoming());
-    await expect(bell.locator('.account-review-count')).toHaveText('1');
     await expect(inbox.locator('a[data-kind="art"]')).toBeVisible();
+    const badge = bell.locator('.account-review-count');
+    await expect(badge).toBeHidden();
+    await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        artFixture.incoming('art', 'b'.repeat(20));
+    });
+    await expect(badge).toHaveText('1');
+    await page.evaluate(() => {
+        delete document.hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(badge).toBeHidden();
+    await expect(inbox.locator('a[data-kind="art"]')).toHaveCount(2);
     await page.evaluate(() => window.artFixture.switchUser('student'));
     await expect(inbox).toBeHidden();
     await expect(bell).toBeHidden();
@@ -298,6 +319,8 @@ test('owner sees live grouped review types and exact links from the bell', async
     await page.keyboard.press('Enter');
     const inbox = page.getByRole('dialog', { name: 'Уведомления', exact: true });
     await expect(inbox).toBeVisible();
+    await expect(badge).toBeHidden();
+    await expect(inbox.locator('.account-notifications-summary')).toHaveText('2 на проверке');
     await expect(inbox.getByRole('button', { name: 'Все' })).toHaveAttribute('aria-pressed', 'true');
     const note = inbox.locator('a[href*="admin.html?review="]');
     const art = inbox.locator('a[href*="#background-review"][href*="?review="]');
@@ -312,20 +335,60 @@ test('owner sees live grouped review types and exact links from the bell', async
     await inbox.getByRole('button', { name: 'Конспекты' }).click();
     await expect(note).toBeVisible();
     await expect(art).toBeHidden();
+    await page.evaluate(() => artFixture.incoming('art', 'b'.repeat(20)));
+    await expect(badge).toHaveText('1');
+    await expect(badge).toBeVisible();
     await inbox.getByRole('button', { name: 'Фон', exact: true }).click();
+    await expect(badge).toBeHidden();
+    await page.evaluate(() => artFixture.resolve('art', 'b'.repeat(20)));
     await expect(note).toBeHidden();
     await expect(art).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(inbox).toBeHidden();
     await expect(bell).toBeFocused();
-    await expect(badge).toHaveText('2');
+    await expect(badge).toBeHidden();
     await page.evaluate(() => artFixture.resolve('notes'));
-    await expect(badge).toHaveText('1');
+    await expect(badge).toBeHidden();
     await bell.click();
     await expect(art).toBeVisible();
     await page.evaluate(() => artFixture.resolve('art'));
     await expect(inbox.getByText('Нет заявок на проверку')).toBeVisible();
     await expect(badge).toBeHidden();
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => artFixture.incoming('reports', undefined, {
+        page: 'physics-10.html', topic: 'zakon-daltona', block: 'dalton', title: 'Закон Дальтона',
+        quote: 'Парциальное давление', comment: 'Опечатка в формуле'
+    }));
+    await expect(badge).toHaveText('1');
+    await bell.click();
+    await expect(badge).toBeHidden();
+    await expect(inbox.getByRole('link', { name: /Опечатка в формуле/ })).toBeVisible();
+    await inbox.getByRole('button', { name: 'Отметить разобранным' }).click();
+    await expect(inbox.getByText('Нет заявок на проверку')).toBeVisible();
+});
+
+test('opening notifications from the account menu clears the badge across tabs and reloads', async ({ page, context }) => {
+    const second = await context.newPage();
+    const options = { actor: 'owner', initialArt: [{ id: sharedReviewId }] };
+    await prepareHomepage(second, options);
+    await prepareHomepage(page, options);
+    const otherBadge = second.locator('#accountNotificationsBtn .account-review-count');
+    await expect(otherBadge).toBeVisible();
+    await page.bringToFront();
+    await page.locator('#accountBtn').click();
+    const menuLink = page.locator('#accountReviewLink');
+    await expect(menuLink).toHaveText('Уведомления · 1');
+    await menuLink.click();
+    const panel = page.getByRole('dialog', { name: 'Уведомления', exact: true });
+    await expect(panel.locator('a[data-kind="art"]')).toBeVisible();
+    await expect(otherBadge).toBeHidden();
+    await page.reload();
+    await page.locator('#accountBtn').click();
+    await expect(menuLink).toHaveText('Уведомления');
+    await menuLink.click();
+    await expect(panel.locator('a[data-kind="art"]')).toBeVisible();
+    await expect(panel.locator('[data-unread]')).toHaveCount(0);
+    await expect(panel.locator('.account-notifications-summary')).toHaveText('1 на проверке');
 });
 
 test('clicking the older artwork notification opens that version in homepage review', async ({ page }) => {
@@ -373,7 +436,8 @@ test('on a narrow phone the notification panel stays usable while retrying an un
     await retry.click();
     await expect(retry).toBeHidden();
     await expect(inbox.getByRole('link', { name: /Тепловые явления/ })).toBeVisible();
-    await expect(bell.locator('.account-review-count')).toHaveText('12');
+    await expect(bell.locator('.account-review-count')).toBeHidden();
+    await expect(inbox.locator('.account-notifications-summary')).toHaveText('12 на проверке');
     const lastCard = inbox.locator('a[href*="#background-review"][href*="?review="]').last();
     await lastCard.scrollIntoViewIfNeeded();
     await expect(lastCard).toBeInViewport();
