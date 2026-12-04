@@ -21,6 +21,7 @@
             hoverEffects: true,
             experimental: true,
             readerLayout: 'sections',
+            quietBlocks: false,
             expMode: 'prism',
             expTheme: 'system',
             expDark: dark,
@@ -51,6 +52,7 @@
         // Older releases used the site design switch for continuous reading.
         var legacyFeed = result.experimental === false;
         result.readerLayout = legacyFeed || result.readerLayout === 'feed' ? 'feed' : 'sections';
+        result.quietBlocks = result.quietBlocks === true;
         result.experimental = true;
         result.visualDefaultsVersion = VISUAL_DEFAULTS_VERSION;
         if (legacyFeed && settings.theme) {
@@ -89,6 +91,39 @@
         root.style.color = colors[settings.expDark ? 3 : 2];
     }
 
+    var quietBlocksRequested = false;
+
+    function setQuietBlocks(active) {
+        if (document.body.hasAttribute('data-quiet-blocks') === active) return;
+        document.body.toggleAttribute('data-quiet-blocks', active);
+        window.dispatchEvent(new Event('almanion-block-style-changed'));
+    }
+
+    function applyQuietBlocks(enabled) {
+        quietBlocksRequested = enabled === true;
+        if (!quietBlocksRequested) { setQuietBlocks(false); return; }
+        var link = document.getElementById('quietBlocksStyles');
+        if (link) {
+            if (link.sheet) setQuietBlocks(true);
+            return;
+        }
+        link = document.createElement('link');
+        link.id = 'quietBlocksStyles';
+        link.rel = 'stylesheet';
+        link.href = document.body.dataset.quietBlocksStylesheet;
+        link.setAttribute('blocking', 'render');
+        link.onload = function () { setQuietBlocks(quietBlocksRequested); };
+        link.onerror = function () {
+            link.remove();
+            setQuietBlocks(false);
+            if (quietBlocksRequested && window.AlmanionToast) {
+                window.AlmanionToast.show(document.documentElement.lang === 'en'
+                    ? 'Could not load the reading style' : 'Не удалось загрузить стиль конспекта', { type: 'error' });
+            }
+        };
+        document.head.appendChild(link);
+    }
+
     function applyBody(settings) {
         settings = settings || currentSettings;
         var classes = document.body.classList;
@@ -99,6 +134,7 @@
         classes.toggle('exp-dark', settings.expDark);
         if (document.body.hasAttribute('data-note-subject') || document.body.hasAttribute('data-reader-layout')) {
             document.body.dataset.readerLayout = settings.readerLayout;
+            if (document.body.dataset.quietBlocksStylesheet) applyQuietBlocks(settings.quietBlocks);
         }
     }
 

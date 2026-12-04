@@ -1127,6 +1127,7 @@ const COPY_ICONS = {
 const COPY_EXCLUDE_SELECTOR = 'h1, h2, h3, h4, h5, h6, .topic, .topic-title, .subsection-title, .section-title';
 
 function addCopyButtons(root = document) {
+    let refreshNoteActions = false;
     root.querySelectorAll(COPYABLE_BLOCK_SELECTOR).forEach(block => {
         if (block.dataset.copyReady === 'true') return;
         if (block.matches(COPY_EXCLUDE_SELECTOR)) return;
@@ -1146,14 +1147,18 @@ function addCopyButtons(root = document) {
             event.stopPropagation();
             // detail > 0 — активировано мышью/тачем (а не клавиатурой)
             const viaPointer = event.detail > 0;
+            const fromMenu = block.querySelector(':scope > .personal-note-btn[aria-haspopup]');
+            const english = document.documentElement.lang.startsWith('en');
 
             try {
                 const payload = buildWordCopyPayload(block);
                 await writeRichClipboard(payload.html, payload.text);
-                showCopyState(copyBtn, COPY_ICONS.check, 'is-copied');
+                if (fromMenu) showCopyToast(english ? 'Block copied' : 'Блок скопирован');
+                else showCopyState(copyBtn, COPY_ICONS.check, 'is-copied');
             } catch (error) {
                 console.error('Ошибка копирования блока:', error);
-                showCopyState(copyBtn, COPY_ICONS.cross, 'is-error');
+                if (fromMenu) showCopyToast(english ? 'Could not copy the block' : 'Не удалось скопировать блок');
+                else showCopyState(copyBtn, COPY_ICONS.cross, 'is-error');
             }
 
             // После клика мышью снимаем фокус: иначе блок остаётся в :focus-within
@@ -1163,7 +1168,9 @@ function addCopyButtons(root = document) {
         });
 
         block.appendChild(copyBtn);
+        if (document.body.hasAttribute('data-quiet-blocks') && block.classList.contains('has-personal-note-action')) refreshNoteActions = true;
     });
+    if (refreshNoteActions) window.dispatchEvent(new CustomEvent('almanion-copy-actions-ready', { detail: { root } }));
 }
 
 window.addEventListener('almanion:content-ready', event => {
@@ -1262,7 +1269,7 @@ function initCopyableBlocks() {
 function showCopyToast(text) {
     if (window.AlmanionToast) {
         window.AlmanionToast.show(text, {
-            type: /не удалось/i.test(text) ? 'error' : 'success',
+            type: /не удалось|could not/i.test(text) ? 'error' : 'success',
             duration: 1800
         });
         return;
@@ -1272,6 +1279,7 @@ function showCopyToast(text) {
         toast = document.createElement('div');
         toast.id = 'copyToast';
         toast.className = 'copy-toast';
+        toast.setAttribute('role', 'status');
         document.body.appendChild(toast);
     }
     toast.textContent = text;

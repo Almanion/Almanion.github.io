@@ -13,6 +13,7 @@
         anchor: null,
         toolbar: null,
         controls: null,
+        headingObserver: null,
         footer: null,
         rapidTimer: 0,
         lastNavigationAt: -Infinity,
@@ -143,6 +144,12 @@
         });
 
         window.addEventListener('experimental-mode-changed', syncExperimentalReader);
+        window.addEventListener('almanion-block-style-changed', watchTopicHeading);
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(() => {
+                if (document.body.hasAttribute('data-quiet-blocks')) watchTopicHeading();
+            }).observe(state.controls);
+        }
         window.addEventListener('popstate', restoreLocation);
         window.addEventListener('almanion:note-filter-changed', event => {
             if (!state.active) return;
@@ -630,10 +637,7 @@
         document.body.classList.toggle('exp-reader-at-end', atEnd);
 
         state.toolbar.querySelector('.exp-reader-part').textContent = part;
-        const topicButton = state.toolbar.querySelector('.exp-reader-topic');
-        topicButton.textContent = getTopicTitle(current);
-        topicButton.title = 'Открыть оглавление · ' + topicButton.textContent;
-        topicButton.setAttribute('aria-label', topicButton.title);
+        watchTopicHeading();
         state.toolbar.querySelector('.exp-reader-count').textContent = `${currentNumber} / ${total}`;
 
         const progress = state.toolbar.querySelector('.exp-reader-progress');
@@ -648,6 +652,29 @@
         updateFooterButton('prev', previous, 'Начало конспекта');
         updateFooterButton('next', next, 'Конец конспекта');
         syncSidebarLink(current.id);
+    }
+
+    function watchTopicHeading() {
+        state.headingObserver?.disconnect();
+        const current = state.topics[state.index];
+        if (!state.toolbar || !current) return;
+        const entry = state.toolbar.querySelector('.exp-reader-topic');
+        const topic = getTopicTitle(current);
+        entry.textContent = topic;
+        const quiet = document.body.hasAttribute('data-quiet-blocks');
+        const section = quiet ? getPartTitle(current).replace(/^\d+\.\s+/, '') : '';
+        entry.title = 'Открыть оглавление · ' + (section && section !== topic ? section + ' · ' : '') + topic;
+        entry.setAttribute('aria-label', entry.title);
+        if (!quiet || !('IntersectionObserver' in window)) return;
+        const heading = current.querySelector('.topic-title');
+        if (!heading) return;
+        const inset = Math.ceil(state.controls.getBoundingClientRect().height + (parseFloat(getComputedStyle(state.controls).top) || 0));
+        state.headingObserver = new IntersectionObserver(([record], observer) => {
+            if (observer === state.headingObserver && document.body.hasAttribute('data-quiet-blocks')) {
+                entry.textContent = record.isIntersecting ? section : topic;
+            }
+        }, { rootMargin: '-' + Math.max(0, inset) + 'px 0px 0px' });
+        state.headingObserver.observe(heading);
     }
 
     function updateControlState(container, action, disabled) {

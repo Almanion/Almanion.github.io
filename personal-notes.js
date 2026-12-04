@@ -10,6 +10,10 @@
     };
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
     const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
+    const moreIcon = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="4.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19.5" cy="12" r="1.8"/></svg>';
+    const actionsTitle = english ? 'Block actions' : 'Действия с блоком';
+    let actionsMenu = null;
+    let actionsTrigger = null;
     const DRAFT_PREFIX = 'almanion_personal_note_draft_v1:';
     // Only failed writes need an in-memory copy. Each block has its own key,
     // so edits in another tab cannot replace unrelated drafts.
@@ -190,17 +194,115 @@
         if (!dialog.open) dialog.showModal();
         document.body.classList.add('reader-tools-open'); render();
     }
+    function closeActions(restoreFocus = false) {
+        if (!actionsTrigger) return;
+        const trigger = actionsTrigger;
+        actionsTrigger = null;
+        actionsMenu.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
+    }
+
+    function createActionsMenu() {
+        const menu = document.createElement('div');
+        menu.id = 'noteBlockActions';
+        menu.hidden = true;
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-label', actionsTitle);
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.setAttribute('role', 'menuitem');
+        copy.textContent = english ? 'Copy block' : 'Скопировать блок';
+        const note = copy.cloneNode(false);
+        menu.append(copy, note);
+        document.body.append(menu);
+        menu.addEventListener('click', event => {
+            const action = event.target.closest('button');
+            if (!action || !actionsTrigger) return;
+            const box = actionsTrigger.parentElement;
+            closeActions(true);
+            if (action === copy) box.querySelector(':scope > .copy-block-btn')?.click();
+            else open(box);
+        });
+        menu.addEventListener('keydown', event => {
+            const key = event.key;
+            if (key === 'Tab') {
+                closeActions(true);
+                return; // Let Tab continue from the block in document order.
+            }
+            if (!['Escape', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (key === 'Escape') closeActions(true);
+            else if (key === 'Home') copy.focus();
+            else if (key === 'End') note.focus();
+            else (document.activeElement === copy ? note : copy).focus();
+        });
+        const dismissOutside = event => {
+            if (actionsTrigger && !actionsTrigger.contains(event.target) && !menu.contains(event.target)) closeActions();
+        };
+        document.addEventListener('pointerdown', dismissOutside, true);
+        document.addEventListener('focusin', dismissOutside);
+        const dismiss = () => closeActions(menu.contains(document.activeElement));
+        window.addEventListener('scroll', dismiss, { passive: true });
+        window.addEventListener('resize', dismiss);
+        window.visualViewport?.addEventListener('resize', dismiss);
+        window.addEventListener('almanion:topic-visible', dismiss);
+        window.addEventListener('pagehide', dismiss);
+        return menu;
+    }
+
+    function toggleActions(trigger) {
+        if (actionsTrigger === trigger) { closeActions(true); return; }
+        closeActions();
+        actionsTrigger = trigger;
+        actionsMenu.lastElementChild.textContent = trigger.classList.contains('has-note') ? t.saved : t.add;
+        actionsMenu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        const rect = trigger.getBoundingClientRect();
+        const viewport = window.visualViewport;
+        const left = viewport?.offsetLeft || 0, top = viewport?.offsetTop || 0;
+        const bottom = top + (viewport?.height || innerHeight);
+        const right = left + (viewport?.width || document.documentElement.clientWidth);
+        const width = actionsMenu.offsetWidth, height = actionsMenu.offsetHeight;
+        actionsMenu.style.left = Math.max(left + 8, Math.min(rect.right - width, right - width - 8)) + 'px';
+        actionsMenu.style.top = Math.max(top + 8, rect.bottom + height + 12 <= bottom ? rect.bottom + 4 : rect.top - height - 4) + 'px';
+        actionsMenu.firstElementChild.focus({ preventScroll: true });
+    }
+
     function buttons(root) {
+        const quiet = document.body.hasAttribute('data-quiet-blocks');
         (root || document).querySelectorAll('.has-bookmark-action, .has-personal-note-action').forEach(box => {
             if (box.parentElement?.closest(api.blockSelector) || box.closest('.kc-modal, .bookmarks-overlay, .print-container, .note-inline-editor')) return;
             let button = box.querySelector(':scope > .personal-note-btn');
             if (!button) {
                 button = document.createElement('button'); button.type = 'button'; button.className = 'personal-note-btn block-action-btn'; button.innerHTML = icon;
-                button.onclick = event => { event.preventDefault(); event.stopPropagation(); open(box); };
+                button.onclick = event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (button.hasAttribute('aria-haspopup')) toggleActions(button);
+                    else open(box);
+                };
                 box.classList.add('has-personal-note-action'); box.append(button);
             }
+            const more = quiet && !!box.querySelector(':scope > .copy-block-btn');
+            if (more !== button.hasAttribute('aria-haspopup')) {
+                button.innerHTML = more ? moreIcon : icon;
+                if (more) {
+                    actionsMenu ||= createActionsMenu();
+                    button.setAttribute('aria-haspopup', 'menu');
+                    button.setAttribute('aria-controls', 'noteBlockActions');
+                    button.setAttribute('aria-expanded', 'false');
+                } else {
+                    button.removeAttribute('aria-haspopup');
+                    button.removeAttribute('aria-controls');
+                    button.removeAttribute('aria-expanded');
+                }
+            }
             const active = !!api.record(api.blockId(box))?.noteText;
-            button.classList.toggle('has-note', active); button.title = active ? t.saved : t.add; button.setAttribute('aria-label', button.title);
+            button.classList.toggle('has-note', active);
+            button.title = more ? actionsTitle : (active ? t.saved : t.add);
+            button.setAttribute('aria-label', button.title);
         });
     }
     function start() {
@@ -212,6 +314,8 @@
             button.querySelector('span').textContent = document.documentElement.lang === 'en' ? 'Notes' : 'Пометки';
         }
         buttons();
+        window.addEventListener('almanion-block-style-changed', () => { closeActions(); buttons(); });
+        window.addEventListener('almanion-copy-actions-ready', event => buttons(event.detail.root));
         window.addEventListener('almanion-block-actions-ready', event => buttons(event.detail?.root));
         window.addEventListener('almanion:content-ready', event => buttons(event.detail?.root));
         window.addEventListener('almanion-personal-notes-changed', () => { buttons(); if (dialog?.open && !selected) renderList(); });
@@ -219,6 +323,7 @@
         window.addEventListener('almanion-account-ready', event => {
             const next = event.detail?.user?.uid ? 'uid:' + event.detail.user.uid : 'guest';
             if (next !== owner) {
+                closeActions();
                 if (dialog?.open) closeDialog();
                 selected = null;
                 query = '';

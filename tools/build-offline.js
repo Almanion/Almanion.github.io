@@ -31,7 +31,7 @@ function build({ root, site }) {
             assets.set(clean, { url: clean, source: '/' + source.replace(/^\//, ''), bytes: bytes.length, sha256: hash(bytes) });
             if (!/\.(?:html|css)$/.test(source)) return;
             const text = bytes.toString('utf8');
-            const references = /\b(?:src|href)\s*=\s*["']([^"'#]+)["']|(?:url\(\s*["']?|@import\s+["'])([^"')\s;]+)["']?\)?/g;
+            const references = /\b(?:src|href|data-quiet-blocks-stylesheet)\s*=\s*["']([^"'#]+)["']|(?:url\(\s*["']?|@import\s+["'])([^"')\s;]+)["']?\)?/g;
             let match;
             while ((match = references.exec(text))) {
                 const ref = (match[1] || match[2]).replace(/&amp;/g, '&');

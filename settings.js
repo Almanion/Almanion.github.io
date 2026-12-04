@@ -30,6 +30,7 @@ const defaultSettings = {
     // Новый интерфейс (внутреннее имя experimental сохранено для совместимости)
     experimental: true,
     readerLayout: 'sections',
+    quietBlocks: false,
     expMode: 'prism',      // 'graphite' | 'prism' | 'sepia'
     expTheme: 'system',    // 'system' | 'light' | 'dark'
     expDark: systemPrefersDark(), // resolved value kept for early page rendering
@@ -302,6 +303,7 @@ function initSettingsButton() {
 // ============================================
 
 function renderSettingsContents() {
+    const showPhysicsStyle = document.body.hasAttribute('data-quiet-blocks-stylesheet') || document.body.classList.contains('home-page');
     const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
     const device = icon('<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M9 21h6m-3-3v3"/>');
     const sun = icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>');
@@ -386,6 +388,11 @@ function renderSettingsContents() {
                     </div>
                     ${row('prefsMotion', 'Анимации', 'data-level', [['max', 'Полные'], ['medium', 'Умеренные'], ['off', 'Минимум']])}
                     ${row('prefsLayout', 'Вид конспектов', 'data-reader-layout', [['sections', 'По разделам', pages], ['feed', 'Общая лента', feed]])}
+                    ${showPhysicsStyle ? `<label class="prefs-hover prefs-block-style">
+                        <span><span id="quietBlocksLabel">Экспериментальный стиль блоков</span>
+                            <small id="quietBlocksHint">В конспектах по физике. Цветная полоса у текста, копирование и пометки в меню «···».</small></span>
+                        <input id="quietBlocksToggle" type="checkbox" role="switch" aria-labelledby="quietBlocksLabel" aria-describedby="quietBlocksHint">
+                    </label>` : ''}
                     ${isMatcenterPage() ? row('prefsSolved', 'Отметка решённых задач', 'data-solved-animation', [
                         ['circle', 'Кольцо', '<i aria-hidden="true" class="prefs-marker ring">17</i>'],
                         ['strike', 'Зачёркивание', '<i aria-hidden="true" class="prefs-marker strike">17</i>']
@@ -443,6 +450,8 @@ function refreshSettingsControls() {
     modal.querySelector('.prefs-preview').disabled = siteSettings.animationLevel === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const hover = modal.querySelector('#hoverToggle');
     if (hover) hover.checked = siteSettings.hoverEffects;
+    const physicsStyle = modal.querySelector('#quietBlocksToggle');
+    if (physicsStyle) physicsStyle.checked = siteSettings.quietBlocks;
     const percent = Math.round(normalizeNoteScale(siteSettings.noteScale) * 100);
     const number = modal.querySelector('#noteScaleInput');
     const range = modal.querySelector('#noteScaleRange');
@@ -568,6 +577,11 @@ function bindSettingsHandlers() {
         }
     });
     bindPreferenceChoices(modal);
+    document.getElementById('quietBlocksToggle')?.addEventListener('change', event => {
+        siteSettings.quietBlocks = event.target.checked;
+        window.AlmanionThemeBootstrap.applyBody(siteSettings);
+        saveSettings();
+    });
 
     // Отклик курсора
     const hoverToggle = document.getElementById('hoverToggle');

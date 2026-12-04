@@ -1,0 +1,118 @@
+@media screen {
+    body[data-quiet-blocks] .main-content {
+        --reading-action-size: 34px;
+    }
+    .main-content .definition-box { --reading-ink: var(--t-definition); }
+    .main-content .formula-box { --reading-ink: var(--t-formula); }
+    .main-content .theorem-box { --reading-ink: var(--t-theorem); }
+    .main-content .lemma-box { --reading-ink: var(--t-lemma); }
+    .main-content .statement-box { --reading-ink: var(--t-statement); }
+    .main-content .corollary-box { --reading-ink: var(--t-corollary); }
+    .main-content .proof-box { --reading-ink: var(--t-proof); }
+    .main-content .derivation-box { --reading-ink: var(--t-derivation); }
+    .main-content .example-box { --reading-ink: var(--t-example); }
+    .main-content .experiment-box { --reading-ink: var(--t-experiment); }
+    .main-content .remark-box { --reading-ink: var(--t-remark); }
+    .main-content .reminder-box { --reading-ink: var(--t-reminder); }
+    .main-content .exercise-box { --reading-ink: var(--t-exercise); }
+    .main-content .properties-box { --reading-ink: var(--t-properties); }
+    .main-content .system-box { --reading-ink: var(--t-system); }
+
+    html body.experimental[data-quiet-blocks] .main-content :is(.definition-box, .formula-box, .theorem-box, .lemma-box,
+        .statement-box, .corollary-box, .proof-box, .derivation-box, .example-box, .experiment-box, .remark-box,
+        .reminder-box, .exercise-box, .properties-box, .system-box) {
+        background: transparent !important;
+        border: 0 !important;
+        border-inline-start: 2px solid color-mix(in srgb, var(--reading-ink) 38%, var(--exp-border)) !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 0 0 .25rem clamp(.68rem, 2vw, 1rem) !important;
+    }
+    html body.experimental[data-quiet-blocks] .main-content :is(.definition-box, .formula-box, .theorem-box, .lemma-box,
+        .statement-box, .corollary-box, .proof-box, .derivation-box, .example-box, .experiment-box, .remark-box,
+        .reminder-box, .exercise-box, .properties-box, .system-box)::before,
+    html body.experimental[data-quiet-blocks] .main-content .example-box:not(.constructor-topic .example-box) > strong:first-child {
+        box-sizing: border-box;
+        max-width: calc(100% - var(--reading-action-size) * 2);
+        min-height: var(--reading-action-size);
+        align-content: center;
+        margin: 0 0 .15rem !important;
+        padding: .3rem 0;
+        background: transparent !important;
+        font-size: .75rem !important;
+        font-weight: 600 !important;
+        line-height: 1.35;
+        letter-spacing: .01em !important;
+        text-transform: none !important;
+    }
+    html body[data-quiet-blocks] .main-content :is(.definition-box, .formula-box, .theorem-box, .lemma-box,
+        .statement-box, .corollary-box, .proof-box, .derivation-box, .experiment-box, .remark-box, .reminder-box,
+        .exercise-box, .properties-box, .system-box, .constructor-topic .example-box) > strong:first-child,
+    html body[data-quiet-blocks] .main-content .topic :is(li, p) > strong:first-child {
+        display: inline;
+        margin: 0;
+        font-size: inherit;
+        line-height: inherit;
+        font-weight: 600;
+    }
+    html body[data-quiet-blocks] .main-content :is(.copyable-block, .has-bookmark-action) > :is(.bookmark-btn, .personal-note-btn, .copy-block-btn) {
+        --block-action-hit-padding: 0px;
+        position: absolute;
+        top: 0 !important;
+        right: 0 !important;
+        width: var(--reading-action-size) !important;
+        height: var(--reading-action-size) !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-radius: 8px;
+    }
+    body[data-quiet-blocks] .main-content .topic :is(li, p):has(> strong:first-child) {
+        text-wrap: wrap;
+    }
+    html body[data-quiet-blocks] .main-content .has-personal-note-action > .bookmark-btn,
+    html body[data-quiet-blocks] .main-content .has-bookmark-action:not(.has-personal-note-action) > .copy-block-btn {
+        right: var(--reading-action-size) !important;
+    }
+    html body[data-quiet-blocks] .main-content .copyable-block:has(> .personal-note-btn[aria-haspopup]) > .copy-block-btn { display: none !important; }
+    #noteBlockActions {
+        position: fixed;
+        z-index: 1020;
+        display: grid;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: calc(100vw - 16px);
+        max-height: calc(100dvh - 16px);
+        overflow-y: auto;
+        padding: 4px;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+        box-shadow: var(--exp-shadow-md);
+    }
+    #noteBlockActions[hidden] { display: none; }
+    #noteBlockActions button {
+        min-height: 44px;
+        padding: .45rem .8rem;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: .9rem;
+        text-align: start;
+        cursor: pointer;
+    }
+    #noteBlockActions button:is(:hover, :focus-visible) { background: var(--bg-tertiary); }
+    #noteBlockActions button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+}
+@media screen and (max-width: 768px), screen and (pointer: coarse) {
+    body[data-quiet-blocks] .main-content { --reading-action-size: max(44px, calc(44px / var(--note-scale, 1))); }
+    html body[data-quiet-blocks] .main-content .topic > .topic-title {
+        padding-bottom: 0;
+        border-bottom: 0 !important;
+        hyphens: none;
+        text-wrap: balance;
+    }
+}
+@media print { #noteBlockActions { display: none !important; } }

@@ -21,7 +21,7 @@ if (process.env.ALMANION_TEST_SITE) {
     }
     for (const [page, script] of [
         ['forecast.html', 'account.js?v=20261204-2'],
-        ['index.html', 'note-runtime.js?v=20261204-2'],
+        ['index.html', 'note-runtime.js?v=20261204-4'],
         ['profile.html', 'account.js?v=20261204-2']
     ]) {
         const html = fs.readFileSync(path.join(process.env.ALMANION_TEST_SITE, page), 'utf8');

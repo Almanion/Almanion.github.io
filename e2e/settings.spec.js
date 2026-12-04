@@ -6,6 +6,98 @@ test.beforeEach(async ({ page }) => {
     await page.waitForFunction(() => window.AlmanionNoteFilter && typeof openSettingsModal === 'function');
 });
 
+test('reading style is opt-in, keeps block actions working and restores the original controls', async ({ page, context }) => {
+    await page.setViewportSize({ width: 384, height: 824 });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/index.html');
+    await page.locator('#settingsButton').click();
+    const option = page.getByRole('switch', { name: 'Экспериментальный стиль блоков' });
+    await expect(option).not.toBeChecked();
+    await option.check();
+    await page.locator('#settingsDoneBtn').click();
+    await page.locator('#gradePanel10 a[data-subject="physics"]').click();
+    const block = page.locator('.exp-reader-current .definition-box').first();
+    const more = block.getByRole('button', { name: 'Действия с блоком' });
+    const bookmark = block.locator(':scope > .bookmark-btn');
+    const copy = block.locator(':scope > .copy-block-btn');
+    const menu = page.getByRole('menu', { name: 'Действия с блоком' });
+    await expect(more).toBeVisible();
+    await expect(copy).toBeHidden();
+    expect(await block.evaluate(el => getComputedStyle(el, '::before').textTransform)).toBe('none');
+    expect(await block.evaluate(el => getComputedStyle(el, '::before').fontSize)).toBe('12px');
+    await bookmark.click();
+    await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+    await more.click();
+    const actions = menu.getByRole('menuitem');
+    await expect(actions.first()).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(actions.last()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(more).toBeFocused();
+    await more.press('Enter');
+    await actions.first().click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Молекулярная физика');
+    await more.click();
+    await actions.last().click();
+    const note = page.locator('dialog[open]');
+    await note.locator('textarea').fill('Пометка к определению');
+    await note.getByRole('button', { name: 'Сохранить', exact: true }).click();
+    await expect(more).toBeFocused();
+    await page.reload();
+    await more.click();
+    await expect(actions.last()).toHaveText('Изменить личную пометку');
+    await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => openSettingsModal());
+    await option.uncheck();
+    await page.locator('#settingsDoneBtn').click();
+    await expect(block.getByRole('button', { name: 'Изменить личную пометку' })).toBeVisible();
+    await expect(more).toHaveCount(0);
+    await expect(copy).toBeAttached();
+    await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+    expect(await block.evaluate(el => getComputedStyle(el, '::before').textTransform)).toBe('uppercase');
+});
+
+test('the saved experiment applies to both physics readers and stays out of other subjects', async ({ page }) => {
+    await page.evaluate(() => window.AlmanionSettings.update({ quietBlocks: true }));
+    for (const target of ['/physics.html', '/geometry.html', '/physics-10.html']) {
+        await page.goto(target);
+        await page.waitForFunction(() => window.AlmanionSettings?.ready);
+        await page.evaluate(() => openSettingsModal());
+        const toggle = page.getByRole('switch', { name: 'Экспериментальный стиль блоков' });
+        if (target === '/geometry.html') {
+            await expect(page.locator('#quietBlocksStyles')).toHaveCount(0);
+            await expect(toggle).toHaveCount(0);
+            await expect(page.locator('body')).not.toHaveAttribute('data-quiet-blocks');
+        } else {
+            await expect(toggle).toBeChecked();
+            await expect(page.locator('body')).toHaveAttribute('data-quiet-blocks', '');
+        }
+    }
+});
+
+test('the mobile toolbar names the section until its topic scrolls past', async ({ page }) => {
+    await page.setViewportSize({ width: 384, height: 824 });
+    await page.goto('/physics-10.html#opytnye-obosnovaniya-mkt');
+    const topic = page.locator('.exp-reader-current .topic-title');
+    const toolbarTitle = page.locator('.exp-reader-topic');
+    await expect(topic).toBeInViewport();
+    const fullTitle = (await topic.innerText()).replace(/\s+/g, ' ').trim();
+    await expect(toolbarTitle).toHaveText(fullTitle);
+    await expect(page.locator('#quietBlocksStyles')).toHaveCount(0);
+
+    await page.evaluate(() => window.AlmanionSettings.update({ quietBlocks: true }));
+    await expect(toolbarTitle).toHaveText('Молекулярная физика');
+    await expect(toolbarTitle).toHaveAccessibleName(/Открыть оглавление.*Молекулярная физика/);
+    await topic.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().bottom + 100, behavior: 'instant' }));
+    await expect(toolbarTitle).toHaveText(fullTitle);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(toolbarTitle).toHaveText('Молекулярная физика');
+    await page.evaluate(() => window.AlmanionSettings.update({ quietBlocks: false }));
+    await expect(toolbarTitle).toHaveText(fullTitle);
+});
+
 test('block filter follows reader width at every scale and viewport', async ({ page }) => {
     for (const width of [1920, 1500, 1024, 768, 390, 320]) {
         await page.setViewportSize({ width, height: 900 });

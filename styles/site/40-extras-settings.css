@@ -543,7 +543,9 @@ body.new-year-mode .ny-toggle {
     text-decoration-color: var(--border-color);
 }
 .prefs-hover { min-height: 44px; font-size: .9rem; cursor: pointer; }
-#hoverToggle {
+.prefs-block-style { margin-top: 6px; padding-block: 6px; }
+.prefs-block-style small { display: block; margin-top: 3px; color: var(--text-secondary); font-size: .78rem; line-height: 1.4; }
+.prefs-hover input[role="switch"] {
     flex: none;
     appearance: none;
     margin: 0;
@@ -554,7 +556,7 @@ body.new-year-mode .ny-toggle {
     background: var(--bg-tertiary);
     cursor: pointer;
 }
-#hoverToggle::before {
+.prefs-hover input[role="switch"]::before {
     content: '';
     display: block;
     width: 18px;
@@ -563,8 +565,9 @@ body.new-year-mode .ny-toggle {
     border-radius: 50%;
     background: var(--text-secondary);
 }
-#hoverToggle:checked { background: var(--text-primary); border-color: var(--text-primary); }
-#hoverToggle:checked::before { transform: translateX(16px); background: var(--bg-secondary); }
+.prefs-hover input[role="switch"]:checked { background: var(--text-primary); border-color: var(--text-primary); }
+.prefs-hover input[role="switch"]:checked::before { transform: translateX(16px); background: var(--bg-secondary); }
+.prefs-hover input[role="switch"]:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 3px; }
 .prefs-row {
     display: grid;
     grid-template-columns: 108px minmax(0, 1fr);
@@ -687,7 +690,7 @@ body.new-year-mode .ny-toggle {
 }
 @media (prefers-reduced-motion: no-preference) {
     #settingsModal:not(.hidden) .prefs-choices::before,
-    #settingsModal:not(.hidden) #hoverToggle::before {
+    #settingsModal:not(.hidden) .prefs-hover input[role="switch"]::before {
         transition: transform 200ms cubic-bezier(.2,.75,.25,1);
     }
     #settingsModal:not(.hidden) .prefs-choices button { transition: color 140ms ease; }
@@ -722,7 +725,7 @@ body.new-year-mode .ny-toggle {
         animation: prefs-lines-in 380ms ease-out both;
     }
     .animations-medium #settingsModal:not(.hidden) .prefs-choices::before { transition-duration: 120ms; }
-    .animations-off #settingsModal:not(.hidden) :is(.prefs-choices, #hoverToggle)::before,
+    .animations-off #settingsModal:not(.hidden) :is(.prefs-choices, .prefs-hover input[role="switch"])::before,
     .animations-off #settingsModal:not(.hidden) .prefs-choices button { transition: none; }
 }
 @keyframes prefs-facet-settle {

@@ -38,7 +38,7 @@ assert.match(readerCss, /@import\s+url\(["']00-components\.css\?v=\d{8}-[\w.-]+[
 assert.match(componentsCss, /\.knowledge-check-btn \.btn-icon\s*\{[\s\S]*?width:\s*1rem;[\s\S]*?height:\s*1rem;/, 'sidebar action icons must keep their compact size');
 assert.match(componentsCss, /\.auth-overlay\.hidden\s*\{\s*display:\s*none\s*!important;/, 'closed dialogs must be hidden from the first paint');
 const featuresCss = fs.readFileSync(path.join(root, 'styles', 'site', 'features.css'), 'utf8');
-assert.match(runtime, /featureStyles:\s*'styles\/site\/features\.css\?v=20261127-1'/, 'feature layer must be cache-busted');
+assert.match(runtime, /featureStyles:\s*'styles\/site\/features\.css\?v=20261204-4'/, 'feature layer must be cache-busted');
 assert.match(runtime, /bookmarksStyles:\s*'styles\/bookmarks\.css\?v=[\w-]+'/, 'bookmarks must have a cache-busted deferred style layer');
 assert.match(runtime, /bookmarks:\s*loadBookmarks/, 'bookmarks must be independently available when account services are offline');
 assert.match(runtime, /knowledge:\s*function \(\) \{\s*return Promise\.all\(\[loadStyle\('featureStyles'\), loadStyle\('knowledgeStyles'\)\]\)\.then\(\(\) => loadScript\('knowledge'\)\)/, 'study must wait for both the shared modal styles and its own styles');
