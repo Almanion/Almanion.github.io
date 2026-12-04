@@ -79,3 +79,138 @@
     document.addEventListener('focusout', leave);
     window.addEventListener('pagehide', cancel);
 }());
+
+// Bind the drag to the same panel and dimmer that will finish the dismissal.
+function bindSheetDismiss(surface, { getPanel, close, canStart = () => true, backdrop, maxWidth = 768, threshold = 60 }) {
+    if (!surface) return;
+    let drag = null;
+    let frame = 0;
+    let settling = null;
+
+    function paint() {
+        frame = 0;
+        const { panel, dimmer, offset, travel } = drag;
+        panel.style.translate = '0 ' + offset + 'px';
+        if (dimmer) dimmer.style.opacity = String(Math.max(0, 1 - offset / travel));
+    }
+
+    function clear() {
+        if (!drag) return;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        if (settling) { settling.onfinish = null; settling.cancel(); settling = null; }
+        surface.removeEventListener('touchmove', move);
+        const { panel, dimmer, scrim, background, watch, active } = drag;
+        watch.disconnect();
+        if (active) {
+            panel.style.removeProperty('translate');
+            if (scrim) {
+                scrim.remove();
+                surface.style.backgroundColor = background;
+            } else if (dimmer) {
+                dimmer.style.removeProperty('opacity');
+                dimmer.style.removeProperty('transition');
+            }
+            // Commit the closed class before restoring the ordinary opening transition.
+            if (panel.isConnected) void panel.offsetWidth;
+            panel.style.removeProperty('transition');
+        }
+        drag = null;
+    }
+
+    function settle(dismiss) {
+        surface.removeEventListener('touchmove', move);
+        if (!drag?.active) { clear(); return; }
+        if (frame) { cancelAnimationFrame(frame); paint(); }
+        const { panel, dimmer, travel, offset } = drag;
+        const end = dismiss ? travel : 0;
+        const level = document.documentElement.dataset.pageMotion;
+        function finish() {
+            if (dismiss) close();
+            clear();
+        }
+        if (level === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(end - offset) < 1) {
+            finish(); return;
+        }
+        const duration = Math.min(level === 'medium' ? 150 : 260, 115 + Math.abs(end - offset) * .24);
+        const timing = { duration, easing: 'cubic-bezier(.2,.72,.26,1)', fill: 'both' };
+        settling = panel.animate([{ translate: '0 ' + offset + 'px' }, { translate: '0 ' + end + 'px' }], timing);
+        if (dimmer) {
+            dimmer.style.transition = 'opacity ' + duration + 'ms ' + timing.easing;
+            dimmer.style.opacity = dismiss ? '0' : '1';
+        }
+        settling.onfinish = finish;
+    }
+
+    function move(event) {
+        if (!drag || settling) return;
+        const finger = event.touches[0];
+        if (event.touches.length !== 1 || finger.identifier !== drag.id || !event.cancelable) {
+            settle(false); return;
+        }
+        const dy = finger.clientY - drag.y;
+        if (!drag.active) {
+            const dx = Math.abs(finger.clientX - drag.x);
+            if (dy < -4 || (dx > 6 && dx >= dy)) { clear(); return; }
+            if (dy < 4) return;
+            drag.travel = Math.max(1, document.documentElement.clientHeight - drag.panel.getBoundingClientRect().top);
+            drag.active = true;
+            drag.panel.style.transition = 'none';
+            if (backdrop === surface) {
+                // A separate layer fades the backdrop without fading the panel or repainting its contents.
+                const scrim = document.createElement('div');
+                scrim.style.cssText = 'position:absolute;inset:0;z-index:-1;pointer-events:none';
+                scrim.style.backgroundColor = getComputedStyle(surface).backgroundColor;
+                drag.background = surface.style.backgroundColor;
+                surface.style.backgroundColor = 'transparent';
+                surface.prepend(scrim);
+                drag.scrim = drag.dimmer = scrim;
+            } else if (backdrop) {
+                drag.dimmer = backdrop;
+                backdrop.style.transition = 'none';
+            }
+        }
+        event.preventDefault();
+        drag.offset = Math.min(drag.travel, Math.max(0, drag.base + dy));
+        if (!frame) frame = requestAnimationFrame(paint);
+    }
+
+    surface.addEventListener('touchstart', event => {
+        if (event.touches.length !== 1) { if (drag && !settling) settle(false); return; }
+        const panel = getPanel();
+        if (innerWidth > maxWidth || !panel || !panel.contains(event.target) || !canStart(event.target, panel)) return;
+        if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        for (let el = event.target; el; el = el.parentElement) {
+            if (el.scrollTop > 5) return;
+            if (el === panel) break;
+        }
+        const finger = event.touches[0];
+        if (settling && drag.panel === panel) {
+            // Catch the sheet where it is on screen when the user grabs it again.
+            drag.offset = parseFloat(getComputedStyle(panel).translate.split(' ')[1]) || 0;
+            settling.onfinish = null;
+            settling.cancel();
+            settling = null;
+            if (drag.dimmer) drag.dimmer.style.transition = 'none';
+            paint();
+        } else {
+            clear();
+            const watch = new MutationObserver(() => {
+                if (drag && (panel !== getPanel() || panel.inert || !panel.getClientRects().length || surface.classList.contains('hidden'))) clear();
+            });
+            watch.observe(surface, { attributes: true, attributeFilter: ['class', 'hidden', 'inert'], childList: true });
+            drag = { panel, watch, offset: 0 };
+        }
+        Object.assign(drag, { id: finger.identifier, x: finger.clientX, y: finger.clientY, base: drag.offset });
+        surface.addEventListener('touchmove', move, { passive: false });
+    }, { passive: true });
+    surface.addEventListener('touchend', event => {
+        if (!drag || settling) return;
+        if (drag.active && event.cancelable) event.preventDefault();
+        settle(drag.active && drag.offset > threshold);
+    }, { passive: false });
+    surface.addEventListener('touchcancel', () => { if (!settling) settle(false); }, { passive: true });
+    window.addEventListener('pagehide', clear);
+    window.addEventListener('orientationchange', clear);
+    matchMedia('(max-width: ' + maxWidth + 'px)').addEventListener('change', clear);
+}

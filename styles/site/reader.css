@@ -50,7 +50,7 @@
     body.exp-reader-active .main-content { min-height: 100svh; }
 }
 .reader-pull-preview {
-    height: calc(var(--pull-space, 0px) + var(--pull-distance, 0px));
+    height: 0;
     overflow: hidden;
     pointer-events: none;
     user-select: none;
@@ -79,18 +79,21 @@
 }
 .reader-pulling { overflow-anchor: none; }
 @media screen and (prefers-reduced-motion: no-preference) {
-    .reader-pull-motion .exp-reader-current {
-        transform-origin: center bottom;
-        scale: 1 var(--pull-stretch, 1);
-    }
     .reader-pull-motion .reader-pull-preview strong {
-        transform: translateY(calc(.65rem * (1 - var(--pull-progress, 0)))) scale(calc(.82 + .18 * var(--pull-progress, 0)));
-        transition: transform .12s;
+        transform: translateY(calc(.5rem * (1 - var(--pull-progress, 0)))) scale(calc(.94 + .06 * var(--pull-progress, 0)));
+        will-change: transform, opacity;
     }
-    .reader-pull-motion.reader-pull-returning :is(.exp-reader-current, .reader-pull-preview, .reader-pull-preview strong) {
-        transition: .28s ease-out;
+    :root[data-reader-turn]::view-transition { pointer-events: none; }
+    :root[data-reader-turn]::view-transition-group(root),
+    :root[data-reader-turn]::view-transition-old(root) { animation: none; }
+    :root[data-reader-turn]::view-transition-old(root),
+    :root[data-reader-turn]::view-transition-new(root) { mix-blend-mode: normal; }
+    :root[data-reader-turn]::view-transition-new(root) {
+        animation: reader-turn-reveal 190ms cubic-bezier(.2,.7,.25,1) both;
     }
+    :root[data-reader-turn][data-page-motion="medium"]::view-transition-new(root) { animation-duration: 110ms; }
 }
+@keyframes reader-turn-reveal { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 768px) {
     .reader-course-switch { width: auto; padding-inline: var(--m-pad, .85rem); }
 }

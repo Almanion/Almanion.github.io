@@ -1489,8 +1489,7 @@ body:not(.no-hover).experimental .exp-reader-footer-button:hover:not(:disabled) 
 }
 
 body.experimental.exp-reader-active .topic.exp-reader-dragging {
-    opacity: var(--exp-reader-drag-opacity, 1) !important;
-    transform: translate3d(var(--exp-reader-drag-x, 0), 0, 0) !important;
+    translate: var(--exp-reader-drag-x, 0) 0;
     transition: none !important;
 }
 

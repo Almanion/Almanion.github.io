@@ -751,16 +751,17 @@ test('the wheel eases into the next title and needs five steps after reaching th
             window.readerPullScrollBehavior = args[0]?.behavior;
             scroll(...args);
         };
-        window.addEventListener('animationstart', event => {
-            if (event.target.dataset.noteEntrance === 'pull') {
-                window.readerPullDuration = getComputedStyle(event.target).animationDuration;
-            }
-        });
     });
     await page.mouse.wheel(0, 120);
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(origin + 20);
-    expect(await page.evaluate(() => window.readerPullScrollBehavior)).toBe('smooth');
     await expect(preview).toBeVisible();
+    const scrollRange = await page.evaluate(() => document.scrollingElement.scrollHeight);
+    await page.clock.runFor(32);
+    const firstFrame = await page.evaluate(() => scrollY);
+    await page.clock.runFor(96);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(origin + 20);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(firstFrame);
+    expect(await page.evaluate(() => document.scrollingElement.scrollHeight)).toBe(scrollRange);
+    expect(await page.evaluate(() => window.readerPullScrollBehavior)).toBe('instant');
     await expect(preview).toHaveText(nextTitle);
     await expect(current).toHaveAttribute('id', 'izoprotsessy-gazovye-zakony');
     await page.clock.runFor(1510);
@@ -785,7 +786,7 @@ test('the wheel eases into the next title and needs five steps after reaching th
     await expect(current.locator('.topic-title')).toHaveText(nextTitle);
     expect(await page.evaluate(() => window.readerConsumedMomentum)).toBe(true);
     await page.clock.resume();
-    await expect.poll(() => page.evaluate(() => window.readerPullDuration)).toBe('0.525s');
+    await expect(page.locator('html')).not.toHaveAttribute('data-reader-turn');
 });
 
 test('a short tablet topic reveals its successor from the bottom margin with reduced motion', async ({ page }) => {
@@ -807,6 +808,7 @@ test('a short tablet topic reveals its successor from the bottom margin with red
     await page.mouse.move(410, 1130);
     await page.mouse.wheel(0, 65);
     await expect(preview).toHaveText(nextTitle);
+    await page.clock.runFor(32);
     // Settings can finish loading during the pull and reapply the current reader mode.
     await page.evaluate(() => window.dispatchEvent(new Event('experimental-mode-changed')));
     await expect(preview.locator('strong')).toBeInViewport();
@@ -822,67 +824,108 @@ test('a short tablet topic reveals its successor from the bottom margin with red
 
 test.describe('touch reader', () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-    test('a fresh upward pull at the bottom advances exactly once', async ({ page, browserName }) => {
-        test.skip(browserName !== 'chromium', 'Native touch input below uses the Chromium debugging protocol');
+    test('the menu follows the finger both ways and settles from its last position', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'Uses native Chromium touch input.');
         await page.goto('/physics-10.html');
-        const current = page.locator('article.exp-reader-current');
-        const ids = await page.locator('.main-content .content-section > .topic[id]').evaluateAll(nodes => nodes.map(n => n.id));
+        const opener = page.locator('#expBottomNav [aria-controls="sidebar"]');
+        const sheet = page.locator('#sidebar');
+        await opener.tap();
+        await expect(sheet).toHaveClass(/open/);
+        await sheet.evaluate(el => Promise.all(el.getAnimations().map(anim => anim.finished.catch(() => {}))));
+        const origin = (await sheet.boundingBox()).y;
         const client = await page.context().newCDPSession(page);
-        async function start() {
-            const point = await page.evaluate(() => {
-                for (let y = innerHeight - 100; y > 180; y -= 12) {
-                    for (const x of [40, 120, innerWidth / 2]) {
-                        const el = document.elementFromPoint(x, y);
-                        if (el?.closest('.main-content') && !el.closest('a,button,input,textarea,select,label,img,table,pre,code,.katex-display')) return { x, y };
-                    }
-                }
-                throw Error('There is no reading area for the touch');
-            });
-            await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-            return {
-                move: dy => client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x, y: point.y - dy }] }),
-                end: () => client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
-                cancel: () => client.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
-            };
+        const touch = (type, dy) => client.send('Input.dispatchTouchEvent', {
+            type, touchPoints: dy == null ? [] : [{ x: 150, y: origin + 12 + dy }]
+        });
+        await touch('touchStart', 0);
+        for (const dy of [28, 72, 9]) {
+            await touch('touchMove', dy);
+            await expect.poll(async () => Math.abs((await sheet.boundingBox()).y - origin - dy)).toBeLessThan(2);
         }
-        async function pull(distance) {
-            const drag = await start();
-            for (let i = 1; i <= 6; i++) await drag.move(distance * i / 6);
-            await drag.end();
-        }
-        const preview = page.locator('.reader-pull-preview');
-        const title = preview.locator('strong');
-        await expect(current).toHaveAttribute('id', ids[0]);
-        await scrollToBottom(page, 65);
-        await pull(285);
-        await expect(current).toHaveAttribute('id', ids[0]);
-        const origin = await scrollToBottom(page);
-        const partial = await start();
-        await partial.move(45);
-        await expect(title).toHaveText(await page.locator('.exp-reader-footer-next strong').innerText());
-        const small = await title.boundingBox();
-        await partial.move(150);
-        await expect.poll(async () => (await title.boundingBox()).width).toBeGreaterThan(small.width);
-        expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(origin + 30);
-        await expect(current).toHaveAttribute('id', ids[0]);
-        await partial.cancel();
-        await expect(preview).toBeHidden();
-        expect(Math.abs(await page.evaluate(() => window.scrollY) - origin)).toBeLessThan(3);
-
-        const full = await start();
-        await full.move(48);
-        await full.move(110);
-        await full.move(240);
-        await expect(current).toHaveAttribute('id', ids[0]);
-        await full.move(255);
-        await expect(current).toHaveAttribute('id', ids[1]);
-        await full.move(315);
-        await full.end();
-        await expect(current).toHaveAttribute('id', ids[1]);
-        await page.evaluate(last => window.experimentalReader.goToId(last), ids.at(-1));
-        await scrollToBottom(page);
-        await pull(280);
-        await expect(preview).toBeHidden();
-        await expect(current).toHaveAttribute('id', ids.at(-1));
+        await touch('touchCancel');
+        await expect.poll(() => sheet.evaluate(el => el.style.translate)).toBe('');
+        await expect(sheet).toHaveClass(/open/);
+        expect(Math.abs((await sheet.boundingBox()).y - origin)).toBeLessThan(2);
+        await touch('touchStart', 0);
+        await touch('touchMove', 80);
+        await touch('touchEnd');
+        await expect(sheet).toHaveJSProperty('inert', true);
+        await expect(opener).toBeFocused();
+        await opener.tap();
+        await expect(sheet).toHaveJSProperty('inert', false);
+        await expect(page.locator('.sidebar-overlay')).toHaveCSS('opacity', '1');
     });
+
+    for (const quietBlocks of [false, true]) {
+        const style = quietBlocks ? 'experimental' : 'standard';
+        test(`a fresh upward pull at the bottom advances exactly once in the ${style} reading style`, async ({ page, browserName }) => {
+            test.skip(browserName !== 'chromium', 'Native touch input below uses the Chromium debugging protocol');
+            await page.goto('/physics-10.html');
+            await page.waitForFunction(() => window.AlmanionSettings?.ready);
+            if (quietBlocks) {
+                await page.evaluate(() => window.AlmanionSettings.update({ quietBlocks: true }));
+                await expect(page.locator('body')).toHaveAttribute('data-quiet-blocks', '');
+            }
+            await page.evaluate(() => document.fonts.ready);
+            const current = page.locator('article.exp-reader-current');
+            const ids = await page.locator('.main-content .content-section > .topic[id]').evaluateAll(nodes => nodes.map(n => n.id));
+            const client = await page.context().newCDPSession(page);
+            async function start() {
+                const point = await page.evaluate(() => {
+                    for (let y = innerHeight - 100; y > 180; y -= 12) {
+                        for (const x of [40, 120, innerWidth / 2]) {
+                            const el = document.elementFromPoint(x, y);
+                            if (el?.closest('.main-content') && !el.closest('a,button,input,textarea,select,label,img,table,pre,code,.katex-display')) return { x, y };
+                        }
+                    }
+                    throw Error('There is no reading area for the touch');
+                });
+                await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+                return {
+                    move: dy => client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x, y: point.y - dy }] }),
+                    end: () => client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+                    cancel: () => client.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+                };
+            }
+            async function pull(distance) {
+                const drag = await start();
+                for (let i = 1; i <= 6; i++) await drag.move(distance * i / 6);
+                await drag.end();
+            }
+            const preview = page.locator('.reader-pull-preview');
+            const title = preview.locator('strong');
+            await expect(current).toHaveAttribute('id', ids[0]);
+            await scrollToBottom(page, 65);
+            await pull(285);
+            await expect(current).toHaveAttribute('id', ids[0]);
+            const origin = await scrollToBottom(page);
+            const partial = await start();
+            await partial.move(45);
+            await expect(title).toHaveText(await page.locator('.exp-reader-footer-next strong').innerText());
+            const small = await title.boundingBox();
+            await partial.move(150);
+            await expect.poll(async () => (await title.boundingBox()).width).toBeGreaterThan(small.width);
+            expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(origin + 30);
+            await expect(current).toHaveAttribute('id', ids[0]);
+            await partial.cancel();
+            await expect(preview).toBeHidden();
+            expect(Math.abs(await page.evaluate(() => window.scrollY) - origin)).toBeLessThan(3);
+
+            const full = await start();
+            await full.move(48);
+            await full.move(110);
+            await full.move(240);
+            await expect(current).toHaveAttribute('id', ids[0]);
+            await full.move(255);
+            await expect(current).toHaveAttribute('id', ids[1]);
+            await full.move(315);
+            await full.end();
+            await expect(current).toHaveAttribute('id', ids[1]);
+            await page.evaluate(last => window.experimentalReader.goToId(last), ids.at(-1));
+            await scrollToBottom(page);
+            await pull(280);
+            await expect(preview).toBeHidden();
+            await expect(current).toHaveAttribute('id', ids.at(-1));
+        });
+    }
 });

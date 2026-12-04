@@ -189,65 +189,116 @@
         const preview = document.createElement('div');
         preview.className = 'reader-pull-preview';
         preview.hidden = true;
-        preview.setAttribute('aria-hidden', 'true'); // The next button already names the destination.
+        preview.setAttribute('aria-hidden', 'true');
         preview.dataset.printExclude = 'true';
         const title = document.createElement('strong');
         preview.append(title);
         state.footer.after(preview);
 
-        let origin = 0;
-        let travel = 0;
         let topic = null;
-        let closeTimer;
+        let origin = 0, travel = 0;
+        let progress = 0, target = 0, response = 0;
+        let frame = 0, lastTime = 0;
+        let returning = false;
 
         function hide() {
             if (!topic) return;
-            window.clearTimeout(closeTimer);
+            cancelAnimationFrame(frame);
+            if (topic === state.topics[state.index]) window.scrollTo({ top: origin, behavior: 'instant' });
             preview.hidden = true;
             preview.removeAttribute('style');
-            main.classList.remove('reader-pulling', 'reader-pull-motion', 'reader-pull-returning');
-            topic.style.removeProperty('--pull-stretch');
+            main.classList.remove('reader-pulling', 'reader-pull-motion');
             topic = null;
+            frame = lastTime = progress = target = 0;
+            returning = false;
         }
 
         function open() {
-            hide();
             const page = document.scrollingElement;
-            origin = Math.min(page.scrollTop, page.scrollHeight - page.clientHeight);
-            title.textContent = getTopicTitle(state.topics[adjacentIndex(1)]);
+            origin = Math.max(0, Math.min(page.scrollTop, page.scrollHeight - page.clientHeight));
             topic = state.topics[state.index];
+            title.textContent = getTopicTitle(state.topics[adjacentIndex(1)]);
             preview.hidden = false;
             main.classList.add('reader-pulling');
-            main.classList.toggle('reader-pull-motion', document.documentElement.dataset.pageMotion !== 'off'
-                && !matchMedia('(prefers-reduced-motion: reduce)').matches);
-            // Start the reveal at the viewport edge even when the entire topic fits on a tablet.
+            main.classList.toggle('reader-pull-motion', gestureMotion());
             const inset = parseFloat(getComputedStyle(main).paddingBottom) || 0;
             const space = Math.max(0, page.clientHeight - inset - preview.getBoundingClientRect().top);
-            preview.style.setProperty('--pull-space', space + 'px');
             travel = Math.max(96, title.offsetHeight + 18);
+            // Reserve the entire reveal once. The gesture then moves only the viewport and title.
+            preview.style.setProperty('--pull-space', space + 'px');
+            preview.style.height = space + travel + 'px';
         }
 
-        function draw(progress, wheel) {
-            if (!topic || main.classList.contains('reader-pull-returning')) open();
-            // Resistance increases as the pull approaches the threshold.
-            const distance = Math.round(travel * progress * (1.7 - 0.7 * progress));
-            preview.style.setProperty('--pull-distance', distance + 'px');
+        function paint(now) {
+            frame = 0;
+            const dt = lastTime ? now - lastTime : 16;
+            lastTime = now;
+            progress += (target - progress) * (response ? 1 - Math.exp(-dt / response) : 1);
+            if (Math.abs(target - progress) < .001) progress = target;
+            const distance = travel * progress * (1.7 - .7 * progress);
             preview.style.setProperty('--pull-progress', progress);
-            topic.style.setProperty('--pull-stretch', 1 + 0.014 * progress);
-            const smooth = wheel && main.classList.contains('reader-pull-motion');
-            window.scrollTo({ top: origin + distance, behavior: smooth ? 'smooth' : 'instant' });
+            window.scrollTo({ top: origin + distance, behavior: 'instant' });
+            if (progress !== target) frame = requestAnimationFrame(paint);
+            else if (returning) hide();
+            else lastTime = 0;
+        }
+
+        function draw(value, wheel) {
+            if (!topic) open();
+            returning = false;
+            target = value;
+            response = wheel && main.classList.contains('reader-pull-motion') ? 45 : 0;
+            if (!frame) frame = requestAnimationFrame(paint);
         }
 
         function release() {
-            if (!topic || main.classList.contains('reader-pull-returning')) return;
-            main.classList.add('reader-pull-returning');
-            preview.style.setProperty('--pull-distance', '0px');
-            preview.style.setProperty('--pull-progress', '0');
-            topic.style.removeProperty('--pull-stretch');
-            // Collapsing the scroll range returns the page to its original position.
-            closeTimer = window.setTimeout(hide, 300);
+            if (!topic || returning) return;
+            returning = true;
+            target = 0;
+            response = main.classList.contains('reader-pull-motion') ? 38 : 0;
+            if (!frame) frame = requestAnimationFrame(paint);
         }
-        return { draw, release, hide };
+
+        return { draw, release, hide, get active() { return !!topic; }, get progress() { return progress; } };
+    }
+
+    let gestureTransition = null;
+    function gestureMotion() {
+        return document.documentElement.dataset.pageMotion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    function cancelGestureTransition() {
+        if (!gestureTransition) return;
+        gestureTransition.skipTransition();
+        gestureTransition = null;
+        delete document.documentElement.dataset.readerTurn;
+    }
+
+    function turnByGesture(delta, source) {
+        const next = adjacentIndex(delta);
+        if (next < 0 || gestureTransition) return false;
+        const previous = state.index;
+        const change = () => goToIndex(next, { source, animate: false, gestureTransition });
+        if (!gestureMotion()) return change();
+        if (!document.startViewTransition) {
+            change();
+            state.topics[next].animate([{ opacity: .65 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });
+            return true;
+        }
+        // Keep the last dragged frame visible while the next paragraph and its math are laid out.
+        document.documentElement.dataset.readerTurn = source;
+        const transition = document.startViewTransition(() => {
+            if (gestureTransition === transition && state.index === previous && adjacentIndex(delta) === next) change();
+        });
+        gestureTransition = transition;
+        transition.ready.catch(() => {});
+        transition.finished.finally(() => {
+            if (gestureTransition === transition) {
+                gestureTransition = null;
+                delete document.documentElement.dataset.readerTurn;
+            }
+        });
+        return true;
     }
 
     function bindBottomPull(main) {
@@ -260,6 +311,26 @@
         let lastWheel = -Infinity;
         let wheelMode = 'scroll';
         let wheelTimer;
+        let tailTimer;
+
+        function releaseWheelTail() {
+            window.removeEventListener('wheel', consumeWheelTail, true);
+            window.clearTimeout(tailTimer);
+            if (wheelMode === 'turned') wheelMode = 'scroll';
+        }
+
+        function consumeWheelTail(event) {
+            const now = performance.now();
+            if (now - lastWheel > wheelPause || event.deltaY <= 0 || Math.abs(event.deltaX) > event.deltaY
+                || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) {
+                releaseWheelTail();
+                return;
+            }
+            if (event.cancelable) event.preventDefault();
+            lastWheel = now;
+            window.clearTimeout(tailTimer);
+            tailTimer = window.setTimeout(releaseWheelTail, wheelPause);
+        }
 
         function atBottom() {
             const page = document.scrollingElement;
@@ -286,28 +357,40 @@
                 preview.draw(distance / threshold, wheel);
                 return false;
             }
-            return goToIndex(adjacentIndex(1), { source: 'pull' });
+            if (!canPull()) { reset(); return false; }
+            return turnByGesture(1, 'pull');
         }
 
-        function reset() {
+        function reset(event) {
             touch = null;
             wheelDistance = 0;
-            wheelMode = 'scroll';
+            if (event?.type !== 'almanion:topic-visible' || wheelMode !== 'turned') {
+                releaseWheelTail();
+                wheelMode = 'scroll';
+            }
             window.clearTimeout(wheelTimer);
             preview.hide();
         }
-        state.cancelPull = reset;
-        for (const type of ['almanion:topic-visible', 'pagehide', 'orientationchange']) {
-            window.addEventListener(type, reset);
-        }
+        state.cancelPull = () => { cancelGestureTransition(); reset(); };
+        window.addEventListener('almanion:topic-visible', reset);
+        window.addEventListener('pagehide', state.cancelPull);
+        window.addEventListener('orientationchange', state.cancelPull);
 
         main.addEventListener('touchstart', event => {
             main.removeEventListener('touchmove', onTouchMove);
-            reset();
             consumeTouch = false;
-            if (event.touches.length !== 1 || !atBottom() || !canPull() || !eligibleTarget(event.target)) return;
+            touch = null;
+            if (gestureTransition) return;
+            if (event.touches.length !== 1 || (!preview.active && !atBottom()) || !canPull() || !eligibleTarget(event.target)) {
+                preview.release(); return;
+            }
+            window.clearTimeout(wheelTimer);
+            wheelDistance = 0;
+            wheelMode = 'scroll';
             const finger = event.touches[0];
-            touch = { id: finger.identifier, x: finger.clientX, y: finger.clientY, pulling: false };
+            const base = preview.progress * threshold;
+            if (preview.active) preview.draw(preview.progress, false);
+            touch = { id: finger.identifier, x: finger.clientX, y: finger.clientY, base, pulling: false };
             main.addEventListener('touchmove', onTouchMove, { passive: false });
         }, { passive: true });
 
@@ -318,40 +401,41 @@
             }
             if (!touch) return;
             const finger = event.touches[0];
-            if (event.touches.length !== 1 || finger.identifier !== touch.id || !canPull()) return reset();
+            if (event.touches.length !== 1 || finger.identifier !== touch.id || !event.cancelable) {
+                touch = null; preview.release(); return;
+            }
             const up = touch.y - finger.clientY;
             const across = Math.abs(touch.x - finger.clientX);
-            if (up < -8 || (across > 12 && across * 1.5 > up)) return reset();
             if (!touch.pulling) {
+                if (up < -8 || (across > 12 && across * 1.5 > up)) { touch = null; preview.release(); return; }
                 if (up < 8) return;
                 // Even a single coalesced move must reveal the title before it can turn the page.
                 touch.offset = Math.max(0, up - threshold * 0.8);
             }
-            if (!event.cancelable) return reset();
             event.preventDefault();
             touch.pulling = true;
-            consumeTouch = move(Math.max(0, up - touch.offset));
+            consumeTouch = move(Math.max(0, touch.base + up - touch.offset));
         }
 
         function finishTouch(event) {
             main.removeEventListener('touchmove', onTouchMove);
             if ((consumeTouch || touch?.pulling) && event.cancelable) event.preventDefault();
-            if (event.type === 'touchend' && touch?.pulling && !event.touches.length && canPull()) {
+            if (!consumeTouch && event.type === 'touchend' && touch?.pulling && !event.touches.length) {
                 const finger = event.changedTouches[0];
                 const up = touch.y - finger.clientY;
-                const reached = up - touch.offset >= threshold && up > Math.abs(touch.x - finger.clientX) * 1.5;
-                if (finger.identifier === touch.id && reached) move(threshold);
+                const reached = touch.base + up - touch.offset >= threshold && up > Math.abs(touch.x - finger.clientX) * 1.5;
+                if (finger.identifier === touch.id && reached) consumeTouch = move(threshold);
             }
+            if (!consumeTouch) preview.release();
             touch = null;
             consumeTouch = false;
-            preview.release();
         }
         main.addEventListener('touchend', finishTouch, { passive: false });
         main.addEventListener('touchcancel', finishTouch, { passive: false });
 
         main.addEventListener('wheel', event => {
             const now = performance.now();
-            if (now - lastWheel > wheelPause) wheelMode = wheelDistance || atBottom() ? 'pull' : 'scroll';
+            if (now - lastWheel > wheelPause) wheelMode = wheelDistance || preview.active || atBottom() ? 'pull' : 'scroll';
             lastWheel = now;
             const modified = event.ctrlKey || event.shiftKey || event.altKey || event.metaKey;
             if (modified || event.deltaY <= 0 || Math.abs(event.deltaX) > event.deltaY || !event.cancelable) {
@@ -360,22 +444,26 @@
                 return;
             }
             // Momentum from reaching the bottom or turning a page is still the original scroll.
-            if (wheelMode === 'turned') {
+            if (wheelMode === 'turned' || gestureTransition) {
                 event.preventDefault();
                 return;
             }
-            if (wheelMode !== 'pull' || touch || !canPull()) return;
-            if (!wheelDistance && (!atBottom() || !eligibleTarget(event.target))) {
+            if (wheelMode !== 'pull' || touch) return;
+            if (!wheelDistance && ((!preview.active && !atBottom()) || !canPull() || !eligibleTarget(event.target))) {
                 wheelMode = 'scroll';
                 return;
             }
             event.preventDefault();
             const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
+            if (!wheelDistance) wheelDistance = preview.progress * threshold;
             wheelDistance += Math.min(event.deltaY * unit, 50);
             window.clearTimeout(wheelTimer);
             if (move(wheelDistance, true)) {
                 wheelMode = 'turned';
                 lastWheel = performance.now();
+                // A snapshot or the shorter new page can retarget the remaining wheel events to <html>.
+                window.addEventListener('wheel', consumeWheelTail, { capture: true, passive: false });
+                tailTimer = window.setTimeout(releaseWheelTail, wheelPause);
             } else {
                 wheelTimer = window.setTimeout(() => {
                     wheelDistance = 0;
@@ -515,6 +603,7 @@
     function goToIndex(nextIndex, options) {
         if (!state.active) return false;
         if (nextIndex < 0 || nextIndex >= state.topics.length) return false;
+        if (gestureTransition && options?.gestureTransition !== gestureTransition) cancelGestureTransition();
         state.releaseLayoutAnchor?.();
 
         const settings = {
@@ -785,7 +874,8 @@
     }
 
     function onPointerDown(event) {
-        if (!state.active || state.swipe || !event.isPrimary || event.button !== 0) return;
+        if (!event.isPrimary) { cancelSwipe(); return; }
+        if (!state.active || state.swipe || gestureTransition || event.button !== 0) return;
         // Перелистывание жестом предназначено только для сенсорных экранов.
         // Перетаскивание мышью на компьютере должно оставаться обычным
         // выделением текста для копирования.
@@ -801,7 +891,9 @@
             deltaX: 0,
             deltaY: 0,
             horizontal: false,
-            cancelled: false
+            cancelled: false,
+            frame: 0,
+            topic: state.topics[state.index]
         };
     }
 
@@ -825,25 +917,22 @@
         }
 
         event.preventDefault();
-        const current = state.topics[state.index];
-        const againstEdge = (state.index === 0 && deltaX > 0)
-            || (state.index === state.topics.length - 1 && deltaX < 0);
-        const distance = Math.max(-12, Math.min(12, deltaX * (againstEdge ? 0.035 : 0.075)));
-        const opacity = Math.max(0.94, 1 - Math.abs(deltaX) / 1400);
-        current.classList.add('exp-reader-dragging');
-        current.style.setProperty('--exp-reader-drag-x', `${distance}px`);
-        current.style.setProperty('--exp-reader-drag-opacity', String(opacity));
+        const swipe = state.swipe;
+        if (swipe.frame) return;
+        swipe.frame = requestAnimationFrame(() => {
+            swipe.frame = 0;
+            const dx = swipe.deltaX;
+            const limit = adjacentIndex(dx < 0 ? 1 : -1) < 0 ? 12 : 32;
+            swipe.distance = limit * Math.tanh(dx / 150);
+            swipe.topic.classList.add('exp-reader-dragging');
+            swipe.topic.style.setProperty('--exp-reader-drag-x', swipe.distance + 'px');
+        });
     }
 
     function onPointerEnd(event) {
         if (!state.swipe || event.pointerId !== state.swipe.pointerId) return;
         const swipe = state.swipe;
-        const current = state.topics[state.index];
-        current.classList.remove('exp-reader-dragging');
-        current.style.removeProperty('--exp-reader-drag-x');
-        current.style.removeProperty('--exp-reader-drag-opacity');
-        state.swipe = null;
-        document.body.classList.remove('exp-reader-pointer-active');
+        cancelSwipe();
 
         if (!swipe.horizontal || swipe.cancelled) return;
         const isLongEnough = Math.abs(swipe.deltaX) >= 56;
@@ -851,15 +940,19 @@
         if (!isLongEnough || !isHorizontal) return;
 
         const delta = swipe.deltaX < 0 ? 1 : -1;
-        goToIndex(adjacentIndex(delta), { source: 'swipe' });
+        turnByGesture(delta, 'swipe');
     }
 
     function cancelSwipe() {
-        const current = state.topics[state.index];
-        if (current) {
-            current.classList.remove('exp-reader-dragging');
-            current.style.removeProperty('--exp-reader-drag-x');
-            current.style.removeProperty('--exp-reader-drag-opacity');
+        const swipe = state.swipe;
+        if (swipe) {
+            cancelAnimationFrame(swipe.frame);
+            swipe.topic.classList.remove('exp-reader-dragging');
+            swipe.topic.style.removeProperty('--exp-reader-drag-x');
+            if (swipe.distance && gestureMotion()) {
+                swipe.topic.animate([{ translate: swipe.distance + 'px 0' }, { translate: '0 0' }],
+                    { duration: 150, easing: 'ease-out' });
+            }
         }
         state.swipe = null;
         document.body.classList.remove('exp-reader-pointer-active');

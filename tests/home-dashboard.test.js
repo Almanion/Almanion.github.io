@@ -54,7 +54,7 @@ assert.match(page, /id="homeControls"[\s\S]*?<details[^>]*id="homeAdminTools"[\s
     'the tools disclosure must belong to the header');
 assert.match(css, /@media \(max-width: 768px\)[\s\S]*?\.home-quick-grid\[data-count="3"\]\s*\{\s*grid-template-columns:\s*repeat\(3/,
     'the default three shortcuts must retain one mobile row without imposing three columns on larger selections');
-assert.match(css, /#homeControls > button, #homeAdminTools > summary\s*\{[^}]*height:\s*44px;/s,
+assert.match(css, /#homeControls > button, #homeAdminTools > summary\s*\{[^}]*height:\s*var\(--header-control-height\);/s,
     'header tools must keep a full-height touch target inside the compact strip');
 assert.match(client, /const MAX_ITEMS = 5/);
 assert.match(client, /homeQuickAccessByUser/);

@@ -737,97 +737,12 @@ function showNotification(message) {
 
 function initSettingsSwipe() {
     const modal = document.getElementById('settingsModal');
-    if (!modal) return;
-
-    let startY = 0;
-    let currentY = 0;
-    let activated = false;
-    let tracking = false;
-    const DEAD_ZONE = 15;
-
-    function getContent() {
-        return modal.querySelector('.settings-modal-content');
-    }
-
-    modal.addEventListener('touchstart', (e) => {
-        tracking = false;
-        if (!window.matchMedia('(max-width: 600px)').matches || e.touches.length !== 1) return;
-        // The body scrolls independently; dragging its controls must not dismiss the sheet.
-        if (!e.target.closest('.settings-modal-header') || e.target.closest('button')) return;
-        const content = getContent();
-        if (!content) return;
-        startY = e.touches[0].clientY;
-        currentY = startY;
-        tracking = true;
-        activated = false;
-    }, { passive: true });
-
-    modal.addEventListener('touchmove', (e) => {
-        if (!tracking) return;
-        const content = getContent();
-        if (!content) return;
-        currentY = e.touches[0].clientY;
-        const deltaY = currentY - startY;
-
-        if (!activated) {
-            if (deltaY > DEAD_ZONE) {
-                activated = true;
-                startY = currentY;
-                content.style.transition = 'none';
-            }
-            return;
-        }
-
-        const swipeDelta = currentY - startY;
-        if (swipeDelta > 0) {
-            e.preventDefault();
-            content.style.transform = `translateY(${swipeDelta}px)`;
-            modal.style.background = `rgba(0, 0, 0, ${Math.max(0, 0.75 - swipeDelta / 400)})`;
-        }
-    }, { passive: false });
-
-    modal.addEventListener('touchcancel', () => {
-        tracking = false;
-        activated = false;
-        const content = getContent();
-        content.style.transition = '';
-        content.style.transform = '';
-        modal.style.background = '';
-    });
-
-    modal.addEventListener('touchend', () => {
-        if (!tracking) return;
-        tracking = false;
-
-        if (!activated) return;
-        activated = false;
-
-        const content = getContent();
-        if (!content) return;
-        const deltaY = currentY - startY;
-
-        if (deltaY > 60) {
-            content.style.transition = 'transform 0.25s ease-out';
-            content.style.transform = 'translateY(100vh)';
-            modal.style.transition = 'background 0.25s ease-out';
-            modal.style.background = 'rgba(0, 0, 0, 0)';
-            setTimeout(() => {
-                closeSettingsModal();
-                content.style.transition = '';
-                content.style.transform = '';
-                modal.style.transition = '';
-                modal.style.background = '';
-            }, 250);
-        } else {
-            content.style.transition = 'transform 0.25s ease-out';
-            content.style.transform = '';
-            modal.style.transition = 'background 0.25s ease-out';
-            modal.style.background = '';
-            setTimeout(() => {
-                content.style.transition = '';
-                modal.style.transition = '';
-            }, 250);
-        }
+    bindSheetDismiss(modal, {
+        getPanel: () => modal.querySelector('.settings-modal-content'),
+        canStart: target => target.closest('.settings-modal-header') && !target.closest('button'),
+        backdrop: modal,
+        maxWidth: 600,
+        close: closeSettingsModal
     });
 }
 

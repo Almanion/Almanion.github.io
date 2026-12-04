@@ -393,60 +393,15 @@ function initEscapeKey() {
 }
 
 function initHintSwipe() {
-    const overlay  = document.getElementById('hintOverlay');
-    const modal    = document.getElementById('hintModal');
-    const dragZone = document.getElementById('hintDragHandle');
-    const header   = modal ? modal.querySelector('.hint-modal-header') : null;
-    if (!overlay || !modal || overlay.dataset.hintSwipeInit) return;
+    const overlay = document.getElementById('hintOverlay');
+    if (!overlay || overlay.dataset.hintSwipeInit) return;
     overlay.dataset.hintSwipeInit = 'true';
-
-    let startY = 0, currentY = 0, tracking = false;
-
-    function onTouchStart(e) {
-        if (window.innerWidth > 768) return;
-        startY  = e.touches[0].clientY;
-        currentY = startY;
-        tracking = true;
-        modal.style.transition = 'none';
-    }
-
-    // Слушаем только drag-handle и шапку — они не скроллятся,
-    // поэтому passive:true не мешает preventDefault в touchmove
-    if (dragZone) dragZone.addEventListener('touchstart', onTouchStart, { passive: true });
-    if (header)   header.addEventListener('touchstart',   onTouchStart, { passive: true });
-
-    // Движение — на document, чтобы палец мог уходить за границу шапки
-    document.addEventListener('touchmove', (e) => {
-        if (!tracking) return;
-        currentY = e.touches[0].clientY;
-        const dy = currentY - startY;
-        if (dy > 0) {
-            e.preventDefault();
-            modal.style.transform = `translateY(${dy}px)`;
-        } else {
-            modal.style.transform = '';
-        }
-    }, { passive: false });
-
-    document.addEventListener('touchend', () => {
-        if (!tracking) return;
-        tracking = false;
-        const dy = currentY - startY;
-        if (dy > 80) {
-            // Анимируем вниз, затем закрываем
-            modal.style.transition = 'transform 0.22s ease-out';
-            modal.style.transform  = `translateY(110%)`;
-            setTimeout(() => {
-                hideHintModal();
-                modal.style.transform  = '';
-                modal.style.transition = '';
-            }, 220);
-        } else {
-            // Возврат на место
-            modal.style.transition = 'transform 0.25s ease-out';
-            modal.style.transform  = '';
-            setTimeout(() => { modal.style.transition = ''; }, 250);
-        }
+    bindSheetDismiss(overlay, {
+        getPanel: () => document.getElementById('hintModal'),
+        canStart: target => target.closest('#hintDragHandle, .hint-modal-header') && !target.closest('button'),
+        backdrop: overlay,
+        threshold: 80,
+        close: hideHintModal
     });
 }
 

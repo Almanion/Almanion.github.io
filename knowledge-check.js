@@ -2577,42 +2577,11 @@
     // ---------- Свайп-закрытие на мобильных ----------
     function initSwipe(overlayId, modalId, onClose) {
         const overlay = document.getElementById(overlayId);
-        if (!overlay) return;
-        let startY = 0, currentY = 0, tracking = false, activated = false;
-        const DEAD = 15;
-        const getModal = () => document.getElementById(modalId);
-        overlay.addEventListener('touchstart', e => {
-            if (window.innerWidth > 768) return;
-            const m = getModal();
-            if (!m || m.scrollTop > 5) return;
-            // Не перехватываем свайп, если внутренний прокручиваемый список не вверху —
-            // иначе пролистывание списка случайно закрывает окно.
-            if (!e.target.closest?.('.kc-head') || e.target.closest('button')) return;
-            startY = currentY = e.touches[0].clientY; tracking = true; activated = false;
-        }, { passive: true });
-        overlay.addEventListener('touchmove', e => {
-            if (!tracking) return;
-            const m = getModal(); if (!m) return;
-            currentY = e.touches[0].clientY;
-            const d = currentY - startY;
-            if (!activated) { if (d > DEAD) { activated = true; startY = currentY; m.style.transition = 'none'; } return; }
-            const sd = currentY - startY;
-            if (sd > 0) { e.preventDefault(); m.style.transform = 'translateY(' + sd + 'px)'; overlay.style.background = 'rgba(0,0,0,' + Math.max(0, 0.75 - sd / 400) + ')'; }
-        }, { passive: false });
-        overlay.addEventListener('touchend', () => {
-            if (!tracking) return; tracking = false;
-            if (!activated) return; activated = false;
-            const m = getModal(); if (!m) return;
-            const d = currentY - startY;
-            if (d > 60) {
-                m.style.transition = 'transform 0.25s ease-out'; m.style.transform = 'translateY(100vh)';
-                overlay.style.transition = 'background 0.25s ease-out'; overlay.style.background = 'rgba(0,0,0,0)';
-                setTimeout(() => { onClose(); m.style.transition = ''; m.style.transform = ''; overlay.style.transition = ''; overlay.style.background = ''; }, 250);
-            } else {
-                m.style.transition = 'transform 0.25s ease-out'; m.style.transform = '';
-                overlay.style.transition = 'background 0.25s ease-out'; overlay.style.background = '';
-                setTimeout(() => { m.style.transition = ''; overlay.style.transition = ''; }, 250);
-            }
+        bindSheetDismiss(overlay, {
+            getPanel: () => document.getElementById(modalId),
+            canStart: target => target.closest('.kc-head') && !target.closest('button'),
+            backdrop: overlay,
+            close: onClose
         });
     }
 

@@ -886,38 +886,97 @@
         const handle = overlay.querySelector('.bookmarks-grabber');
         const panel = overlay.querySelector('.bookmarks-panel');
         let drag = null;
+        let frame = 0;
+        let motion = null;
         let suppressClick = false;
         function expand(expanded) {
             sheetSizeChosen = true;
             overlay.classList.toggle('sheet-expanded', expanded);
             handle.setAttribute('aria-pressed', String(expanded));
         }
-        handle.addEventListener('click', () => {
-            if (!suppressClick) expand(!overlay.classList.contains('sheet-expanded'));
+        function settle(expanded, dismiss = false) {
+            const from = panel.getBoundingClientRect().top;
+            motion?.cancel();
+            panel.style.removeProperty('height');
+            panel.style.removeProperty('translate');
+            expand(expanded);
+            const to = dismiss ? document.documentElement.clientHeight : panel.getBoundingClientRect().top;
+            motion = null;
+            if (Math.abs(from - to) < 1 || document.documentElement.dataset.pageMotion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                if (dismiss) closeBookmarksPanel();
+                return;
+            }
+            // Keep the bottom covered while the top edge moves between the two sheet sizes.
+            panel.style.height = '100dvh';
+            const top = panel.getBoundingClientRect().top;
+            panel.style.translate = '0 ' + (to - top) + 'px';
+            motion = panel.animate([{ translate: '0 ' + (from - top) + 'px' }, { translate: panel.style.translate }],
+                { duration: document.documentElement.dataset.pageMotion === 'medium' ? 120 : 210, easing: 'cubic-bezier(.2,.72,.26,1)' });
+            motion.onfinish = () => {
+                motion = null;
+                panel.style.removeProperty('height');
+                panel.style.removeProperty('translate');
+                if (dismiss) closeBookmarksPanel();
+            };
+        }
+        handle.addEventListener('click', event => {
+            if (!suppressClick || !event.detail) settle(!overlay.classList.contains('sheet-expanded'));
             suppressClick = false;
         });
         handle.addEventListener('pointerdown', event => {
             if (!event.isPrimary || event.button !== 0) return;
             suppressClick = false;
-            drag = { id: event.pointerId, y: event.clientY, height: panel.offsetHeight };
+            const top = panel.getBoundingClientRect().top;
+            drag = { id: event.pointerId, y: event.clientY, top, dy: 0, moving: false };
+            if (motion) {
+                motion.cancel();
+                motion = null;
+                panel.style.removeProperty('translate');
+                drag.fullTop = panel.getBoundingClientRect().top;
+                drag.moving = true;
+                paint();
+            }
             handle.setPointerCapture(event.pointerId);
         });
+        function paint() {
+            frame = 0;
+            panel.style.translate = '0 ' + Math.max(0, drag.top - drag.fullTop + drag.dy) + 'px';
+        }
         handle.addEventListener('pointermove', event => {
             if (drag?.id !== event.pointerId) return;
-            panel.style.height = Math.max(120, drag.height + drag.y - event.clientY) + 'px';
+            drag.dy = event.clientY - drag.y;
+            if (!drag.moving) {
+                if (Math.abs(drag.dy) < 4) return;
+                drag.moving = true;
+                panel.style.height = '100dvh';
+                drag.fullTop = panel.getBoundingClientRect().top;
+            }
+            if (!frame) frame = requestAnimationFrame(paint);
         });
         function finish(event) {
             if (drag?.id !== event.pointerId) return;
             const distance = drag.y - event.clientY;
+            const moving = drag.moving;
+            if (frame) { cancelAnimationFrame(frame); paint(); }
             drag = null;
-            panel.style.height = '';
-            if (event.type === 'pointercancel' || Math.abs(distance) < 12) return;
+            if (!moving) return;
             suppressClick = true;
-            if (distance < -70 && !overlay.classList.contains('sheet-expanded')) closeBookmarksPanel();
-            else expand(distance > 0);
+            const expanded = overlay.classList.contains('sheet-expanded');
+            if (event.type === 'pointercancel' || Math.abs(distance) < 12) settle(expanded);
+            else settle(distance > 0, distance < -70 && !expanded);
         }
         handle.addEventListener('pointerup', finish);
         handle.addEventListener('pointercancel', finish);
+        new MutationObserver(() => {
+            if (!overlay.hidden) return;
+            cancelAnimationFrame(frame);
+            frame = 0;
+            drag = null;
+            motion?.cancel();
+            motion = null;
+            panel.style.removeProperty('height');
+            panel.style.removeProperty('translate');
+        }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
     }
 
     function matchesSearch(bookmark) {
