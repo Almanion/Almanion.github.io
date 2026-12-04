@@ -19,17 +19,18 @@ body.home-page .home-container {
 }
 body.home-page [hidden] { display: none !important; }
 body.home-page .home-header {
-    --header-control-height: 57.2px;
-    --header-control-width: 54.6px;
+    --header-scale: 1.2;
+    --header-control-height: calc(44px * var(--header-scale));
+    --header-control-width: calc(42px * var(--header-scale));
     position: relative;
     z-index: 3;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 20.8px;
-    min-height: 67.6px;
+    gap: calc(16px * var(--header-scale));
+    min-height: calc(52px * var(--header-scale));
     margin-bottom: 28px;
-    padding-bottom: 28.6px;
+    padding-bottom: calc(22px * var(--header-scale));
     border-bottom: 1px solid var(--border-color);
 }
 body.home-page .home-header h1 {
@@ -56,7 +57,7 @@ body.home-page .home-header h1::before {
 }
 body.home-page .home-header h1 .almanion-wordmark {
     display: block;
-    width: clamp(156px, 15.6vw, 201.5px);
+    width: calc(clamp(120px, 12vw, 155px) * var(--header-scale));
     max-width: 100%;
     height: auto;
 }
@@ -85,7 +86,7 @@ body.home-page .home-header h1 .almanion-wordmark {
     flex-shrink: 0;
     align-items: center;
     margin-inline-start: auto;
-    padding-inline: 2.6px;
+    padding-inline: calc(2px * var(--header-scale));
 }
 #homeControls::before {
     content: "";
@@ -93,7 +94,7 @@ body.home-page .home-header h1 .almanion-wordmark {
     z-index: -1;
     inset: 4px 0;
     border: 1px solid var(--border-color);
-    border-radius: 17px;
+    border-radius: 16px;
     background: var(--bg-secondary);
     pointer-events: none;
 }
@@ -110,9 +111,9 @@ body.home-page .home-header h1 .almanion-wordmark {
     width: var(--header-control-width);
     height: var(--header-control-height);
     padding: 0;
-    gap: 7.8px;
+    gap: calc(6px * var(--header-scale));
     border: 4px solid transparent;
-    border-radius: 14px;
+    border-radius: 13px;
     background: transparent !important;
     background-clip: padding-box !important;
     color: var(--text-secondary) !important;
@@ -121,19 +122,19 @@ body.home-page .home-header h1 .almanion-wordmark {
     cursor: pointer;
     touch-action: manipulation;
 }
-#homeControls > .home-search-open { width: auto; min-width: var(--header-control-width); padding-inline: 9px; font-size: 1.3em; }
+#homeControls > .home-search-open { width: auto; min-width: var(--header-control-width); padding-inline: calc(7px * var(--header-scale)); font-size: calc(1em * var(--header-scale)); }
 #homeControls > button:not(:first-child)::before, #homeAdminTools > summary::before {
     content: "";
     position: absolute;
     inset-inline-start: -4px;
-    top: calc(50% - 10.4px);
+    top: calc(50% - 8px * var(--header-scale));
     width: 1px;
-    height: 20.8px;
+    height: calc(16px * var(--header-scale));
     background: var(--border-color);
     pointer-events: none;
 }
-#homeControls > button > svg, #homeAdminTools > summary > svg { width: 23.4px; height: 23.4px; }
-#homeControls #accountBtn > .profile-mark { width: 37.7px; height: 37.7px; font-size: .95rem; }
+#homeControls > button > svg, #homeAdminTools > summary > svg { width: calc(18px * var(--header-scale)); height: calc(18px * var(--header-scale)); }
+#homeControls #accountBtn > .profile-mark { width: calc(29px * var(--header-scale)); height: calc(29px * var(--header-scale)); font-size: calc(.73rem * var(--header-scale)); }
 #homeControls .account-review-count { inset: -2px -4px auto auto; min-width: 17px; min-height: 17px; padding: 0 3px; border-width: 1px; font-size: 10px; pointer-events: none; }
 #homeAdminTools > summary { list-style: none; }
 #homeAdminTools > summary::-webkit-details-marker { display: none; }
@@ -573,7 +574,7 @@ body.home-page .home-footer a:focus-visible {
 }
 @media (max-width: 768px) {
     body.home-page .home-container { padding: 12px 16px 18px; }
-    body.home-page .home-header { --header-control-width: 50.7px; margin-bottom: 12px; padding-bottom: 13px; gap: 12px; min-height: var(--header-control-height); }
+    body.home-page .home-header { --header-control-width: calc(39px * var(--header-scale)); margin-bottom: 12px; padding-bottom: calc(10px * var(--header-scale)); gap: 12px; min-height: var(--header-control-height); }
     body.home-page .home-header h1 { font-size: 1.6rem; gap: 8px; }
     #homeControls > .home-search-open { padding: 0; }
     body.home-page .home-section-heading { margin-bottom: 8px; }
@@ -675,7 +676,7 @@ body.home-page .home-footer a:focus-visible {
 }
 @media (max-width: 600px), (pointer: coarse) and (max-width: 932px) and (max-height: 480px) {
     body.home-page .home-container { padding-top: max(8px, env(safe-area-inset-top, 0px)); }
-    body.home-page .home-header { margin-bottom: 5px; padding-bottom: 6.5px; }
+    body.home-page .home-header { margin-bottom: 5px; padding-bottom: calc(5px * var(--header-scale)); }
     body.home-page .home-quick-section .home-section-heading { margin-bottom: 6px; }
 }
 @media (max-width: 350px) {

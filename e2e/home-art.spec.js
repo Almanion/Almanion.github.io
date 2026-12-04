@@ -163,7 +163,7 @@ test('compact header keeps role-specific tools reachable and all four grades on 
             const last = document.querySelector('#homePrivilegedActions button').getBoundingClientRect();
             const hit = document.elementFromPoint(last.x + last.width / 2, last.y + last.height / 2);
             return {
-                ordered: controls.every((box, i) => Math.abs(box.height - 44 * 1.3) < 1 && (!i || box.left >= controls[i - 1].right)),
+                ordered: controls.every((box, i) => Math.abs(box.height - 44 * 1.2) < 1 && (!i || box.left >= controls[i - 1].right)),
                 fits: menu.left >= 0 && menu.right <= innerWidth && menu.top >= controls[2].bottom,
                 reachable: !!hit?.closest('#homePrivilegedActions'),
                 singleRow: tabs.every(tab => tab.top === tabs[0].top),
