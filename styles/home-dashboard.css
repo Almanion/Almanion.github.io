@@ -146,7 +146,7 @@ body.home-page .home-header h1 .almanion-wordmark { display: block; width: clamp
     box-shadow: 0 8px 26px rgb(0 0 0 / 16%);
 }
 @media (hover: hover) {
-    #homeControls > button:hover, #homeAdminTools > summary:hover {
+    #homeControls > button:not(.signed-in):hover, #homeAdminTools > summary:hover {
         background-color: var(--bg-tertiary) !important;
         color: var(--text-primary) !important;
     }
