@@ -574,7 +574,7 @@
         if (!document.querySelector('.main-content')) return;
         if (!document.querySelector('link[href^="styles/note-filter.css"]')) {
             const style = document.createElement('link');
-            style.rel = 'stylesheet'; style.href = 'styles/note-filter.css?v=20261127-2';
+            style.rel = 'stylesheet'; style.href = 'styles/note-filter.css?v=20261204-1';
             document.head.appendChild(style);
         }
         if (!document.querySelector('script[src^="note-filter.js"]')) {

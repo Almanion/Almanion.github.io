@@ -63,7 +63,7 @@ async function setTheme(page, dark) {
 }
 
 async function shortcutIds(page) {
-    return page.locator('#homeQuickGrid > a').evaluateAll(links => links.map(link => link.dataset.quickId));
+    return page.locator('#homeQuickGrid > [data-quick-id]').evaluateAll(links => links.map(link => link.dataset.quickId));
 }
 
 async function signInFixture(page) {
@@ -97,7 +97,7 @@ async function expectShortcutsFirst(page, ids) {
     const quick = page.locator('.home-quick-section');
     await expect(quick).toBeInViewport({ ratio: 1 });
     expect(await shortcutIds(page)).toEqual(ids);
-    for (const link of await page.locator('#homeQuickGrid > a').all()) {
+    for (const link of await page.locator('#homeQuickGrid > [data-quick-id]').all()) {
         await expect(link).toBeInViewport({ ratio: 1 });
     }
     const geometry = await page.evaluate(() => {
@@ -110,7 +110,7 @@ async function expectShortcutsFirst(page, ids) {
             quick: { top: quick.top, bottom: quick.bottom },
             dailyTop: daily.top, subjectsTop: subjects.top,
             grid: { left: grid.left, right: grid.right },
-            cards: [...document.querySelectorAll('#homeQuickGrid > a')].map(link => {
+            cards: [...document.querySelectorAll('#homeQuickGrid > [data-quick-id]')].map(link => {
                 const rect = link.getBoundingClientRect();
                 return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
             })
@@ -121,10 +121,12 @@ async function expectShortcutsFirst(page, ids) {
     expect(geometry.quick.bottom).toBeLessThanOrEqual(geometry.dailyTop + 1);
     expect(geometry.quick.bottom).toBeLessThanOrEqual(geometry.subjectsTop + 1);
     if (ids.length === 5) {
-        const fifth = geometry.cards[4];
-        expect(Math.abs(fifth.left - geometry.grid.left)).toBeLessThanOrEqual(1);
+        const [first, second, third, fourth, fifth] = geometry.cards;
+        expect([second.top, third.top]).toEqual([first.top, first.top]);
+        expect(fourth.top).toBe(fifth.top);
+        expect(fourth.top).toBeGreaterThanOrEqual(first.bottom);
+        expect(Math.abs(fourth.left - geometry.grid.left)).toBeLessThanOrEqual(1);
         expect(Math.abs(fifth.right - geometry.grid.right)).toBeLessThanOrEqual(1);
-        expect(fifth.top).toBeGreaterThanOrEqual(Math.max(...geometry.cards.slice(0, 4).map(card => card.bottom)) - 1);
     }
     await expectReadingOrder(page);
 }
@@ -132,6 +134,12 @@ async function expectShortcutsFirst(page, ids) {
 async function expectReadableDailyNames(page, names) {
     const daily = page.locator('#homeDailyDuty');
     await expect(daily).toBeVisible();
+    const toggle = daily.locator('#homeDailyDutyToggle');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect((await daily.boundingBox()).height).toBeLessThanOrEqual(52);
+    await expect(daily.locator('#homeDailyDutySurnames')).toHaveText(names.slice(0, 2).map(name => name.split(' ').at(-1)).join(', '));
+    await expect(daily.locator('#homeDailyDutyMore')).toHaveText('+' + (names.length - 2));
+    await toggle.click();
     await expect(page.locator('#homeDailyDutyPeople li')).toHaveText(names);
     await daily.scrollIntoViewIfNeeded();
     for (const person of await page.locator('#homeDailyDutyPeople li').all()) await expect(person).toBeVisible();
@@ -161,6 +169,8 @@ async function expectReadableDailyNames(page, names) {
         expect(person.horizontalOverflow).toBeLessThanOrEqual(1);
         expect(person.verticalOverflow).toBeLessThanOrEqual(1);
     }
+    await toggle.click();
+    await expect(daily.locator('#homeDailyDutyDetails')).toBeHidden();
 }
 
 for (const width of [320, 360, 390]) {
@@ -205,8 +215,10 @@ for (const width of [320, 360, 390]) {
         const daily = page.locator('#homeDailyDuty');
         await expect(page.locator('#homeDailyDutyTitle')).toHaveText('Сегодня без дежурства');
         await expect(page.locator('#homeDailyDutyPeople')).toBeHidden();
-        await expect(page.locator('#homeDailyDutyMessage')).toBeVisible();
+        await expect(page.locator('#homeDailyDutyDetails')).toBeHidden();
         await expectShortcutsFirst(page, DEFAULT_SHORTCUTS);
+        await page.locator('#homeDailyDutyToggle').click();
+        await expect(page.locator('#homeDailyDutyMessage')).toBeVisible();
         const withNotice = await page.evaluate(() => {
             const quick = document.querySelector('.home-quick-section').getBoundingClientRect();
             const duty = document.querySelector('#homeDailyDuty').getBoundingClientRect();
@@ -242,6 +254,25 @@ for (const width of [320, 360, 390]) {
     });
 }
 
+test('five shortcuts, a separate resume link and daily duty leave the first subjects in reach at 320px', async ({ page }) => {
+    await page.addInitScript(ids => {
+        const settings = JSON.parse(localStorage.getItem('siteSettings') || '{}');
+        settings.homeQuickAccessByUser = { 'mobile-home-fixture': ids };
+        localStorage.setItem('siteSettings', JSON.stringify(settings));
+        localStorage.setItem('almanion.reading.physics-10.html', JSON.stringify({ topic: 'zakon-daltona', title: '1.8 Закон Дальтона' }));
+    }, FIVE_SHORTCUTS);
+    await openHome(page, 320);
+    await signInFixture(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expectShortcutsFirst(page, FIVE_SHORTCUTS);
+    await expect(page.locator('#homeQuickGrid .home-reading-resume')).toHaveText('Продолжить с § 1.8');
+    await expect(page.locator('#gradePanel10 .subject-card').first()).toBeInViewport({ ratio: .99 });
+    await expect(page.locator('#homeDailyDutyToggle')).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('#homeDailyDutyToggle').click();
+    await expect(page.locator('#homeDailyDutyPeople li')).toHaveText(MONDAY_PEOPLE);
+    await expect(page.locator('#homeDailyDuty a')).toBeVisible();
+});
+
 test('long daily surnames remain complete on the narrowest mobile screen', async ({ page }) => {
     await openHome(page, 320, '2026-10-24');
     for (const dark of [false, true]) {
@@ -259,7 +290,7 @@ test('desktop and mobile resizing keep reading order, keyboard order and focus a
         await expectReadingOrder(page);
         await expect(lastShortcut).toBeFocused();
         await page.keyboard.press('Tab');
-        await expect(page.locator('#homeDailyDuty a')).toBeFocused();
+        await expect(page.locator(width <= 768 ? '#homeDailyDutyToggle' : '#homeDailyDuty a')).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(page.locator('#gradeTab10')).toBeFocused();
         await page.keyboard.press('Tab');

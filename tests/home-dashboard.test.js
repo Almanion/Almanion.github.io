@@ -60,13 +60,13 @@ assert.match(client, /const MAX_ITEMS = 5/);
 assert.match(client, /homeQuickAccessByUser/);
 assert.match(client, /api\.update\(\{ \[SETTINGS_KEY\]: map \}, \{ apply: false \}\)/,
     'personal quick access must use the account-synced settings channel');
-assert.match(client, /home-quick-editor\.js\?v=20260920-2/,
+assert.match(client, /home-quick-editor\.js\?v=20261204-1/,
     'the larger editor must stay out of the initial JavaScript path');
 assert.match(editor, /const MAX_ITEMS = 5/);
 assert.match(editor, /dashboard\(\)[\s\S]*?api\.saveSelection\(draft\)/,
     'the lazy editor must save through the account-aware dashboard controller');
 assert.ok(shell.includes('/' + dashboardStyle[0].slice(6, -1)), 'precache the stylesheet actually requested by the homepage');
-assert.ok(shell.includes('/home-dashboard.js'));
-assert.ok(shell.includes('/home-quick-editor.js'));
+assert.ok(shell.includes('/home-dashboard.js?v=20261204-1'));
+assert.ok(shell.includes('/home-quick-editor.js?v=20261204-1'));
 
 console.log('home dashboard layout: all tests passed');

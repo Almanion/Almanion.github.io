@@ -150,6 +150,88 @@ document.addEventListener('DOMContentLoaded', () => {
 // МАТЕМАТИЧЕСКИЕ ФОРМУЛЫ (KaTeX)
 // ============================================
 
+function mobileFormulaViewer() {
+    const phone = matchMedia('(max-width: 768px), (pointer: coarse) and (max-height: 540px)');
+    const main = document.querySelector('.main-content');
+    if (!main || !window.ResizeObserver) return () => {};
+    const english = document.documentElement.lang === 'en';
+    const expandLabel = english ? 'Expand formula' : 'Развернуть формулу';
+    let dialog;
+    let style;
+
+    function open(formula, opener) {
+        if (!dialog) {
+            dialog = document.createElement('dialog');
+            dialog.className = 'reader-formula-dialog';
+            dialog.setAttribute('aria-labelledby', 'readerFormulaTitle');
+            dialog.innerHTML = '<header><h2 id="readerFormulaTitle"></h2><button type="button" autofocus></button></header><div class="reader-formula-scroll" tabindex="0"></div>';
+            dialog.querySelector('h2').textContent = english ? 'Formula' : 'Формула';
+            const close = dialog.querySelector('button');
+            close.textContent = english ? 'Close' : 'Закрыть';
+            close.onclick = () => dialog.close();
+            document.body.append(dialog);
+        }
+        const view = dialog.querySelector('.reader-formula-scroll');
+        view.replaceChildren(formula.querySelector(':scope > .katex').cloneNode(true));
+        dialog.showModal();
+        view.scrollLeft = 0;
+        dialog.addEventListener('close', () => {
+            view.replaceChildren();
+            if (opener.isConnected) opener.focus({ preventScroll: true });
+        }, { once: true });
+    }
+
+    function measure(formula) {
+        if (!style?.sheet || !formula.clientWidth) return;
+        const wide = phone.matches && formula.scrollWidth > formula.clientWidth + 1;
+        formula.toggleAttribute('data-formula-wide', wide);
+        const existing = formula.nextElementSibling;
+        if (existing?.matches('.reader-formula-expand')) {
+            if (!wide) existing.remove();
+        } else if (wide) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'reader-formula-expand';
+            button.dataset.printExclude = 'true';
+            button.setAttribute('aria-label', expandLabel);
+            button.setAttribute('aria-haspopup', 'dialog');
+            button.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h4v4M13 3 8.5 7.5M7 13H3V9m0 4 4.5-4.5"/></svg>';
+            button.append(english ? 'Expand' : 'Развернуть');
+            button.onclick = () => open(formula, button);
+            formula.after(button);
+        }
+    }
+
+    const observer = new ResizeObserver(entries => entries.forEach(({ target }) => measure(target)));
+    function observe(root) {
+        if (phone.matches && main.contains(root)) {
+            const formulas = root.querySelectorAll('.katex-display');
+            if (!formulas.length) return;
+            if (!style) {
+                style = document.createElement('link');
+                style.rel = 'stylesheet';
+                style.href = 'styles/reader-formulas.css?v=20261204-1';
+                style.onload = () => main.querySelectorAll('.katex-display').forEach(measure);
+                style.onerror = () => { style.remove(); style = null; };
+                document.head.append(style);
+            }
+            formulas.forEach(formula => observer.observe(formula));
+        }
+    }
+    phone.addEventListener('change', () => {
+        observer.disconnect();
+        if (phone.matches) observe(main);
+        else main.querySelectorAll('[data-formula-wide]').forEach(formula => {
+            formula.removeAttribute('data-formula-wide');
+            if (formula.nextElementSibling?.matches('.reader-formula-expand')) formula.nextElementSibling.remove();
+        });
+    });
+    document.fonts?.addEventListener('loadingdone', () => {
+        if (phone.matches) main.querySelectorAll('.katex-display').forEach(measure);
+    });
+    return observe;
+}
+
 function initMath() {
     if (document.body?.hasAttribute('data-no-math')) return;
     // Если на странице нет ни одного math-блока — KaTeX не нужен, не дёргаем CDN.
@@ -160,6 +242,7 @@ function initMath() {
         '.derivation-box, .proof-box, .topic, .content-section'
     );
     if (!hasMathContent) return;
+    const observeFormulas = mobileFormulaViewer();
 
     const topics = Array.from(document.querySelectorAll('.main-content .topic[id]'));
     const pending = new Set();
@@ -188,6 +271,7 @@ function initMath() {
             renderMathInElement(root, KATEX_OPTIONS);
             root.dataset.latexRendered = '1';
             markNestedBlocks(root);
+            observeFormulas(root);
             pending.delete(root);
             return true;
         } catch (_) {
@@ -594,6 +678,7 @@ function syncSidebarVisibility(sidebar) {
     const open = sidebar.classList.contains('open');
     sidebar.inert = document.body.classList.contains('matcenter-auth-open') || (mobile ? !open : sidebar.classList.contains('collapsed'));
     document.querySelectorAll('#menuToggle, #expBottomNav [aria-controls="sidebar"]').forEach(button => button.setAttribute('aria-expanded', String(open)));
+    document.querySelector('.exp-reader-topic')?.setAttribute('aria-expanded', String(!sidebar.inert));
     document.getElementById('menuToggle')?.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
     document.querySelector('.sidebar-expand-btn')?.setAttribute('aria-expanded', String(!sidebar.inert));
 }
@@ -658,7 +743,7 @@ function initMobileMenu() {
     // Закрытие при клике вне сайдбара (только на мобильных)
     document.addEventListener('click', (e) => {
         if (window.innerWidth <= 768) {
-            if (!sidebar.contains(e.target) && !menuToggle.contains(e.target)) {
+            if (!sidebar.contains(e.target) && !menuToggle.contains(e.target) && !e.target.closest('[aria-controls="sidebar"]')) {
                 closeMobileMenu();
             }
         }
@@ -1214,7 +1299,7 @@ function buildWordCopyPayload(sourceBlock) {
 
 function prepareCopyClone(root) {
     root.querySelectorAll('.derivation-content:not(.show), .proof-content:not(.show)').forEach(node => node.remove());
-    root.querySelectorAll('.copy-block-btn, .formula-copy-btn, .bookmark-btn, .personal-note-btn, .toggle-derivation, .toggle-proof').forEach(node => node.remove());
+    root.querySelectorAll('.copy-block-btn, .formula-copy-btn, .reader-formula-expand, .bookmark-btn, .personal-note-btn, .toggle-derivation, .toggle-proof').forEach(node => node.remove());
 
     root.querySelectorAll('mark.search-hl, mark.search-hl-active').forEach(mark => {
         mark.replaceWith(document.createTextNode(mark.textContent));
@@ -1310,11 +1395,11 @@ console.log('   • [ - Свернуть/развернуть боковое м�
 // Нижняя навигация (нативный мобильный экспериментальный дизайн).
 // Видна только при body.experimental на телефоне (управляется CSS).
 // ============================================
-function openReaderSearch(opener) {
+function openReaderSearch(opener, focusInput = true) {
     const input = document.getElementById('searchInput');
     const box = input?.closest('.search-box');
     if (!box) return;
-    if (box.closest('dialog[open]')) { input.focus(); return; }
+    if (box.closest('dialog[open]')) { if (focusInput) input.focus(); return; }
     const sidebar = box.closest('#sidebar');
     if (!sidebar) return;
     const trigger = opener?.getClientRects().length && !sidebar.contains(opener) ? opener : mobileMenuButton();
@@ -1328,6 +1413,7 @@ function openReaderSearch(opener) {
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'reader-search-dismiss';
+    close.autofocus = !focusInput;
     close.textContent = 'Закрыть';
     close.addEventListener('click', () => dialog.close());
     dialog.append(box, close);
@@ -1362,7 +1448,7 @@ function openReaderSearch(opener) {
     }, { once: true });
     dialog.showModal();
     if (trigger?.getAttribute('aria-controls') === dialog.id) trigger.setAttribute('aria-expanded', 'true');
-    input.focus({ preventScroll: true });
+    if (focusInput) input.focus({ preventScroll: true });
 }
 
 function initExpBottomNav() {

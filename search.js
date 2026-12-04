@@ -36,6 +36,7 @@
         initialized: false
     };
     let localCache = new WeakMap();
+    let restoredEntry = false;
     const home = document.body.classList.contains('home-page');
     const currentPath = pagePath(location.href);
 
@@ -241,14 +242,18 @@
         panel.querySelector('.search-results-close').addEventListener('click', close);
         panel.querySelectorAll('[data-search-scope]').forEach(button => {
             button.addEventListener('click', () => {
-                state.scope = button.dataset.searchScope;
-                panel.querySelectorAll('[data-search-scope]').forEach(item => {
-                    const active = item === button;
-                    item.classList.toggle('active', active);
-                    item.setAttribute('aria-pressed', String(active));
-                });
+                setScope(button.dataset.searchScope);
                 run(state.input.value);
             });
+        });
+    }
+
+    function setScope(scope) {
+        state.panel.querySelectorAll('[data-search-scope]').forEach(button => {
+            const active = button.dataset.searchScope === scope;
+            if (active) state.scope = scope;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
         });
     }
 
@@ -258,6 +263,14 @@
     }
 
     function close() {
+        if (restoredEntry) {
+            restoredEntry = false;
+            if (history.state?.searchReturn?.url === location.href) {
+                const next = { ...history.state };
+                delete next.searchReturn;
+                history.replaceState(next, '');
+            }
+        }
         state.request++;
         clearTimeout(state.debounce);
         state.panel?.classList.add('hidden');
@@ -436,7 +449,7 @@
         return 'результатов';
     }
 
-    async function run(query) {
+    async function run(query, limit = 36) {
         state.query = String(query || '').trim();
         const tokens = tokensFor(state.query);
         if (!tokens.length || state.query.length < 2) {
@@ -483,7 +496,7 @@
         });
         state.matches = distinct.map(item => item.entry);
         state.suggestion = distinct.length ? '' : suggestedQuery(entries, tokens);
-        state.results = state.matches.slice(0, 36);
+        state.results = state.matches.slice(0, limit);
         state.selected = -1;
         render(tokens);
     }
@@ -601,8 +614,47 @@
         schedule();
     }
 
+    function rememberResults(result) {
+        const dialog = state.input.closest('dialog');
+        const searchReturn = {
+            url: location.href, query: state.query, scope: state.scope, limit: state.results.length,
+            page: result.page, id: result.id, listTop: state.list.scrollTop,
+            panelTop: state.panel.scrollTop, dialogTop: dialog?.scrollTop || 0
+        };
+        restoredEntry = false;
+        history.replaceState({ ...history.state, searchReturn }, '');
+    }
+
+    async function restoreResults() {
+        const saved = history.state?.searchReturn;
+        if (!saved || saved.url !== location.href || restoredEntry) return;
+        restoredEntry = true;
+        const dialog = document.getElementById('homeSearchDialog');
+        if (dialog) {
+            if (!dialog.open) dialog.showModal();
+            document.getElementById('homeSearchClose').focus({ preventScroll: true });
+        } else if (window.innerWidth <= 768) {
+            window.openReaderSearch?.(document.querySelector('#expBottomNav [aria-controls="readerSearchDialog"]'), false);
+        } else if (document.getElementById('sidebar')?.inert) {
+            window.expandSidebar?.(null, false);
+        }
+        state.input.value = saved.query;
+        setScope(saved.scope);
+        await run(saved.query, saved.limit);
+        if (!restoredEntry || state.query !== saved.query || state.scope !== saved.scope) return;
+        const index = state.results.findIndex(entry => entry.page === saved.page && entry.id === saved.id);
+        if (index >= 0) select(index, false);
+        const option = state.list.querySelector('[aria-selected="true"]');
+        if (option) option.focus({ preventScroll: true });
+        state.list.scrollTop = saved.listTop;
+        state.panel.scrollTop = saved.panelTop;
+        const activeDialog = state.input.closest('dialog');
+        if (activeDialog) activeDialog.scrollTop = saved.dialogTop;
+    }
+
     function openResult(result) {
         if (!result) return;
+        rememberResults(result);
         const currentPage = pagePath(location.pathname);
         state.input.closest('.reader-search-dialog[open]')?.close();
         close();
@@ -612,7 +664,14 @@
         }
 
         closeMobileMenuIfAvailable();
+        const previousUrl = location.href;
         landOn(result.id, state.query);
+        // Opening the exact same match is still a visit the reader can return from.
+        if (location.href === previousUrl && document.getElementById(result.id)) {
+            const next = { ...history.state };
+            delete next.searchReturn;
+            history.pushState(next, '', previousUrl);
+        }
     }
 
     function closeMobileMenuIfAvailable() {
@@ -680,6 +739,18 @@
             .observe(main, { childList: true, characterData: true, subtree: true });
         const dialog = document.getElementById('homeSearchDialog');
         dialog?.addEventListener('close', () => { if (!dialog.open) close(); });
+        window.addEventListener('pageshow', event => { if (event.persisted) restoreResults(); });
+        window.addEventListener('popstate', () => {
+            if (history.state?.searchReturn?.url === location.href) restoreResults();
+            else if (restoredEntry) {
+                state.input.closest('dialog[open]')?.close();
+                close();
+            }
+        });
+        if (history.state?.searchReturn?.url === location.href && performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+            restoreResults();
+            return;
+        }
         restoreTarget();
         // The first input event may precede this intent-loaded script.
         if (state.input.value.trim().length >= 2) run(state.input.value);

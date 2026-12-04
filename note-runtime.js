@@ -10,19 +10,19 @@
     const versions = {
         experiments: 'experiment-notebook.js?v=20261014-1',
         featureStyles: 'styles/site/features.css?v=20261127-1',
-        bookmarksStyles: 'styles/bookmarks.css?v=20261129-2',
+        bookmarksStyles: 'styles/bookmarks.css?v=20261204-1',
         editorStyles: 'styles/note-editor.css?v=20261126-2',
         readerToolsStyles: 'styles/reader-tools.css?v=20261002-2',
         personalNotes: 'personal-notes.js?v=20261121-4',
         offline: 'offline-library.js?v=20261114',
         printStyles: 'styles/print.css?v=20261121-4',
-        filterStyles: 'styles/note-filter.css?v=20261127-2',
+        filterStyles: 'styles/note-filter.css?v=20261204-1',
         filter: 'note-filter.js?v=20261121-4',
         settings: 'settings.js?v=20261127-1',
         searchText: 'search-text.js?v=20261130-1',
-        search: 'search.js?v=20261130-1',
-        print: 'print-export.js?v=20261123-4',
-        knowledge: 'knowledge-check.js?v=20261127-study-setup',
+        search: 'search.js?v=20261204-1',
+        print: 'print-export.js?v=20261204-1',
+        knowledge: 'knowledge-check.js?v=20261204-1',
         knowledgeStyles: 'styles/knowledge-check.css?v=20261127-study-setup-2',
         studyInk: 'study-ink.js?v=2',
         newyear: 'newyear.js?v=20261002-1',
@@ -33,7 +33,7 @@
         dataSync: 'data-sync.js?v=20260908-1',
         analytics: 'firebase-analytics.js?v=20261009-4',
         account: 'account.js?v=20261203-1',
-        bookmarks: 'bookmarks.js?v=20261130-1',
+        bookmarks: 'bookmarks.js?v=20261204-1',
         editor: 'note-editor.js?v=20261126-2'
     };
 
@@ -297,6 +297,9 @@
 
     function start() {
         startAccountServices();
+        if (history.state?.searchReturn?.url === location.href && performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+            ensure('search').catch(() => {});
+        }
         const schedule = window.requestIdleCallback
             ? function (callback, timeout) { requestIdleCallback(callback, { timeout: timeout }); }
             : function (callback, timeout) { setTimeout(callback, Math.min(timeout, 400)); };

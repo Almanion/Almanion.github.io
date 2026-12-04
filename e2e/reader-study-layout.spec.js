@@ -392,10 +392,31 @@ test.describe('touch study', () => {
         await expect(page.locator('#bookmarksModal')).toBeFocused();
         const input = page.locator('#bookmarksSearch');
         await expect(input).not.toBeFocused();
-        await input.tap();
+        await expect(input).toBeHidden();
+        await page.getByRole('button', { name: 'Поиск по закладкам' }).tap();
         await expect(input).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(page.locator('#bookmarksModal')).toBeHidden();
+    });
+
+    test('long bookmark lists expand and organize through the header on a small phone', async ({ page }) => {
+        await page.goto('/physics-10.html#opytnye-obosnovaniya-mkt');
+        const save = page.locator('.exp-reader-current .bookmark-btn');
+        for (let i = 0; i < 5; i++) await save.nth(i).tap();
+        await page.locator('#expBottomNav').getByRole('button', { name: 'Закладки' }).tap();
+        const sheet = page.locator('#bookmarksModal');
+        await expect(page.locator('#bookmarksOverlay')).toHaveClass(/sheet-expanded/);
+        const cards = sheet.locator('.bm-card-main');
+        await expect(cards).toHaveCount(5);
+        await expect(cards.nth(2)).toBeInViewport({ ratio: 1 });
+        await sheet.locator('.bookmarks-actions summary').tap();
+        await sheet.getByRole('button', { name: 'Упорядочить' }).tap();
+        await expect(sheet.locator('.bm-drag-handle')).toHaveCount(5);
+        await sheet.getByRole('button', { name: 'Готово' }).tap();
+        await expect(sheet.locator('.bm-drag-handle')).toHaveCount(0);
+        await cards.first().tap();
+        await expect(sheet).toBeHidden();
+        await expect(page.locator('.nav-highlight')).toBeInViewport();
     });
 
     test('a landscape phone keeps bookmarks in a bottom sheet', async ({ page }) => {

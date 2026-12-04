@@ -154,6 +154,7 @@ body:not(.no-hover) .bookmark-btn:not(.bookmarked):hover .bookmark-icon,
 .bookmarks-heading-copy h2 { margin: 0; font-size: 1.05rem; }
 .bookmarks-panel button { font-family: inherit; }
 .bookmarks-grabber { display: none; }
+.bookmarks-search-toggle, .bookmarks-actions, .bookmarks-finish { display: none; }
 .bookmarks-close, .bookmarks-back, .bookmarks-search-clear {
     display: grid;
     place-items: center;
@@ -582,7 +583,27 @@ body.bookmarks-reordering {
         touch-action: none;
     }
     .bookmarks-grabber::before { content: ''; width: 42px; height: 4px; border-radius: 3px; background: var(--text-secondary); }
-    .bookmarks-header { padding: 0 .9rem .35rem; }
+    .bookmarks-header { gap: .15rem; padding: 0 .6rem .25rem .9rem; }
+    .bookmarks-search-toggle, .bookmarks-actions summary, .bookmarks-finish, .bookmarks-close {
+        display: grid; place-items: center; min-width: 44px; height: 44px;
+        border: 0; border-radius: 10px; background: transparent; color: var(--text-secondary); cursor: pointer;
+    }
+    .bookmarks-search-toggle svg, .bookmarks-actions svg { width: 19px; height: 19px; }
+    .bookmarks-actions { position: relative; display: block; }
+    .bookmarks-actions[hidden], .bookmarks-finish[hidden] { display: none; }
+    .bookmarks-actions summary { list-style: none; }
+    .bookmarks-actions summary::-webkit-details-marker { display: none; }
+    .bookmarks-actions[open] summary, .bookmarks-searching .bookmarks-search-toggle { color: var(--accent-color); background: var(--bg-tertiary); }
+    .bookmarks-actions-list {
+        position: absolute; z-index: 3; inset-block-start: 100%; inset-inline-end: 0; padding: 4px;
+        background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 10px; box-shadow: var(--shadow-md);
+    }
+    .bookmarks-actions-list .bookmarks-manage { min-height: 44px; margin: 0; padding-inline: 1rem; color: var(--text-primary); }
+    .bookmarks-finish { color: var(--accent-color); font-weight: 600; }
+    .bookmarks-tools { padding: .35rem .8rem; }
+    .bookmarks-tools .bookmarks-scope { margin: 0; }
+    .bookmarks-search { display: none; }
+    .bookmarks-searching .bookmarks-search { display: flex; margin-bottom: .35rem; }
     .bookmarks-search input { font-size: 1rem; }
     .bm-card-delete, .bm-drag-handle { min-width: 40px; min-height: 44px; }
     .bookmarks-manage { min-height: 36px; }

@@ -1,0 +1,34 @@
+.reader-formula-expand { display: none; }
+.reader-formula-dialog {
+    box-sizing: border-box; width: min(100%, 55rem); max-width: 100%; max-height: 96dvh;
+    margin: auto; padding: 0; border: 1px solid var(--border-color); border-radius: 16px;
+    background: var(--bg-secondary); color: var(--text-primary);
+}
+.reader-formula-dialog::backdrop { background: rgb(10 12 22 / 55%); }
+.reader-formula-dialog header {
+    display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+    padding: .3rem .8rem; border-bottom: 1px solid var(--border-color);
+}
+.reader-formula-dialog h2 { margin: 0; font-size: 1rem; }
+.reader-formula-dialog header button {
+    min-height: 44px; padding-inline: .5rem; border: 0; color: var(--accent-color); background: transparent; font: inherit; cursor: pointer;
+}
+.reader-formula-scroll {
+    overflow: auto; overscroll-behavior: contain; max-height: 75dvh; padding: 1.5rem .8rem;
+    font-size: calc(1.05rem * var(--note-scale, 1));
+}
+.reader-formula-scroll > .katex { display: block; width: max-content; margin-inline: auto; white-space: nowrap; }
+@media screen and (max-width: 768px), screen and (pointer: coarse) and (max-height: 540px) {
+    /* KaTeX groups each indivisible mathematical term in .base. Only break between those groups. */
+    .main-content .topic .katex-display > .katex > .katex-html:not(:has(> .tag, > .newline)) { white-space: normal; }
+    .main-content .topic .katex-display[data-formula-wide] > .katex { text-align: start; }
+    .main-content .topic :is(.derivation-box, .proof-box):has(.katex-display) { padding-inline: .65rem !important; }
+    .main-content .topic :is(.example-box, .reminder-box) > :is(.derivation-box, .proof-box):has(.katex-display) { margin-inline-end: -.45rem; }
+    .main-content .topic .reader-formula-expand {
+        display: flex; align-items: center; gap: .35rem; min-height: 36px; margin-inline-start: auto; padding: .25rem .55rem;
+        color: var(--text-secondary); background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px;
+        font: inherit; font-size: .8rem; cursor: pointer;
+    }
+    .reader-formula-expand svg { width: 15px; height: 15px; }
+}
+@media print { .reader-formula-dialog[open] { display: none; } }

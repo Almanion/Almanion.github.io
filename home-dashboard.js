@@ -100,6 +100,7 @@
         let englishKnown = false;
         let accessGeneration = 0;
         let editorPromise = null;
+        let editorStyles = null;
         let renderedSelection = '';
         let dutySchedule = null;
         let dutyRef = null;
@@ -236,7 +237,7 @@
                 const stylesheet = doc.createElement('link');
                 stylesheet.id = 'homeReadingStyles';
                 stylesheet.rel = 'stylesheet';
-                stylesheet.href = 'styles/home-reading-resume.css';
+                stylesheet.href = 'styles/home-reading-resume.css?v=20261204-1';
                 doc.head.append(stylesheet);
             }
         }
@@ -312,7 +313,7 @@
             if (editorPromise) return editorPromise;
             editorPromise = new Promise(function (resolve, reject) {
                 const script = doc.createElement('script');
-        script.src = 'home-quick-editor.js?v=20260920-2';
+                script.src = 'home-quick-editor.js?v=20261204-1';
                 script.onload = function () { resolve(win.AlmanionHomeQuickEditor); };
                 script.onerror = function () { editorPromise = null; reject(new Error('Quick access editor failed to load')); };
                 doc.head.appendChild(script);
@@ -320,9 +321,25 @@
             return editorPromise;
         }
 
+        function loadEditorStyles() {
+            if (doc.getElementById('homeQuickEditorStyle')) return Promise.resolve();
+            if (!editorStyles) editorStyles = new Promise((resolve, reject) => {
+                const link = doc.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = 'styles/home-quick-editor.css?v=20261204-1';
+                link.onload = resolve;
+                link.onerror = () => { link.remove(); editorStyles = null; reject(new Error('Quick access styles failed to load')); };
+                doc.head.append(link);
+            });
+            return editorStyles;
+        }
+
         customize.addEventListener('click', function () {
             if (!user) return;
-            loadEditor().then(function (editor) { if (editor) editor.open(); }).catch(function () {
+            loadEditor().then(async editor => {
+                await loadEditorStyles();
+                if (editor && user) editor.open();
+            }).catch(function () {
                 if (win.AlmanionToast) win.AlmanionToast.show('Не удалось открыть настройку. Обновите страницу.', { type: 'error' });
             });
         });

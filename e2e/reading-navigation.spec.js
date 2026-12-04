@@ -93,13 +93,90 @@ test('back and forward restore the selected topic and reading position', async (
     await expect(current(page)).toHaveAttribute('id', 'zakon-daltona');
 });
 
+for (const start of ['home', 'subject']) {
+    test('Back restores the selected search result and scroll without focusing the keyboard from ' + start, async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 640 });
+        await page.goto(start === 'home' ? '/' : physicsUrl('zakon-daltona'));
+        await page.locator(start === 'home' ? '#homeSearchOpen' : '#expBottomNav [aria-label="Поиск"]').click();
+        const dialog = page.locator(start === 'home' ? '#homeSearchDialog' : '#readerSearchDialog');
+        if (start === 'subject') await dialog.getByRole('button', { name: 'Эта страница' }).click();
+        await page.locator('#searchInput').fill('давление');
+        const results = dialog.getByRole('option');
+        const option = results.nth(7);
+        await option.scrollIntoViewIfNeeded();
+        const href = await option.getAttribute('href');
+        const list = page.locator('#siteSearchOptions');
+        const before = await list.evaluate(el => el.scrollTop);
+        expect(before).toBeGreaterThan(0);
+        await option.click();
+        await expect(page).toHaveURL(href);
+        await page.goBack();
+        await expect(dialog).toBeVisible();
+        await expect(page.locator('#searchInput')).toHaveValue('давление');
+        if (start === 'subject') await expect(dialog.getByRole('button', { name: 'Эта страница' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(option).toBeFocused();
+        await expect(option).toHaveAttribute('href', href);
+        await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeCloseTo(before, -1);
+        await page.goForward();
+        await expect(dialog).toBeHidden();
+        await page.goBack();
+        await expect(option).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await page.reload();
+        await expect(dialog).toBeHidden();
+    });
+}
+
+test('Back also restores a search when the result is the exact current URL', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto('/physics-10.html?find=' + encodeURIComponent('Дальтон') + '#zakon-daltona');
+    const url = page.url();
+    await page.locator('#expBottomNav [aria-label="Поиск"]').click();
+    const dialog = page.locator('#readerSearchDialog');
+    await dialog.locator('#searchInput').fill('Дальтон');
+    const match = dialog.getByRole('option').filter({ hasText: 'Закон Дальтона' }).first();
+    await expect(match).toHaveAttribute('href', url);
+    await match.click();
+    await expect(dialog).toBeHidden();
+    await page.goBack();
+    await expect(match).toBeFocused();
+});
+
+test('narrow notes wrap equations and open only indivisible wide formulas', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(physicsUrl('razbor-gazovykh-tsiklov'));
+    await page.waitForFunction(() => window.AlmanionSettings?.ready && window.AlmanionMath);
+    await page.evaluate(() => window.AlmanionSettings.update({ noteScale: 1.25 }));
+    const topic = current(page);
+    const formulas = topic.locator('.katex-display');
+    await expect(formulas).toHaveCount(13);
+    await expect.poll(() => formulas.evaluateAll(items => items.filter(el => el.scrollWidth > el.clientWidth + 1).length)).toBe(0);
+    await topic.evaluate(el => {
+        const p = document.createElement('p');
+        p.textContent = '\\[\\frac{12345678901234567890123456789012345678901234567890123456789}{2}\\]';
+        el.append(p);
+        window.AlmanionMath.render(p);
+    });
+    const expand = topic.getByRole('button', { name: 'Развернуть формулу' });
+    await expect(expand).toHaveCount(1);
+    await expand.click();
+    const dialog = page.getByRole('dialog', { name: 'Формула', exact: true });
+    await expect(dialog).toBeVisible();
+    const view = dialog.locator('.reader-formula-scroll');
+    expect(await view.evaluate(el => { el.scrollLeft = el.scrollWidth; return el.scrollLeft; })).toBeGreaterThan(0);
+    await dialog.getByRole('button', { name: 'Закрыть' }).click();
+    await expect(expand).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 for (const width of [390, 820]) {
     test('contents opens at the current topic with three compact tools at ' + width, async ({ page }) => {
         await page.setViewportSize({ width, height: 850 });
         await page.goto(physicsUrl('entropiya'));
         await expect(current(page)).toHaveAttribute('id', 'entropiya');
-        const opener = width === 820 ? page.locator('.exp-reader-topic') : page.locator('#expBottomNav [aria-label="Меню"]');
-        if (width === 820) await expect(opener).toContainText('Энтропия');
+        const opener = page.locator('.exp-reader-topic');
+        await expect(opener).toContainText('Энтропия');
         await opener.click();
         const sidebar = page.locator('#sidebar');
         const entry = sidebar.locator('.nav-link[aria-current="location"]');

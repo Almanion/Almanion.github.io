@@ -48,11 +48,11 @@
 }
 @media (max-width: 768px) {
     body.home-page .home-quick-grid[data-count="3"] > .home-reading-card { padding-inline: 5px; }
-    body.home-page .home-quick-grid[data-count="3"] .home-reading-card .card-body {
+    body.home-page :is(.home-quick-grid[data-count="3"], .home-quick-grid[data-count="5"]) .home-reading-card:nth-child(-n + 3) .card-body {
         flex: 1;
         align-items: stretch;
         inline-size: 100%;
     }
-    .home-quick-grid[data-count="3"] .home-reading-card .home-quick-copy { row-gap: 6px; }
-    .home-quick-grid[data-count="3"] .home-reading-resume { margin-block-start: auto; }
+    .home-quick-grid .home-reading-card .home-quick-copy { row-gap: 3px; }
+    .home-quick-grid .home-reading-resume { margin-block: 4px; }
 }

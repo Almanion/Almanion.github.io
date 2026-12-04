@@ -56,6 +56,7 @@
     let bookmarkCacheKey = LOCAL_BOOKMARKS_KEY + '_guest';
     let bookmarks = {};
     let panelOpen = false;
+    let sheetSizeChosen = false;
     const phone = matchMedia('(max-width: 768px), (pointer: coarse) and (orientation: landscape) and (max-height: 540px)');
     let panelScope = 'current';
     let managing = false;
@@ -696,6 +697,9 @@
             '  <header class="bookmarks-header">',
             '    <button class="bookmarks-back" type="button" aria-label="' + (isEnglish ? 'Back to contents' : 'К оглавлению') + '" title="' + (isEnglish ? 'Back to contents' : 'К оглавлению') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>',
             '    <div class="bookmarks-heading-copy"><h2 id="bookmarksTitle">' + copy.title + '</h2></div>',
+            '    <button type="button" class="bookmarks-search-toggle" aria-controls="bookmarksSearch" aria-expanded="false" aria-label="' + copy.search + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>',
+            '    <details class="bookmarks-actions"><summary aria-label="' + (isEnglish ? 'Bookmark actions' : 'Действия с закладками') + '"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="bookmarks-actions-list"></div></details>',
+            '    <button type="button" class="bookmarks-finish" hidden>' + (isEnglish ? 'Done' : 'Готово') + '</button>',
             '    <button type="button" class="bookmarks-close" aria-label="' + copy.close + '"><span aria-hidden="true">×</span></button>',
             '  </header>',
             '  <div class="bookmarks-tools">',
@@ -718,9 +722,32 @@
         });
         overlay.querySelector('.bookmarks-close').addEventListener('click', closeBookmarksPanel);
         overlay.querySelector('.bookmarks-back').addEventListener('click', () => closeBookmarksPanel(true));
-        overlay.querySelector('.bookmarks-manage').addEventListener('click', () => {
+        const actions = overlay.querySelector('.bookmarks-actions');
+        const searchToggle = overlay.querySelector('.bookmarks-search-toggle');
+        const finish = overlay.querySelector('.bookmarks-finish');
+        function toggleManaging() {
             managing = !managing;
+            actions.open = false;
             renderBookmarksList();
+            if (phone.matches) {
+                const trigger = actions.hidden ? searchToggle : actions.querySelector('summary');
+                (managing ? finish : trigger).focus({ preventScroll: true });
+            }
+        }
+        overlay.querySelector('.bookmarks-manage').addEventListener('click', toggleManaging);
+        finish.addEventListener('click', toggleManaging);
+        overlay.addEventListener('click', event => {
+            if (!actions.contains(event.target)) actions.open = false;
+        });
+        searchToggle.addEventListener('click', () => {
+            const show = overlay.classList.toggle('bookmarks-searching');
+            searchToggle.setAttribute('aria-expanded', String(show));
+            if (show) search.focus();
+            else {
+                search.value = panelQuery = '';
+                clear.hidden = true;
+                renderBookmarksList();
+            }
         });
         phone.addEventListener('change', () => {
             updateLaunchers();
@@ -758,6 +785,9 @@
     function placeBookmarksPanel(overlay) {
         const sidebar = document.getElementById('sidebar');
         const dock = !phone.matches && sidebar;
+        const actions = overlay.querySelector('.bookmarks-actions');
+        actions.open = false;
+        overlay.querySelector(phone.matches ? '.bookmarks-actions-list' : '.bookmarks-tools').append(overlay.querySelector('.bookmarks-manage'));
         const panel = overlay.querySelector('#bookmarksModal');
         sidebar?.classList.toggle('bookmarks-view', !!dock);
         if (dock) {
@@ -790,9 +820,11 @@
         managing = false;
         panelScope = 'current';
         panelQuery = '';
+        sheetSizeChosen = false;
         overlay.querySelector('#bookmarksSearch').value = '';
         overlay.querySelector('.bookmarks-search-clear').hidden = true;
-        overlay.classList.remove('sheet-expanded');
+        overlay.classList.remove('sheet-expanded', 'bookmarks-searching');
+        overlay.querySelector('.bookmarks-search-toggle').setAttribute('aria-expanded', 'false');
         overlay.querySelector('.bookmarks-grabber').setAttribute('aria-pressed', 'false');
         placeBookmarksPanel(overlay);
         overlay.hidden = false;
@@ -825,12 +857,18 @@
     function handlePanelKeydown(event) {
         if (event.key === 'Escape') {
             event.preventDefault();
+            const actions = document.querySelector('#bookmarksModal .bookmarks-actions[open]');
+            if (actions) {
+                actions.open = false;
+                actions.querySelector('summary').focus();
+                return;
+            }
             closeBookmarksPanel();
             return;
         }
         if (event.key !== 'Tab' || !phone.matches) return;
         const overlay = document.getElementById('bookmarksOverlay');
-        const focusable = Array.from(overlay.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+        const focusable = Array.from(overlay.querySelectorAll('button:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'))
             .filter(function (node) { return !node.hidden && node.offsetParent !== null; });
         if (!focusable.length) return;
         const first = focusable[0];
@@ -850,6 +888,7 @@
         let drag = null;
         let suppressClick = false;
         function expand(expanded) {
+            sheetSizeChosen = true;
             overlay.classList.toggle('sheet-expanded', expanded);
             handle.setAttribute('aria-pressed', String(expanded));
         }
@@ -908,6 +947,8 @@
 
         const manage = overlay.querySelector('.bookmarks-manage');
         manage.hidden = !visible.length && !managing;
+        overlay.querySelector('.bookmarks-actions').hidden = !visible.length || managing;
+        overlay.querySelector('.bookmarks-finish').hidden = !managing;
         manage.setAttribute('aria-pressed', String(managing));
         manage.textContent = managing ? (isEnglish ? 'Done' : 'Готово') : (isEnglish ? 'Organize' : 'Упорядочить');
         overlay.querySelector('#bookmarksAllCount').textContent = all.length;
@@ -946,6 +987,10 @@
                 group.append(createBookmarkCard(bookmark, canReorder()));
             }
             list.appendChild(fragment);
+        }
+        if (phone.matches && !sheetSizeChosen && visible.length && list.scrollHeight > list.clientHeight + 1) {
+            overlay.classList.add('sheet-expanded');
+            overlay.querySelector('.bookmarks-grabber').setAttribute('aria-pressed', 'true');
         }
         requestAnimationFrame(function () {
             list.scrollTop = previousScroll;

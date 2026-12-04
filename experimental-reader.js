@@ -44,8 +44,10 @@
         if (location.pathname.split('/').pop() === 'likbez.html') buildCourseSwitcher();
         const titleButton = state.toolbar.querySelector('.exp-reader-topic');
         titleButton.addEventListener('click', () => {
-            if (window.innerWidth <= 768) openMobileMenu(titleButton);
-            else expandSidebar(titleButton);
+            if (window.innerWidth <= 768) {
+                openMobileMenu(titleButton);
+                revealCurrentNav(document.getElementById('sidebar'), true);
+            } else expandSidebar(titleButton);
         });
         bindReaderEvents(main);
 
@@ -74,7 +76,7 @@
             <div class="exp-reader-status" aria-live="polite">
                 <div class="exp-reader-status-line">
                     <span class="exp-reader-part"></span>
-                    <button type="button" class="exp-reader-topic" aria-controls="sidebar"></button>
+                    <button type="button" class="exp-reader-topic" aria-controls="sidebar" aria-expanded="false"></button>
                     <span class="exp-reader-count"></span>
                 </div>
                 <div class="exp-reader-progress" role="progressbar" aria-label="Прогресс по подразделам текущего раздела" aria-valuemin="1">
@@ -714,7 +716,9 @@
         }
         const place = { id, key: explicit || !history.state?.readerPlace?.key ? performance.timeOrigin + performance.now() : history.state.readerPlace.key };
         positions.delete(place.key);
-        history[explicit ? 'pushState' : 'replaceState']({ ...history.state, readerPlace: place }, '', url);
+        const next = { ...history.state, readerPlace: place };
+        delete next.searchReturn;
+        history[explicit ? 'pushState' : 'replaceState'](next, '', url);
     }
 
     window.addEventListener('scroll', () => {

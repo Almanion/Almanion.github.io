@@ -597,7 +597,7 @@
         }
         const back = box.cloneNode(true);
         if (back.querySelectorAll) {
-            back.querySelectorAll('.bookmark-btn, .copy-block-btn, .inline-edit-btn, .note-edit-btn, .personal-note-btn, .personal-note-excerpt').forEach(el => el.remove());
+            back.querySelectorAll('.bookmark-btn, .copy-block-btn, .reader-formula-expand, .inline-edit-btn, .note-edit-btn, .personal-note-btn, .personal-note-excerpt').forEach(el => el.remove());
             if (['theorem', 'lemma', 'statement', 'corollary'].includes(kind)) {
                 back.querySelectorAll('.proof-box').forEach(el => el.remove());
             }
@@ -608,7 +608,7 @@
     function plainCardText(box) {
         const clone = box.cloneNode(true);
         if (clone.querySelectorAll) {
-            clone.querySelectorAll(CARD_SELECTOR + ', .bookmark-btn, .copy-block-btn, .inline-edit-btn, .note-edit-btn, .personal-note-btn, .personal-note-excerpt')
+            clone.querySelectorAll(CARD_SELECTOR + ', .bookmark-btn, .copy-block-btn, .reader-formula-expand, .inline-edit-btn, .note-edit-btn, .personal-note-btn, .personal-note-excerpt')
                 .forEach(el => el.remove());
         }
         return normalizeTitle(clone.textContent || '');

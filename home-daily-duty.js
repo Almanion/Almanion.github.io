@@ -34,6 +34,10 @@
             people: Array.from(day.querySelectorAll('li'), person => person.textContent.trim())
         }));
         let renderedDate = '';
+        const toggle = doc.getElementById('homeDailyDutyToggle');
+        toggle.addEventListener('click', () => {
+            toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+        });
 
         function render() {
             const today = schoolDate(new Date());
@@ -43,13 +47,27 @@
             section.hidden = !state;
             if (!state) return;
             section.dataset.state = state.kind;
-            doc.getElementById('homeDailyDutyTitle').textContent = state.kind === 'today'
+            toggle.setAttribute('aria-expanded', 'false');
+            const title = state.kind === 'today'
                 ? 'Сегодня дежурят' : state.kind === 'upcoming' ? 'Ближайшее дежурство' : 'Сегодня без дежурства';
+            doc.getElementById('homeDailyDutyTitle').textContent = title;
+            const day = new Date(state.date + 'T12:00:00Z');
+            let shortTitle = state.kind === 'today' ? 'Дежурят' : title;
+            if (state.kind === 'upcoming') {
+                shortTitle = 'Дежурство ' + day.toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'short' });
+            }
+            doc.getElementById('homeDailyDutyShortTitle').textContent = shortTitle;
+            const surnames = state.people.map(person => person.split(/\s+/).at(-1));
+            doc.getElementById('homeDailyDutySurnames').textContent = surnames.slice(0, 2).join(', ');
+            const more = doc.getElementById('homeDailyDutyMore');
+            more.hidden = surnames.length <= 2;
+            more.textContent = more.hidden ? '' : '+' + (surnames.length - 2);
+            toggle.setAttribute('aria-label', [title, ...surnames].join(', '));
             const date = doc.getElementById('homeDailyDutyDate');
             date.dateTime = state.date;
             date.textContent = new Intl.DateTimeFormat('ru-RU', {
                 timeZone: 'Europe/Moscow', weekday: 'long', day: 'numeric', month: 'long'
-            }).format(new Date(state.date + 'T12:00:00Z'));
+            }).format(day);
             const people = doc.getElementById('homeDailyDutyPeople');
             people.replaceChildren(...state.people.map(person => {
                 const item = doc.createElement('li');

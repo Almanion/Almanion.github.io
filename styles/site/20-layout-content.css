@@ -2951,7 +2951,7 @@ body:has(.reader-search-dialog[open]) { overflow: hidden; }
 }
 .reader-search-dialog .site-search-panel {
     display: flex; flex-direction: column; grid-column: 1 / -1;
-    min-height: 0; max-height: none; border: 0; box-shadow: none; background: transparent;
+    align-self: stretch; min-height: 0; max-height: none; border: 0; box-shadow: none; background: transparent;
 }
 .reader-search-dialog .site-search-panel.hidden > :not(.site-search-scope),
 .reader-search-dialog .search-results-close { display: none; }

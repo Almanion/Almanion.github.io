@@ -121,6 +121,7 @@ for (const dark of [false, true]) {
         if (!dark) await expect(page.locator('body')).not.toHaveClass(/\bexp-dark\b/);
         for (const width of [360, 1366]) {
             await page.setViewportSize({ width, height: 900 });
+            if (width <= 768) await page.locator('#homeDailyDutyToggle').click();
             await expectAssignment(page, assignments[4]);
             const geometry = await page.locator('#homeDailyDuty').evaluate(card => ({
                 pageOverflow: document.documentElement.scrollWidth - innerWidth,

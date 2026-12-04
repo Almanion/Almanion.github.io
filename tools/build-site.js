@@ -219,6 +219,11 @@ function build(options) {
         const asset = path.join(output, file);
         fs.writeFileSync(asset, compileReaderScript(fs.readFileSync(asset, 'utf8')));
     }
+    // Keep the offline shortcut picker and its styling in one on-demand request.
+    const picker = path.join(output, 'home-quick-editor.js');
+    const pickerStyle = fs.readFileSync(path.join(output, 'styles/home-quick-editor.css'), 'utf8');
+    const installStyle = '(() => { const s = document.createElement("style"); s.id = "homeQuickEditorStyle"; s.textContent = ' + JSON.stringify(pickerStyle) + '; document.head.append(s); })();\n';
+    fs.writeFileSync(picker, installStyle + fs.readFileSync(picker, 'utf8'));
     // Invalidate only the changed reading utilities. Existing service workers
     // may still hold earlier query-versioned copies during a deployment.
     const transitionStyle = fs.readFileSync(path.join(output, 'styles/page-transitions.css'), 'utf8');
@@ -267,7 +272,8 @@ function build(options) {
             .replace(/(href=["'](?:\.\.\/)?styles\/site\/(?:index|reader|features)\.css)(?:\?[^"']*)?(["'])/g, '$1?v=20261127-1$2')
             .replace(/(src=["'](?:\.\.\/)?settings\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261127-1$2')
             .replace(/(src=["'](?:\.\.\/)?(?:experimental-reader|script|bookmarks|search|search-text)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261130-1$2')
-            .replace(/(src=["'](?:\.\.\/)?(?:note-runtime|account)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261203-1$2');
+            .replace(/(src=["'](?:\.\.\/)?account\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261203-1$2')
+            .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:note-runtime|script|experimental-reader|search|bookmarks|home-motion|print-export)\.js|styles\/(?:bookmarks|home-dashboard|site\/reader)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261204-1$2');
         // The browser decides whether to take a navigation snapshot before
         // deferred scripts run. Make the opt-in available with the first bytes of HTML.
         const transitionLink = /[ \t]*<link rel="stylesheet" href="styles\/page-transitions\.css[^"]*">\n/;
