@@ -327,8 +327,11 @@ test('account bell updates a partial fill, opens the exact order and explains it
     await page.evaluate(day => forecastFixtureAppend({ kind:'order', day, actor:'peer', side:'yes', action:'sell', mode:'market', qty:4, limit:1 }), day);
     await expect(badge).toHaveText('1');
     await page.goto('/');
-    await expect(badge).toHaveText('1');
-    await bell.click();
+    const avatar = page.locator('#accountBtn');
+    await expect(bell).toHaveCount(0);
+    await expect(avatar.locator('.account-review-count')).toHaveText('1');
+    await avatar.click();
+    await page.locator('#accountForecastInbox').click();
     await expect(panel.getByRole('link', { name:/Заявка исполнена/ })).toHaveCount(1);
     await expect(panel).not.toContainText('Заявка исполнена частично');
     await panel.getByRole('link', { name:/Заявка исполнена/ }).click();
