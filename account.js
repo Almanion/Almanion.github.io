@@ -742,7 +742,7 @@
 
     // Свайп вниз закрывает окно (как и остальные модальные окна на мобильных).
     function initSwipeClose(overlay) {
-        bindSheetDismiss(overlay, {
+        window.bindSheetDismiss?.(overlay, {
             getPanel: () => overlay.querySelector('.auth-modal'),
             backdrop: overlay,
             close: hideOverlay

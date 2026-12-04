@@ -68,6 +68,8 @@ test.describe('touch waves', () => {
         await page.setViewportSize({ width: 390, height: 800 });
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await home(page);
+        // The dashboard can fit on screen, so provide room for the scroll being tested.
+        await page.addStyleTag({ content: '.home-container { min-height: calc(100dvh + 200px); }' });
         const field = page.locator('.home-starfield');
         await expect(field).toHaveAttribute('data-motion', 'off');
         // Compare a fixed patch in screen coordinates, including any CSS scaling of the canvas.
@@ -81,7 +83,8 @@ test.describe('touch waves', () => {
         });
         const initial = await sample();
         await page.evaluate(() => scrollTo({ top: 180, behavior: 'instant' }));
-        expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+        expect(await page.evaluate(() => scrollY)).toBe(180);
+        expect(await sample()).toBe(initial);
         for (const height of [620, 880, 800]) {
             await page.setViewportSize({ width: 390, height });
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

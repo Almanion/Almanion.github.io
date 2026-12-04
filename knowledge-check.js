@@ -2577,7 +2577,7 @@
     // ---------- Свайп-закрытие на мобильных ----------
     function initSwipe(overlayId, modalId, onClose) {
         const overlay = document.getElementById(overlayId);
-        bindSheetDismiss(overlay, {
+        window.bindSheetDismiss?.(overlay, {
             getPanel: () => document.getElementById(modalId),
             canStart: target => target.closest('.kc-head') && !target.closest('button'),
             backdrop: overlay,

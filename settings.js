@@ -737,7 +737,7 @@ function showNotification(message) {
 
 function initSettingsSwipe() {
     const modal = document.getElementById('settingsModal');
-    bindSheetDismiss(modal, {
+    window.bindSheetDismiss?.(modal, {
         getPanel: () => modal.querySelector('.settings-modal-content'),
         canStart: target => target.closest('.settings-modal-header') && !target.closest('button'),
         backdrop: modal,

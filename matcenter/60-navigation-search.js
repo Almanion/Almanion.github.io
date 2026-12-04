@@ -396,7 +396,7 @@ function initHintSwipe() {
     const overlay = document.getElementById('hintOverlay');
     if (!overlay || overlay.dataset.hintSwipeInit) return;
     overlay.dataset.hintSwipeInit = 'true';
-    bindSheetDismiss(overlay, {
+    window.bindSheetDismiss?.(overlay, {
         getPanel: () => document.getElementById('hintModal'),
         canStart: target => target.closest('#hintDragHandle, .hint-modal-header') && !target.closest('button'),
         backdrop: overlay,

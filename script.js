@@ -812,7 +812,7 @@ function closeMobileMenu(restoreFocus = true) {
 
 function initBottomSheetSwipe() {
     const sidebar = document.getElementById('sidebar');
-    bindSheetDismiss(sidebar, {
+    window.bindSheetDismiss?.(sidebar, {
         getPanel: () => sidebar.classList.contains('open') ? sidebar : null,
         backdrop: document.querySelector('.sidebar-overlay'),
         close: closeMobileMenu
