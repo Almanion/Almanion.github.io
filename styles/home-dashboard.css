@@ -1,6 +1,7 @@
 /* The homepage has one layout layer: shortcuts, subjects, and supporting pages.
    Shared account/settings dialogs keep their own global styles. */
 body.home-page {
+    --home-feedback-time: 140ms;
     isolation: isolate;
     display: block;
     min-height: 100vh;
@@ -67,7 +68,8 @@ body.home-page .home-header h1 .almanion-wordmark {
     min-height: var(--header-control-height);
     padding: 0;
     border: 0;
-    border-radius: 5px;
+    border-radius: 10px;
+    --home-feedback-inset: 5px 0;
     background: transparent;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
@@ -76,14 +78,6 @@ body.home-page .home-header h1 .almanion-wordmark {
     cursor: pointer;
 }
 .home-wordmark-button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 4px; }
-@media (any-pointer: coarse) {
-    .home-wordmark-button:active > .almanion-wordmark {
-        --wordmark-highlight: color-mix(in srgb, var(--accent-color) 16%, var(--bg-primary));
-        border-radius: 4px;
-        background-color: var(--wordmark-highlight);
-        box-shadow: 0 0 0 4px var(--wordmark-highlight);
-    }
-}
 #homeControls {
     position: relative;
     isolation: isolate;
@@ -104,6 +98,8 @@ body.home-page .home-header h1 .almanion-wordmark {
     pointer-events: none;
 }
 #homeControls > button, #homeAdminTools > summary {
+    --home-feedback-inset: 3px 1px;
+    --home-feedback-radius: 10px;
     position: relative;
     inset: auto;
     display: inline-flex;
@@ -156,18 +152,12 @@ body.home-page .home-header h1 .almanion-wordmark {
     background: var(--bg-secondary);
     box-shadow: 0 8px 26px rgb(0 0 0 / 16%);
 }
-@media (hover: hover) {
-    #homeControls > button:not(.signed-in):hover, #homeAdminTools > summary:hover {
-        background-color: var(--bg-tertiary) !important;
-        color: var(--text-primary) !important;
-    }
-}
 body.home-page .settings-button,
 body.home-page .settings-button:hover,
 body.home-page .settings-button:active { transform: none !important; }
 body.home-page .settings-button svg { transition: transform 360ms cubic-bezier(.22, 1, .36, 1); transform-origin: center; }
 @media (hover: hover) and (pointer: fine) {
-    body.home-page:not(.animations-off) .settings-button:hover svg { transform: rotate(90deg); }
+    :where(html:not([data-home-touch])) body.home-page:not(.animations-off) .settings-button:hover svg { transform: rotate(90deg); }
 }
 body.home-page .home-starfield {
     position: fixed;
@@ -268,6 +258,10 @@ body.home-page .home-daily-duty-link {
     align-items: center;
     gap: 8px;
     min-height: 44px;
+    padding-inline: 7px;
+    margin-inline-end: -7px;
+    border-radius: 8px;
+    --home-feedback-inset: 5px 0;
     color: var(--text-primary);
     font-size: .8rem;
     text-underline-offset: 4px;
@@ -275,7 +269,6 @@ body.home-page .home-daily-duty-link {
 body.home-page .home-daily-duty-link:focus-visible {
     outline: 2px solid var(--accent-color);
     outline-offset: 4px;
-    border-radius: 4px;
 }
 body.home-page .home-quick-section { margin: 0 0 30px; padding: 0; }
 body.home-page .home-section-heading {
@@ -345,17 +338,14 @@ body.home-page .subject-card {
     text-decoration: none;
     box-shadow: none;
 }
-body.home-page .subject-card::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    background: var(--subject-color);
-    color: var(--subject-color);
-    opacity: 0;
+body.home-page .home-container .subjects-grid > .subject-card {
+    --home-hover-fill: 7%;
+    --home-press-fill: 14%;
+    border-color: color-mix(in srgb, var(--subject-color) var(--home-feedback-edge, 0%), var(--border-color)) !important;
+    box-shadow: none !important;
+    transform: none !important;
 }
+body.home-page .subject-card::before { content: none; }
 body.home-page .card-header { display: grid; place-items: center; padding: 0; border: 0; }
 body.home-page .subject-icon {
     display: grid;
@@ -484,17 +474,80 @@ body.home-page .home-secondary .subject-icon svg { width: 24px; height: 24px; }
 body.home-page .home-secondary .card-body { justify-content: center; }
 body.home-page .home-secondary h2:not(.section-title) { font-size: 0.98rem; }
 body.home-page .home-footer { margin: 32px 0 0; padding: 18px 0 0; border-top: 1px solid var(--border-color); }
-body.home-page .home-footer p { display: flex; justify-content: space-between; gap: 12px; font-size: 0.75rem; letter-spacing: 0; }
-body.home-page .home-footer a { color: var(--text-secondary); text-decoration: none; }
-
-/* Only hoverable pointers get decorative feedback; keyboard focus stays explicit. */
-@media (hover: hover) {
-    body.home-page .subject-card:hover::before { opacity: 1; }
-    body.home-page .home-quick-customize:hover { background: var(--bg-tertiary) !important; color: var(--text-primary) !important; }
+body.home-page .home-footer p { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 0.75rem; letter-spacing: 0; }
+body.home-page .home-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: -8px -6px;
+    padding-inline: 6px;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    --home-feedback-inset: 6px 0;
 }
+
+/* A translucent layer follows each control's own shape without covering its content. */
+:where(body.home-page :is(.home-container, dialog, .home-quick-dialog, .settings-modal, .auth-overlay) :is(a, button, summary, .prefs-hover)) {
+    position: relative;
+    isolation: isolate;
+    --home-feedback-fill: 0%;
+    -webkit-tap-highlight-color: transparent;
+}
+:where(body.home-page :is(.home-container, dialog, .home-quick-dialog, .settings-modal, .auth-overlay))
+    :where(a, button, summary, .prefs-hover):where(:not(.home-editor-link, .account-editor-link, .account-signout, .signed-in))::after,
+#homeControls .signed-in > .profile-mark::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--home-feedback-inset, 0);
+    border-radius: var(--home-feedback-radius, inherit);
+    pointer-events: none;
+    background: var(--home-feedback-ink, var(--subject-color, var(--accent-color)));
+    opacity: var(--home-feedback-fill, 0%);
+    transition: opacity var(--home-feedback-time) ease-out;
+}
+#homeControls .signed-in > .profile-mark {
+    --home-feedback-ink: currentColor;
+    --home-feedback-inset: 0;
+    --home-feedback-radius: 25%;
+}
+#homeControls .profile-mark:has(.profile-photo)::after { z-index: 1; }
+#homeControls > .settings-button:active { opacity: 1; }
+#homeControls #accountBtn.signed-in:focus-visible { outline: none; }
+#homeControls > button:focus-visible, #homeControls summary:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -5px; }
+body.home-page :is(.grade-tab.active, .home-quick-save, .home-art-primary) { --home-feedback-ink: currentColor; }
+body.home-page .grade-tabs .grade-tab:active { transform: none !important; }
+body.home-page .home-duty-toggle { --home-feedback-inset: 2px; --home-feedback-radius: 9px; }
+body.home-page .home-search-dialog .search-result-item:not(.active) { background: transparent; border-color: transparent; }
+body.home-page .home-search-dialog .search-box input:focus {
+    outline: 2px solid var(--accent-color);
+    outline-offset: -2px;
+    box-shadow: none;
+}
+/* These navigation rows already use both pseudo-elements for their icons and chevrons. */
+body.home-page #homeAdminTools .home-editor-link,
+:where(html[data-home-touch]) body.home-page #accountOverlay .account-session-modal :is(.auth-submit.account-editor-link, .auth-submit.account-signout) {
+    background-color: color-mix(in srgb, var(--account-icon-color, var(--accent-color)) var(--home-feedback-fill, 0%), transparent);
+}
+@media (any-hover: hover) and (any-pointer: fine) {
+    :where(html:not([data-home-touch])) .home-search-dialog input:hover:not(:focus) {
+        border-color: color-mix(in srgb, var(--accent-color) 36%, var(--border-color));
+    }
+    :where(html:not([data-home-touch])) body.home-page:not(.no-hover) :where(a, button, summary, .prefs-hover):where(:not(:disabled, [aria-disabled="true"])):hover {
+        --home-feedback-fill: var(--home-hover-fill, 10%);
+        --home-feedback-edge: 32%;
+    }
+}
+body.home-page :where(a, button, summary, .prefs-hover):where(:not(:disabled, [aria-disabled="true"]))[data-home-pressed],
+:where(html:not([data-home-touch])) body.home-page :is(a, button, summary, .prefs-hover):where(:not(:disabled, [aria-disabled="true"])):active {
+    --home-feedback-fill: var(--home-press-fill, 18%);
+    --home-feedback-edge: 48%;
+    --home-feedback-time: 0ms;
+}
+:where(html[data-page-motion="off"], html[data-home-touch="cancelled"]) body.home-page, body.home-page.animations-off { --home-feedback-time: 0ms; }
+@media (prefers-reduced-motion: reduce) { body.home-page { --home-feedback-time: 0ms; } }
 body.home-page .subject-card:focus-visible,
-body.home-page .home-controls button:focus-visible,
-#homeAdminTools > summary:focus-visible,
 body.home-page .home-editor-link:focus-visible,
 body.home-page .grade-tab:focus-visible,
 body.home-page .home-footer a:focus-visible {
@@ -618,8 +671,6 @@ body.home-page .home-footer a:focus-visible {
     body.home-page .grade-panel .subject-card h2 { font-size: 0.94rem; }
     body.home-page .grade-panel .status-badge { font-size: 0.7rem; }
     body.home-page .home-footer { margin-top: 26px; padding-top: 16px; }
-    body.home-page .home-footer p { align-items: center; }
-    body.home-page .home-footer a { display: inline-flex; align-items: center; min-height: 44px; }
 
 }
 @media (max-width: 600px), (pointer: coarse) and (max-width: 932px) and (max-height: 480px) {
@@ -691,7 +742,7 @@ body.home-page .home-footer a:focus-visible {
     :where(html:not([data-page-motion="medium"], [data-page-motion="off"]) body.animations-max) .home-search-open svg {
         transition: transform var(--enter-duration) var(--enter-ease);
     }
-    :where(html:not([data-page-motion="medium"], [data-page-motion="off"]) body.animations-max) .home-search-open:is(:hover, :focus-visible) svg {
+    :where(html:not([data-home-touch], [data-page-motion="medium"], [data-page-motion="off"]) body.animations-max) .home-search-open:is(:hover, :focus-visible) svg {
         transform: translate(-1px, -1px) rotate(-8deg);
     }
 }

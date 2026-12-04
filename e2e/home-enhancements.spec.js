@@ -60,6 +60,70 @@ test('settings hover rotates only the gear and honors reduced motion', async ({ 
     await expect(button.locator('svg')).toHaveCSS('transform', 'none');
 });
 
+function feedbackOpacity(control) {
+    return control.evaluate(el => Number(getComputedStyle(el, '::after').opacity));
+}
+
+test('hover highlights fit the individual controls and leave keyboard focus visible', async ({ page }) => {
+    await page.goto('/');
+    const card = page.locator('#homeQuickGrid a').first();
+    const neighbor = page.locator('#homeQuickGrid a').nth(1);
+    await card.hover();
+    await expect.poll(() => feedbackOpacity(card)).toBeGreaterThan(.05);
+    expect(await feedbackOpacity(neighbor)).toBe(0);
+    await expect(card).toHaveCSS('box-shadow', 'none');
+    expect(await card.evaluate(el => getComputedStyle(el, '::after').borderRadius)).toBe(await card.evaluate(el => getComputedStyle(el).borderRadius));
+    const tab = page.locator('#gradeTab9');
+    for (const control of [page.locator('#homeSearchOpen'), page.locator('.home-footer a').first(), tab]) {
+        await control.hover();
+        await expect.poll(() => feedbackOpacity(control)).toBeGreaterThan(.05);
+    }
+    const restingBox = await tab.boundingBox();
+    await page.mouse.down();
+    await expect.poll(() => feedbackOpacity(tab)).toBeGreaterThan(.12);
+    expect(await tab.boundingBox()).toEqual(restingBox);
+    await page.mouse.up();
+    await page.keyboard.press('Tab');
+    await card.focus();
+    await expect(card).toBeFocused();
+    await expect(card).toHaveCSS('outline-style', 'solid');
+    await page.locator('#homeSearchOpen').click();
+    const input = page.locator('#searchInput');
+    await expect(input).toBeFocused();
+    await expect(input).toHaveCSS('box-shadow', 'none');
+    await input.fill('газ');
+    const result = page.locator('#homeSearchDialog .search-result-item').first();
+    await result.hover();
+    await expect.poll(() => feedbackOpacity(result)).toBeGreaterThan(.05);
+});
+
+test.describe('touch highlights', () => {
+    test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 650 } });
+    test('a held card lights up immediately, clears on a scroll and a tapped grade still opens', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'Uses native Chromium touch input.');
+        await page.goto('/');
+        const card = page.locator('#homeQuickGrid a').first();
+        const rect = await card.boundingBox();
+        const client = await page.context().newCDPSession(page);
+        const touch = (type, dy = 0) => client.send('Input.dispatchTouchEvent', {
+            type, touchPoints: type === 'touchEnd' ? [] : [{ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 - dy }]
+        });
+        await touch('touchStart');
+        expect(await feedbackOpacity(card)).toBeGreaterThan(.1);
+        expect(await feedbackOpacity(page.locator('#homeQuickGrid a').nth(1))).toBe(0);
+        await touch('touchMove', 32);
+        expect(await feedbackOpacity(card)).toBe(0);
+        await touch('touchMove', 74);
+        await touch('touchEnd');
+        await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+        const tab = page.locator('#gradeTab9');
+        await tab.tap();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
+        await expect.poll(() => feedbackOpacity(tab)).toBe(0);
+        await expect(page.locator('[data-home-pressed]')).toHaveCount(0);
+    });
+});
+
 test('visible star canvas is bounded, non-blocking, pointer-responsive and stops with animations off', async ({ page }, info) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');

@@ -58,10 +58,8 @@ assert.match(tokens, /body\.animations-medium\s*{[^}]*--enter-distance: 0px;[^}]
     'medium entrances have no travel or stagger');
 assert.match(styles, /animations-medium\.home-page \.grade-tabs::before[\s\S]*transition-duration: 180ms, 160ms, 160ms/,
     'the grade indicator must also be shorter in medium motion');
-assert.match(dashboardStyles, /\.subject-card::before\s*\{[\s\S]*?background: var\(--subject-color\);[\s\S]*?color: var\(--subject-color\);/,
-    'the subject stripe must keep its subject color while fading out');
-assert.doesNotMatch(dashboardStyles, /subject-card:hover::before\s*\{\s*color:/,
-    'the subject stripe color must not switch on mouse leave');
+assert.match(dashboardStyles, /\.subject-card::before\s*\{\s*content: none/,
+    'the old top stripe must not overlap the card highlight');
 assert.match(styles, /body\.animations-off\.home-page[\s\S]*animation: none !important/);
 assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
 assert.doesNotMatch(styles, /transition:\s*all\b/, 'home motion must animate explicit compositor-friendly properties');

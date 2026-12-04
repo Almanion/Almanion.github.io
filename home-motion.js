@@ -12,6 +12,43 @@
     var initialEntranceTimer = 0;
     var currentGrade = '';
 
+    // Touch browsers can synthesize :hover after release and delay :active until the tap is over.
+    // Observe the press without capturing the pointer or interfering with native scrolling and clicks.
+    function bindTouchFeedback() {
+        let press = null;
+        const root = document.documentElement;
+        const options = { capture: true, passive: true };
+        function release(cancelled = false) {
+            if (!press) return;
+            if (cancelled) root.setAttribute('data-home-touch', 'cancelled');
+            press.control.removeAttribute('data-home-pressed');
+            press = null;
+        }
+        function useMouse() {
+            if (root.hasAttribute('data-home-touch')) root.removeAttribute('data-home-touch');
+        }
+        window.addEventListener('pointerdown', event => {
+            release();
+            if (event.pointerType === 'mouse') { useMouse(); return; }
+            root.setAttribute('data-home-touch', '');
+            if (!event.isPrimary || event.button !== 0) return;
+            const control = event.target.closest?.('button, a, summary, .prefs-hover');
+            if (!control || control.matches(':disabled, [aria-disabled="true"]')) return;
+            press = { control, id: event.pointerId, x: event.clientX, y: event.clientY };
+            control.setAttribute('data-home-pressed', '');
+        }, options);
+        window.addEventListener('pointermove', event => {
+            if (event.pointerType === 'mouse') { useMouse(); return; }
+            if (event.pointerId === press?.id && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) release(true);
+        }, options);
+        for (const type of ['pointerup', 'pointercancel']) {
+            window.addEventListener(type, event => { if (event.pointerId === press?.id) release(type === 'pointercancel'); }, options);
+        }
+        for (const type of ['scroll', 'contextmenu']) window.addEventListener(type, () => release(true), options);
+        for (const type of ['blur', 'pagehide']) window.addEventListener(type, () => release(true));
+    }
+    bindTouchFeedback();
+
     function initHomeSearch() {
         const dialog = document.getElementById('homeSearchDialog');
         if (!dialog) return;

@@ -2,7 +2,6 @@
    It complements the global page transition without delaying useful content. */
 body.home-page {
     --home-motion-out: cubic-bezier(0.22, 1, 0.36, 1);
-    --home-motion-soft: cubic-bezier(0.2, 0, 0, 1);
 }
 
 body.home-page .home-header h1,
@@ -57,7 +56,7 @@ body.experimental.home-page .grade-tab.active {
     position: relative;
     z-index: 1;
     background: transparent;
-    transition: color 170ms ease, background-color 170ms ease, transform 130ms ease;
+    transition: color 140ms ease;
 }
 
 body.home-page .grade-tab.active,
@@ -69,25 +68,14 @@ body.experimental.home-page .grade-tab.active {
     color: var(--exp-accent-contrast, #fff);
 }
 
-body:not(.no-hover).home-page .grade-tab:not(.active):hover {
-    background: color-mix(in srgb, var(--accent-color) 7%, transparent);
-}
-
 body.experimental.home-page .grade-tabs::before {
     background: var(--exp-accent);
-}
-
-body.home-page .grade-tab:active {
-    transform: scale(0.98) !important;
 }
 
 body.home-page .subjects-grid > .subject-card {
     --home-card-order: 0;
     animation: none;
-    transition: border-color 190ms ease,
-                box-shadow 220ms var(--home-motion-soft),
-                background-color 190ms ease,
-                transform 130ms ease !important;
+    transition: border-color var(--home-feedback-time, 140ms) ease-out !important;
 }
 
 body.home-page .subjects-grid > .subject-card:nth-child(2) { --home-card-order: 1; }
@@ -108,50 +96,6 @@ body.home-page .subjects-grid > .subject-card:nth-child(n + 5) { --home-card-ord
         --enter-opacity: 0.92;
         animation: almanion-element-in var(--enter-duration) var(--enter-ease);
     }
-}
-
-body.home-page .subject-card::before {
-    background: var(--subject-color);
-    color: var(--subject-color);
-    transform: scaleX(0.28);
-    transform-origin: left center;
-    transition: opacity 180ms ease, transform 240ms var(--home-motion-out);
-}
-
-body:not(.no-hover).home-page .subject-card:hover {
-    transform: none !important;
-    border-color: color-mix(in srgb, var(--subject-color) 48%, var(--border-color));
-    box-shadow: 0 10px 28px color-mix(in srgb, var(--subject-color) 10%, transparent);
-}
-
-body:not(.no-hover).home-page .subject-card:hover::before {
-    transform: scaleX(1);
-}
-
-body.home-page .subject-icon,
-body.home-page .subject-icon svg,
-body.home-page .status-badge,
-body.home-page .home-editor-link svg {
-    transition: transform 220ms var(--home-motion-out),
-                color 180ms ease,
-                background-color 180ms ease,
-                border-color 180ms ease;
-}
-
-body:not(.no-hover).home-page .subject-card:hover .subject-icon {
-    transform: translateY(-1px);
-}
-
-body:not(.no-hover).home-page .subject-card:hover .subject-icon svg {
-    transform: scale(1.045);
-}
-
-body.home-page .subject-card:active {
-    transform: scale(0.992) !important;
-}
-
-body:not(.no-hover).home-page .home-editor-link:hover svg {
-    transform: translateX(1px);
 }
 
 body.home-page .subject-card:focus-visible,
@@ -185,7 +129,6 @@ body.animations-off.home-page .account-btn.home-account-btn {
 }
 
 body.animations-off.home-page .grade-tabs::before,
-body.animations-off.home-page .subject-card::before,
 body.animations-off.home-page .subject-icon,
 body.animations-off.home-page .subject-icon svg,
 body.animations-off.home-page .status-badge,
@@ -214,7 +157,6 @@ body.animations-off.home-page .home-editor-link svg {
     }
 
     body.home-page .grade-tabs::before,
-    body.home-page .subject-card::before,
     body.home-page .subject-icon,
     body.home-page .subject-icon svg,
     body.home-page .status-badge,
