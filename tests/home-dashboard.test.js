@@ -50,12 +50,12 @@ assert.match(page, /id="homeControls"/, 'account and settings must belong to the
 assert.doesNotMatch(page, /<style>/, 'the homepage must have a single maintained layout stylesheet');
 assert.match(page, /id="gradeTabArchive"[^>]*aria-controls="gradePanelArchive"/);
 assert.match(page, /id="gradePanelArchive"[^>]*aria-labelledby="gradeTabArchive"/);
-assert.match(css, /\.home-privileged-actions:not\(\[hidden\]\)[\s\S]*?grid-template-columns:\s*repeat\(2/,
-    'mobile privileged actions must share one row');
+assert.match(page, /id="homeControls"[\s\S]*?<details[^>]*id="homeAdminTools"[\s\S]*?id="homePrivilegedActions"[\s\S]*?<\/header>/,
+    'the tools disclosure must belong to the header');
 assert.match(css, /@media \(max-width: 768px\)[\s\S]*?\.home-quick-grid\[data-count="3"\]\s*\{\s*grid-template-columns:\s*repeat\(3/,
     'the default three shortcuts must retain one mobile row without imposing three columns on larger selections');
-assert.match(css, /body\.home-page \.settings-button\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s,
-    'the home settings control must match the account control size');
+assert.match(css, /#homeControls > button, #homeAdminTools > summary\s*\{[^}]*height:\s*44px;/s,
+    'header tools must keep a full-height touch target inside the compact strip');
 assert.match(client, /const MAX_ITEMS = 5/);
 assert.match(client, /homeQuickAccessByUser/);
 assert.match(client, /api\.update\(\{ \[SETTINGS_KEY\]: map \}, \{ apply: false \}\)/,

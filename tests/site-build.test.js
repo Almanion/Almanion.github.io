@@ -20,9 +20,9 @@ if (process.env.ALMANION_TEST_SITE) {
         assert.deepStrictEqual(BuildSite.normalizePublicText(file, content), content, `${file}: generated output must also use canonical line endings`);
     }
     for (const [page, script] of [
-        ['forecast.html', 'account.js?v=20261203-1'],
-        ['index.html', 'note-runtime.js?v=20261204-1'],
-        ['profile.html', 'account.js?v=20261203-1']
+        ['forecast.html', 'account.js?v=20261204-2'],
+        ['index.html', 'note-runtime.js?v=20261204-2'],
+        ['profile.html', 'account.js?v=20261204-2']
     ]) {
         const html = fs.readFileSync(path.join(process.env.ALMANION_TEST_SITE, page), 'utf8');
         assert.ok(html.includes(`src="${script}"`), `${page} must fetch the updated notification loader`);

@@ -426,6 +426,7 @@
 }
 .profile-primary { border: 1px solid transparent; background: var(--accent-color); color: var(--exp-accent-contrast, white); }
 .profile-secondary { border: 1px solid var(--border-color); color: var(--text-primary); background: var(--bg-secondary); }
+.profile-inbox-link { display: inline-flex; align-items: center; justify-self: start; text-decoration: none; }
 .profile-primary:disabled { background: var(--bg-tertiary); border-color: var(--border-color); color: var(--text-secondary); cursor: default; }
 @media (hover: hover) and (pointer: fine) {
     .profile-back:hover { color: var(--text-primary); }

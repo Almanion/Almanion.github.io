@@ -252,7 +252,9 @@ function initSettingsButton() {
 
         button.addEventListener('click', openSettingsModal);
 
-        (document.getElementById('homeControls') || document.body).appendChild(button);
+        const homeControls = document.getElementById('homeControls');
+        if (homeControls) homeControls.insertBefore(button, homeControls.querySelector('#homeAdminTools, .home-account-btn'));
+        else document.body.appendChild(button);
     }
     
     // Создаём кнопку в sidebar (для мобильных)

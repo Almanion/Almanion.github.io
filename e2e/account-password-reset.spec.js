@@ -119,7 +119,7 @@ test('only the site owner receives review notifications and the badge clears on 
     const notice = page.locator('#accountReviewLink');
     await expect(notice).toHaveAttribute('href', /admin\.html#reviews$/);
     await page.evaluate(() => accountTest.showReviews(2));
-    await expect(notice).toHaveText('Версии на проверке · 2');
+    await expect(notice).toHaveText('Уведомления · 2');
     await expect(page.locator('#accountBtn .account-review-count')).toHaveText('2');
     await page.getByRole('button', { name: 'Выйти', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Войти в аккаунт' })).toBeVisible();

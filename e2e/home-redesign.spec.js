@@ -63,7 +63,8 @@ for (const width of [320, 390, 768, 820, 1024, 1440]) {
             });
             expect(geometry.overflow).toBeLessThan(2);
             expect(geometry.title.right).toBeLessThanOrEqual(geometry.controls.left);
-            expect(geometry.account.right).toBeLessThan(geometry.settings.left);
+            expect(geometry.settings.right).toBeLessThanOrEqual(geometry.account.left);
+            expect(geometry.account.right).toBeLessThanOrEqual(geometry.controls.right);
             expect(Math.max(...geometry.tabs) - Math.min(...geometry.tabs)).toBeLessThan(1);
             for (const card of geometry.cards) {
                 expect(card.left).toBeGreaterThanOrEqual(0);

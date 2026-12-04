@@ -15,6 +15,7 @@ async function prepareHomepage(page, { actor = 'editor', existing = false, unava
         const publishedStroke = { color: '#78d8b7', size: 15, erase: false, points: [3500, 5000, 6500, 5000] };
         const data = {
             'adminRoles/editor': { contentEditor: true }, 'adminRoles/editor/contentEditor': true,
+            'adminRoles/admin': { siteAdmin: true },
             'homeArt/published': existing ? { revision: 'published00000000000', drawing: JSON.stringify([publishedStroke]), publishedAt: Date.now() } : null,
             [reviewSources.art]: {},
             [reviewSources.notes]: {},
@@ -127,15 +128,99 @@ async function prepareHomepage(page, { actor = 'editor', existing = false, unava
     await expect(page.locator('#accountBtn')).not.toHaveClass(/\bis-loading\b/);
 }
 
+async function openHomeArt(page) {
+    await page.locator('#homeAdminTools > summary').click();
+    await page.getByRole('button', { name: 'Фон главной', exact: true }).click();
+}
+
+async function openHomeInbox(page) {
+    await page.locator('#accountBtn').click();
+    await page.locator('#accountReviewLink, #accountForecastInbox').click();
+}
+
+test('compact header keeps role-specific tools reachable and all four grades on one row', async ({ page }, info) => {
+    await page.setViewportSize({ width: 384, height: 824 });
+    await prepareHomepage(page, { actor: 'owner', initialArt: [{ id: sharedReviewId }] });
+    await page.evaluate(() => window.AlmanionSettings.update({ experimental: true, expMode: 'prism', expTheme: 'dark' }));
+    await expect(page.locator('#accountBtn .account-review-count')).toHaveText('1');
+    const shield = page.locator('#homeAdminTools > summary');
+    const actions = page.locator('#homePrivilegedActions');
+    const tabs = page.locator('.grade-tab');
+    await expect(tabs).toHaveText(['9', '10', '11', 'Архив']);
+    await expect(tabs.first()).toHaveAccessibleName('9 класс');
+    await expect(actions).toBeHidden();
+    await expect(page.locator('script[src*="account-notifications.js"]')).toHaveCount(0);
+    for (const width of [384, 320, 1280]) {
+        await page.setViewportSize({ width, height: 824 });
+        if (width === 384) await page.screenshot({ path: info.outputPath('mobile-home.png'), animations: 'disabled' });
+        await shield.click();
+        await expect(actions.locator('a, button')).toHaveText(['Конструктор', 'Админ-панель', 'Планировщик', 'Фон главной']);
+        const layout = await page.evaluate(() => {
+            const rect = id => document.getElementById(id).getBoundingClientRect();
+            const controls = ['homeSearchOpen', 'settingsButton', 'homeAdminTools', 'accountBtn'].map(rect);
+            const tabs = [...document.querySelectorAll('.grade-tab')].map(tab => tab.getBoundingClientRect());
+            const menu = rect('homePrivilegedActions');
+            const last = document.querySelector('#homePrivilegedActions button').getBoundingClientRect();
+            const hit = document.elementFromPoint(last.x + last.width / 2, last.y + last.height / 2);
+            return {
+                ordered: controls.every((box, i) => box.height === 44 && (!i || box.left >= controls[i - 1].right)),
+                fits: menu.left >= 0 && menu.right <= innerWidth && menu.top >= controls[2].bottom,
+                reachable: !!hit?.closest('#homePrivilegedActions'),
+                singleRow: tabs.every(tab => tab.top === tabs[0].top),
+                tabHeight: tabs[0].height,
+                icon: document.querySelector('#gradePanel10 .subject-icon svg').getBoundingClientRect().width
+            };
+        });
+        expect(layout).toMatchObject({ ordered: true, fits: true, reachable: true, singleRow: true });
+        if (width <= 384) {
+            expect(layout.tabHeight).toBe(36);
+            expect(layout.icon).toBe(24);
+        }
+        if (width === 384) await page.screenshot({ path: info.outputPath('mobile-tools.png'), animations: 'disabled' });
+        await page.keyboard.press('Escape');
+        await expect(actions).toBeHidden();
+        await expect(shield).toBeFocused();
+    }
+    await page.evaluate(() => artFixture.switchUser('editor'));
+    await shield.click();
+    await expect(actions.locator('a, button')).toHaveText(['Конструктор', 'Фон главной']);
+    await page.locator('#homeQuickTitle').click();
+    await expect(actions).toBeHidden();
+    await page.evaluate(() => artFixture.switchUser('admin'));
+    await shield.click();
+    await expect(actions.locator('a, button')).toHaveText(['Админ-панель']);
+    await page.evaluate(() => artFixture.switchUser('student'));
+    await expect(shield).toBeHidden();
+    await expect(actions.locator('a, button')).toHaveCount(0);
+    await openHomeInbox(page);
+    await expect(page.getByRole('dialog', { name: 'Уведомления', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => artFixture.switchUser(null));
+    await expect(shield).toBeHidden();
+    await expect(page.locator('#accountBtn')).toHaveAccessibleName('Войти в аккаунт');
+});
+
+test('personal profile opens the same inbox and restores focus after reading', async ({ page }) => {
+    await prepareHomepage(page, { actor: 'owner', initialArt: [{ id: sharedReviewId }] });
+    await page.goto('/profile.html');
+    const link = page.locator('#profileInboxLink');
+    await expect(link).toHaveText('Уведомления · 1');
+    await link.click();
+    const inbox = page.getByRole('dialog', { name: 'Уведомления', exact: true });
+    await expect(inbox.locator('a[data-kind="art"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(link).toHaveText('Уведомления');
+    await expect(link).toBeFocused();
+});
+
 test('editor can draw, preview on the actual homepage, and submit a restored draft on a phone', async ({ page }, info) => {
     await page.setViewportSize({ width: 320, height: 740 });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await prepareHomepage(page);
-    const open = page.getByRole('button', { name: 'Фон главной' });
     const dialog = page.getByRole('dialog', { name: 'Фон главной' });
     const submit = dialog.getByRole('button', { name: 'На проверку' });
-    await open.click();
+    await openHomeArt(page);
     await expect(dialog).toBeVisible();
     await expect(submit).toBeDisabled();
     const chrome = await dialog.evaluate(el => ({
@@ -163,7 +248,7 @@ test('editor can draw, preview on the actual homepage, and submit a restored dra
     await expect(page.locator('#homeArtBackground')).toBeHidden();
     await dialog.getByRole('button', { name: 'Закрыть редактор' }).click();
     await page.reload();
-    await open.click();
+    await openHomeArt(page);
     await expect(submit).toBeEnabled();
     await submit.click();
     await expect(dialog.getByRole('button', { name: 'Отправлено' })).toBeDisabled();
@@ -176,9 +261,8 @@ test('editor can draw, preview on the actual homepage, and submit a restored dra
 test('phone editor keeps a photo beneath the drawing and sends the same composition for approval', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await prepareHomepage(page);
-    const open = page.getByRole('button', { name: 'Фон главной' });
     const dialog = page.getByRole('dialog', { name: 'Фон главной' });
-    await open.click();
+    await openHomeArt(page);
     const photoAction = dialog.getByRole('button', { name: 'Загрузить фото' });
     await expect(photoAction).toBeVisible();
     const image = await page.evaluate(() => {
@@ -212,7 +296,7 @@ test('phone editor keeps a photo beneath the drawing and sends the same composit
     await expect(publicPhoto).toBeHidden();
     await dialog.getByRole('button', { name: 'Закрыть редактор' }).click();
     await page.reload();
-    await open.click();
+    await openHomeArt(page);
     await expect(editorPhoto).toBeVisible();
     const src = await editorPhoto.getAttribute('src');
     await dialog.getByRole('button', { name: 'На проверку', exact: true }).click();
@@ -236,7 +320,7 @@ test('phone editor keeps a photo beneath the drawing and sends the same composit
 test('homepage drawings keep their proportions from portrait to a wide display', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await prepareHomepage(page);
-    await page.getByRole('button', { name: 'Фон главной' }).click();
+    await openHomeArt(page);
     const dialog = page.getByRole('dialog', { name: 'Фон главной' });
     await expect(dialog).toBeVisible();
     await page.mouse.move(104, 250);
@@ -270,14 +354,15 @@ test('homepage drawings keep their proportions from portrait to a wide display',
 test('visitors see the approved art and only the owner receives review notices', async ({ page }) => {
     await prepareHomepage(page, { actor: 'owner', existing: true });
     await expect(page.locator('#homeArtBackground')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Фон главной' })).toBeVisible();
-    const bell = page.locator('#accountNotificationsBtn');
-    await bell.click();
+    await expect(page.locator('#homeAdminTools > summary')).toBeVisible();
+    const avatar = page.locator('#accountBtn');
+    await expect(page.locator('#accountNotificationsBtn')).toHaveCount(0);
+    await openHomeInbox(page);
     const inbox = page.getByRole('dialog', { name: 'Уведомления', exact: true });
     await expect(inbox.getByText('Нет заявок на проверку')).toBeVisible();
     await page.evaluate(() => window.artFixture.incoming());
     await expect(inbox.locator('a[data-kind="art"]')).toBeVisible();
-    const badge = bell.locator('.account-review-count');
+    const badge = avatar.locator('.account-review-count');
     await expect(badge).toBeHidden();
     await page.evaluate(() => {
         Object.defineProperty(document, 'hidden', { value: true, configurable: true });
@@ -293,7 +378,8 @@ test('visitors see the approved art and only the owner receives review notices',
     await expect(inbox.locator('a[data-kind="art"]')).toHaveCount(2);
     await page.evaluate(() => window.artFixture.switchUser('student'));
     await expect(inbox).toBeHidden();
-    await expect(bell).toBeHidden();
+    await expect(page.locator('#homeAdminTools')).toBeHidden();
+    await expect(badge).toHaveCount(0);
     await expect(page.getByText('editor@example.com', { exact: true })).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => window.artFixture.reviewListenerCount())).toBe(0);
     await page.evaluate(() => window.artFixture.switchUser(null));
@@ -302,7 +388,7 @@ test('visitors see the approved art and only the owner receives review notices',
     await expect(page.locator('#homeArtBackground')).toBeVisible();
 });
 
-test('owner sees live grouped review types and exact links from the bell', async ({ page }) => {
+test('owner can open notifications from the avatar using the keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await prepareHomepage(page, { actor: 'owner' });
     await page.evaluate(() => {
@@ -312,10 +398,13 @@ test('owner sees live grouped review types and exact links from the bell', async
         artFixture.incoming('art');
     });
 
-    const bell = page.locator('#accountNotificationsBtn');
-    const badge = bell.locator('.account-review-count');
+    const avatar = page.locator('#accountBtn');
+    const badge = avatar.locator('.account-review-count');
     await expect(badge).toHaveText('2');
-    await bell.focus();
+    await avatar.focus();
+    await page.keyboard.press('Enter');
+    await expect(badge).toHaveText('2');
+    await page.locator('#accountReviewLink').focus();
     await page.keyboard.press('Enter');
     const inbox = page.getByRole('dialog', { name: 'Уведомления', exact: true });
     await expect(inbox).toBeVisible();
@@ -345,11 +434,11 @@ test('owner sees live grouped review types and exact links from the bell', async
     await expect(art).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(inbox).toBeHidden();
-    await expect(bell).toBeFocused();
+    await expect(avatar).toBeFocused();
     await expect(badge).toBeHidden();
     await page.evaluate(() => artFixture.resolve('notes'));
     await expect(badge).toBeHidden();
-    await bell.click();
+    await openHomeInbox(page);
     await expect(art).toBeVisible();
     await page.evaluate(() => artFixture.resolve('art'));
     await expect(inbox.getByText('Нет заявок на проверку')).toBeVisible();
@@ -360,7 +449,7 @@ test('owner sees live grouped review types and exact links from the bell', async
         quote: 'Парциальное давление', comment: 'Опечатка в формуле'
     }));
     await expect(badge).toHaveText('1');
-    await bell.click();
+    await openHomeInbox(page);
     await expect(badge).toBeHidden();
     await expect(inbox.getByRole('link', { name: /Опечатка в формуле/ })).toBeVisible();
     await inbox.getByRole('button', { name: 'Отметить разобранным' }).click();
@@ -372,7 +461,7 @@ test('opening notifications from the account menu clears the badge across tabs a
     const options = { actor: 'owner', initialArt: [{ id: sharedReviewId }] };
     await prepareHomepage(second, options);
     await prepareHomepage(page, options);
-    const otherBadge = second.locator('#accountNotificationsBtn .account-review-count');
+    const otherBadge = second.locator('#accountBtn .account-review-count');
     await expect(otherBadge).toBeVisible();
     await page.bringToFront();
     await page.locator('#accountBtn').click();
@@ -399,7 +488,7 @@ test('clicking the older artwork notification opens that version in homepage rev
             { id: sharedReviewId, authorEmail: 'target@example.com', submittedAt: Date.now() - 300_000 }
         ]
     });
-    await page.locator('#accountNotificationsBtn').click();
+    await openHomeInbox(page);
     const inbox = page.getByRole('dialog', { name: 'Уведомления', exact: true });
     await inbox.locator('a[href*="?review=' + sharedReviewId + '#background-review"]').click();
     await expect(page.locator('.home-art-review-title')).toContainText('target@example.com');
@@ -414,8 +503,8 @@ test('on a narrow phone the notification panel stays usable while retrying an un
             artFixture.incoming('art', String(i).padStart(20, '0'), { submittedAt: Date.now() - i * 60_000 });
         }
     });
-    const bell = page.locator('#accountNotificationsBtn');
-    await bell.click();
+    const avatar = page.locator('#accountBtn');
+    await openHomeInbox(page);
     const inbox = page.getByRole('dialog', { name: 'Уведомления', exact: true });
     const retry = inbox.getByRole('button', { name: 'Повторить' });
     const close = inbox.getByRole('button', { name: 'Закрыть уведомления' });
@@ -436,12 +525,12 @@ test('on a narrow phone the notification panel stays usable while retrying an un
     await retry.click();
     await expect(retry).toBeHidden();
     await expect(inbox.getByRole('link', { name: /Тепловые явления/ })).toBeVisible();
-    await expect(bell.locator('.account-review-count')).toBeHidden();
+    await expect(avatar.locator('.account-review-count')).toBeHidden();
     await expect(inbox.locator('.account-notifications-summary')).toHaveText('12 на проверке');
     const lastCard = inbox.locator('a[href*="#background-review"][href*="?review="]').last();
     await lastCard.scrollIntoViewIfNeeded();
     await expect(lastCard).toBeInViewport();
     await expect(close).toBeInViewport();
     await close.click();
-    await expect(bell).toBeFocused();
+    await expect(avatar).toBeFocused();
 });

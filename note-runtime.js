@@ -18,7 +18,7 @@
         printStyles: 'styles/print.css?v=20261121-4',
         filterStyles: 'styles/note-filter.css?v=20261204-1',
         filter: 'note-filter.js?v=20261121-4',
-        settings: 'settings.js?v=20261127-1',
+        settings: 'settings.js?v=20261204-2',
         searchText: 'search-text.js?v=20261130-1',
         search: 'search.js?v=20261204-1',
         print: 'print-export.js?v=20261204-1',
@@ -32,7 +32,7 @@
         firebaseConfig: 'firebase-config.js?v=20261126-1',
         dataSync: 'data-sync.js?v=20260908-1',
         analytics: 'firebase-analytics.js?v=20261009-4',
-        account: 'account.js?v=20261203-1',
+        account: 'account.js?v=20261204-2',
         bookmarks: 'bookmarks.js?v=20261204-1',
         editor: 'note-editor.js?v=20261126-2'
     };
@@ -283,7 +283,7 @@
                     window.AlmanionToast?.show('Не удалось подключить аккаунт. Локальные функции доступны; повторите подключение позже.', { type: 'error' });
                 });
             });
-            if (home) target.prepend(button);
+            if (home) target.appendChild(button);
             else {
                 let controls = header.querySelector('.sidebar-header-buttons');
                 if (!controls) { controls = document.createElement('div'); controls.className = 'sidebar-header-buttons'; header.appendChild(controls); }

@@ -11,7 +11,7 @@ const runtime = fs.readFileSync(path.join(root, 'note-runtime.js'), 'utf8');
 const components = fs.readFileSync(path.join(root, 'styles', 'site', '00-components.css'), 'utf8');
 const shell = JSON.parse(fs.readFileSync(path.join(root, 'performance', 'sw-shell.json'), 'utf8')).assets;
 
-assert.match(page, /id="homePrivilegedActions"[^>]*hidden/, 'privileged action slot must start hidden');
+assert.match(page, /<details[^>]*id="homeAdminTools"[^>]*hidden>[\s\S]*?<summary[^>]*aria-controls="homePrivilegedActions"[\s\S]*?<nav[^>]*id="homePrivilegedActions"[^>]*><\/nav>\s*<\/details>/, 'the tool list must start empty inside a hidden disclosure');
 assert.doesNotMatch(page, /<a[^>]+id="home(?:Constructor|Admin)Link"/, 'privileged links must not exist in initial markup');
 assert.match(page, /<script src="note-runtime\.js\?v=[^"]+"><\/script>/, 'home page must start the background account runtime');
 assert.doesNotMatch(page, /<script[^>]+src="(?:https:\/\/www\.gstatic\.com\/firebasejs\/|account\.js)/, 'cloud account scripts must not block the home parser');
@@ -19,7 +19,7 @@ assert.match(runtime, /account: 'account\.js\?v=[^']+'/, 'the runtime must reque
 assert.match(account, /document\.getElementById\('homeControls'\) \|\| document\.body/,
     'home account control must be attached to the header, with a fallback for other pages');
 
-assert.match(account, /function clearHomeAccessLinks\(slot\)[\s\S]*slot\.replaceChildren\(\);\s*slot\.hidden = true;/,
+assert.match(account, /function clearHomeAccessLinks\(slot\)\s*\{\s*showHomeTools\(slot, false\);\s*slot\.replaceChildren\(\);/,
     'all privileged actions must be removed before each access check');
 assert.match(account, /rolesRef\.on\('value', handleRoles/,
     'role changes must update home actions without a page reload');

@@ -89,7 +89,6 @@
     var subjectsSection = document.querySelector('.subjects-section');
     var quickSection = document.querySelector('.home-quick-section');
     var dailySection = document.getElementById('homeDailyDuty');
-    var workTools = document.getElementById('homePrivilegedActions');
     function orderHomeSections() {
         if (!contentGrid || !subjectsSection || !quickSection) return;
         var focused = document.activeElement;
@@ -98,10 +97,6 @@
         // Keep the DOM order stable too, including when the dated card is hidden.
         var quickAnchor = dailySection || contentGrid;
         if (quickSection.nextElementSibling !== quickAnchor) quickAnchor.before(quickSection);
-        if (workTools) {
-            if (mobileLayout.matches) subjectsSection.after(workTools);
-            else quickSection.before(workTools);
-        }
         if (focused && focused !== document.activeElement && focused !== document.body) focused.focus({ preventScroll: true });
     }
     orderHomeSections();

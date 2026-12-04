@@ -261,8 +261,8 @@
             if (!document.body.classList.contains('home-page')) return;
             btn.classList.add('home-account-btn');
             (document.getElementById('homeControls') || document.body).appendChild(btn);
+            bindHomeTools();
             updateButton();
-            mountReviewPanel();
             return;
         }
         let container = header.querySelector('.sidebar-header-buttons');
@@ -313,17 +313,35 @@
     }
 
     function updateReviewLink() {
-        const forecastLink = document.getElementById('accountForecastInbox');
-        if (forecastLink) forecastLink.textContent = reviewCount ? 'Уведомления · ' + reviewCount : 'Уведомления';
-        const link = document.getElementById('accountReviewLink');
-        if (!link) return;
         const onlyArt = reviewSources.art?.count && !reviewSources.notes?.count;
-        link.href = onlyArt ? new URL('index.html#background-review', profileUrl).href : reviewInboxUrl;
-        link.textContent = reviewPanel
-            ? (reviewCount ? 'Уведомления · ' + reviewCount : 'Уведомления')
-            : (reviewCount ? 'Версии на проверке · ' + reviewCount : 'Проверка версий');
-        link.setAttribute('aria-haspopup', reviewPanel ? 'dialog' : 'false');
+        const ownerUrl = onlyArt ? new URL('index.html#background-review', profileUrl).href : reviewInboxUrl;
+        for (const link of document.querySelectorAll('#accountReviewLink, #accountForecastInbox, #profileInboxLink')) {
+            link.href = reviewOwnerUid ? ownerUrl : new URL('forecast.html', profileUrl).href;
+            link.textContent = reviewCount ? 'Уведомления · ' + reviewCount : 'Уведомления';
+            if (canShowNotifications()) link.setAttribute('aria-haspopup', 'dialog');
+        }
     }
+
+    document.addEventListener('click', async event => {
+        const link = event.target.closest?.('#accountReviewLink, #accountForecastInbox, #profileInboxLink');
+        if (!link || !user || !canShowNotifications() || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const uid = user.uid;
+        const overlay = link.closest('#accountOverlay');
+        if (!reviewOwnerUid && !reviewSources.forecast) {
+            if (forecastPresenceKnown && !forecastParticipant) reviewSources.forecast = forecastNoticeState('ready');
+            else startForecastNotices();
+        }
+        const panel = await mountReviewPanel();
+        if (uid !== notificationUid || !link.isConnected || overlay?.classList.contains('hidden')) return;
+        if (!panel) {
+            if (overlay) showError('Не удалось открыть уведомления. Попробуй ещё раз.');
+            else link.textContent = 'Повторить открытие уведомлений';
+            return;
+        }
+        if (overlay) hideOverlay();
+        panel.show(overlay ? document.getElementById('accountBtn') : link);
+    });
 
     function reviewReadKey(kind) {
         return 'almanion:reviews:read:' + reviewOwnerUid + ':' + kind;
@@ -443,8 +461,7 @@
                 },
                 markListedNotifications
             });
-            const controls = isForecastPage() ? document.querySelector('.forecast-header .sidebar-header-buttons')
-                : (reviewOwnerUid || forecastParticipant) && document.getElementById('homeControls');
+            const controls = isForecastPage() && document.querySelector('.forecast-header .sidebar-header-buttons');
             if (controls && !reviewPanel.bell.isConnected) {
                 controls.insertBefore(reviewPanel.bell, controls.querySelector('#accountBtn'));
             }
@@ -482,7 +499,7 @@
         forecastWatch = watch;
         const current = () => forecastWatch === watch && notificationUid === uid;
         reviewSources.forecast = forecastNoticeState('loading');
-        mountReviewPanel();
+        if (isForecastPage()) mountReviewPanel();
         loadForecastAssets().then(() => {
             if (!current()) return;
             watch.inbox = window.ForecastNotifications.create({ uid, baseUrl: profileUrl, read: sGet, write: sSet, changed(source) {
@@ -543,7 +560,6 @@
             forecastPresenceOff?.();
             forecastPresenceOff = null;
             startForecastNotices();
-            mountReviewPanel();
         };
         forecastPresenceOff = () => ref.off('value', receive);
         ref.on?.('value', receive, () => {});
@@ -647,7 +663,7 @@
         if (!uid) return;
         if (ownerUid) {
             for (const kind of Object.keys(reviewPaths)) watchReviewSource(kind);
-            mountReviewPanel();
+            if (isForecastPage()) mountReviewPanel();
         }
         if (canShowNotifications()) {
             if (isForecastPage()) startForecastNotices();
@@ -1092,7 +1108,7 @@
         const sheet = document.createElement('link');
         sheet.rel = 'stylesheet';
         sheet.dataset.accountMenu = '';
-        sheet.href = new URL('styles/account-menu.css?v=20261129-1', profileUrl).href;
+        sheet.href = new URL('styles/account-menu.css?v=20261204-2', profileUrl).href;
         sheet.addEventListener('error', () => sheet.remove(), { once: true });
         document.head.appendChild(sheet);
     }
@@ -1125,35 +1141,7 @@
                 '<button type="button" class="auth-submit account-signout" id="accSignout">Выйти</button>' +
             '</div>';
         ov.querySelector('#accProfile').href = profileUrl;
-        const reviewLink = ov.querySelector('#accountReviewLink');
-        if (reviewLink) {
-            updateReviewLink();
-            reviewLink.addEventListener('click', event => {
-                if (!reviewPanel || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                hideOverlay();
-                reviewPanel.show(document.getElementById('accountBtn'));
-            });
-        }
-        const inboxLink = ov.querySelector('#accountForecastInbox');
-        if (inboxLink) {
-            inboxLink.href = new URL('forecast.html', profileUrl).href;
-            if (canShowNotifications()) inboxLink.setAttribute('aria-haspopup', 'dialog');
-            updateReviewLink();
-            inboxLink.addEventListener('click', async event => {
-                if (!canShowNotifications() || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                if (!reviewSources.forecast) {
-                    if (forecastPresenceKnown && !forecastParticipant) reviewSources.forecast = forecastNoticeState('ready');
-                    else startForecastNotices();
-                }
-                const panel = await mountReviewPanel();
-                if (!inboxLink.isConnected || ov.classList.contains('hidden')) return;
-                if (!panel) { showError('Не удалось открыть уведомления. Попробуй ещё раз.'); return; }
-                hideOverlay();
-                panel.show(document.getElementById('accountBtn'));
-            });
-        }
+        updateReviewLink();
         const verifyLink = ov.querySelector('#accVerifyEmail');
         if (verifyLink) {
             verifyLink.href = profileUrl + '#email';
@@ -1497,9 +1485,41 @@
         homeRolesHandler = null;
     }
 
+    function bindHomeTools() {
+        const menu = document.getElementById('homeAdminTools');
+        if (!menu) return;
+        const trigger = menu.querySelector('summary');
+        document.addEventListener('click', event => {
+            if (!menu.open) return;
+            if (!menu.contains(event.target)) menu.open = false;
+            else if (event.target.closest('.home-editor-link')) {
+                menu.open = false;
+                trigger.focus({ preventScroll: true });
+            }
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || !menu.open) return;
+            menu.open = false;
+            trigger.focus({ preventScroll: true });
+            event.preventDefault();
+        });
+        menu.addEventListener('focusout', event => {
+            if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+        });
+    }
+
+    function showHomeTools(slot, visible) {
+        const menu = slot.closest('details') || slot;
+        if (!visible && menu.open) {
+            if (menu.contains(document.activeElement)) document.getElementById('accountBtn')?.focus({ preventScroll: true });
+            menu.open = false;
+        }
+        menu.hidden = !visible;
+    }
+
     function clearHomeAccessLinks(slot) {
+        showHomeTools(slot, false);
         slot.replaceChildren();
-        slot.hidden = true;
         delete slot.dataset.accessSignature;
     }
 
@@ -1507,6 +1527,7 @@
         const signature = (contentEditor ? '1' : '0') + (siteAdmin ? '1' : '0') + (plannerOwner ? '1' : '0');
         if (slot.dataset.accessSignature === signature) return;
         slot.dataset.accessSignature = signature;
+        if (slot.contains(document.activeElement)) slot.closest('details')?.querySelector('summary').focus({ preventScroll: true });
         slot.replaceChildren();
         if (contentEditor) slot.appendChild(createHomeAccessLink('constructor'));
         if (siteAdmin) slot.appendChild(createHomeAccessLink('admin'));
@@ -1520,7 +1541,7 @@
             artwork.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c3 0 8-.3 8-5a3 3 0 0 0-6 0c0 2-1 4-2 5ZM10 12l7-8a2.1 2.1 0 0 1 3 3l-8 7"/></svg><span>Фон главной</span>';
             slot.appendChild(artwork);
         }
-        slot.hidden = slot.childElementCount === 0;
+        showHomeTools(slot, slot.childElementCount > 0);
     }
 
     function updateContestsLinks(allowed) {
