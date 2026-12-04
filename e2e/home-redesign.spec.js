@@ -180,13 +180,39 @@ for (const width of [390, 1280]) {
         await expect.poll(async () => (await stored())?.block).toBeTruthy();
         const before = await stored();
         await page.goto('/');
-        const link = page.locator('.home-reading-resume[href*="physics-10"]').first();
-        await expect(link).toHaveAttribute('href', /resume=1#izoprotsessy/);
-        await expect(link).toHaveCSS('min-height', '32px');
-        await expect(page.locator('a.home-reading-start[href="physics-10.html"]').first()).toBeVisible();
-        await link.click();
+        const quick = page.locator('#homeQuickGrid a[data-quick-id="physics-10"]');
+        const subject = page.locator('#gradePanel10 a[data-subject="physics"]');
+        for (const card of [quick, subject]) {
+            await expect(card).toHaveAttribute('href', 'physics-10.html?resume=1#' + topic);
+            await expect(card.locator('a, button')).toHaveCount(0);
+        }
+        await expect(page.getByText(/^Продолжить(?: с §| чтение)/)).toHaveCount(0);
+        if (width < 768) await quick.click();
+        else await subject.press('Enter');
         await expect(page.locator('.exp-reader-current')).toHaveAttribute('id', topic);
         const box = page.locator('[data-note-block="' + before.block + '"]').first();
         await expect(box).toBeInViewport();
     });
 }
+
+test('cards follow progress from another tab and fall back to the start when it is cleared', async ({ page, context }) => {
+    await page.route('**/home-dashboard.js*', route => route.abort());
+    await page.goto('/');
+    const quick = page.locator('#homeQuickGrid a[data-quick-id="physics-10"]');
+    const subject = page.locator('#gradePanel10 a[data-subject="physics"]');
+    await expect(quick).toHaveAttribute('href', 'physics-10.html');
+    const other = await context.newPage();
+    await other.goto('/manifest.json');
+    const key = 'almanion.reading.physics-10.html';
+    await other.evaluate(key => localStorage.setItem(key, JSON.stringify({ topic: 'zakon-daltona' })), key);
+    for (const card of [quick, subject]) {
+        await expect(card).toHaveAttribute('href', 'physics-10.html?resume=1#zakon-daltona');
+    }
+    await other.evaluate(key => localStorage.setItem(key, '{'), key);
+    await expect(subject).toHaveAttribute('href', 'physics-10.html');
+    await other.evaluate(key => localStorage.removeItem(key), key);
+    await expect(quick).toHaveAttribute('href', 'physics-10.html');
+    await other.close();
+    await quick.click();
+    await expect(page.locator('.topic.exp-reader-current')).toHaveAttribute('id', await page.locator('.topic[id]').first().getAttribute('id'));
+});

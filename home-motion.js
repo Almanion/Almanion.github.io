@@ -63,6 +63,36 @@
     }
     initHomeSearch();
 
+    function refreshReadingLinks(container, changedKey) {
+        for (const card of container.querySelectorAll('a.subject-card[href]')) {
+            const current = card.getAttribute('href');
+            const page = /^([a-z0-9-]+\.html)(?:\?resume=1#[^#]*)?$/.exec(current)?.[1];
+            if (!page) continue;
+            const key = 'almanion.reading.' + page;
+            if (changedKey && changedKey !== key) continue;
+            let href = page;
+            try {
+                const place = JSON.parse(localStorage.getItem(key));
+                if (typeof place?.topic === 'string' && place.topic.trim()) {
+                    href += '?resume=1#' + encodeURIComponent(place.topic);
+                }
+            } catch (_) { /* Use the subject's first page when its progress cannot be read. */ }
+            if (href !== current) card.setAttribute('href', href);
+        }
+    }
+
+    refreshReadingLinks(document);
+    const shortcuts = document.getElementById('homeQuickGrid');
+    if (shortcuts) {
+        new MutationObserver(() => refreshReadingLinks(shortcuts)).observe(shortcuts, { childList: true });
+    }
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) refreshReadingLinks(document);
+    });
+    window.addEventListener('storage', event => {
+        if (event.key === null || event.key.startsWith('almanion.reading.')) refreshReadingLinks(document, event.key);
+    });
+
     const wordmark = document.getElementById('homeWordmark');
     if (wordmark) {
         let presses = 0;

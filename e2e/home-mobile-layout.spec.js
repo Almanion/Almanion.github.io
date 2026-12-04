@@ -254,7 +254,7 @@ for (const width of [320, 360, 390]) {
     });
 }
 
-test('five shortcuts, a separate resume link and daily duty leave the first subjects in reach at 320px', async ({ page }) => {
+test('five shortcuts resume in one tap and leave the first subjects in reach at 320px', async ({ page }) => {
     await page.addInitScript(ids => {
         const settings = JSON.parse(localStorage.getItem('siteSettings') || '{}');
         settings.homeQuickAccessByUser = { 'mobile-home-fixture': ids };
@@ -265,7 +265,9 @@ test('five shortcuts, a separate resume link and daily duty leave the first subj
     await signInFixture(page);
     await page.setViewportSize({ width: 320, height: 568 });
     await expectShortcutsFirst(page, FIVE_SHORTCUTS);
-    await expect(page.locator('#homeQuickGrid .home-reading-resume')).toHaveText('Продолжить с § 1.8');
+    const physics = page.locator('#homeQuickGrid a[data-quick-id="physics-10"]');
+    await expect(physics).toHaveAttribute('href', 'physics-10.html?resume=1#zakon-daltona');
+    await expect(physics.locator('a, button')).toHaveCount(0);
     await expect(page.locator('#gradePanel10 .subject-card').first()).toBeInViewport({ ratio: .99 });
     await expect(page.locator('#homeDailyDutyToggle')).toHaveAttribute('aria-expanded', 'false');
     await page.locator('#homeDailyDutyToggle').click();

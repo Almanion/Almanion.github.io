@@ -199,49 +199,6 @@
             return card;
         }
 
-        function savedPlace(page) {
-            if (!page || !/^[a-z0-9-]+\.html$/.test(page)) return null;
-            try { return JSON.parse(win.localStorage.getItem('almanion.reading.' + page)); } catch (_) { return null; }
-        }
-
-        function setResumeLink(link, page, place) {
-            link.href = page + '?resume=1#' + encodeURIComponent(place.topic);
-            const number = place.title?.match(/^\s*(\d+(?:\.\d+)+)\b/);
-            link.textContent = number ? 'Продолжить с § ' + number[1] : 'Продолжить чтение';
-            link.title = place.title;
-        }
-
-        function addResumeLinks() {
-            for (const card of doc.querySelectorAll('.grade-panel a.subject-card, #homeQuickGrid a.subject-card, .home-additional-grid a.subject-card')) {
-                const page = card.getAttribute('href');
-                const place = savedPlace(page);
-                const heading = card.querySelector('h2');
-                if (!place?.topic || !heading || card.hidden) continue;
-                // Keep two independent links in one card, both reachable with Tab.
-                const group = doc.createElement('div');
-                for (const name of ['class', 'data-subject', 'data-quick-id']) {
-                    if (card.hasAttribute(name)) group.setAttribute(name, card.getAttribute(name));
-                }
-                group.classList.add('home-reading-card');
-                const primary = doc.createElement('a');
-                primary.className = 'home-reading-start'; primary.href = page;
-                primary.textContent = heading.textContent;
-                heading.replaceChildren(primary);
-                const resume = doc.createElement('a');
-                resume.className = 'home-reading-resume';
-                setResumeLink(resume, page, place);
-                heading.after(resume);
-                group.append(...card.childNodes); card.replaceWith(group);
-            }
-            if (doc.querySelector('.home-reading-resume') && !doc.getElementById('homeReadingStyles')) {
-                const stylesheet = doc.createElement('link');
-                stylesheet.id = 'homeReadingStyles';
-                stylesheet.rel = 'stylesheet';
-                stylesheet.href = 'styles/home-reading-resume.css?v=20261204-1';
-                doc.head.append(stylesheet);
-            }
-        }
-
         function renderGeographyLink(account) {
             const card = doc.getElementById('homeAdditionalGeography');
             if (!card) return;
@@ -263,7 +220,6 @@
             }
             grid.dataset.count = String(grid.childElementCount);
             renderDuty();
-            addResumeLinks();
             renderGeographyLink(user);
             const englishCard = doc.getElementById('homeAdditionalEnglish');
             if (englishCard) {
@@ -349,12 +305,6 @@
         win.addEventListener('pagehide', function () { renderGeographyLink(null); });
         win.addEventListener('pageshow', function (event) {
             if (!event.persisted) return;
-            for (const resume of doc.querySelectorAll('.home-reading-resume')) {
-                const url = new URL(resume.href);
-                const place = savedPlace(url.pathname.split('/').pop());
-                if (!place?.topic) continue;
-                setResumeLink(resume, url.pathname.split('/').pop(), place);
-            }
             const api = win.AlmanionAccount;
             setAccount(api && api.getUser ? api.getUser() : null);
         });

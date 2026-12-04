@@ -66,7 +66,7 @@ assert.match(editor, /const MAX_ITEMS = 5/);
 assert.match(editor, /dashboard\(\)[\s\S]*?api\.saveSelection\(draft\)/,
     'the lazy editor must save through the account-aware dashboard controller');
 assert.ok(shell.includes('/' + dashboardStyle[0].slice(6, -1)), 'precache the stylesheet actually requested by the homepage');
-assert.ok(shell.includes('/home-dashboard.js?v=20261204-1'));
+assert.ok(shell.includes('/home-dashboard.js?v=20261204-3'));
 assert.ok(shell.includes('/home-quick-editor.js?v=20261204-1'));
 
 console.log('home dashboard layout: all tests passed');

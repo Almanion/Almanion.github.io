@@ -113,7 +113,7 @@ function verifySectionOrder(initialMobile) {
     let breakpointChange;
     const media = { matches: initialMobile, addEventListener(type, callback) { if (type === 'change') breakpointChange = callback; } };
     const storage = { getItem: () => null };
-    vm.runInNewContext(client, { document, localStorage: storage, window: { matchMedia: () => media, localStorage: storage, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, setTimeout: () => 1, clearTimeout() {} } }, { filename: 'home-motion.js' });
+    vm.runInNewContext(client, { document, localStorage: storage, window: { matchMedia: () => media, localStorage: storage, addEventListener() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, setTimeout: () => 1, clearTimeout() {} } }, { filename: 'home-motion.js' });
     const links = node => [quickLink, dailyLink, subjectLink, secondaryLink].includes(node) ? [node.name] : node.children.flatMap(links);
     const verify = () => {
         assert.deepStrictEqual(links(main), ['quick-link', 'daily-link', 'subject-link', 'secondary-link'], 'DOM traversal must remain Quick Access → daily duty → subjects → supporting pages at either breakpoint');
