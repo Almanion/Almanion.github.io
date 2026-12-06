@@ -2907,6 +2907,20 @@ input:focus:not(:focus-visible) {
         height: auto;
     }
 
+    body:is([data-reader-layout], [data-note-subject]) .sidebar-header .sidebar-header-buttons {
+        padding: 2px;
+    }
+
+    body:is([data-reader-layout], [data-note-subject]) .sidebar-header-buttons > :is(.account-btn, .settings-button-sidebar) > svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    body:is([data-reader-layout], [data-note-subject]) .sidebar-header-buttons > #accountBtn.signed-in > .profile-mark {
+        width: min(100%, 36px);
+        font-size: 0.85rem;
+    }
+
     .sidebar-header-buttons > .account-btn,
     .sidebar-header-buttons > .settings-button-sidebar {
         width: 40px;
