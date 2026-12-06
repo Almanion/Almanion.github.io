@@ -166,7 +166,7 @@ test('five recent pages survive reopening and three fit on phones', async ({ pag
         });
     };
     await signIn();
-    await expect(page.locator('#homeAdditionalEnglish')).toBeVisible();
+    await expect(page.locator('#homeAdditionalEnglish')).toHaveAttribute('href', 'english.html');
 
     await seedHomeVisits(page, 'home-fixture', ['physics-10', 'russian-ege', 'duty-10-1', 'likbez', 'matcenter']);
     await expect(page.locator('#homeQuickGrid a')).toHaveCount(3);

@@ -125,13 +125,18 @@ test('additional services stay visible alongside recent pages and English remain
     await expect(page.locator('#homeQuickGrid a')).toHaveCount(2);
     await expect(page.locator('.home-additional-section a[href="matcenter.html"]')).toBeVisible();
     await expect(page.locator('.home-additional-section a[href="likbez.html"]')).toBeVisible();
+    const english = page.locator('#homeAdditionalEnglish');
+    await expect(english).not.toHaveAttribute('href');
     await page.evaluate(() => {
         window.AlmanionAccount.hasEnglishAccess = async () => true;
         dispatchEvent(new CustomEvent('almanion-account-ready', { detail: { user: { uid: 'layout-fixture' } } }));
     });
-    await expect(page.locator('#homeAdditionalEnglish')).toBeVisible();
+    await page.getByRole('button', { name: 'Показать все', exact: true }).click();
+    await expect(english).toBeVisible();
+    await expect(english).toHaveAttribute('href', 'english.html');
     await page.evaluate(() => dispatchEvent(new CustomEvent('almanion-account-ready', { detail: { user: null } })));
-    await expect(page.locator('#homeAdditionalEnglish')).toBeHidden();
+    await expect(english).toBeHidden();
+    await expect(english).not.toHaveAttribute('href');
 });
 
 test('three phone and five desktop shortcuts fit dark and legacy home layouts', async ({ page }, info) => {

@@ -519,7 +519,7 @@ test.describe('phone in either orientation', () => {
     test('three long shortcut names fit in the phone bar in both orientations', async ({ page }) => {
         await openHome(page, 320);
         await signInFixture(page, true);
-        await expect(page.locator('#homeAdditionalEnglish')).toBeVisible();
+        await expect(page.locator('#homeAdditionalEnglish')).toHaveAttribute('href', 'english.html');
         const ids = ['literature-10', 'english', 'duty-10-1', 'geometry-9', 'matcenter'];
         await seedHomeVisits(page, 'mobile-home-fixture', ids);
         for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }]) {
