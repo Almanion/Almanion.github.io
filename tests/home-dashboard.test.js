@@ -9,7 +9,6 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const page = read('index.html');
 const css = read(path.join('styles', 'home-dashboard.css'));
 const client = read('home-dashboard.js');
-const editor = read('home-quick-editor.js');
 const shell = JSON.parse(read(path.join('performance', 'sw-shell.json'))).assets;
 
 const dashboardStyle = page.match(/href="styles\/home-dashboard\.css\?v=(\d{8})-\d+"/);
@@ -19,8 +18,8 @@ assert.match(page, /home-dashboard\.js\?v=[\w-]+/, 'personal dashboard controlle
 assert.doesNotMatch(page, /<script[^>]+src="home-dashboard\.js/, 'personalization must load during idle time, not block first paint');
 assert.match(page, /class="extra-section home-quick-section"[^>]*aria-labelledby="homeQuickTitle"/);
 assert.match(page, /id="homeQuickTitle">Быстрый доступ</);
-assert.match(page, /id="homeQuickCustomize"[^>]*hidden/, 'personalization starts hidden until authentication is known');
-assert.match(page, /id="homeQuickDialog"[^>]*aria-modal="true"/);
+assert.doesNotMatch(page, /id="homeQuick(?:Customize|Dialog)"/);
+assert.match(page, /id="homeAdditionalToggle"[^>]+aria-controls="homeAdditionalGrid"[^>]+aria-expanded="false"[^>]+hidden/);
 assert.match(page, /id="homeQuickGrid"[^>]*data-count="3"/);
 assert.match(page, /class="subjects-toolbar"/);
 assert.match(page, /id="homeSubjectsTitle">Предметы</);
@@ -57,16 +56,11 @@ assert.match(css, /@media \(max-width: 1000px\)[\s\S]*?\.home-quick-grid\s*\{\s*
 assert.match(css, /#homeControls > button, #homeAdminTools > summary\s*\{[^}]*height:\s*var\(--header-control-height\);/s,
     'header tools must keep a full-height touch target inside the compact strip');
 assert.match(client, /const MAX_ITEMS = 5/);
-assert.match(client, /homeQuickAccessByUser/);
-assert.match(client, /api\.update\(\{ \[SETTINGS_KEY\]: map \}, \{ apply: false \}\)/,
-    'personal quick access must use the account-synced settings channel');
-assert.match(client, /home-quick-editor\.js\?v=20261206-3/,
-    'the larger editor must stay out of the initial JavaScript path');
-assert.match(editor, /const MAX_ITEMS = 5/);
-assert.match(editor, /dashboard\(\)[\s\S]*?api\.saveSelection\(draft\)/,
-    'the lazy editor must save through the account-aware dashboard controller');
+assert.doesNotMatch(client, /homeQuickAccessByUser|saveSelection|home-quick-editor/);
+assert.match(client, /AlmanionHomeRecents\?\.read/);
 assert.ok(shell.includes('/' + dashboardStyle[0].slice(6, -1)), 'precache the stylesheet actually requested by the homepage');
-assert.ok(shell.includes('/home-dashboard.js?v=20261206-3'));
-assert.ok(shell.includes('/home-quick-editor.js?v=20261206-3'));
+const script = page.match(/script\.src = '(home-dashboard\.js\?v=[\w-]+)'/)[1];
+assert.ok(shell.includes('/' + script));
+assert.ok(!shell.some(url => url.includes('home-quick-editor')));
 
 console.log('home dashboard layout: all tests passed');

@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { seedHomeVisits } = require('./helpers/home-recents.cjs');
 
 test.use({ serviceWorkers: 'block' });
 test.beforeEach(async ({ page }) => {
@@ -113,14 +114,14 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
     });
 }
 
-test('additional services survive a personalized quick access and English remains permission-gated', async ({ page }) => {
+test('additional services stay visible alongside recent pages and English remains permission-gated', async ({ page }) => {
     await page.goto('/');
     await page.waitForFunction(() => window.AlmanionHomeDashboard && window.AlmanionSettings?.ready);
     await page.evaluate(() => {
         window.AlmanionAccount = { getUser: () => ({ uid: 'layout-fixture' }), hasEnglishAccess: async () => false };
         dispatchEvent(new CustomEvent('almanion-account-ready', { detail: { user: { uid: 'layout-fixture' } } }));
     });
-    await expect.poll(() => page.evaluate(() => window.AlmanionHomeDashboard.saveSelection(['russian-ege', 'duty-10-1']))).toBe(true);
+    await seedHomeVisits(page, 'layout-fixture', ['russian-ege', 'duty-10-1']);
     await expect(page.locator('#homeQuickGrid a')).toHaveCount(2);
     await expect(page.locator('.home-additional-section a[href="matcenter.html"]')).toBeVisible();
     await expect(page.locator('.home-additional-section a[href="likbez.html"]')).toBeVisible();
@@ -140,7 +141,7 @@ test('three phone and five desktop shortcuts fit dark and legacy home layouts', 
         window.AlmanionAccount = { getUser: () => ({ uid: 'layout-fixture' }), hasEnglishAccess: async () => false };
         dispatchEvent(new CustomEvent('almanion-account-ready', { detail: { user: { uid: 'layout-fixture' } } }));
     });
-    await expect.poll(() => page.evaluate(() => window.AlmanionHomeDashboard.saveSelection(['physics-10', 'russian-ege', 'duty-10-1', 'likbez', 'matcenter']))).toBe(true);
+    await seedHomeVisits(page, 'layout-fixture', ['physics-10', 'russian-ege', 'duty-10-1', 'likbez', 'matcenter']);
     await page.evaluate(() => window.layoutQuickCard = document.querySelector('#homeQuickGrid a'));
     for (const experimental of [true, false]) for (const width of [390, 1024]) {
         await page.setViewportSize({ width, height: 844 });

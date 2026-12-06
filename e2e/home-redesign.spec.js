@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { seedHomeVisits } = require('./helpers/home-recents.cjs');
 
 test.use({ serviceWorkers: 'block' });
 test.beforeEach(async ({ page }) => {
@@ -150,7 +151,7 @@ for (const width of [390, 1280]) {
     });
 }
 
-test('five starting links save on phones and all five are available on wider screens', async ({ page }) => {
+test('five recent pages survive reopening and three fit on phones', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await page.goto('/');
     await page.waitForFunction(() => window.AlmanionHomeDashboard && window.AlmanionSettings?.ready);
@@ -167,17 +168,7 @@ test('five starting links save on phones and all five are available on wider scr
     await signIn();
     await expect(page.locator('#homeAdditionalEnglish')).toBeVisible();
 
-    await page.locator('#homeQuickCustomize').click();
-    await expect(page.locator('#homeQuickDialog')).toBeVisible();
-    await expect(page.locator('#homeQuickSave')).toBeInViewport();
-    while (await page.locator('#homeQuickDialog .home-quick-option.is-selected').count()) {
-        await page.locator('#homeQuickDialog .home-quick-option.is-selected').first().click();
-    }
-    for (const id of ['physics-10', 'russian-ege', 'duty-10-1', 'likbez', 'matcenter']) {
-        await page.locator(`#homeQuickOptions [data-quick-id="${id}"]`).click();
-    }
-    await expect(page.locator('#homeQuickCount')).toContainText('5 из 5');
-    await page.locator('#homeQuickSave').click();
+    await seedHomeVisits(page, 'home-fixture', ['physics-10', 'russian-ege', 'duty-10-1', 'likbez', 'matcenter']);
     await expect(page.locator('#homeQuickGrid a')).toHaveCount(3);
     await page.reload();
     await page.waitForFunction(() => window.AlmanionHomeDashboard && window.AlmanionSettings?.ready);

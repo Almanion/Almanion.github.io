@@ -170,23 +170,40 @@ function normalizeAppearanceReferences(file, source) {
   });
 }
 
-function onlyAppearanceReferences(base, file) {
-  if (!mayReferenceAppearance(file)) return false;
+const homeFiles = new Set([
+  "index.html", "home-dashboard.js", "home-motion.js", "styles/home-dashboard.css", "styles/home-motion.css",
+  "tests/home-dashboard.test.js", "tests/home-motion.test.js", "tests/home-quick-access.test.js",
+  "e2e/home-mobile-layout.spec.js", "e2e/home-redesign.spec.js", "e2e/layout-usability.spec.js", "e2e/helpers/home-recents.cjs",
+]);
+
+// A change to another offline asset still needs its usual checks.
+function withoutHomeShellAssets(file, source) {
+  const manifest = JSON.parse(source);
+  manifest.assets = manifest.assets.filter(url =>
+    !/^\/(?:home-(?:dashboard|motion|quick-editor)\.js|styles\/home-(?:dashboard|motion)\.css)(?:\?v=[\w.-]+)?$/.test(url));
+  return JSON.stringify(manifest);
+}
+
+function sameOutsideEdits(base, file, normalize) {
   const read = revision => execFileSync("git", ["show", revision + ":" + file], {
     encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"],
   });
   try {
-    return normalizeAppearanceReferences(file, read(base)) === normalizeAppearanceReferences(file, read("HEAD"));
+    return normalize(file, read(base)) === normalize(file, read("HEAD"));
   } catch {
     return false; // A new, deleted or unreadable mixed file needs its normal checks.
   }
 }
 
-function classify(files, { known = true, forceCampaign = false, appearanceEdit = () => false } = {}) {
+function classify(files, { known = true, forceCampaign = false, appearanceEdit = () => false, homeShellEdit = () => false } = {}) {
   const changed = files.filter(file => !routing.has(file));
   if (forceCampaign || !known || !changed.length) return { suite: "all", campaign: true };
   if (changed.every(file => isAppearanceAsset(file) || appearanceEdit(file))) {
     return { suite: "appearance", campaign: false };
+  }
+  if (changed.some(file => homeFiles.has(file)) && changed.every(file =>
+    homeFiles.has(file) || (file === "performance/sw-shell.json" && homeShellEdit()))) {
+    return { suite: "home", campaign: false };
   }
   if (changed.every(isNoteContent)) return { suite: "content", campaign: false };
   const readerOnly = changed.every(file => isReaderFile(file) || isNoteContent(file));
@@ -254,7 +271,8 @@ async function run() {
   const scope = classify(files, {
     known,
     forceCampaign: process.env.SCOPE_FORCE_CAMPAIGN === "true",
-    appearanceEdit: file => onlyAppearanceReferences(base, file),
+    appearanceEdit: file => mayReferenceAppearance(file) && sameOutsideEdits(base, file, normalizeAppearanceReferences),
+    homeShellEdit: () => sameOutsideEdits(base, "performance/sw-shell.json", withoutHomeShellAssets),
   });
   console.log(JSON.stringify({ ...scope, changedFiles: files.length, known }));
   if (process.env.GITHUB_OUTPUT)
@@ -269,4 +287,4 @@ if (require.main === module)
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { classify, publishedBase, normalizeAppearanceReferences };
+module.exports = { classify, publishedBase, normalizeAppearanceReferences, withoutHomeShellAssets };

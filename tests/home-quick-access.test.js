@@ -18,31 +18,10 @@ assert.deepEqual(
     'an inaccessible private destination must never be rendered'
 );
 
-const settings = {
-    homeQuickAccessByUser: {
-        userA: ['tour-10-1', 'chemistry-10'],
-        userB: ['english', 'likbez']
-    }
-};
 assert.deepEqual(
-    dashboard.selectionFromSettings(settings, 'userA', false),
-    ['tour-10-1', 'chemistry-10'],
-    'each account must keep its own ordered selection'
-);
-assert.deepEqual(
-    dashboard.selectionFromSettings(settings, 'userB', false),
-    ['likbez'],
-    'revoked private access must remove only the inaccessible item'
-);
-assert.deepEqual(
-    dashboard.selectionFromSettings(settings, 'unknownUser', false),
-    ['physics-10', 'matcenter', 'duty-10-1'],
-    'a new account must receive a useful public default'
-);
-assert.deepEqual(
-    dashboard.selectionFromSettings({}, 'englishUser', true),
-    ['physics-10', 'matcenter', 'duty-10-1'],
-    'the same starting pages apply when English is available'
+    dashboard.normalizeSelection(allIds, allIds),
+    allIds.slice(0, 5),
+    'desktop shows no more than five different pages'
 );
 
 // The normal entry point of every eligible page records its canonical ID.

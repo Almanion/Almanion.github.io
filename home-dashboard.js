@@ -9,7 +9,6 @@
 }(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const SETTINGS_KEY = 'homeQuickAccessByUser';
     const MAX_ITEMS = 5;
     const MAX_PHONE_ITEMS = 3;
     const DEFAULT_PUBLIC = ['physics-10', 'matcenter', 'duty-10-1'];
@@ -32,8 +31,6 @@
         { id: 'duty-10-1', href: 'duty-10-1.html', title: 'Дежурство', context: '10‑1', subject: 'duty', icon: 'academic-duty', category: 'class-10-1' },
         { id: 'tour-10-1', href: 'tour-10-1.html', title: 'Туристический слёт', pinTitle: 'Турслёт', context: 'Архив', subject: 'tour', icon: 'academic-tour', category: 'archive' }
     ];
-
-    let controller = null;
 
     function surnames(people) {
         return (people || []).map(function (person) {
@@ -78,14 +75,6 @@
         return CATALOG.filter(function (item) { return !item.restricted && (!item.requiresEnglish || englishAllowed); });
     }
 
-    function selectionFromSettings(settings, uid, englishAllowed) {
-        const allowed = availableItems(englishAllowed).map(function (item) { return item.id; });
-        const map = settings && settings[SETTINGS_KEY];
-        const stored = uid && map && typeof map === 'object' && !Array.isArray(map) ? map[uid] : null;
-        const selected = normalizeSelection(stored, allowed);
-        return selected.length ? selected : DEFAULT_PUBLIC.slice();
-    }
-
     function init(win) {
         const doc = win.document;
         doc.querySelectorAll('.grade-panel > .subjects-grid').forEach(function (subjects) {
@@ -94,15 +83,12 @@
             cards.forEach(card => subjects.append(card));
         });
         const grid = doc.getElementById('homeQuickGrid');
-        const customize = doc.getElementById('homeQuickCustomize');
-        if (!grid || !customize || grid.dataset.dashboardReady === 'true') return;
+        if (!grid || grid.dataset.dashboardReady === 'true') return;
         grid.dataset.dashboardReady = 'true';
 
         let user = null;
         let englishAllowed = false;
         let accessGeneration = 0;
-        let editorPromise = null;
-        let editorStyles = null;
         let renderedSelection = '';
         let dutySchedule = null;
         let dutyRef = null;
@@ -168,21 +154,8 @@
             win.addEventListener('pageshow', function (event) { if (event.persisted) { renderDuty(); watchDuty(); } });
         }
 
-        function settingsApi() {
-            return win.AlmanionSettings && win.AlmanionSettings.ready ? win.AlmanionSettings : null;
-        }
-
-        function readSettings() {
-            const api = settingsApi();
-            return api && typeof api.get === 'function' ? api.get() : (win.siteSettings || {});
-        }
-
         const phoneNav = doc.getElementById('homePhoneNav');
         const contestsLink = doc.querySelector('.home-additional-grid [data-contests-link]');
-
-        function startingSelection() {
-            return selectionFromSettings(readSettings(), user?.uid, englishAllowed);
-        }
 
         function visibleItems() {
             const items = availableItems(englishAllowed);
@@ -194,7 +167,7 @@
         function selected(items) {
             const allowed = items.map(item => item.id);
             const recent = win.AlmanionHomeRecents?.read(user?.uid, allowed) || [];
-            const selection = normalizeSelection([...recent, ...startingSelection()], allowed);
+            const selection = normalizeSelection(recent.length ? recent : DEFAULT_PUBLIC, allowed);
             return phoneNav && !phoneNav.hidden ? selection.slice(0, MAX_PHONE_ITEMS) : selection;
         }
 
@@ -235,6 +208,29 @@
             else card.removeAttribute('href');
         }
 
+        const additionalGrid = doc.getElementById('homeAdditionalGrid');
+        const additionalToggle = doc.getElementById('homeAdditionalToggle');
+
+        function updateAdditional() {
+            if (!additionalGrid || !additionalToggle) return;
+            const cards = Array.from(additionalGrid.children).filter(card => !card.hidden);
+            const hasMore = cards.length > 4;
+            const expanded = hasMore && additionalToggle.getAttribute('aria-expanded') === 'true';
+            cards.forEach((card, index) => {
+                card.classList.toggle('home-additional-folded', !expanded && index >= 4);
+            });
+            additionalToggle.hidden = !hasMore;
+            additionalToggle.setAttribute('aria-expanded', String(expanded));
+            additionalToggle.firstElementChild.textContent = expanded ? 'Скрыть' : 'Показать все';
+        }
+
+        additionalToggle?.addEventListener('click', function (event) {
+            const firstNewLink = additionalGrid.querySelector('.home-additional-folded:not([hidden])');
+            additionalToggle.setAttribute('aria-expanded', String(!!firstNewLink));
+            updateAdditional();
+            if (event.detail === 0) firstNewLink?.focus();
+        });
+
         function render() {
             const available = visibleItems();
             const byId = new Map(available.map(item => [item.id, item]));
@@ -273,13 +269,12 @@
                 if (englishAllowed) englishCard.href = byId.get('english').href;
                 else englishCard.removeAttribute('href');
             }
+            updateAdditional();
         }
 
         function setAccount(account) {
-            user = account || null;
+            user = account?.uid && !account.isAnonymous ? account : null;
             englishAllowed = false;
-            customize.hidden = !user;
-            if (!user && win.AlmanionHomeQuickEditor) win.AlmanionHomeQuickEditor.close();
             render();
             const generation = ++accessGeneration;
             const accountApi = win.AlmanionAccount;
@@ -294,54 +289,6 @@
             });
         }
 
-        function saveSelection(ids) {
-            const api = settingsApi();
-            if (!user || !api || typeof api.update !== 'function') return false;
-            const settings = api.get();
-            const oldMap = settings[SETTINGS_KEY];
-            const map = oldMap && typeof oldMap === 'object' && !Array.isArray(oldMap) ? { ...oldMap } : {};
-            map[user.uid] = normalizeSelection(ids, availableItems(englishAllowed).map(function (item) { return item.id; }));
-            if (!map[user.uid].length) return false;
-            api.update({ [SETTINGS_KEY]: map }, { apply: false });
-            render();
-            return true;
-        }
-
-        function loadEditor() {
-            if (win.AlmanionHomeQuickEditor) return Promise.resolve(win.AlmanionHomeQuickEditor);
-            if (editorPromise) return editorPromise;
-            editorPromise = new Promise(function (resolve, reject) {
-                const script = doc.createElement('script');
-                script.src = 'home-quick-editor.js?v=20261206-3';
-                script.onload = function () { resolve(win.AlmanionHomeQuickEditor); };
-                script.onerror = function () { editorPromise = null; reject(new Error('Quick access editor failed to load')); };
-                doc.head.appendChild(script);
-            });
-            return editorPromise;
-        }
-
-        function loadEditorStyles() {
-            if (doc.getElementById('homeQuickEditorStyle')) return Promise.resolve();
-            if (!editorStyles) editorStyles = new Promise((resolve, reject) => {
-                const link = doc.createElement('link');
-                link.rel = 'stylesheet';
-                link.href = 'styles/home-quick-editor.css?v=20261204-2';
-                link.onload = resolve;
-                link.onerror = () => { link.remove(); editorStyles = null; reject(new Error('Quick access styles failed to load')); };
-                doc.head.append(link);
-            });
-            return editorStyles;
-        }
-
-        customize.addEventListener('click', function () {
-            if (!user) return;
-            loadEditor().then(async editor => {
-                await loadEditorStyles();
-                if (editor && user && customize.getClientRects().length) editor.open(customize);
-            }).catch(function () {
-                if (win.AlmanionToast) win.AlmanionToast.show('Не удалось открыть настройку. Обновите страницу.', { type: 'error' });
-            });
-        });
         win.addEventListener('almanion-account-ready', function (event) { setAccount(event && event.detail && event.detail.user); });
         win.addEventListener('storage', event => {
             if (win.AlmanionHomeRecents?.isVisitKey(event.key)) render();
@@ -350,8 +297,6 @@
         for (const element of [phoneNav, contestsLink]) {
             if (element) visibilityObserver.observe(element, { attributes: true, attributeFilter: ['hidden'] });
         }
-        win.addEventListener('almanion-settings-changed', render);
-        win.addEventListener('almanion-settings-applied', render);
         win.addEventListener('pagehide', function () { renderGeographyLink(null); });
         win.addEventListener('pageshow', function (event) {
             if (event.persisted) {
@@ -360,11 +305,6 @@
             } else render();
         });
 
-        controller = {
-            getState: function () { return { user: user, englishAllowed: englishAllowed, selection: selected(visibleItems()), startingSelection: startingSelection() }; },
-            getAvailableItems: function () { return availableItems(englishAllowed).slice(); },
-            saveSelection: saveSelection
-        };
         const accountApi = win.AlmanionAccount;
         setAccount(accountApi && accountApi.getUser ? accountApi.getUser() : null);
         initDuty();
@@ -377,10 +317,6 @@
         surnames: surnames,
         schoolDate: schoolDate,
         weekDuty: weekDuty,
-        normalizeSelection: normalizeSelection,
-        selectionFromSettings: selectionFromSettings,
-        getState: function () { return controller && controller.getState(); },
-        getAvailableItems: function () { return controller ? controller.getAvailableItems() : []; },
-        saveSelection: function (ids) { return !!(controller && controller.saveSelection(ids)); }
+        normalizeSelection: normalizeSelection
     };
 }));

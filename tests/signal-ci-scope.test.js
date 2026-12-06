@@ -118,6 +118,21 @@ assert.deepEqual(classify(brand, { forceCampaign: true }), full);
 for (const file of ["account.js", "games/signal-frontier/engine.js", "game-source/orbital-courier/src/levels.js", "firebase/database.rules.json"]) {
   assert.deepEqual(classify([...brand, file]), full, file);
 }
+const home = ["index.html", "home-dashboard.js", "home-motion.js", "e2e/home-mobile-layout.spec.js"];
+const homeSuite = { suite: "home", campaign: false };
+assert.deepEqual(classify(home), homeSuite);
+assert.deepEqual(classify(home, { known: false }), full);
+assert.deepEqual(classify(home, { forceCampaign: true }), full);
+assert.deepEqual(classify([...home, "performance/sw-shell.json"], { homeShellEdit: () => true }), homeSuite);
+for (const file of ["account.js", "page-transitions.js", "performance/sw-shell.json", "firebase/database.rules.json",
+  "game-source/signal-frontier/src/engine.js", "tools/build-site.js"]) {
+  assert.deepEqual(classify([...home, file]), full, file);
+}
+const shellWithoutHome = assets => require("../tools/signal-ci-scope").withoutHomeShellAssets(
+  "performance/sw-shell.json", JSON.stringify({ schemaVersion: 1, assets }));
+assert.equal(shellWithoutHome(["/home-quick-editor.js?v=1", "/home-dashboard.js?v=1", "/sw.js"]),
+  shellWithoutHome(["/home-dashboard.js?v=2", "/sw.js"]));
+assert.notEqual(shellWithoutHome(["/sw.js", "/home-motion.js"]), shellWithoutHome(["/other.js", "/home-motion.js"]));
 const original = '<img src="../images/almanion-wordmark.svg?v=one" width="96" height="23" alt="Almanion">';
 const revised = original.replace("v=one", "v=two").replace('height="23"', 'height="20"');
 const embedded = src => '<img src="data:image/svg+xml;base64,' + src + '" width="74" alt="Almanion">';

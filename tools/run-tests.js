@@ -11,6 +11,11 @@ function compareNames(left, right) {
 
 function listTests(root, suite = 'all') {
     const testsRoot = path.join(root, 'tests');
+    if (suite === 'home') {
+        return ['signal-ci-scope', 'home-dashboard', 'home-motion', 'home-quick-access', 'home-access-links',
+            'home-daily-duty', 'home-enhancements', 'home-styles', 'site-build', 'performance-budget', 'service-worker-resilience']
+            .map(name => path.join('tests', name + '.test.js'));
+    }
     if (suite === 'appearance') {
         return ['signal-ci-scope', 'site-branding', 'favicon-theme', 'theme-bootstrap', 'star-waves',
             'game-integration', 'performance-budget', 'service-worker-resilience']

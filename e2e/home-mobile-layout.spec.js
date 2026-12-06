@@ -1,6 +1,7 @@
 'use strict';
 
 const { test, expect } = require('@playwright/test');
+const { seedHomeVisits } = require('./helpers/home-recents.cjs');
 
 const DEFAULT_SHORTCUTS = ['physics-10', 'matcenter', 'duty-10-1'];
 const FIVE_SHORTCUTS = [...DEFAULT_SHORTCUTS, 'russian-ege', 'likbez'];
@@ -76,7 +77,7 @@ async function signInFixture(page, englishAccess = false) {
         window.AlmanionAccount = { getUser: () => user, hasEnglishAccess: async () => englishAllowed };
         dispatchEvent(new CustomEvent('almanion-account-ready', { detail: { user } }));
     }, englishAccess);
-    await expect(page.locator('#homeQuickCustomize')).not.toHaveAttribute('hidden');
+    await expect(page.locator('#homeQuickCustomize, #homeQuickDialog')).toHaveCount(0);
 }
 
 async function expectReadingOrder(page) {
@@ -114,7 +115,7 @@ async function expectPhoneBar(page, ids) {
     expect(field.y).toBeGreaterThanOrEqual(icons.y + icons.height);
     expect(field.x).toBeLessThan(icons.x);
     expect(field.x + field.width).toBeCloseTo(icons.x + icons.width, 0);
-    const targets = page.locator('.grade-tab, #homeQuickGrid a, #homeQuickCustomize:visible, #homeSearchOpen, #homeControls > button:visible');
+    const targets = page.locator('.grade-tab, #homeQuickGrid a, #homeSearchOpen, #homeControls > button:visible');
     for (const target of await targets.all()) {
         const box = await target.boundingBox();
         expect(box.width).toBeGreaterThanOrEqual(44);
@@ -187,21 +188,11 @@ for (const width of [320, 360, 390]) {
         }
     });
 
-    test(`three of five saved shortcuts return within thumb reach at ${width}x740`, async ({ page }) => {
+    test(`three of five recent shortcuts return within thumb reach at ${width}x740`, async ({ page }) => {
         await openHome(page, width);
         await signInFixture(page);
 
-        await page.locator('#homeQuickCustomize').click();
-        await expect(page.locator('#homeQuickDialog')).toBeVisible();
-        await expect(page.locator('#homeQuickSave')).toBeInViewport();
-        while (await page.locator('#homeQuickDialog .home-quick-option.is-selected').count()) {
-            await page.locator('#homeQuickDialog .home-quick-option.is-selected').first().click();
-        }
-        for (const id of FIVE_SHORTCUTS) await page.locator(`#homeQuickOptions [data-quick-id="${id}"]`).click();
-        await expect(page.locator('#homeQuickCount')).toHaveText('5 из 5');
-        await page.locator('#homeQuickSave').click();
-        await expect(page.locator('#homeQuickDialog')).toBeHidden();
-        await expect(page.locator('#homeQuickCustomize')).toBeFocused();
+        await seedHomeVisits(page, 'mobile-home-fixture', FIVE_SHORTCUTS);
 
         for (const dark of [false, true]) {
             await setTheme(page, dark);
@@ -261,16 +252,16 @@ for (const width of [320, 360, 390]) {
 }
 
 test('the three phone shortcuts resume in one tap and keep subjects in reach at 320px', async ({ page }) => {
-    await page.addInitScript(ids => {
+    await page.addInitScript(() => {
         const settings = JSON.parse(localStorage.getItem('siteSettings') || '{}');
-        settings.homeQuickAccessByUser = { 'mobile-home-fixture': ids };
+        settings.homeQuickAccessByUser = { 'mobile-home-fixture': ['english', 'likbez'] };
         localStorage.setItem('siteSettings', JSON.stringify(settings));
         localStorage.setItem('almanion.reading.physics-10.html', JSON.stringify({ topic: 'zakon-daltona', title: '1.8 Закон Дальтона' }));
-    }, FIVE_SHORTCUTS);
+    });
     await openHome(page, 320);
     await signInFixture(page);
     await page.setViewportSize({ width: 320, height: 568 });
-    await expectPhoneBar(page, FIVE_SHORTCUTS);
+    await expectPhoneBar(page, DEFAULT_SHORTCUTS);
     const physics = page.locator('#homeQuickGrid a[data-quick-id="physics-10"]');
     await expect(physics).toHaveAttribute('href', 'physics-10.html?resume=1#zakon-daltona');
     await expect(physics.locator('a, button')).toHaveCount(0);
@@ -299,7 +290,7 @@ test('actual visits survive Back and reload with three phone and five desktop sh
     await expect(page.locator('.content-section .topic').first()).toBeVisible();
     await page.waitForLoadState('domcontentloaded');
     await page.goBack();
-    await expect.poll(() => shortcutIds(page)).toEqual(['chemistry-10', 'physics-10', 'matcenter']);
+    await expect.poll(() => shortcutIds(page)).toEqual(['chemistry-10']);
 
     // A direct link and reading anchors count the same way as a catalog link.
     for (const path of ['/geometry.html', '/likbez.html', '/physics.html?resume=1#mechanics', '/games/']) {
@@ -331,10 +322,10 @@ test('recent pages update an open home tab and stay separate for each account an
     const other = await context.newPage();
     await other.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
     await other.goto('/games/index.html');
-    await expect.poll(() => shortcutIds(page)).toEqual(['games', ...DEFAULT_SHORTCUTS]);
+    await expect.poll(() => shortcutIds(page)).toEqual(['games']);
     await other.goto('/likbez.html');
     await other.goto('/offline.html');
-    const guest = ['likbez', 'games', ...DEFAULT_SHORTCUTS];
+    const guest = ['likbez', 'games'];
     await expect.poll(() => shortcutIds(page)).toEqual(guest);
     await other.close();
 
@@ -343,13 +334,11 @@ test('recent pages update an open home tab and stay separate for each account an
     const signedTab = await context.newPage();
     await signedTab.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
     await signedTab.goto('/games/');
-    await expect.poll(() => shortcutIds(page)).toEqual(['games', ...DEFAULT_SHORTCUTS]);
+    await expect.poll(() => shortcutIds(page)).toEqual(['games']);
     await signedTab.close();
     await page.reload();
     await signInFixture(page);
-    await expect.poll(() => shortcutIds(page)).toEqual(['games', ...DEFAULT_SHORTCUTS]);
-    await page.evaluate(() => window.AlmanionHomeDashboard.saveSelection(['likbez', 'matcenter']));
-    await expect.poll(() => shortcutIds(page)).toEqual(['games', 'likbez', 'matcenter']);
+    await expect.poll(() => shortcutIds(page)).toEqual(['games']);
     await page.evaluate(() => dispatchEvent(new CustomEvent('almanion-account-ready', { detail: { user: { uid: 'another-user' } } })));
     await expect.poll(() => shortcutIds(page)).toEqual(DEFAULT_SHORTCUTS);
     await page.evaluate(() => dispatchEvent(new CustomEvent('almanion-account-ready', { detail: { user: null } })));
@@ -371,7 +360,7 @@ test('a direct visit waits for restored identity and a revoked English link disa
             window.AlmanionAccount = { getUser: () => user, hasEnglishAccess: async () => allowed };
             dispatchEvent(new CustomEvent('almanion-account-ready', { detail: { user } }));
         }, access);
-        await expect.poll(() => shortcutIds(page)).toEqual(access ? ['english', ...DEFAULT_SHORTCUTS] : DEFAULT_SHORTCUTS);
+        await expect.poll(() => shortcutIds(page)).toEqual(access ? ['english'] : DEFAULT_SHORTCUTS);
     }
 });
 
@@ -450,37 +439,46 @@ test('one set of controls follows phone, tablet and desktop layouts without losi
     }
 });
 
-test('shortcut editor keeps the five-link limit, returns focus and isolates account selections', async ({ page }) => {
+test('additional pages expand below four available cards and collapse with the keyboard', async ({ page }) => {
     await openHome(page, 390);
-    await signInFixture(page);
-
-    const customize = page.locator('#homeQuickCustomize');
-    const picker = page.locator('#homeQuickDialog');
-    async function addTwo() {
-        await customize.click();
-        await picker.locator('[data-quick-id="russian-ege"]').click();
-        await picker.locator('[data-quick-id="likbez"]').click();
-        await expect(page.locator('#homeQuickCount')).toHaveText('5 из 5');
-    }
-    await addTwo();
-    const sixth = picker.locator('[data-quick-id="geometry-9"]');
-    await expect(sixth).toHaveAttribute('aria-disabled', 'true');
-    await sixth.press('Enter');
-    await expect(page.locator('#homeQuickCount')).toHaveText('5 из 5');
-    await page.keyboard.press('Escape');
-    await expect(picker).toBeHidden();
-    await expect(customize).toBeFocused();
-    expect(await shortcutIds(page)).toEqual(DEFAULT_SHORTCUTS);
-    await addTwo();
-    await page.locator('#homeQuickSave').click();
-    expect(await shortcutIds(page)).toEqual(FIVE_SHORTCUTS.slice(0, 3));
-    await page.evaluate(() => dispatchEvent(new CustomEvent('almanion-account-ready', { detail: { user: null } })));
-    await expect(customize).toBeHidden();
-    expect(await shortcutIds(page)).toEqual(DEFAULT_SHORTCUTS);
-    await signInFixture(page);
-    await expect.poll(() => shortcutIds(page)).toEqual(FIVE_SHORTCUTS.slice(0, 3));
+    const cards = page.locator('#homeAdditionalGrid > a:visible');
+    const toggle = page.locator('#homeAdditionalToggle');
+    await expect(cards).toHaveCount(4);
+    await expect(toggle).toBeHidden();
+    await signInFixture(page, true);
+    await expect(toggle).toHaveText('Показать все');
+    await expect(cards).toHaveCount(4);
+    const firstFour = await cards.allTextContents();
+    const rows = await cards.evaluateAll(links => links.map(el => el.getBoundingClientRect()));
+    expect(rows[0].y).toBe(rows[1].y);
+    expect(rows[2].y).toBe(rows[3].y);
+    expect(rows[2].y).toBeGreaterThan(rows[0].y);
+    expect((await toggle.boundingBox()).y).toBeGreaterThanOrEqual(rows[3].bottom);
+    await toggle.press('Enter');
+    await expect(toggle).toHaveText('Скрыть');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(cards).toHaveCount(5);
+    await expect(cards.last()).toBeFocused();
+    expect((await toggle.boundingBox()).y).toBeGreaterThanOrEqual((await cards.last().boundingBox()).y);
+    await page.keyboard.press('Tab');
+    await expect(toggle).toBeFocused();
+    await toggle.press('Space');
+    await expect(cards).toHaveText(firstFour);
+    await expect(toggle).toHaveText('Показать все');
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect.poll(() => shortcutIds(page)).toEqual(FIVE_SHORTCUTS);
+    await expect(toggle).toBeHidden();
+    await expect(page.locator('.class-section #homeDutyCard')).toBeVisible();
+    // The contest service can become available independently, after account startup.
+    await page.locator('#homeAdditionalGrid [data-contests-link]').evaluate(link => { link.hidden = false; });
+    await expect(cards).toHaveCount(4);
+    await toggle.click();
+    await expect(cards).toHaveCount(5);
+    await expect(toggle).toHaveText('Скрыть');
+    await page.locator('#homeAdditionalGrid [data-contests-link]').evaluate(link => { link.hidden = true; });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => dispatchEvent(new CustomEvent('almanion-account-ready', { detail: { user: null } })));
+    await expect(toggle).toBeHidden();
+    await expect(page.locator('#homeAdditionalEnglish')).toBeHidden();
 });
 
 test.describe('phone in either orientation', () => {
@@ -488,7 +486,7 @@ test.describe('phone in either orientation', () => {
     test('large subject icons keep their complete visible labels at every grade', async ({ page }) => {
         await openHome(page, 320);
         await signInFixture(page);
-        await page.evaluate(ids => window.AlmanionHomeDashboard.saveSelection(ids), FIVE_SHORTCUTS);
+        await seedHomeVisits(page, 'mobile-home-fixture', FIVE_SHORTCUTS);
         for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }, { width: 390, height: 844 }]) {
             await page.setViewportSize(viewport);
             for (const grade of ['9', '10', '11', 'Archive']) {
@@ -520,7 +518,7 @@ test.describe('phone in either orientation', () => {
         await signInFixture(page, true);
         await expect(page.locator('#homeAdditionalEnglish')).toBeVisible();
         const ids = ['literature-10', 'english', 'duty-10-1', 'geometry-9', 'matcenter'];
-        await page.evaluate(ids => window.AlmanionHomeDashboard.saveSelection(ids), ids);
+        await seedHomeVisits(page, 'mobile-home-fixture', ids);
         for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }]) {
             await page.setViewportSize(viewport);
             await expectPhoneBar(page, ids);
@@ -540,7 +538,7 @@ test.describe('phone in either orientation', () => {
         await openHome(page, 320);
         await signInFixture(page);
         const ids = ['physics-10', 'physics-9', 'chemistry-10', 'chemistry-9', 'matcenter'];
-        await page.evaluate(ids => window.AlmanionHomeDashboard.saveSelection(ids), ids);
+        await seedHomeVisits(page, 'mobile-home-fixture', ids);
         const grid = page.locator('#homeQuickGrid');
         await expect(grid.locator('.home-quick-grade')).toHaveCount(2);
         await expect(grid.locator('[data-quick-id="physics-9"]')).toHaveAccessibleName(/Физика.*9 класс/);
