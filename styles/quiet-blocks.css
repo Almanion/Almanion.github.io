@@ -66,6 +66,12 @@
         padding: 0 !important;
         border-radius: 8px;
     }
+    html body[data-quiet-blocks] .main-content :is(.copyable-block, .has-bookmark-action) > .bookmark-btn.bookmarked {
+        /* Inset the fill while keeping the full button available for tapping. */
+        border: calc(var(--reading-action-size) / 11) solid transparent;
+        border-radius: 10px;
+        background-clip: padding-box;
+    }
     body[data-quiet-blocks] .main-content .topic :is(li, p):has(> strong:first-child) {
         text-wrap: wrap;
     }
