@@ -141,6 +141,7 @@
         'Настройки': 'Settings',
         'Вид конспектов': 'Note layout',
         'Конспекты на устройстве': 'Offline notes',
+        'Для часов': 'Watch version',
         'Тема': 'Theme',
         'Палитра': 'Palette',
         'Авто': 'System',

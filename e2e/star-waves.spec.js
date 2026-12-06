@@ -65,11 +65,10 @@ test('navigation, secondary clicks, dragging and open dialogs do not trigger a w
 test.describe('touch waves', () => {
     test.use({ isMobile: true, hasTouch: true });
     test('scrolling and browser bar resizes keep the visible stars at the same pixels', async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 800 });
+        await page.setViewportSize({ width: 390, height: 568 });
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await home(page);
-        // The dashboard can fit on screen, so provide room for the scroll being tested.
-        await page.addStyleTag({ content: '.home-container { min-height: calc(100dvh + 200px); }' });
+        await page.locator('#gradeTab9').tap();
         const field = page.locator('.home-starfield');
         await expect(field).toHaveAttribute('data-motion', 'off');
         // Compare a fixed patch in screen coordinates, including any CSS scaling of the canvas.
@@ -82,8 +81,8 @@ test.describe('touch waves', () => {
             return crop.toDataURL();
         });
         const initial = await sample();
-        await page.evaluate(() => scrollTo({ top: 180, behavior: 'instant' }));
-        expect(await page.evaluate(() => scrollY)).toBe(180);
+        await page.locator('.home-content-grid').evaluate(el => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }));
+        expect(await page.locator('.home-content-grid').evaluate(el => el.scrollTop)).toBeGreaterThan(0);
         expect(await sample()).toBe(initial);
         for (const height of [620, 880, 800]) {
             await page.setViewportSize({ width: 390, height });
@@ -92,7 +91,7 @@ test.describe('touch waves', () => {
         }
     });
     test('a tap launches a wave but a touch scroll cancels it', async ({ page }, info) => {
-        await page.setViewportSize({ width: 390, height: 844 });
+        await page.setViewportSize({ width: 390, height: 667 });
         await home(page);
         await page.touchscreen.tap(4, 150);
         await page.waitForFunction(() => AlmanionHomeStars.getState().waveEdges > 0);
@@ -105,9 +104,11 @@ test.describe('touch waves', () => {
             send('pointerdown', 4, 150); send('pointermove', 4, 100); send('pointerup', 4, 100);
         });
         expect(await page.evaluate(() => AlmanionHomeStars.getState().waves)).toBe(0);
+
+        await page.setViewportSize({ width: 320, height: 568 });
         await page.locator('#gradeTab9').tap();
         await expect(page.locator('#gradePanel9')).toBeVisible();
-        await page.evaluate(() => scrollTo({ top: 250, behavior: 'instant' }));
-        expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+        await page.locator('.home-content-grid').evaluate(el => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }));
+        expect(await page.locator('.home-content-grid').evaluate(el => el.scrollTop)).toBeGreaterThan(0);
     });
 });

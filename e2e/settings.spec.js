@@ -217,6 +217,10 @@ test('shared settings remain usable on the home page, Matcenter and English', as
         await page.waitForFunction(() => typeof openSettingsModal === 'function');
         await page.evaluate(() => openSettingsModal());
         await expect(page.locator('#settingsDoneBtn')).toBeInViewport();
+        const watch = page.locator('#settingsModal').getByRole('link', {
+            name: path === '/english.html' ? 'Watch version' : 'Для часов', exact: true
+        });
+        await expect(watch).toHaveAttribute('href', '/watch/');
         if (path === '/index.html') await expect(page.locator('#hoverToggle')).toHaveCount(0);
         if (path === '/matcenter.html') await expect(page.locator('[data-solved-animation="strike"]')).toBeVisible();
         if (path === '/english.html') {
@@ -336,7 +340,7 @@ test('a saved feed applies to older notes and leaves other site pages in the sam
     await expect(page.locator('html')).toHaveAttribute('data-exp', 'sepia-dark');
     await expect(page.locator('body')).not.toHaveAttribute('data-reader-layout', /.+/);
     await page.waitForFunction(() => window.AlmanionSettings?.ready);
-    const card = page.locator('.subject-card:visible').first();
+    const card = page.locator('.grade-panel:not([hidden]) .subject-card').first();
     const appearance = () => card.evaluate(el => {
         const style = getComputedStyle(el);
         return [style.color, style.background, style.border, el.clientWidth, el.clientHeight];

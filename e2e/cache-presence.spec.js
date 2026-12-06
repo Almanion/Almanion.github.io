@@ -66,7 +66,8 @@ test('new homepage styles bypass an installed legacy worker and work offline', a
         await context.setOffline(true);
         await page.reload();
         await expect(page.locator('.home-content-grid')).toHaveCSS('display', 'flex');
-        await expect(page.locator('#homeQuickGrid')).toBeVisible();
+
+        await expect(page.locator('#homePhoneNav #homeQuickGrid')).toBeVisible();
         expect(errors).toEqual([]);
     } finally {
         await context.close();

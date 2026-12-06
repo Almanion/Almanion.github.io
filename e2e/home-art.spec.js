@@ -138,7 +138,7 @@ async function openHomeInbox(page) {
     await page.locator('#accountReviewLink, #accountForecastInbox').click();
 }
 
-test('compact header keeps role-specific tools reachable and all four grades on one row', async ({ page }, info) => {
+test('compact header keeps role-specific tools reachable above the directory', async ({ page }, info) => {
     await page.setViewportSize({ width: 384, height: 824 });
     await prepareHomepage(page, { actor: 'owner', initialArt: [{ id: sharedReviewId }] });
     await page.evaluate(() => window.AlmanionSettings.update({ experimental: true, expMode: 'prism', expTheme: 'dark' }));
@@ -146,8 +146,10 @@ test('compact header keeps role-specific tools reachable and all four grades on 
     const shield = page.locator('#homeAdminTools > summary');
     const actions = page.locator('#homePrivilegedActions');
     const tabs = page.locator('.grade-tab');
-    await expect(tabs).toHaveText(['9', '10', '11', 'Архив']);
-    await expect(tabs.first()).toHaveAccessibleName('9 класс');
+
+    await expect(tabs).toHaveText(['Архив', '9 класс', '10 класс', '11 класс']);
+    await expect(tabs.first()).toHaveAccessibleName('Архив');
+
     await expect(actions).toBeHidden();
     await expect(page.locator('script[src*="account-notifications.js"]')).toHaveCount(0);
     for (const width of [384, 320, 1280]) {
@@ -157,15 +159,22 @@ test('compact header keeps role-specific tools reachable and all four grades on 
         await expect(actions.locator('a, button')).toHaveText(['Конструктор', 'Админ-панель', 'Планировщик', 'Фон главной']);
         const layout = await page.evaluate(() => {
             const rect = id => document.getElementById(id).getBoundingClientRect();
-            const controls = ['homeSearchOpen', 'settingsButton', 'homeAdminTools', 'accountBtn'].map(rect);
+            const phone = innerWidth <= 600;
+            const search = rect('homeSearchOpen');
+            const controls = ['settingsButton', 'homeAdminTools', 'accountBtn'].map(rect);
+            if (!phone) controls.unshift(search);
             const tabs = [...document.querySelectorAll('.grade-tab')].map(tab => tab.getBoundingClientRect());
             const menu = rect('homePrivilegedActions');
-            const last = document.querySelector('#homePrivilegedActions button').getBoundingClientRect();
-            const hit = document.elementFromPoint(last.x + last.width / 2, last.y + last.height / 2);
+            const items = [...document.querySelectorAll('#homePrivilegedActions :is(a, button)')];
             return {
-                ordered: controls.every((box, i) => Math.abs(box.height - 44 * 1.2) < 1 && (!i || box.left >= controls[i - 1].right)),
-                fits: menu.left >= 0 && menu.right <= innerWidth && menu.top >= controls[2].bottom,
-                reachable: !!hit?.closest('#homePrivilegedActions'),
+                ordered: controls.every((box, i) => Math.abs(box.height - (phone ? 44 : 44 * 1.2)) < 1 && (!i || box.left >= controls[i - 1].right))
+                    && (!phone || search.top >= controls[0].bottom),
+                fits: menu.left >= 0 && menu.right <= innerWidth && menu.top >= 0 &&
+                    menu.top >= rect('homeAdminTools').bottom,
+                reachable: items.every(item => {
+                    const box = item.getBoundingClientRect();
+                    return item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+                }),
                 singleRow: tabs.every(tab => tab.top === tabs[0].top),
                 tabHeight: tabs[0].height,
                 icon: document.querySelector('#gradePanel10 .subject-icon svg').getBoundingClientRect().width
@@ -173,8 +182,9 @@ test('compact header keeps role-specific tools reachable and all four grades on 
         });
         expect(layout).toMatchObject({ ordered: true, fits: true, reachable: true, singleRow: true });
         if (width <= 384) {
-            expect(layout.tabHeight).toBe(36);
-            expect(layout.icon).toBe(24);
+            expect(layout.tabHeight).toBeGreaterThanOrEqual(44);
+            await expect(page.locator('#homePhoneNav')).toBeVisible();
+            expect(layout.icon).toBeGreaterThanOrEqual(28);
         }
         if (width === 384) await page.screenshot({ path: info.outputPath('mobile-tools.png'), animations: 'disabled' });
         await page.keyboard.press('Escape');

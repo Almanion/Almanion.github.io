@@ -14,6 +14,7 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
         await expect(services.getByRole('link', { name: 'МатЦентр' })).toBeVisible();
         await expect(services.getByRole('link', { name: 'Ликбезы' })).toBeVisible();
         await expect(page.locator('#homeAdditionalEnglish')).toBeHidden();
+
         await page.locator('#gradeTab10').click();
         await page.waitForTimeout(450);
         const layout = await page.evaluate(() => {
@@ -27,6 +28,7 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
                 cardY: cards.map(el => el.y), extraTop: extra.top, quickTop: quick.top, quickHeight: quick.height,
                 toolbarOverlap: title.bottom - tabs.top,
                 serviceY: [...document.querySelectorAll('.home-additional-grid > a:not([hidden])')].map(el => r(el).y),
+                dutyTop: r(document.querySelector('#homeDutyCard')).top,
                 dutyBottom: r(document.querySelector('#homeDutyCard')).bottom };
         });
         expect(layout.overflow).toBeLessThan(2);
@@ -48,16 +50,26 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
             expect(bounds.width).toBeGreaterThan(grid.width - 2);
         } else {
             if (width <= 768) {
-                expect(layout.quickTop + layout.quickHeight).toBeLessThanOrEqual(layout.cardY[0]);
-                expect(layout.quickTop).toBeLessThan(layout.extraTop);
-                expect(await page.locator('.home-content-grid > section').first().getAttribute('class')).toContain('subjects-section');
+                if (width <= 600) {
+                    expect(layout.quickHeight).toBeGreaterThan(44);
+                    await expect(page.locator('.home-content-grid .subjects-section')).toBeInViewport();
+                } else {
+                    expect(layout.quickTop + layout.quickHeight).toBeLessThanOrEqual(layout.cardY[0]);
+                    await expect(page.locator('.home-content-grid > .subjects-section')).toBeVisible();
+                }
             } else expect(layout.extraTop).toBeLessThan(layout.cardY[0]);
             expect(Math.abs(layout.serviceY[0] - layout.serviceY[1])).toBeLessThan(2);
+            if (width <= 600) {
+                expect(layout.serviceY[2] - layout.serviceY[0]).toBeGreaterThanOrEqual(44);
+                expect(layout.dutyTop).toBeCloseTo(layout.serviceY[2], 0);
+            }
         }
         for (const grade of ['9', '11', 'Archive']) {
+
             await page.locator('#gradeTab' + grade).click();
             await expect(services).toBeVisible();
         }
+
         await page.locator('#gradeTab10').click();
         await page.waitForTimeout(450);
         await page.screenshot({ path: info.outputPath('home.png'), fullPage: true });
@@ -121,7 +133,7 @@ test('additional services survive a personalized quick access and English remain
     await expect(page.locator('#homeAdditionalEnglish')).toBeHidden();
 });
 
-test('five shortcuts and permanent services fit dark and legacy home layouts', async ({ page }, info) => {
+test('three phone and five desktop shortcuts fit dark and legacy home layouts', async ({ page }, info) => {
     await page.goto('/');
     await page.waitForFunction(() => window.AlmanionHomeDashboard && window.AlmanionSettings?.ready);
     await page.evaluate(() => {
@@ -133,14 +145,15 @@ test('five shortcuts and permanent services fit dark and legacy home layouts', a
     for (const experimental of [true, false]) for (const width of [390, 1024]) {
         await page.setViewportSize({ width, height: 844 });
         await page.evaluate(experimental => window.AlmanionSettings.update({ experimental, expMode: 'graphite', expTheme: 'dark', theme: 'dark' }), experimental);
-        await expect(page.locator('#homeQuickGrid a')).toHaveCount(5);
+
+        await expect(page.locator('#homeQuickGrid a')).toHaveCount(width === 390 ? 3 : 5);
         expect(await page.locator('#homeQuickGrid a').first().evaluate(el => el === window.layoutQuickCard)).toBe(true);
         await page.waitForTimeout(450);
         expect(await page.locator('#homeQuickGrid a').first().evaluate(el => Number(getComputedStyle(el).opacity))).toBe(1);
         const labels = await page.locator('#homeQuickGrid h2').evaluateAll(elements => elements.map(el => ({
             whitespace: getComputedStyle(el).whiteSpace, overflow: el.scrollWidth - el.clientWidth
         })));
-        for (const label of labels) { expect(label.whitespace).toBe('normal'); expect(label.overflow).toBeLessThan(2); }
+        if (width > 600) for (const label of labels) { expect(label.whitespace).toBe('normal'); expect(label.overflow).toBeLessThan(2); }
         await expect(page.locator('.home-additional-section')).toBeVisible();
         const geometry = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - innerWidth,
             cards: [...document.querySelectorAll('#homeQuickGrid a, .home-additional-grid a:not([hidden])')].map(el => ({ left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right })) }));

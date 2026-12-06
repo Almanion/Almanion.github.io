@@ -36,7 +36,7 @@ test('home page switches grades without losing its layout', async function ({ pa
 
     await expect(page.getByRole('heading', { level: 1, name: 'Almanion' })).toBeVisible();
     await expect(page.locator('.home-quick-section')).toBeVisible();
-    await expect(page.locator('#homeQuickGrid .home-quick-card[href="russian-ege.html"]')).toBeVisible();
+    await expect(page.locator('#homeQuickGrid .home-quick-card[href="matcenter.html"]')).toBeVisible();
     await expect(page.locator('#homeQuickGrid .home-quick-card[href="duty-10-1.html"]')).toBeVisible();
     await expect(page.locator('.home-additional-grid [href="matcenter.html"]')).toBeVisible();
     await expect(page.locator('.home-additional-grid [href="likbez.html"]')).toBeVisible();

@@ -1,5 +1,105 @@
+// Track foreground visits to the subjects and services in the home directory.
+(function (win, doc) {
+    'use strict';
+    const script = doc.currentScript;
+    if (!script) return;
+    const page = script.dataset.recentPage;
+    const prefix = 'almanion.home.recent.v1:';
+    const scopeKey = 'almanion.home.visitScope';
+    const pendingKey = 'almanion.home.pendingVisits';
+    const standalone = script.hasAttribute('data-recent-only');
+    let scope;
+    let accountKnown = false;
+    let shown = false;
+    try {
+        scope = win.sessionStorage.getItem(scopeKey);
+        // Standalone catalogs have no account runtime of their own.
+        if (!scope && standalone) scope = win.localStorage.getItem(scopeKey);
+    } catch (_) {}
+
+    function key(owner, id) { return prefix + encodeURIComponent(owner) + ':' + id; }
+
+    function pendingVisits() {
+        try {
+            const visits = JSON.parse(win.sessionStorage.getItem(pendingKey));
+            return Array.isArray(visits) ? visits.filter(visit =>
+                typeof visit?.id === 'string' && Number.isFinite(visit.time)).slice(0, 5) : [];
+        } catch (_) { return []; }
+    }
+
+    // Separate keys keep simultaneous visits to different pages in different tabs.
+    function store(owner, visit) {
+        try {
+            const entry = key(owner, visit.id);
+            if (!(Number(win.localStorage.getItem(entry)) >= visit.time)) {
+                win.localStorage.setItem(entry, String(visit.time));
+            }
+        } catch (_) { /* Storage is optional. */ }
+    }
+
+    function settle(owner) {
+        for (const visit of pendingVisits()) store(owner, visit);
+        try { win.sessionStorage.removeItem(pendingKey); } catch (_) {}
+    }
+
+    function setAccount(user) {
+        accountKnown = true;
+        scope = user?.uid && !user.isAnonymous ? 'user:' + user.uid : 'guest';
+        try { win.sessionStorage.setItem(scopeKey, scope); } catch (_) {}
+        try { win.localStorage.setItem(scopeKey, scope); } catch (_) {}
+        settle(scope);
+    }
+
+    function arrive() {
+        if (shown || !page || doc.prerendering || doc.visibilityState !== 'visible') return;
+        shown = true;
+        const visit = { id: page, time: performance.timeOrigin + performance.now() };
+        if (accountKnown || standalone) {
+            store(scope || 'guest', visit);
+        } else {
+            // On the first navigation in a tab the account can still be loading.
+            // Keep the visit across Back or a reload until the identity is known.
+            const visits = [visit, ...pendingVisits().filter(other => other.id !== page)].slice(0, 5);
+            try { win.sessionStorage.setItem(pendingKey, JSON.stringify(visits)); } catch (_) {}
+        }
+    }
+
+    win.AlmanionHomeRecents = {
+        read(uid, ids) {
+            const owner = uid ? 'user:' + uid : 'guest';
+            const pending = owner === (scope || 'guest') ? pendingVisits() : [];
+            try {
+                return ids.map(id => ({
+                    id, time: Math.max(Number(win.localStorage.getItem(key(owner, id))) || 0,
+                        pending.find(visit => visit.id === id)?.time || 0)
+                })).filter(visit => Number.isFinite(visit.time) && visit.time > 0)
+                    .sort((a, b) => b.time - a.time).map(visit => visit.id);
+            } catch (_) { return []; }
+        },
+        isVisitKey: storageKey => !storageKey || storageKey.startsWith(prefix)
+    };
+    win.addEventListener('almanion-account-ready', event => setAccount(event.detail?.user));
+    const account = win.AlmanionAccount;
+    if (account?.isReady?.() || account?.getUser?.()) setAccount(account.getUser());
+    if (!page) return;
+
+    win.addEventListener('pageshow', event => {
+        if (event.persisted) shown = false;
+        arrive();
+    });
+    doc.addEventListener('visibilitychange', () => {
+        if (doc.visibilityState === 'hidden') settle(scope || 'guest');
+        else arrive();
+    });
+    doc.addEventListener('prerenderingchange', arrive);
+    win.addEventListener('pagehide', () => settle(scope || 'guest'));
+    arrive();
+}(window, document));
+
 (function () {
     'use strict';
+
+    if (document.currentScript?.hasAttribute('data-recent-only')) return;
 
     // Only public reading pages are eligible for speculative requests.
     const publicPages = new Set([

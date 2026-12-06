@@ -29,13 +29,13 @@ const dailyPosition = page.indexOf('id="homeDailyDuty"');
 const directoryPosition = page.indexOf('<div class="home-content-grid"');
 assert.ok(quickPosition >= 0 && quickPosition < dailyPosition && dailyPosition < directoryPosition,
     'first-paint markup must place Quick Access, daily duty and the directory in that order');
-assert.equal((page.match(/href="matcenter\.html"/g) || []).length, 1);
+assert.equal((page.match(/href="matcenter\.html"/g) || []).length, 2);
 assert.equal((page.match(/href="likbez\.html"/g) || []).length, 1);
 assert.equal((page.match(/href="physics-10\.html"/g) || []).length, 2,
     'physics appears once in quick access and once in the 10th-grade grid');
 assert.match(page, /id="homeAdditionalTitle">Дополнительно</, 'services must remain available independently of personal shortcuts');
 assert.match(page, /id="homeAdditionalEnglish" hidden/, 'the private service starts hidden');
-assert.match(page, /2026—2027/, 'the footer follows the current school year');
+assert.doesNotMatch(page, /class="home-footer"|id="homeEdition"|t\.me\/Almanion239|href="watch\/"/, 'the home page omits the former footer');
 assert.doesNotMatch(page, /Короткие курсы/, 'the Likbez card must not include a redundant subtitle');
 assert.doesNotMatch(client, /Короткие курсы/, 'the dynamic Likbez card must not restore a redundant subtitle');
 
@@ -52,21 +52,21 @@ assert.match(page, /id="gradeTabArchive"[^>]*aria-controls="gradePanelArchive"/)
 assert.match(page, /id="gradePanelArchive"[^>]*aria-labelledby="gradeTabArchive"/);
 assert.match(page, /id="homeControls"[\s\S]*?<details[^>]*id="homeAdminTools"[\s\S]*?id="homePrivilegedActions"[\s\S]*?<\/header>/,
     'the tools disclosure must belong to the header');
-assert.match(css, /@media \(max-width: 768px\)[\s\S]*?\.home-quick-grid\[data-count="3"\]\s*\{\s*grid-template-columns:\s*repeat\(3/,
-    'the default three shortcuts must retain one mobile row without imposing three columns on larger selections');
+assert.match(css, /@media \(max-width: 1000px\)[\s\S]*?\.home-quick-grid\s*\{\s*grid-template-columns:\s*repeat\(3/,
+    'tablet shortcuts keep their published three-column default');
 assert.match(css, /#homeControls > button, #homeAdminTools > summary\s*\{[^}]*height:\s*var\(--header-control-height\);/s,
     'header tools must keep a full-height touch target inside the compact strip');
 assert.match(client, /const MAX_ITEMS = 5/);
 assert.match(client, /homeQuickAccessByUser/);
 assert.match(client, /api\.update\(\{ \[SETTINGS_KEY\]: map \}, \{ apply: false \}\)/,
     'personal quick access must use the account-synced settings channel');
-assert.match(client, /home-quick-editor\.js\?v=20261204-1/,
+assert.match(client, /home-quick-editor\.js\?v=20261206-3/,
     'the larger editor must stay out of the initial JavaScript path');
 assert.match(editor, /const MAX_ITEMS = 5/);
 assert.match(editor, /dashboard\(\)[\s\S]*?api\.saveSelection\(draft\)/,
     'the lazy editor must save through the account-aware dashboard controller');
 assert.ok(shell.includes('/' + dashboardStyle[0].slice(6, -1)), 'precache the stylesheet actually requested by the homepage');
-assert.ok(shell.includes('/home-dashboard.js?v=20261204-3'));
-assert.ok(shell.includes('/home-quick-editor.js?v=20261204-1'));
+assert.ok(shell.includes('/home-dashboard.js?v=20261206-3'));
+assert.ok(shell.includes('/home-quick-editor.js?v=20261206-3'));
 
 console.log('home dashboard layout: all tests passed');

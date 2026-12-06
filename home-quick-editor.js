@@ -48,18 +48,21 @@
                 '</h3><div class="home-quick-option-list">' + group.map(optionMarkup).join('') + '</div></section>';
         }).join('');
         countNode.textContent = draft.length + ' из ' + MAX_ITEMS;
-        hintNode.textContent = message || (draft.length === MAX_ITEMS
-            ? 'Выбрано максимальное количество.'
-            : 'Порядок выбора станет порядком карточек.');
+        const phoneBar = win.document.getElementById('homePhoneNav');
+        const orderHint = phoneBar && !phoneBar.hidden ? 'Начальные ссылки располагаются справа налево.' : 'Порядок выбора задаёт порядок начальных ссылок.';
+        hintNode.textContent = message || (draft.length === MAX_ITEMS ? 'Выбрано максимальное количество.' : orderHint);
         hintNode.classList.toggle('is-warning', !!message);
         saveButton.disabled = draft.length === 0;
     }
 
     function close() {
         if (!dialog || dialog.hidden) return;
+        dialog.close();
         dialog.hidden = true;
         win.document.body.classList.remove('home-quick-dialog-open');
-        if (restoreFocus && restoreFocus.isConnected && restoreFocus.focus) restoreFocus.focus();
+        const target = restoreFocus?.getClientRects().length ? restoreFocus :
+            win.document.querySelector('.grade-tab[aria-selected="true"]');
+        if (target?.getClientRects().length) target.focus({ preventScroll: true });
         restoreFocus = null;
     }
 
@@ -68,7 +71,7 @@
         if (!api || !draft.length || !api.saveSelection(draft)) return;
         close();
         if (win.AlmanionToast && typeof win.AlmanionToast.show === 'function') {
-            win.AlmanionToast.show('Быстрый доступ сохранён', { type: 'success' });
+            win.AlmanionToast.show('Начальные ссылки сохранены', { type: 'success' });
         }
     }
 
@@ -86,6 +89,7 @@
             draft.push(id);
             render();
         }
+        optionsRoot.querySelector('[data-quick-id="' + id + '"]').focus({ preventScroll: true });
     }
 
     function init() {
@@ -102,12 +106,12 @@
         saveButton.addEventListener('click', save);
         dialog.querySelectorAll('[data-home-quick-close]').forEach(function (button) { button.addEventListener('click', close); });
         dialog.addEventListener('click', function (event) { if (event.target === dialog) close(); });
-        doc.addEventListener('keydown', function (event) {
+        dialog.addEventListener('cancel', function (event) {
+            event.preventDefault();
+            close();
+        });
+        dialog.addEventListener('keydown', function (event) {
             if (dialog.hidden) return;
-            if (event.key === 'Escape') {
-                close();
-                return;
-            }
             if (event.key !== 'Tab') return;
             const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled)'));
             if (!focusable.length) return;
@@ -127,16 +131,18 @@
         return true;
     }
 
-    function open() {
+    function open(trigger) {
         const api = dashboard();
         const state = api && api.getState();
-        if (!state || !state.user || !init()) return;
-        restoreFocus = win.document.activeElement;
-        draft = state.selection.slice(0, MAX_ITEMS);
+        if (!state || !state.user || !init() || dialog.open) return;
+        restoreFocus = trigger || win.document.activeElement;
+        draft = state.startingSelection.slice(0, MAX_ITEMS);
         render();
         dialog.hidden = false;
+        dialog.showModal();
         win.document.body.classList.add('home-quick-dialog-open');
         win.requestAnimationFrame(function () {
+            if (!dialog.open) return;
             const target = optionsRoot.querySelector('.home-quick-option.is-selected') || dialog.querySelector('[data-home-quick-close]');
             if (target) target.focus();
         });

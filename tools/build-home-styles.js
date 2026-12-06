@@ -3,6 +3,12 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const esbuild = require('esbuild');
+
+const dashboardPath = 'styles/home-dashboard.css';
+function compileDashboard(css) {
+    return esbuild.transformSync(css, { loader: 'css', minifyWhitespace: true }).code;
+}
 
 // The page and all its imported styles must identify their exact contents.
 // Unique filenames survive even an old worker's ignoreSearch cache lookup.
@@ -19,6 +25,10 @@ function build(site) {
         if (visiting.has(file)) throw new Error('Circular stylesheet import: ' + file);
         visiting.add(file);
         let css = fs.readFileSync(path.join(site, file), 'utf8');
+        if (file === dashboardPath) {
+            css = compileDashboard(css);
+            fs.writeFileSync(path.join(site, file), css);
+        }
         css = css.replace(/(@import\s+(?:url\(\s*)?)(?:"([^"]+)"|'([^']+)'|([^\s;)'"(]+))(\s*\)?)/gi,
             (all, before, double, single, bare, after) => {
                 const child = local(file, double || single || bare);
@@ -66,4 +76,4 @@ function build(site) {
     return paths;
 }
 
-module.exports = { build };
+module.exports = { build, dashboardPath, compileDashboard };

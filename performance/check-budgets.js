@@ -5,6 +5,8 @@ const path = require('path');
 const childProcess = require('child_process');
 const { readerScripts, compileReaderScript } = require('./reader-scripts.js');
 
+const { dashboardPath, compileDashboard } = require('../tools/build-home-styles.js');
+
 function publishedBytes(file) {
     const bytes = fs.readFileSync(file);
     // Match the build's canonical LF text, not Windows checkout line endings.
@@ -146,9 +148,12 @@ function check(rootDir, builtSite) {
         if (sizes.has(relative)) return sizes.get(relative);
         const source = path.join(root, relative);
         // Keep checking source files that the build copies as-is, and measure
-        // the actual deployable bytes for the reader's compiled scripts.
+        // the actual deliverables for compiled scripts and the homepage stylesheet.
         let bytes;
-        if (!readerScripts.has(relative)) bytes = publishedBytes(source);
+        if (relative === dashboardPath) {
+            bytes = builtSite ? fs.statSync(path.join(builtSite, relative)).size
+                : Buffer.byteLength(compileDashboard(fs.readFileSync(source, 'utf8')));
+        } else if (!readerScripts.has(relative)) bytes = publishedBytes(source);
         else if (builtSite) bytes = fs.statSync(path.join(builtSite, relative)).size;
         else bytes = Buffer.byteLength(compileReaderScript(fs.readFileSync(source, 'utf8')));
         sizes.set(relative, bytes);

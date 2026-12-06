@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
 });
 
-test('responsive home order keeps quick access before daily duty and subjects', async ({ page }) => {
+test('additional pages precede subjects on phones and desktop keeps its directory layout', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-19T12:00:00+03:00'));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -15,13 +15,15 @@ test('responsive home order keeps quick access before daily duty and subjects', 
     for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }, { width: 320, height: 568 }]) {
         await page.setViewportSize(viewport);
         await expect(page.locator('.home-quick-section')).toHaveCount(1);
-        await expect(page.locator('.home-content-grid > .subjects-section')).toHaveCount(1);
+        await expect(page.locator('.subjects-section')).toHaveCount(1);
         await expect(page.locator('#homeDailyDuty')).toBeVisible();
-        await expect(page.locator('.home-quick-section')).toBeInViewport({ ratio: 1 });
+        if (viewport.width <= 600) await expect(page.locator('#homePhoneNav .home-quick-section')).toBeInViewport({ ratio: 1 });
+        else await expect(page.locator('#homeMain > .home-quick-section')).toBeInViewport({ ratio: 1 });
         const order = await page.evaluate(() => {
             const quick = document.querySelector('.home-quick-section');
             const daily = document.querySelector('#homeDailyDuty');
             const subjects = document.querySelector('.subjects-section');
+            const additional = document.querySelector('.home-secondary');
             return {
                 quickBeforeDaily: !!(quick.compareDocumentPosition(daily) & Node.DOCUMENT_POSITION_FOLLOWING),
                 dailyBeforeSubjects: !!(daily.compareDocumentPosition(subjects) & Node.DOCUMENT_POSITION_FOLLOWING),
@@ -29,13 +31,21 @@ test('responsive home order keeps quick access before daily duty and subjects', 
                 dailyTop: daily.getBoundingClientRect().top,
                 dailyBottom: daily.getBoundingClientRect().bottom,
                 subjectsTop: subjects.getBoundingClientRect().top,
+                additionalBottom: additional.getBoundingClientRect().bottom,
+                additionalBeforeSubjects: !!(additional.compareDocumentPosition(subjects) & Node.DOCUMENT_POSITION_FOLLOWING),
                 overflow: document.documentElement.scrollWidth - innerWidth
             };
         });
         expect(order.quickBeforeDaily).toBe(true);
         expect(order.dailyBeforeSubjects).toBe(true);
-        expect(order.quickBottom).toBeLessThanOrEqual(order.dailyTop + 1);
-        expect(order.dailyBottom).toBeLessThanOrEqual(order.subjectsTop + 1);
+        expect(order.additionalBeforeSubjects).toBe(viewport.width <= 600);
+        if (viewport.width > 600) {
+            expect(order.quickBottom).toBeLessThanOrEqual(order.dailyTop + 1);
+            expect(order.dailyBottom).toBeLessThanOrEqual(order.subjectsTop + 1);
+        } else {
+            expect(order.additionalBottom).toBeLessThanOrEqual(order.dailyTop + 1);
+            expect(order.dailyBottom).toBeLessThanOrEqual(order.subjectsTop + 1);
+        }
         expect(order.overflow).toBeLessThanOrEqual(1);
     }
 });

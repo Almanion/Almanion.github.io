@@ -13,9 +13,16 @@
     var currentGrade = '';
 
     // Touch browsers can synthesize :hover after release and delay :active until the tap is over.
-    // Observe the press without capturing the pointer or interfering with native scrolling and clicks.
+    // Track presses without capturing the pointer so the directory scrolls natively.
     function bindTouchFeedback() {
         let press = null;
+        let scrolling = false;
+        let lastTouchPannedDirectory = false;
+        let releasedShortcut = null;
+        const fixedControls = '#homePhoneNav, .home-header';
+        const directory = document.querySelector('.home-content-grid');
+        directory?.addEventListener('scroll', () => { scrolling = true; }, { passive: true });
+        directory?.addEventListener('scrollend', () => { scrolling = false; });
         const root = document.documentElement;
         const options = { capture: true, passive: true };
         function release(cancelled = false) {
@@ -29,12 +36,17 @@
         }
         window.addEventListener('pointerdown', event => {
             release();
+            releasedShortcut = null;
             if (event.pointerType === 'mouse') { useMouse(); return; }
             root.setAttribute('data-home-touch', '');
             if (!event.isPrimary || event.button !== 0) return;
+            const afterPan = scrolling || lastTouchPannedDirectory;
+            lastTouchPannedDirectory = false;
             const control = event.target.closest?.('button, a, summary, .prefs-hover');
             if (!control || control.matches(':disabled, [aria-disabled="true"]')) return;
-            press = { control, id: event.pointerId, x: event.clientX, y: event.clientY };
+            const stopsScroll = afterPan && event.pointerType === 'touch' &&
+                control.closest(fixedControls);
+            press = { control, id: event.pointerId, x: event.clientX, y: event.clientY, stopsScroll };
             control.setAttribute('data-home-pressed', '');
         }, options);
         window.addEventListener('pointermove', event => {
@@ -42,7 +54,29 @@
             if (event.pointerId === press?.id && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) release(true);
         }, options);
         for (const type of ['pointerup', 'pointercancel']) {
-            window.addEventListener(type, event => { if (event.pointerId === press?.id) release(type === 'pointercancel'); }, options);
+            window.addEventListener(type, event => {
+                // A native pan at the edge can suppress the next tap without firing scroll.
+                if (type === 'pointercancel' && event.isPrimary && event.pointerType === 'touch' && directory?.contains(event.target)) {
+                    lastTouchPannedDirectory = true;
+                }
+                if (event.pointerId !== press?.id) return;
+                if (type === 'pointerup' && press.stopsScroll &&
+                    press.control.contains(document.elementFromPoint(event.clientX, event.clientY))) {
+                    releasedShortcut = press.control;
+                }
+                release(type === 'pointercancel');
+            }, options);
+        }
+        // A tap on stationary controls during kinetic scrolling can receive a touchend
+        // without a click. Complete that tap once, preserving the control's usual action.
+        for (const region of document.querySelectorAll(fixedControls)) {
+            region.addEventListener('touchend', event => {
+                const control = releasedShortcut;
+                releasedShortcut = null;
+                if (!control || !event.cancelable || event.touches.length) return;
+                event.preventDefault();
+                control.click();
+            }, { passive: false });
         }
         for (const type of ['scroll', 'contextmenu']) window.addEventListener(type, () => release(true), options);
         for (const type of ['blur', 'pagehide']) window.addEventListener(type, () => release(true));
@@ -95,7 +129,14 @@
         dialog.addEventListener('cancel', cancel);
         dialog.addEventListener('keydown', event => { if (event.key === 'Escape') cancel(event); });
         dialog.addEventListener('close', () => {
-            if (!dialog.open) openButton.focus({ preventScroll: true });
+            if (dialog.open) return;
+            openButton.focus({ preventScroll: true });
+            // WebKit can still treat the page as inert during the close event.
+            if (document.activeElement === document.body) {
+                requestAnimationFrame(() => {
+                    if (!dialog.open && document.activeElement === document.body) openButton.focus({ preventScroll: true });
+                });
+            }
         });
     }
     initHomeSearch();
@@ -149,25 +190,44 @@
         });
     }
 
-    // Keep visual, reading and keyboard order aligned at each breakpoint.
-    // This runs before the account scripts, not after idle personalization.
-    var mobileLayout = window.matchMedia('(max-width: 768px)');
-    var contentGrid = document.querySelector('.home-content-grid');
-    var subjectsSection = document.querySelector('.subjects-section');
-    var quickSection = document.querySelector('.home-quick-section');
-    var dailySection = document.getElementById('homeDailyDuty');
-    function orderHomeSections() {
-        if (!contentGrid || !subjectsSection || !quickSection) return;
-        var focused = document.activeElement;
-        if (contentGrid.firstElementChild !== subjectsSection) contentGrid.prepend(subjectsSection);
-        // Shortcuts stay above today's duty and the directory at every width.
-        // Keep the DOM order stable too, including when the dated card is hidden.
-        var quickAnchor = dailySection || contentGrid;
-        if (quickSection.nextElementSibling !== quickAnchor) quickAnchor.before(quickSection);
-        if (focused && focused !== document.activeElement && focused !== document.body) focused.focus({ preventScroll: true });
+    const phoneLayout = window.matchMedia('(max-width: 600px), (pointer: coarse) and (max-width: 932px) and (max-height: 480px)');
+    const phoneNav = document.getElementById('homePhoneNav');
+    const contentGrid = document.querySelector('.home-content-grid');
+    const subjectsSection = document.querySelector('.subjects-section');
+    const quickSection = document.querySelector('.home-quick-section');
+
+    if (phoneNav && contentGrid && subjectsSection && quickSection && tabList) {
+        const gradeToolbar = tabList.parentElement;
+        const customize = document.getElementById('homeQuickCustomize');
+        const quickHeading = customize.parentElement;
+        const daily = document.getElementById('homeDailyDuty');
+        const headerControls = document.getElementById('homeControls');
+        const searchButton = document.getElementById('homeSearchOpen');
+
+        function arrangeNavigation() {
+            const focused = document.activeElement;
+            if (phoneLayout.matches) {
+                headerControls.after(searchButton);
+                phoneNav.hidden = false;
+                phoneNav.append(customize, quickSection, tabList);
+                contentGrid.append(subjectsSection);
+                if (daily) subjectsSection.before(daily);
+            } else {
+                headerControls.prepend(searchButton);
+                gradeToolbar.append(tabList);
+                quickHeading.append(customize);
+                contentGrid.prepend(subjectsSection);
+                if (daily) document.getElementById('homeExtraDutyDays').before(daily);
+                (daily || contentGrid).before(quickSection);
+                phoneNav.hidden = true;
+            }
+            if (focused && focused !== document.body && focused !== document.activeElement && focused.getClientRects().length) {
+                focused.focus({ preventScroll: true });
+            }
+        }
+        arrangeNavigation();
+        phoneLayout.addEventListener('change', arrangeNavigation);
     }
-    orderHomeSections();
-    mobileLayout.addEventListener('change', orderHomeSections);
 
     function readSettings() {
         try { return JSON.parse(localStorage.getItem('siteSettings') || '{}') || {}; }
@@ -270,7 +330,7 @@
         var settings = options || {};
         if (settings.animate) finishInitialEntrance();
         if (grade === currentGrade) return;
-        if (settings.animate) prepareGradeVisuals(grade);
+        if (settings.animate && !phoneLayout.matches) prepareGradeVisuals(grade);
 
         tabs.forEach(function (tab) {
             var active = tab.dataset.grade === grade;
@@ -301,20 +361,42 @@
         panel.addEventListener('animationcancel', finishGradeEntrance);
     });
 
+    // After an explicit class choice, Tab enters its subjects. Ordinary tabbing
+    // through the home page still visits the additional links in reading order.
+    let enterSelectedPanel = false;
+    tabList?.addEventListener('focusout', () => { enterSelectedPanel = false; });
+
+    function activateGrade(tab) {
+        selectGrade(tab.dataset.grade, { animate: true });
+        if (!phoneLayout.matches || !contentGrid || !subjectsSection) return;
+        enterSelectedPanel = document.activeElement === tab;
+        const viewport = contentGrid.getBoundingClientRect();
+        const section = subjectsSection.getBoundingClientRect();
+        if (section.top < viewport.top || section.bottom > viewport.bottom) {
+            contentGrid.scrollTop += section.top - viewport.top - parseFloat(getComputedStyle(contentGrid).paddingTop);
+        }
+    }
+
     function moveTab(from, offset) {
         var index = tabs.indexOf(from);
         if (index < 0) return;
         var next = tabs[(index + offset + tabs.length) % tabs.length];
         next.focus();
-        selectGrade(next.dataset.grade, { animate: true });
+        activateGrade(next);
     }
 
     tabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
-            selectGrade(tab.dataset.grade, { animate: true });
+            activateGrade(tab);
         });
         tab.addEventListener('keydown', function (event) {
-            if (event.key === 'ArrowLeft') {
+            if (event.key === 'Tab' && !event.shiftKey && enterSelectedPanel && phoneLayout.matches) {
+                const firstLink = panelFor(tab.dataset.grade)?.querySelector('a[href]');
+                if (firstLink) {
+                    event.preventDefault();
+                    firstLink.focus();
+                }
+            } else if (event.key === 'ArrowLeft') {
                 event.preventDefault();
                 moveTab(tab, -1);
             } else if (event.key === 'ArrowRight') {
@@ -323,18 +405,22 @@
             } else if (event.key === 'Home') {
                 event.preventDefault();
                 tabs[0].focus();
-                selectGrade(tabs[0].dataset.grade, { animate: true });
+                activateGrade(tabs[0]);
             } else if (event.key === 'End') {
                 event.preventDefault();
                 tabs[tabs.length - 1].focus();
-                selectGrade(tabs[tabs.length - 1].dataset.grade, { animate: true });
+                activateGrade(tabs[tabs.length - 1]);
             }
         });
     });
 
-    var savedGrade = '';
-    try { savedGrade = localStorage.getItem('homeGrade') || ''; } catch (_) { /* ignore */ }
-    selectGrade(panelFor(savedGrade) ? savedGrade : '10', { animate: false });
+    function restoreGrade() {
+        let savedGrade = '';
+        try { savedGrade = localStorage.getItem('homeGrade') || ''; } catch (_) { /* ignore */ }
+        selectGrade(panelFor(savedGrade) ? savedGrade : '10', { animate: false });
+    }
+    restoreGrade();
+    window.addEventListener('pageshow', event => { if (event.persisted) restoreGrade(); });
     window.requestAnimationFrame(function () {
         window.requestAnimationFrame(function () {
             if (tabList) tabList.classList.add('home-tabs-ready');

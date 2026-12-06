@@ -502,14 +502,14 @@ body.new-year-mode .ny-toggle {
     padding: 0 22px max(12px, env(safe-area-inset-bottom));
 }
 #settingsModal [hidden] { display: none !important; }
-#settingsModal button {
+#settingsModal :is(button, .prefs-tool) {
     min-width: 0;
     min-height: 44px;
     font: inherit;
     line-height: 1.25;
     cursor: pointer;
 }
-#settingsModal :is(button, input):focus-visible {
+#settingsModal :is(button, input, a[href]):focus-visible {
     outline: 2px solid var(--accent-color);
     outline-offset: 2px;
 }
@@ -763,13 +763,13 @@ body.new-year-mode .ny-toggle {
 .prefs-marker.ring { border-radius: 50%; border: 1px solid currentColor; }
 .prefs-marker.strike { text-decoration: line-through; }
 .prefs-tools { padding-top: 8px; }
-#settingsOfflineButton {
+#settingsModal .prefs-tool {
     display: flex; align-items: center; gap: 10px; width: 100%;
     border: 0; background: transparent; color: var(--text-primary);
-    text-align: start; padding: 0 5px;
+    text-align: start; padding: 0 5px; box-sizing: border-box; text-decoration: none;
 }
-#settingsOfflineButton svg { color: var(--text-secondary); }
-#settingsOfflineButton svg:last-child { margin-inline-start: auto; }
+#settingsModal .prefs-tool svg { color: var(--text-secondary); }
+#settingsModal .prefs-tool svg:last-child { margin-inline-start: auto; }
 .prefs-confirm {
     display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
     padding: 10px; border: 1px solid var(--border-color); border-radius: 12px;

@@ -36,13 +36,22 @@ assert.deepEqual(
 );
 assert.deepEqual(
     dashboard.selectionFromSettings(settings, 'unknownUser', false),
-    ['physics-10', 'russian-ege', 'duty-10-1'],
+    ['physics-10', 'matcenter', 'duty-10-1'],
     'a new account must receive a useful public default'
 );
 assert.deepEqual(
     dashboard.selectionFromSettings({}, 'englishUser', true),
-    ['english', 'physics-10', 'russian-ege'],
-    'English is a default shortcut only after permission is confirmed'
+    ['physics-10', 'matcenter', 'duty-10-1'],
+    'the same starting pages apply when English is available'
 );
+
+// The normal entry point of every eligible page records its canonical ID.
+const fs = require('node:fs');
+const path = require('node:path');
+for (const item of dashboard.catalog) {
+    const file = item.href.endsWith('/') ? item.href + 'index.html' : item.href;
+    const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert.ok(source.includes('data-recent-page="' + item.id + '"'), file + ' must record actual arrivals');
+}
 
 console.log('home quick access: all tests passed');

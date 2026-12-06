@@ -14,7 +14,8 @@ const dashboardStyles = fs.readFileSync(path.join(root, 'styles', 'home-dashboar
 const mobileStyles = fs.readFileSync(path.join(root, 'styles', 'mobile-overrides.css'), 'utf8');
 const shell = JSON.parse(fs.readFileSync(path.join(root, 'performance', 'sw-shell.json'), 'utf8')).assets;
 
-assert.match(page, /styles\/home-motion\.css\?v=20261121-1/, 'home motion stylesheet must be versioned');
+const motionStyle = page.match(/href="(styles\/home-motion\.css\?v=\d{8}-\d+)"/);
+assert.ok(motionStyle, 'home motion stylesheet must be versioned');
 const motionScript = page.match(/src="(home-motion\.js\?v=(\d{8})-\d+)"/);
 assert.ok(motionScript && motionScript[2] >= '20261125', 'homepage motion changes must invalidate the previous controller');
 assert.doesNotMatch(page, /card\.style\.animationDelay/, 'cards must not inherit a global inline stagger');
@@ -63,7 +64,7 @@ assert.match(dashboardStyles, /\.subject-card::before\s*\{\s*content: none/,
 assert.match(styles, /body\.animations-off\.home-page[\s\S]*animation: none !important/);
 assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
 assert.doesNotMatch(styles, /transition:\s*all\b/, 'home motion must animate explicit compositor-friendly properties');
-assert.match(dashboardStyles, /@media \(max-width: 768px\)[\s\S]*\.grade-tabs\s*\{[^}]*grid-template-columns: repeat\(3, minmax\(44px, 1fr\)\) auto;/,
+assert.match(dashboardStyles, /@media \(max-width: 768px\)[\s\S]*\.grade-tabs\s*\{[^}]*grid-template-columns: auto repeat\(3, minmax\(44px, 1fr\)\);/,
     'mobile grade tabs must fit three touch targets and the Archive label on one row');
 assert.match(dashboardStyles, /\.grade-tabs::before\s*\{\s*display: none;/,
     'mobile grade tabs must not depend on a stale desktop moving indicator');
@@ -72,7 +73,7 @@ assert.match(dashboardStyles, /body\.experimental\.home-page \.grade-tab\.active
 assert.match(mobileStyles, /@media \(max-width: 480px\)[\s\S]*\.main-content > \.content-section\s*\{\s*--m-pad: 0\.76rem;/,
     'note text side spacing must be 20% smaller on standard phones');
 
-assert.ok(shell.includes('/styles/home-motion.css'));
+assert.ok(shell.includes('/' + motionStyle[1]));
 assert.ok(shell.includes('/' + motionScript[1]));
 
 // Exercise the real client against a small DOM with native move/focus behavior.
@@ -95,18 +96,28 @@ function verifySectionOrder(initialMobile) {
         }
         appendChild(node) { this.insertBefore(node, null); return node; }
         append(...nodes) { nodes.forEach(node => this.appendChild(node)); }
-        prepend(node) { this.insertBefore(node, this.firstElementChild); }
+        prepend(...nodes) { const first = this.firstElementChild; nodes.forEach(node => this.insertBefore(node, first)); }
         before(node) { this.parentElement.insertBefore(node, this); }
         after(node) { this.parentElement.insertBefore(node, this.nextElementSibling); }
+        getClientRects() { return this.isConnected ? [{}] : []; }
         focus(options) { document.activeElement = this; this.lastFocusOptions = options; }
         addEventListener() {}
     }
     const body = new Element('body'), main = new Element('main'), quick = new Element('quick'), daily = new Element('daily'), grid = new Element('grid'), subjects = new Element('subjects'), secondary = new Element('secondary');
     const quickLink = new Element('quick-link'), dailyLink = new Element('daily-link'), subjectLink = new Element('subject-link'), secondaryLink = new Element('secondary-link');
     const selectors = { '.home-container': main, '#homeMain': main, '.home-content-grid': grid, '.subjects-section': subjects, '.home-secondary': secondary, '.home-quick-section': quick, '.extra-section': quick, '#homeDailyDuty': daily, '.home-daily-duty': daily };
+    const phone = new Element('phone'), controls = new Element('controls');
+    const customize = new Element('customize'), tabs = new Element('tabs'), toolbar = new Element('toolbar');
+    const header = new Element('header'), heading = new Element('quick-heading');
+    const template = new Element('template'), searchButton = new Element('search');
+    Object.assign(selectors, { '#homeExtraDutyDays': template, '#homeSearchOpen': searchButton, '#homePhoneNav': phone, '#homeControls': controls,
+        '#homeQuickCustomize': customize, '.grade-tabs': tabs });
     document = { body, activeElement: body, querySelector: selector => selectors[selector] || null, querySelectorAll: () => [], getElementById: id => selectors['#' + id] || null };
-    body.append(main); main.append(quick, daily, new Element('template'), new Element('inline-script'), new Element('quick-dialog'), grid);
+    body.append(main); main.append(quick, daily, template, new Element('inline-script'), new Element('quick-dialog'), phone, grid);
     grid.append(secondary, subjects); quick.append(quickLink); daily.append(dailyLink); subjects.append(subjectLink); secondary.append(secondaryLink);
+    main.prepend(header); header.append(controls);
+    controls.append(searchButton);
+    subjects.prepend(toolbar); toolbar.append(tabs); quick.prepend(heading); heading.append(customize);
     subjectLink.focus();
     let breakpointChange;
     const media = { matches: initialMobile, addEventListener(type, callback) { if (type === 'change') breakpointChange = callback; } };
@@ -114,10 +125,22 @@ function verifySectionOrder(initialMobile) {
     vm.runInNewContext(client, { document, localStorage: storage, window: { matchMedia: () => media, localStorage: storage, addEventListener() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, setTimeout: () => 1, clearTimeout() {} } }, { filename: 'home-motion.js' });
     const links = node => [quickLink, dailyLink, subjectLink, secondaryLink].includes(node) ? [node.name] : node.children.flatMap(links);
     const verify = () => {
-        assert.deepStrictEqual(links(main), ['quick-link', 'daily-link', 'subject-link', 'secondary-link'], 'DOM traversal must remain Quick Access → daily duty → subjects → supporting pages at either breakpoint');
-        assert.strictEqual(grid.firstElementChild, subjects, 'the directory must keep subjects before supporting pages');
-        assert.strictEqual(quick.parentElement, main, 'Quick Access must remain above the directory');
-        assert.strictEqual(daily.parentElement, main, 'daily duty must remain between Quick Access and the directory');
+        if (media.matches) {
+            assert.deepStrictEqual(links(phone), ['quick-link']);
+            assert.deepStrictEqual(links(grid), ['secondary-link', 'daily-link', 'subject-link']);
+            assert.strictEqual(phone.nextElementSibling, grid);
+            assert.strictEqual(tabs.parentElement, phone);
+            assert.strictEqual(controls.parentElement, header);
+            assert.strictEqual(controls.nextElementSibling, searchButton);
+            assert.strictEqual(customize.parentElement, phone);
+        } else {
+            assert.deepStrictEqual(links(main), ['quick-link', 'daily-link', 'subject-link', 'secondary-link']);
+            assert.strictEqual(grid.firstElementChild, subjects);
+            assert.strictEqual(tabs.parentElement, toolbar);
+            assert.strictEqual(controls.parentElement, header);
+            assert.strictEqual(controls.firstElementChild, searchButton);
+        }
+        assert.strictEqual(daily.parentElement, media.matches ? grid : main);
     };
     verify();
     assert.strictEqual(document.activeElement, subjectLink, 'normalizing the initial directory must preserve focus');

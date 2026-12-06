@@ -11,13 +11,12 @@ body.home-page .grade-tabs,
 body.home-page .grade-panel:not([hidden]),
 body.home-page .subject-card,
 body.home-page .class-section .section-title,
-body.home-page .extra-section .section-title,
-body.home-page .home-footer {
+body.home-page .extra-section .section-title {
     animation: none;
 }
 
 body.home-page .grade-tabs {
-    --home-grade-index: 1;
+    --home-grade-index: 2;
     position: relative;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -45,10 +44,10 @@ body.home-page .grade-tabs:not(.home-tabs-ready)::before {
     transition: none;
 }
 
-body.home-page .grade-tabs[data-active-grade='9'] { --home-grade-index: 0; }
-body.home-page .grade-tabs[data-active-grade='10'] { --home-grade-index: 1; }
-body.home-page .grade-tabs[data-active-grade='11'] { --home-grade-index: 2; }
-body.home-page .grade-tabs[data-active-grade='archive'] { --home-grade-index: 3; }
+body.home-page .grade-tabs[data-active-grade='archive'] { --home-grade-index: 0; }
+body.home-page .grade-tabs[data-active-grade='9'] { --home-grade-index: 1; }
+body.home-page .grade-tabs[data-active-grade='10'] { --home-grade-index: 2; }
+body.home-page .grade-tabs[data-active-grade='11'] { --home-grade-index: 3; }
 
 body.home-page .grade-tab,
 body.experimental.home-page .grade-tab,
@@ -116,8 +115,7 @@ body.animations-off.home-page .grade-tabs,
 body.animations-off.home-page .grade-panel:not([hidden]),
 body.animations-off.home-page .subject-card,
 body.animations-off.home-page .class-section .section-title,
-body.animations-off.home-page .extra-section .section-title,
-body.animations-off.home-page .home-footer {
+body.animations-off.home-page .extra-section .section-title {
     animation: none !important;
     transition: none !important;
 }
@@ -144,8 +142,7 @@ body.animations-off.home-page .home-editor-link svg {
     body.home-page .grade-panel:not([hidden]),
     body.home-page .subject-card,
     body.home-page .class-section .section-title,
-    body.home-page .extra-section .section-title,
-    body.home-page .home-footer {
+    body.home-page .extra-section .section-title {
         animation: none !important;
         transition: none !important;
     }

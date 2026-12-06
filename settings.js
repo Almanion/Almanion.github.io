@@ -399,7 +399,8 @@ function renderSettingsContents() {
                     ]) : ''}
                 </div>
                 <div class="prefs-tools">
-                    <button type="button" id="settingsOfflineButton">${icon('<path d="M12 3v11m-4-4 4 4 4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<span>Конспекты на устройстве</span>${icon('<path d="m9 5 7 7-7 7"/>')}</button>
+                    <button type="button" id="settingsOfflineButton" class="prefs-tool">${icon('<path d="M12 3v11m-4-4 4 4 4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<span>Конспекты на устройстве</span>${icon('<path d="m9 5 7 7-7 7"/>')}</button>
+                    <a class="prefs-tool" href="/watch/" tabindex="0">${icon('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="m9 6 1-4h4l1 4m-6 12 1 4h4l1-4m-3-9v3l2 1"/>')}<span>Для часов</span>${icon('<path d="m9 5 7 7-7 7"/>')}</a>
                     <button type="button" id="settingsResetBtn" aria-controls="prefsResetConfirm" aria-expanded="false">Сбросить настройки</button>
                     <div class="prefs-confirm" id="prefsResetConfirm" role="group" aria-labelledby="prefsResetTitle" hidden>
                         <strong id="prefsResetTitle">Вернуть настройки по умолчанию?</strong>
@@ -568,7 +569,7 @@ function bindSettingsHandlers() {
             event.preventDefault();
             closeSettingsModal();
         } else if (event.key === 'Tab') {
-            const controls = [...modal.querySelectorAll('button:not(:disabled), input:not(:disabled)')].filter(el => el.getClientRects().length);
+            const controls = [...modal.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]')].filter(el => el.getClientRects().length);
             const first = controls[0], last = controls[controls.length - 1];
             if (document.activeElement === (event.shiftKey ? first : last)) {
                 event.preventDefault();

@@ -43,7 +43,9 @@ for (const width of [320, 390, 768, 820, 1024, 1440]) {
             { experimental: false, theme: 'sepia' }
         ]) {
             await page.evaluate(settings => window.AlmanionSettings.update(settings), settings);
+
             await page.locator('#gradeTab10').click();
+
             await page.waitForTimeout(250);
             const geometry = await page.evaluate(() => {
                 const r = selector => {
@@ -58,7 +60,7 @@ for (const width of [320, 390, 768, 820, 1024, 1440]) {
                     account: r('#accountBtn'), settings: r('#settingsButton'),
                     tabs: [...document.querySelectorAll('.grade-tab')].map(el => el.getBoundingClientRect().top),
                     cards: cards.map(el => ({ left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right })),
-                    labels: cards.map(el => el.querySelector('h2')).map(el => el.scrollWidth - el.clientWidth)
+                    labels: cards.filter(el => !el.closest('#homePhoneNav')).map(el => el.querySelector('h2')).map(el => el.scrollWidth - el.clientWidth)
                 };
             });
             expect(geometry.overflow).toBeLessThan(2);
@@ -66,6 +68,7 @@ for (const width of [320, 390, 768, 820, 1024, 1440]) {
             expect(geometry.settings.right).toBeLessThanOrEqual(geometry.account.left);
             expect(geometry.account.right).toBeLessThanOrEqual(geometry.controls.right);
             expect(Math.max(...geometry.tabs) - Math.min(...geometry.tabs)).toBeLessThan(1);
+            expect(geometry.controls.top).toBeLessThan(geometry.title.bottom);
             for (const card of geometry.cards) {
                 expect(card.left).toBeGreaterThanOrEqual(0);
                 expect(card.right).toBeLessThanOrEqual(width);
@@ -74,12 +77,13 @@ for (const width of [320, 390, 768, 820, 1024, 1440]) {
             await expect(page.locator('.home-additional-section')).toBeVisible();
             await page.screenshot({ path: info.outputPath(`home-${settings.experimental ? settings.expMode + '-' + settings.expTheme : 'sepia'}.png`), fullPage: true });
         }
+
         await page.locator('#gradeTab10').focus();
         await page.keyboard.press('ArrowRight');
         await expect(page.locator('#gradeTab11')).toBeFocused();
         await expect(page.locator('#gradePanel11')).toBeVisible();
         await expect(page.locator('#homeDutyCard')).toBeVisible();
-        await page.keyboard.press('End');
+        await page.keyboard.press('Home');
         await expect(page.locator('#gradePanelArchive')).toBeVisible();
         await expect(page.locator('#homeTourCard')).toBeVisible();
         await expect(page.locator('.home-additional-section a[href="matcenter.html"]')).toBeVisible();
@@ -87,6 +91,7 @@ for (const width of [320, 390, 768, 820, 1024, 1440]) {
         await expect(page.locator('#gradeTabArchive')).toHaveAttribute('aria-selected', 'true');
         await page.locator('#accountBtn').click();
         await expect(page.locator('#accountOverlay')).toBeVisible();
+        await expect(page.locator('#accEmail')).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(page.locator('#accountOverlay')).toBeHidden();
         await page.locator('#settingsButton').click();
@@ -96,43 +101,56 @@ for (const width of [320, 390, 768, 820, 1024, 1440]) {
     });
 }
 
-test('subject symbols stay legible against their own tiles in each palette', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForFunction(() => window.AlmanionSettings?.ready);
-    for (const [mode, theme] of [['prism', 'light'], ['prism', 'dark'], ['graphite', 'dark']]) {
-        await page.evaluate(([expMode, expTheme]) => {
-            window.AlmanionSettings.update({ experimental: true, expMode, expTheme, animationLevel: 'off' });
-        }, [mode, theme]);
-        const icons = await page.locator('.subject-card .subject-icon').evaluateAll(tiles => {
-            const canvas = document.createElement('canvas');
-            canvas.width = canvas.height = 1;
-            const ctx = canvas.getContext('2d', { willReadFrequently: true });
-            function luminance(cssColor) {
-                ctx.fillStyle = cssColor;
-                ctx.fillRect(0, 0, 1, 1);
-                const channels = Array.from(ctx.getImageData(0, 0, 1, 1).data, byte => byte / 255)
-                    .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-                return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
-            }
-            return tiles.map(tile => {
-                const svg = tile.querySelector('svg');
-                const ink = getComputedStyle(svg).color;
-                const a = luminance(ink);
-                const b = luminance(getComputedStyle(tile).backgroundColor);
-                return { subject: tile.closest('[data-subject]').dataset.subject, ink,
-                    glyph: svg.querySelector('use')?.getAttribute('href'),
-                    contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+for (const width of [390, 1280]) {
+    test(`subject symbols stay legible on their visible tiles in each palette at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto('/');
+        await page.waitForFunction(() => window.AlmanionHomeDashboard && window.AlmanionSettings?.ready);
+        await page.locator('#gradeTab9').click();
+        for (const [mode, theme] of [['prism', 'light'], ['prism', 'dark'], ['graphite', 'dark']]) {
+            await page.evaluate(([expMode, expTheme]) => {
+                window.AlmanionSettings.update({ experimental: true, expMode, expTheme, animationLevel: 'off' });
+            }, [mode, theme]);
+            const icons = await page.evaluate(() => {
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 1;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                function paint(color) {
+                    ctx.fillStyle = color;
+                    ctx.fillRect(0, 0, 1, 1);
+                }
+                function luminance() {
+                    const channels = Array.from(ctx.getImageData(0, 0, 1, 1).data, byte => byte / 255)
+                        .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+                    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+                }
+                const tiles = [...document.querySelectorAll('.subject-card .subject-icon')].filter(tile => tile.getClientRects().length);
+                return tiles.map(tile => {
+                    // A phone icon can be transparent over its subject card or the bottom bar.
+                    const layers = [];
+                    for (let layer = tile; layer; layer = layer.parentElement) layers.unshift(getComputedStyle(layer).backgroundColor);
+                    paint('white');
+                    layers.forEach(paint);
+                    const background = luminance();
+                    const svg = tile.querySelector('svg');
+                    const ink = getComputedStyle(svg).color;
+                    paint(ink);
+                    const foreground = luminance();
+                    return { subject: tile.closest('[data-subject]').dataset.subject, ink,
+                        glyph: svg.querySelector('use')?.getAttribute('href'),
+                        contrast: (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05) };
+                });
             });
-        });
-        for (const icon of icons) expect(icon.contrast, `${mode}/${theme}: ${icon.subject}`).toBeGreaterThanOrEqual(3);
-        const physics = icons.find(icon => icon.subject === 'physics');
-        const ticket = icons.find(icon => icon.subject === 'physics-exam');
-        expect(ticket.ink).toBe(physics.ink);
-        expect(ticket.glyph).not.toBe(physics.glyph);
-    }
-});
+            for (const icon of icons) expect(icon.contrast, `${mode}/${theme}: ${icon.subject}`).toBeGreaterThanOrEqual(3);
+            const physics = icons.find(icon => icon.subject === 'physics');
+            const ticket = icons.find(icon => icon.subject === 'physics-exam');
+            expect(ticket.ink).toBe(physics.ink);
+            expect(ticket.glyph).not.toBe(physics.glyph);
+        }
+    });
+}
 
-test('five personalized shortcuts can be edited, saved and restored without hiding services', async ({ page }) => {
+test('five starting links save on phones and all five are available on wider screens', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await page.goto('/');
     await page.waitForFunction(() => window.AlmanionHomeDashboard && window.AlmanionSettings?.ready);
@@ -148,6 +166,7 @@ test('five personalized shortcuts can be edited, saved and restored without hidi
     };
     await signIn();
     await expect(page.locator('#homeAdditionalEnglish')).toBeVisible();
+
     await page.locator('#homeQuickCustomize').click();
     await expect(page.locator('#homeQuickDialog')).toBeVisible();
     await expect(page.locator('#homeQuickSave')).toBeInViewport();
@@ -159,13 +178,15 @@ test('five personalized shortcuts can be edited, saved and restored without hidi
     }
     await expect(page.locator('#homeQuickCount')).toContainText('5 из 5');
     await page.locator('#homeQuickSave').click();
-    await expect(page.locator('#homeQuickGrid a')).toHaveCount(5);
+    await expect(page.locator('#homeQuickGrid a')).toHaveCount(3);
     await page.reload();
     await page.waitForFunction(() => window.AlmanionHomeDashboard && window.AlmanionSettings?.ready);
     await signIn();
-    await expect(page.locator('#homeQuickGrid a')).toHaveCount(5);
+    await expect(page.locator('#homeQuickGrid a')).toHaveCount(3);
     await expect(page.locator('.home-additional-section a[href="matcenter.html"]')).toBeVisible();
     await expect(page.locator('.home-additional-section a[href="likbez.html"]')).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.locator('#homeQuickGrid a')).toHaveCount(5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThan(2);
 });
 
