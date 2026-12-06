@@ -793,7 +793,7 @@ body.home-page .grade-panel .subject-card:nth-child(odd):has(+ [data-subject="li
             min-width: 44px; min-height: 44px; padding: 0; border: 0;
         }
         #homeControls > button > svg, #homeAdminTools > summary > svg { width: 21px; height: 21px; }
-        #accountBtn {
+        #accountBtn:not(.signed-in) {
             --home-feedback-radius: 50%;
             border-radius: 50%; color: var(--accent-color) !important; background: var(--bg-tertiary) !important;
         }
@@ -806,7 +806,7 @@ body.home-page .grade-panel .subject-card:nth-child(odd):has(+ [data-subject="li
             font: inherit; font-size: .9rem; text-align: start; cursor: pointer; touch-action: manipulation;
         }
         .home-header > .home-search-open > svg { flex: none; width: 19px; height: 19px; }
-        .home-header :is(button, summary):focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+        .home-header :is(button:not(.signed-in), summary):focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
         .home-content-grid {
             grid-row: 2; display: flex; flex-direction: column; align-items: stretch;
             gap: 22px; min-height: 0; overflow: auto; overscroll-behavior-y: contain;
