@@ -96,5 +96,47 @@
 @keyframes reader-turn-reveal { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 768px) {
     .reader-course-switch { width: auto; padding-inline: var(--m-pad, .85rem); }
+
+    /* Выносим направляющую в левое поле, сохраняя выравнивание названий. */
+    .sidebar .nav-section > ul > .nav-group {
+        --nav-group-outdent: 1.15rem;
+        margin-inline-start: calc(-1 * var(--nav-group-outdent));
+    }
+
+    .sidebar .nav-section > ul > .nav-group > :is(.nav-group-toggle, .nav-group-heading)::before {
+        margin-inline-end: var(--nav-group-outdent);
+    }
+
+    .sidebar .nav-section > ul > .nav-group > .nav-submenu {
+        padding-left: calc(0.56rem + var(--nav-group-outdent));
+    }
+
+    .sidebar .sidebar-header h2 a:has(> .almanion-wordmark) {
+        display: flex;
+        width: fit-content;
+        min-height: 44px;
+        border-radius: 6px;
+        outline-offset: -2px;
+    }
+
+    .sidebar .sidebar-header .almanion-wordmark {
+        width: 9rem;
+        max-width: 100%;
+        height: auto;
+    }
+
+    .sidebar .sidebar-header-buttons {
+        padding: 2px;
+    }
+
+    .sidebar-header-buttons > :is(.account-btn, .settings-button-sidebar) > svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .sidebar-header-buttons > #accountBtn.signed-in > .profile-mark {
+        width: min(100%, 36px);
+        font-size: 0.85rem;
+    }
 }
 @media print { .reader-course-switch, .stress-alphabet, .reader-pull-preview { display: none !important; } }
