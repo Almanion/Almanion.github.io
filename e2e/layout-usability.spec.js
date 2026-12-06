@@ -62,7 +62,7 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
             expect(Math.abs(layout.serviceY[0] - layout.serviceY[1])).toBeLessThan(2);
             if (width <= 600) {
                 expect(layout.serviceY[2] - layout.serviceY[0]).toBeGreaterThanOrEqual(44);
-                expect(layout.dutyTop).toBeCloseTo(layout.serviceY[2], 0);
+                expect(layout.dutyTop).toBeCloseTo(layout.serviceY[0], 0);
             }
         }
         for (const grade of ['9', '11', 'Archive']) {

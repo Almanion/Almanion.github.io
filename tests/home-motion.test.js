@@ -107,7 +107,7 @@ function verifySectionOrder(initialMobile) {
     const quickLink = new Element('quick-link'), dailyLink = new Element('daily-link'), subjectLink = new Element('subject-link'), secondaryLink = new Element('secondary-link');
     const selectors = { '.home-container': main, '#homeMain': main, '.home-content-grid': grid, '.subjects-section': subjects, '.home-secondary': secondary, '.home-quick-section': quick, '.extra-section': quick, '#homeDailyDuty': daily, '.home-daily-duty': daily };
     const phone = new Element('phone'), controls = new Element('controls');
-    const dutyCard = new Element('duty-card'), additionalGrid = new Element('additional-grid'), classGrid = new Element('class-grid');
+    const dutyCard = new Element('duty-card'), additionalGrid = new Element('additional-grid');
     const tabs = new Element('tabs'), toolbar = new Element('toolbar');
     const header = new Element('header'), heading = new Element('quick-heading');
     const template = new Element('template'), searchButton = new Element('search');
@@ -115,10 +115,11 @@ function verifySectionOrder(initialMobile) {
         '#homeAdditionalGrid': additionalGrid, '#homeDutyCard': dutyCard, '.grade-tabs': tabs });
     document = { body, activeElement: body, querySelector: selector => selectors[selector] || null, querySelectorAll: () => [], getElementById: id => selectors['#' + id] || null };
     body.append(main); main.append(quick, daily, template, new Element('inline-script'), phone, grid);
-    grid.append(secondary, subjects); quick.append(quickLink); daily.append(dailyLink); subjects.append(subjectLink); secondary.append(secondaryLink);
+    grid.append(secondary, subjects); quick.append(quickLink); daily.append(dailyLink); subjects.append(subjectLink);
     main.prepend(header); header.append(controls);
     controls.append(searchButton);
-    subjects.prepend(toolbar); toolbar.append(tabs); quick.prepend(heading); secondary.append(additionalGrid, classGrid); classGrid.append(dutyCard);
+    subjects.prepend(toolbar); toolbar.append(tabs); quick.prepend(heading);
+    secondary.append(additionalGrid); additionalGrid.append(dutyCard, secondaryLink);
     subjectLink.focus();
     let breakpointChange;
     const media = { matches: initialMobile, addEventListener(type, callback) { if (type === 'change') breakpointChange = callback; } };
@@ -133,15 +134,14 @@ function verifySectionOrder(initialMobile) {
             assert.strictEqual(tabs.parentElement, phone);
             assert.strictEqual(controls.parentElement, header);
             assert.strictEqual(controls.nextElementSibling, searchButton);
-            assert.strictEqual(dutyCard.parentElement, additionalGrid);
         } else {
             assert.deepStrictEqual(links(main), ['quick-link', 'daily-link', 'subject-link', 'secondary-link']);
             assert.strictEqual(grid.firstElementChild, subjects);
             assert.strictEqual(tabs.parentElement, toolbar);
-            assert.strictEqual(dutyCard.parentElement, classGrid);
             assert.strictEqual(controls.parentElement, header);
             assert.strictEqual(controls.firstElementChild, searchButton);
         }
+        assert.strictEqual(additionalGrid.firstElementChild, dutyCard);
         assert.strictEqual(daily.parentElement, media.matches ? grid : main);
     };
     verify();

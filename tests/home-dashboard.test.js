@@ -42,8 +42,9 @@ assert.match(css, /\.home-quick-grid[\s\S]*?grid-template-columns:\s*repeat\(aut
 assert.match(css, /\.home-quick-grid > \.home-quick-card[\s\S]*?min-height:\s*80px/);
 assert.match(css, /\.grade-panel > \.subjects-grid[\s\S]*?grid-template-columns:\s*repeat\(2/);
 assert.match(css, /\.grade-panel > \.subjects-grid > \.subject-card[\s\S]*?min-height:\s*150px/);
-assert.match(page, /<aside class="home-secondary">[\s\S]*<section class="class-section"/,
-    'class pages must remain independent of the selected grade');
+const additional = page.match(/<aside class="home-secondary">\s*<section class="home-additional-section"[\s\S]*?<\/section>/)[0];
+const additionalSubjects = Array.from(additional.matchAll(/<a\b[^>]*\bdata-subject="([^"]+)"/g), match => match[1]);
+assert.deepStrictEqual(additionalSubjects.slice(0, 4), ['duty', 'matcenter', 'likbez', 'games']);
 assert.match(page, /<main class="home-container"/);
 assert.match(page, /id="homeControls"/, 'account and settings must belong to the header');
 assert.doesNotMatch(page, /<style>/, 'the homepage must have a single maintained layout stylesheet');

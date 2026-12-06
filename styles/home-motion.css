@@ -10,7 +10,6 @@ body.home-page .stats,
 body.home-page .grade-tabs,
 body.home-page .grade-panel:not([hidden]),
 body.home-page .subject-card,
-body.home-page .class-section .section-title,
 body.home-page .extra-section .section-title {
     animation: none;
 }
@@ -114,7 +113,6 @@ body.animations-off.home-page .stats,
 body.animations-off.home-page .grade-tabs,
 body.animations-off.home-page .grade-panel:not([hidden]),
 body.animations-off.home-page .subject-card,
-body.animations-off.home-page .class-section .section-title,
 body.animations-off.home-page .extra-section .section-title {
     animation: none !important;
     transition: none !important;
@@ -141,7 +139,6 @@ body.animations-off.home-page .home-editor-link svg {
     body.home-page .grade-tabs,
     body.home-page .grade-panel:not([hidden]),
     body.home-page .subject-card,
-    body.home-page .class-section .section-title,
     body.home-page .extra-section .section-title {
         animation: none !important;
         transition: none !important;

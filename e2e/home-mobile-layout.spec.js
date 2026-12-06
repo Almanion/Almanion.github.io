@@ -443,12 +443,15 @@ test('additional pages expand below four available cards and collapse with the k
     await openHome(page, 390);
     const cards = page.locator('#homeAdditionalGrid > a:visible');
     const toggle = page.locator('#homeAdditionalToggle');
-    await expect(cards).toHaveCount(4);
+    const firstFour = ['Дежурство', 'МатЦентр', 'Ликбезы', 'Игры'];
+    for (const grade of ['9', '11', 'Archive', '10']) {
+        await page.locator('#gradeTab' + grade).click();
+        await expect(cards.locator('h2')).toHaveText(firstFour);
+    }
     await expect(toggle).toBeHidden();
     await signInFixture(page, true);
     await expect(toggle).toHaveText('Показать все');
-    await expect(cards).toHaveCount(4);
-    const firstFour = await cards.allTextContents();
+    await expect(cards.locator('h2')).toHaveText(firstFour);
     const rows = await cards.evaluateAll(links => links.map(el => el.getBoundingClientRect()));
     expect(rows[0].y).toBe(rows[1].y);
     expect(rows[2].y).toBe(rows[3].y);
@@ -463,16 +466,16 @@ test('additional pages expand below four available cards and collapse with the k
     await page.keyboard.press('Tab');
     await expect(toggle).toBeFocused();
     await toggle.press('Space');
-    await expect(cards).toHaveText(firstFour);
+    await expect(cards.locator('h2')).toHaveText(firstFour);
     await expect(toggle).toHaveText('Показать все');
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(toggle).toBeHidden();
-    await expect(page.locator('.class-section #homeDutyCard')).toBeVisible();
+    await expect(cards.locator('h2')).toHaveText(firstFour);
+    await expect(toggle).toBeVisible();
     // The contest service can become available independently, after account startup.
     await page.locator('#homeAdditionalGrid [data-contests-link]').evaluate(link => { link.hidden = false; });
     await expect(cards).toHaveCount(4);
     await toggle.click();
-    await expect(cards).toHaveCount(5);
+    await expect(cards.locator('h2')).toHaveText([...firstFour, 'Контесты', 'Английский']);
     await expect(toggle).toHaveText('Скрыть');
     await page.locator('#homeAdditionalGrid [data-contests-link]').evaluate(link => { link.hidden = true; });
     await page.setViewportSize({ width: 390, height: 844 });

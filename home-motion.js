@@ -198,9 +198,6 @@
 
     if (phoneNav && contentGrid && subjectsSection && quickSection && tabList) {
         const gradeToolbar = tabList.parentElement;
-        const additionalGrid = document.getElementById('homeAdditionalGrid');
-        const dutyCard = document.getElementById('homeDutyCard');
-        const classGrid = dutyCard?.parentElement;
         const daily = document.getElementById('homeDailyDuty');
         const headerControls = document.getElementById('homeControls');
         const searchButton = document.getElementById('homeSearchOpen');
@@ -211,13 +208,11 @@
                 headerControls.after(searchButton);
                 phoneNav.hidden = false;
                 phoneNav.append(quickSection, tabList);
-                if (dutyCard && additionalGrid) additionalGrid.append(dutyCard);
                 contentGrid.append(subjectsSection);
                 if (daily) subjectsSection.before(daily);
             } else {
                 headerControls.prepend(searchButton);
                 gradeToolbar.append(tabList);
-                if (classGrid) classGrid.append(dutyCard);
                 contentGrid.prepend(subjectsSection);
                 if (daily) document.getElementById('homeExtraDutyDays').before(daily);
                 (daily || contentGrid).before(quickSection);

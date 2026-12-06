@@ -21,8 +21,8 @@
     <link rel="stylesheet" href="style-new.css?v=20260929-2">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
-    <link rel="stylesheet" href="styles/home-motion.css?v=20261206-1">
-    <link rel="stylesheet" href="styles/home-dashboard.css?v=20261206-5">
+    <link rel="stylesheet" href="styles/home-motion.css?v=20261206-2">
+    <link rel="stylesheet" href="styles/home-dashboard.css?v=20261206-6">
     <script defer src="home-art.js?v=20261126-4"></script>
 </head>
 <body class="home-page">
@@ -181,9 +181,14 @@
             <section class="home-additional-section" aria-labelledby="homeAdditionalTitle">
             <h2 class="section-title" id="homeAdditionalTitle">Дополнительно</h2>
             <div class="subjects-grid home-additional-grid" id="homeAdditionalGrid">
-                <a href="contests.html" class="subject-card home-quick-card" data-subject="contests" data-contests-link hidden tabindex="0">
-                    <div class="card-header"><div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-contests"/></svg></div></div>
-                    <div class="card-body"><h2>Контесты</h2></div>
+                <a title="Дежурство" href="duty-10-1.html" class="subject-card" data-subject="duty" id="homeDutyCard" tabindex="0">
+                    <div class="card-header">
+                        <div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-duty"/></svg></div>
+                    </div>
+                    <div class="card-body">
+                        <h2>Дежурство</h2>
+                        <div class="home-duty-meta">10‑1 <span class="home-duty-summary" data-duty-summary hidden></span></div>
+                    </div>
                 </a>
                 <a href="matcenter.html" class="subject-card home-quick-card" data-subject="matcenter" tabindex="0">
                     <div class="card-header"><div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-matcenter"/></svg></div></div>
@@ -193,6 +198,14 @@
                     <div class="card-header"><div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-likbez"/></svg></div></div>
                     <div class="card-body"><h2>Ликбезы</h2></div>
                 </a>
+                <a href="games/" class="subject-card home-quick-card home-game-link" data-subject="games" aria-label="Открыть каталог игр" tabindex="0">
+                    <div class="card-header"><div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-games"/></svg></div></div>
+                    <div class="card-body"><h2>Игры</h2></div>
+                </a>
+                <a href="contests.html" class="subject-card home-quick-card" data-subject="contests" data-contests-link hidden tabindex="0">
+                    <div class="card-header"><div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-contests"/></svg></div></div>
+                    <div class="card-body"><h2>Контесты</h2></div>
+                </a>
                 <a class="subject-card home-quick-card" data-subject="english" id="homeAdditionalEnglish" hidden tabindex="0">
                     <div class="card-header"><div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-english"/></svg></div></div>
                     <div class="card-body"><h2>Английский</h2></div>
@@ -201,31 +214,12 @@
                     <div class="card-header"><div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-geography"/></svg></div></div>
                     <div class="card-body"><div class="home-quick-copy"><h2>География</h2><span class="home-quick-context">Страны и столицы</span></div></div>
                 </a>
-                <a href="games/" class="subject-card home-quick-card home-game-link" data-subject="games" aria-label="Открыть каталог игр" tabindex="0">
-                    <div class="card-header"><div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-games"/></svg></div></div>
-                    <div class="card-body"><h2>Игры</h2></div>
-                </a>
             </div>
             <button class="home-additional-toggle" id="homeAdditionalToggle" type="button" aria-controls="homeAdditionalGrid" aria-expanded="false" hidden>
                 <span>Показать все</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             </section>
-            <section class="class-section" aria-labelledby="homeClassTitle">
-                    <h2 class="section-title" id="homeClassTitle"><span class="grade-word">Класс </span>10‑1</h2>
-                    <div class="subjects-grid">
-                        <a title="Дежурство" href="duty-10-1.html" class="subject-card" data-subject="duty" id="homeDutyCard" tabindex="0">
-                            <div class="card-header">
-                                <div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-duty"/></svg></div>
-                            </div>
-                            <div class="card-body">
-                                <h2>Дежурство</h2>
-                                <div class="home-duty-meta"><span class="phone-duty-class">10‑1</span><span class="home-duty-summary" data-duty-summary hidden></span></div>
-                            </div>
-                        </a>
-
-                    </div>
-                </section>
         </aside>
 
         <!-- Предметы по классам -->
@@ -464,7 +458,7 @@
         <span>Предпросмотр фона</span>
         <button type="button" class="home-art-button" id="homeArtResume">К холсту</button>
     </div>
-    <script src="home-motion.js?v=20261206-5"></script>
+    <script src="home-motion.js?v=20261206-6"></script>
 
 
     <!-- Контейнер для снега -->
