@@ -2752,6 +2752,17 @@ input:focus:not(:focus-visible) {
     .nav-group {
         --nav-group-rail: 1rem;
         --nav-group-end: 0.85rem;
+        --nav-group-outdent: 0rem;
+    }
+
+    /* Выносим направляющую в левое поле, сохраняя выравнивание названий. */
+    body:is([data-reader-layout], [data-note-subject]) .sidebar .nav-section > ul > .nav-group {
+        --nav-group-outdent: 1.15rem;
+        margin-inline-start: calc(-1 * var(--nav-group-outdent));
+    }
+
+    .nav-group > :is(.nav-group-toggle, .nav-group-heading)::before {
+        margin-inline-end: var(--nav-group-outdent);
     }
 
     .nav-group-toggle,
@@ -2765,7 +2776,7 @@ input:focus:not(:focus-visible) {
     .nav-group:not(.open) .nav-submenu {
         margin-right: 0.7rem;
         margin-left: var(--nav-group-rail);
-        padding-left: 0.56rem;
+        padding-left: calc(0.56rem + var(--nav-group-outdent, 0rem));
     }
 
     .nav-submenu .nav-link,
@@ -2880,6 +2891,20 @@ input:focus:not(:focus-visible) {
         font-size: 0.98rem;
         -webkit-line-clamp: initial;
         line-clamp: initial;
+    }
+
+    body:is([data-reader-layout], [data-note-subject]) .sidebar-header h2 a:has(> .almanion-wordmark) {
+        display: flex;
+        width: fit-content;
+        min-height: 44px;
+        border-radius: 6px;
+        outline-offset: -2px;
+    }
+
+    body:is([data-reader-layout], [data-note-subject]) .sidebar-header .almanion-wordmark {
+        width: 9rem;
+        max-width: 100%;
+        height: auto;
     }
 
     .sidebar-header-buttons > .account-btn,
