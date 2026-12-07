@@ -40,6 +40,7 @@ test('homepage geography link belongs only to the requested account and clears o
         await expect(card).not.toHaveAttribute('href');
     }
     await setUser(page, { uid: 'geography-owner', email: 'DMB23930@gmail.com' });
+    await page.getByRole('button', { name: 'Показать все', exact: true }).click();
     await expect(card).toBeVisible();
     await expect(card).toHaveAttribute('href', 'geography/');
     await setUser(page, null);
@@ -47,6 +48,7 @@ test('homepage geography link belongs only to the requested account and clears o
     await expect(card).toBeHidden();
     await expect(card).not.toHaveAttribute('href');
     await setUser(page, { uid: 'geography-owner', email: 'dmb23930@gmail.com' });
+    await page.getByRole('button', { name: 'Показать все', exact: true }).click();
     await card.click();
     await expect(page).toHaveURL(/\/geography\/$/);
     const homeUrl = new URL('/', page.url()).href;
@@ -59,6 +61,7 @@ test('cached homepage clears the private link and checks the current account whe
     await homeAccountFixture(page);
     const card = page.locator('#homeAdditionalGeography');
     await setUser(page, { uid: 'geography-owner', email: 'dmb23930@gmail.com' });
+    await page.getByRole('button', { name: 'Показать все', exact: true }).click();
     await expect(card).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
     await expect(card).toBeHidden();
