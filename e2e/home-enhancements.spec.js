@@ -1,5 +1,6 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
+const { seedHomeVisits } = require('./helpers/home-recents.cjs');
 test.use({ serviceWorkers: 'block' });
 test.beforeEach(async ({ page }) => {
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
@@ -31,6 +32,7 @@ for (const width of [320, 390, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         const errors = []; page.on('pageerror', error => errors.push(error.message));
         await page.goto('/');
+        await seedHomeVisits(page, null, ['physics-10', 'matcenter', 'duty-10-1']);
         const names = page.locator('[data-duty-summary]');
         await expect(names).toHaveCount(2);
         for (const item of await names.all()) await expect(item).toHaveText('Луконин, Гринь');
@@ -103,6 +105,7 @@ test.describe('touch highlights', () => {
     test('a held card lights up immediately, clears on a scroll and a tapped grade still opens', async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'Uses native Chromium touch input.');
         await page.goto('/');
+        await seedHomeVisits(page, null, ['physics-10']);
         await page.locator('#gradeTab9').tap();
         const card = page.locator('#gradePanel9 a').first();
         const rect = await card.boundingBox();

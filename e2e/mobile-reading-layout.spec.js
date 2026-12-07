@@ -17,7 +17,7 @@ test('additional pages precede subjects on phones and desktop keeps its director
         await expect(page.locator('.home-quick-section')).toHaveCount(1);
         await expect(page.locator('.subjects-section')).toHaveCount(1);
         await expect(page.locator('#homeDailyDuty')).toBeVisible();
-        if (viewport.width <= 600) await expect(page.locator('#homePhoneNav .home-quick-section')).toBeInViewport({ ratio: 1 });
+        if (viewport.width <= 600) await expect(page.locator('#homePhoneNav .grade-tabs')).toBeInViewport({ ratio: 1 });
         else await expect(page.locator('#homeMain > .home-quick-section')).toBeInViewport({ ratio: 1 });
         const order = await page.evaluate(() => {
             const quick = document.querySelector('.home-quick-section');

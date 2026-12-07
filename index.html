@@ -22,7 +22,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
     <link rel="stylesheet" href="styles/home-motion.css?v=20261206-2">
-    <link rel="stylesheet" href="styles/home-dashboard.css?v=20261206-6">
+    <link rel="stylesheet" href="styles/home-dashboard.css?v=20261207-1">
     <script defer src="home-art.js?v=20261126-4"></script>
 </head>
 <body class="home-page">
@@ -175,7 +175,7 @@
         <template id="homeExtraDutyDays"></template>
         <script data-home-daily-duty></script>
 
-        <nav id="homePhoneNav" aria-label="Быстрый доступ и выбор класса" hidden></nav>
+        <nav id="homePhoneNav" aria-label="Выбор класса" hidden></nav>
         <div class="home-content-grid">
         <aside class="home-secondary">
             <section class="home-additional-section" aria-labelledby="homeAdditionalTitle">
@@ -479,7 +479,7 @@
             function loadHomeDashboard() {
                 if (document.querySelector('script[data-home-dashboard]')) return;
                 var script = document.createElement('script');
-                script.src = 'home-dashboard.js?v=20261206-5';
+                script.src = 'home-dashboard.js?v=20261207-1';
                 script.dataset.homeDashboard = 'true';
                 document.head.appendChild(script);
                 var stars = document.createElement('script');

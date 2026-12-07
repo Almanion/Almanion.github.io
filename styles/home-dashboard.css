@@ -751,6 +751,7 @@ body.home-page .home-duty-meta .home-duty-summary { display: inline; margin: 0; 
 .home-duty-meta .home-duty-summary::before { content: "· "; }
 
 @media (max-width: 600px), (pointer: coarse) and (max-width: 932px) and (max-height: 480px) {
+    .home-quick-section:not(:has([data-dashboard-ready="true"] > a)) { display: none; }
     #homeMain:has(> #homePhoneNav:not([hidden])) {
         --home-edge-left: max(16px, env(safe-area-inset-left));
         --home-edge-right: max(16px, env(safe-area-inset-right));
@@ -864,16 +865,18 @@ body.home-page .home-duty-meta .home-duty-summary { display: inline; margin: 0; 
         .grade-tab.active { background: var(--accent-color) padding-box; color: var(--exp-accent-contrast, white); }
         #gradeTabArchive { font-size: .84rem; }
         .home-quick-section { order: 2; flex: 1 1 100%; min-width: 0; margin: 0; }
+        .home-quick-section:has([data-count="1"]) { flex: 0 0 clamp(84px, 29%, 128px); }
         .home-section-heading, .home-quick-context {
             position: absolute; width: 1px; height: 1px; min-height: 0;
             margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%);
         }
         #homeQuickGrid { display: flex; flex-direction: row-reverse; gap: 0; }
         #homeQuickGrid > a {
-            flex: 0 0 calc(100% / 3); width: auto; min-width: 44px; flex-direction: column; align-items: center; justify-content: flex-start;
+            flex: 1 1 0; width: auto; min-width: 44px; flex-direction: column; align-items: center; justify-content: flex-start;
             gap: 3px; min-height: 50px; padding: 4px 2px 3px;
             border: 0; border-radius: 10px !important; background: transparent !important;
         }
+        #homeQuickGrid[data-count="1"] > a { min-height: 44px; justify-content: center; }
         .card-header, .card-body { flex: none; }
         #homeQuickGrid .card-body { width: 100%; justify-content: center; }
         #homeQuickGrid .home-quick-copy { align-items: center; }

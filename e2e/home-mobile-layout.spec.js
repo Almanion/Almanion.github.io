@@ -128,10 +128,30 @@ async function expectPhoneBar(page, ids) {
         });
         expect(hit).toBeNull();
     }
+    const gradeTabs = await nav.locator('.grade-tabs').boundingBox();
+    if (!ids.length) {
+        await expect(nav.locator('.home-quick-section')).toBeHidden();
+        const bottomPadding = await nav.evaluate(el => parseFloat(getComputedStyle(el).paddingBottom));
+        expect(gradeTabs.y + gradeTabs.height + bottomPadding).toBeCloseTo(viewport.height, 0);
+        expect(gradeTabs.width).toBeGreaterThan(viewport.width - 40);
+        return;
+    }
     const pinBounds = await nav.locator('#homeQuickGrid a').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().top));
     expect(new Set(pinBounds).size).toBe(1);
     expect(Math.min(...tabs, ...pinBounds)).toBeGreaterThanOrEqual(bar.y);
     const first = await nav.locator('#homeQuickGrid a').first().boundingBox();
+    if (ids.length === 1) {
+        expect(first.x).toBeGreaterThanOrEqual(gradeTabs.x + gradeTabs.width);
+        expect(first.y + first.height / 2).toBeCloseTo(gradeTabs.y + gradeTabs.height / 2, 0);
+    } else if (ids.length === 2) {
+        const second = await nav.locator('#homeQuickGrid a').nth(1).boundingBox();
+        expect(first.width).toBeCloseTo(second.width, 0);
+        expect(second.x + second.width).toBeCloseTo(first.x, 0);
+        if (viewport.height > viewport.width) {
+            expect(second.x).toBeCloseTo(gradeTabs.x, 0);
+            expect(second.y).toBeGreaterThanOrEqual(gradeTabs.y + gradeTabs.height);
+        }
+    }
     expect(page.viewportSize().width - first.x - first.width).toBeLessThanOrEqual(40);
     expect(page.viewportSize().height - first.y - first.height).toBeLessThan(150);
 }
@@ -179,11 +199,11 @@ async function expectReadableDailyNames(page, names) {
 }
 
 for (const width of [320, 360, 390]) {
-    test(`phone bar contains the default shortcuts and leaves daily duty in the directory at ${width}x740`, async ({ page }) => {
+    test(`phone bar has only the grade selector before the first visit at ${width}x740`, async ({ page }) => {
         await openHome(page, width);
         for (const dark of [false, true]) {
             await setTheme(page, dark);
-            await expectPhoneBar(page, DEFAULT_SHORTCUTS);
+            await expectPhoneBar(page, []);
             await expectReadableDailyNames(page, MONDAY_PEOPLE);
         }
     });
@@ -213,7 +233,7 @@ for (const width of [320, 360, 390]) {
         await expect(page.locator('#homeDailyDutyTitle')).toHaveText('Сегодня без дежурства');
         await expect(page.locator('#homeDailyDutyPeople')).toBeHidden();
         await expect(page.locator('#homeDailyDutyDetails')).toBeHidden();
-        await expectPhoneBar(page, DEFAULT_SHORTCUTS);
+        await expectPhoneBar(page, []);
         await page.locator('#homeDailyDutyToggle').click();
         await expect(page.locator('#homeDailyDutyMessage')).toBeVisible();
         const withNotice = await page.evaluate(() => {
@@ -246,7 +266,7 @@ for (const width of [320, 360, 390]) {
         expect(withoutNotice.directoryGap).toBeGreaterThanOrEqual(0);
         expect(withNotice.directoryGap - withoutNotice.directoryGap).toBeGreaterThanOrEqual(withNotice.dutyHeight - 1);
         expect(withoutNotice.overflow).toBeLessThanOrEqual(1);
-        await expect(page.locator('.home-quick-section')).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('#homePhoneNav .grade-tabs')).toBeInViewport({ ratio: 1 });
         await expect(page.locator('.subjects-section')).toBeInViewport();
     });
 }
@@ -260,6 +280,7 @@ test('the three phone shortcuts resume in one tap and keep subjects in reach at 
     });
     await openHome(page, 320);
     await signInFixture(page);
+    await seedHomeVisits(page, 'mobile-home-fixture', DEFAULT_SHORTCUTS);
     await page.setViewportSize({ width: 320, height: 568 });
     await expectPhoneBar(page, DEFAULT_SHORTCUTS);
     const physics = page.locator('#homeQuickGrid a[data-quick-id="physics-10"]');
@@ -282,18 +303,49 @@ test('long daily surnames remain complete on the narrowest mobile screen', async
     }
 });
 
+test('a late history load and clearing the last visit leave only the selected grade on the phone', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    let resume;
+    const loading = new Promise(resolve => { resume = resolve; });
+    await page.route('**/home-dashboard.js*', async route => { await loading; await route.continue(); });
+    const nav = page.locator('#homePhoneNav');
+    try {
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(nav.locator('.grade-tabs')).toBeVisible();
+        await expect(nav.locator('.home-quick-section')).toBeHidden();
+        await page.locator('#gradeTab11').click();
+    } finally { resume(); }
+    await expectPhoneBar(page, []);
+    await seedHomeVisits(page, null, ['literature-10']);
+    await expectPhoneBar(page, ['literature-10']);
+    await nav.locator('[data-quick-id="literature-10"]').focus();
+
+    const other = await context.newPage();
+    await other.goto('/manifest.json');
+    await other.evaluate(() => localStorage.clear());
+    await other.close();
+    await expectPhoneBar(page, []);
+    await expect(nav).toHaveAccessibleName('Выбор класса');
+    await expect(nav.getByRole('tab', { selected: true })).toBeFocused();
+});
+
 test('actual visits survive Back and reload with three phone and five desktop shortcuts', async ({ page }) => {
     // Visit order compares timestamps across real document navigations.
     await openHome(page, 390, null);
-    expect(await shortcutIds(page)).toEqual(DEFAULT_SHORTCUTS);
+    await expectPhoneBar(page, []);
     await page.locator('#gradePanel10 [data-subject="chemistry"]').click();
     await expect(page.locator('.content-section .topic').first()).toBeVisible();
     await page.waitForLoadState('domcontentloaded');
     await page.goBack();
-    await expect.poll(() => shortcutIds(page)).toEqual(['chemistry-10']);
+    await expectPhoneBar(page, ['chemistry-10']);
 
     // A direct link and reading anchors count the same way as a catalog link.
-    for (const path of ['/geometry.html', '/likbez.html', '/physics.html?resume=1#mechanics', '/games/']) {
+    await page.goto('/geometry.html');
+    await page.goto('/');
+    await expectPhoneBar(page, ['geometry-9', 'chemistry-10']);
+    await page.reload();
+    await expectPhoneBar(page, ['geometry-9', 'chemistry-10']);
+    for (const path of ['/likbez.html', '/physics.html?resume=1#mechanics', '/games/']) {
         await page.goto(path);
     }
     await page.goto('/');
@@ -414,6 +466,7 @@ test('keyboard switches the visible grid, restores the grade and closes search t
 
 test('one set of controls follows phone, tablet and desktop layouts without losing focus', async ({ page }) => {
     await openHome(page, 1366);
+    await seedHomeVisits(page, null, DEFAULT_SHORTCUTS);
     const link = page.locator('#homeQuickGrid > a').last();
     await link.focus();
     await page.setViewportSize({ width: 390, height: 740 });

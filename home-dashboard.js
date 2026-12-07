@@ -89,7 +89,7 @@
         let user = null;
         let englishAllowed = false;
         let accessGeneration = 0;
-        let renderedSelection = '';
+        let renderedSelection = null;
         let dutySchedule = null;
         let dutyRef = null;
         let dutyHandler = null;
@@ -167,8 +167,9 @@
         function selected(items) {
             const allowed = items.map(item => item.id);
             const recent = win.AlmanionHomeRecents?.read(user?.uid, allowed) || [];
-            const selection = normalizeSelection(recent.length ? recent : DEFAULT_PUBLIC, allowed);
-            return phoneNav && !phoneNav.hidden ? selection.slice(0, MAX_PHONE_ITEMS) : selection;
+            const onPhone = phoneNav && !phoneNav.hidden;
+            const selection = normalizeSelection(!onPhone && !recent.length ? DEFAULT_PUBLIC : recent, allowed);
+            return onPhone ? selection.slice(0, MAX_PHONE_ITEMS) : selection;
         }
 
         function quickCard(item) {
@@ -237,6 +238,7 @@
             const ids = selected(available);
             const selectionKey = ids.join(',');
             if (renderedSelection !== selectionKey) {
+                phoneNav?.setAttribute('aria-label', ids.length ? 'Быстрый доступ и выбор класса' : 'Выбор класса');
                 const previous = new Map(Array.from(grid.children, card => [card.dataset.quickId, card]));
                 const focused = grid.contains(doc.activeElement) ? doc.activeElement.dataset.quickId : null;
                 const items = ids.map(id => byId.get(id));
@@ -256,7 +258,8 @@
                 while (grid.childElementCount > ids.length) grid.lastElementChild.remove();
                 if (focused && !grid.contains(doc.activeElement)) {
                     const nextFocus = Array.from(grid.children).find(card => card.dataset.quickId === focused);
-                    (nextFocus || grid.firstElementChild)?.focus({ preventScroll: true });
+                    const target = nextFocus || grid.firstElementChild || phoneNav?.querySelector('[role="tab"][aria-selected="true"]');
+                    target?.focus({ preventScroll: true });
                 }
                 renderedSelection = selectionKey;
             }
@@ -291,7 +294,7 @@
 
         win.addEventListener('almanion-account-ready', function (event) { setAccount(event && event.detail && event.detail.user); });
         win.addEventListener('storage', event => {
-            if (win.AlmanionHomeRecents?.isVisitKey(event.key)) render();
+            if (event.key === null || win.AlmanionHomeRecents?.isVisitKey(event.key)) render();
         });
         const visibilityObserver = new MutationObserver(render);
         for (const element of [phoneNav, contestsLink]) {

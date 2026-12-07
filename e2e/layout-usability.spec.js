@@ -52,7 +52,8 @@ for (const width of [320, 390, 430, 768, 1024, 1440]) {
         } else {
             if (width <= 768) {
                 if (width <= 600) {
-                    expect(layout.quickHeight).toBeGreaterThan(44);
+                    expect(layout.quickHeight).toBe(0);
+                    await expect(page.locator('#homePhoneNav .grade-tabs')).toBeInViewport({ ratio: 1 });
                     await expect(page.locator('.home-content-grid .subjects-section')).toBeInViewport();
                 } else {
                     expect(layout.quickTop + layout.quickHeight).toBeLessThanOrEqual(layout.cardY[0]);
