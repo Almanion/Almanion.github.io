@@ -138,8 +138,9 @@ async function run() {
     assert.match(css, /\.tour-page\.midnight-theme/);
     assert.match(css, /color-scheme:\s*dark/);
 
-    assert.match(home, /<h2 class="section-title"[^>]*><span class="grade-word">Класс <\/span>10‑1<\/h2>/);
-    assert.match(home, /href="tour-10-1\.html"/);
+    assert.match(home, /<button\b[^>]*aria-controls="gradePanelArchive"[^>]*>Архив<\/button>/);
+    const archivePanel = home.split('id="gradePanelArchive"')[1]?.split(/id="gradePanel|<\/section>/)[0] || '';
+    assert.match(archivePanel, /href="tour-10-1\.html"/, 'the class tour must be linked from the archive');
     assert.equal((home.match(/id="homeDutyCard"/g) || []).length, 1, 'duty card must exist exactly once');
     assert.match(account, /hasTourEditorAccess:\s*hasTourEditorAccess/);
     assert.match(admin, /id="tourEditorRole"/);
