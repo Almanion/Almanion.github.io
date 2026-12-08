@@ -471,7 +471,7 @@
                     <strong>${highlight(entry.title, tokens)}</strong>
                     <small>${escapeHtml(entry.subject)}</small>
                 </span>
-                <span class="search-result-snippet${entry.formula ? ' search-result-formula' : ''}">${snippetFor(entry, tokens, true)}</span>
+                <span class="${entry.formula ? 'search-result-formula' : 'search-result-snippet'}">${snippetFor(entry, tokens, true)}</span>
             </a>`).join('');
 
         const equations = [...state.list.querySelectorAll('[data-search-tex]')];
