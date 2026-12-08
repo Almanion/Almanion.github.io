@@ -13,6 +13,96 @@ test.beforeEach(async ({ page }) => {
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
 });
 
+for (const width of [390, 820, 1440]) {
+    test('a direct topic link clears the sticky controls at ' + width + 'px', async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(physicsUrl('idealnaya-mashina-teoremy-karno'));
+        const title = current(page).locator('.topic-title');
+        await expect(title).toContainText('Теоремы Карно');
+        // The native fragment jump can occur after DOMContentLoaded and after our own scroll.
+        const gap = await title.evaluate(async heading => {
+            await document.fonts.ready;
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const firstLine = document.createRange();
+            firstLine.selectNodeContents(heading);
+            return firstLine.getClientRects()[0].top - document.querySelector('.note-reader-controls').getBoundingClientRect().bottom;
+        });
+        expect(gap).toBeGreaterThanOrEqual(4);
+    });
+}
+
+for (const origin of ['subject', 'home']) {
+    test('formula search from ' + origin + ' previews and opens the actual equation', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(origin === 'home' ? '/' : physics);
+        await page.locator(origin === 'home' ? '#homeSearchOpen' : '#expBottomNav [aria-label="Поиск"]').click();
+        await page.locator('#searchInput').fill('pV = nRT');
+        const result = page.getByRole('option').first();
+        await expect(result).toContainText('1.6 Температура и уравнение состояния');
+        await expect(result.locator('annotation')).toContainText('pV=\\nu RT');
+        await result.click();
+        const equation = current(page).locator('[data-note-block="mendeleev-clapeyron-derivation"] .katex').filter({
+            has: page.locator('annotation').filter({ hasText: '\\boxed{pV=\\nu RT}' })
+        });
+        await expect(equation).toBeInViewport();
+        await expect.poll(() => equation.evaluate(el => {
+            const hit = CSS.highlights.get('note-search-match')?.values().next().value;
+            return !!hit && hit.intersectsNode(el) && el.getBoundingClientRect().top >= document.querySelector('.note-reader-controls').getBoundingClientRect().bottom - 1;
+        })).toBe(true);
+    });
+}
+
+test('a shared formula link opens the equation even when its block type is filtered out', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('note-block-filter:/physics-10.html', '["definition"]'));
+    await page.goto(physics + '?find=pV%3DnRT#temperatura-i-uravnenie-sostoyaniya');
+    const block = current(page).locator('[data-note-block="mendeleev-clapeyron-derivation"]');
+    await expect(block).toBeVisible();
+    await expect.poll(() => block.evaluate(el => {
+        const range = CSS.highlights.get('note-search-match')?.values().next().value;
+        return !!range && range.intersectsNode(el) && range.getBoundingClientRect().top >= document.querySelector('.note-reader-controls').getBoundingClientRect().bottom - 1;
+    })).toBe(true);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('note-block-filter:/physics-10.html')))).toEqual(['definition']);
+});
+
+test('a direct topic link stays clear in the continuous feed at 125% note scale', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 900 });
+    await page.addInitScript(() => localStorage.setItem('siteSettings', JSON.stringify({ readerLayout: 'feed', noteScale: 1.25 })));
+    await page.goto(physicsUrl('idealnaya-mashina-teoremy-karno'));
+    await expect(page.locator('body')).toHaveClass(/exp-reader-feed/);
+    await expect(page.locator('body')).toHaveAttribute('data-note-scale', '125');
+    const title = page.locator('#idealnaya-mashina-teoremy-karno .topic-title');
+    await expect(title).toBeInViewport();
+    await expect.poll(() => title.evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getClientRects()[0].top - document.querySelector('.note-reader-controls').getBoundingClientRect().bottom;
+    })).toBeGreaterThanOrEqual(4);
+    await expect(page).toHaveURL(/#idealnaya-mashina-teoremy-karno$/);
+    await page.mouse.move(410, 600);
+    await page.mouse.wheel(0, 650);
+    await expect.poll(() => title.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThan(0);
+});
+
+test('chemistry search accepts typed subscripts and can land on a diagram caption', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.locator('#homeSearchOpen').click();
+    const input = page.locator('#searchInput');
+    await input.fill('h2so4');
+    await expect(page.getByRole('option').filter({ hasText: '6. Кислоты' }).locator('annotation')).toContainText('H_2SO_4');
+    await input.fill('C₆H₁₄');
+    const diagramResult = page.getByRole('option').filter({ hasText: 'Крекинг' }).first();
+    await expect(diagramResult.locator('.search-result-formula')).toContainText(/C[₆6]H[₁1][₄4]/);
+    await diagramResult.click();
+    await expect(current(page)).toHaveAttribute('id', 'kreking-alkanov');
+    await expect.poll(() => page.evaluate(() => {
+        const range = CSS.highlights.get('note-search-match')?.values().next().value;
+        const figure = document.querySelector('#ch10-paper-hexane-desc')?.closest('svg');
+        return !!range && !!figure && range.intersectsNode(figure) &&
+            figure.getBoundingClientRect().top >= document.querySelector('.note-reader-controls').getBoundingClientRect().bottom - 1;
+    })).toBe(true);
+});
+
 for (const origin of ['subject', 'home']) {
     test('search lands on the matching words from ' + origin, async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });

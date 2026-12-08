@@ -1223,6 +1223,23 @@ body.experimental.exp-reader-active .exp-reader-anchor {
     overflow-anchor: none;
 }
 
+/* The browser may scroll to the URL fragment after the reader has initialized. */
+body.experimental.exp-reader-active .main-content :target {
+    scroll-margin-top: var(--reader-fragment-inset, 5rem);
+}
+
+body .search-result-snippet.search-result-formula {
+    display: block;
+    max-width: 100%;
+    overflow: auto hidden;
+    padding-block: .2em;
+    font-size: .9rem;
+    line-height: 1.5;
+    white-space: nowrap;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+}
+
 body.experimental.exp-reader-active #readingProgress {
     display: none;
 }

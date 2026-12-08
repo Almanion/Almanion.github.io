@@ -3,7 +3,7 @@
 (function () {
     'use strict';
 
-    const { plainText, mathParts, loadMath } = window.AlmanionSearchText;
+    const { plainText, mathParts, formulaKey, formulaRows, writtenFormulas, formulaQuery, formulaScore, loadMath } = window.AlmanionSearchText;
     const FALLBACK_INDEX_VERSION = '2026-10-02';
     const CACHE_KEY = 'almanion_search_prebuilt_v5';
     const PAGES = [
@@ -36,6 +36,7 @@
         initialized: false
     };
     let localCache = new WeakMap();
+    const formulaCache = new WeakMap();
     let restoredEntry = false;
     const home = document.body.classList.contains('home-page');
     const currentPath = pagePath(location.href);
@@ -63,13 +64,16 @@
         const clone = node.cloneNode(true);
         clone.querySelectorAll('.katex, mjx-container').forEach(math => {
             const tex = math.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
-            if (tex) math.replaceWith(document.createTextNode('\\(' + tex + '\\)'));
+            if (tex) {
+                const display = math.closest('.katex-display') || math.getAttribute('display') === 'true';
+                math.replaceWith(document.createTextNode(display ? '\\[' + tex + '\\]' : '\\(' + tex + '\\)'));
+            }
         });
         clone.querySelectorAll([
             'script', 'style', '.bookmark-btn', '.copy-block-btn', '.formula-copy-btn',
             'button', '[data-print-exclude]', '.toggle-derivation', '.toggle-proof', '.katex-html', '.MathJax_Preview'
         ].join(',')).forEach(item => item.remove());
-        clone.querySelectorAll('p, div, li, h1, h2, h3, h4, td, th, br, figcaption, summary').forEach(block => {
+        clone.querySelectorAll('p, div, li, h1, h2, h3, h4, td, th, br, figcaption, summary, svg text, svg title, svg desc').forEach(block => {
             block.before(' ');
             block.after(' ');
         });
@@ -334,7 +338,59 @@
         return score;
     }
 
+    function addTex(candidates, tex, display, location) {
+        for (const row of formulaRows(tex)) {
+            const key = formulaKey(row);
+            if (key) candidates.push({ key, text: row, tex: true, display, location });
+        }
+    }
+
+    function sourceFormulas(candidates, source, node) {
+        let start = 0;
+        for (const part of mathParts(source)) {
+            const end = start + part.text.length;
+            if (part.tex !== undefined) {
+                addTex(candidates, part.tex, part.display, node && { node, start, end });
+            } else {
+                for (const match of writtenFormulas(part.text)) {
+                    const text = match[0], from = start + match.index;
+                    candidates.push({ key: formulaKey(text), text, tex: false,
+                        location: node && { node, start: from, end: from + text.length } });
+                }
+            }
+            start = end;
+        }
+    }
+
+    function formulasInEntry(entry) {
+        if (!formulaCache.has(entry)) {
+            const candidates = [];
+            sourceFormulas(candidates, entry.source);
+            formulaCache.set(entry, candidates);
+        }
+        return formulaCache.get(entry);
+    }
+
+    function bestFormula(candidates, query) {
+        let best = null;
+        for (const formula of candidates) {
+            const similarity = formulaScore(formula.key, query);
+            if (!similarity) continue;
+            const score = similarity + (formula.display ? 2 : 0) + (formula.text.includes('\\boxed{') ? 3 : 0);
+            if (!best || score > best.score) best = { formula, score };
+        }
+        return best;
+    }
+
+    function formulaPreview(tex) {
+        return '<span data-search-tex="' + encodeURIComponent(tex) + '">' + escapeHtml(plainText(tex)) + '</span>';
+    }
+
     function snippetFor(entry, tokens, rich = false) {
+        if (entry.formula) {
+            if (!rich) return plainText(entry.formula.text);
+            return entry.formula.tex ? formulaPreview(entry.formula.text) : escapeHtml(entry.formula.text);
+        }
         const beginsWithTitle = entry.normalizedText.startsWith(entry.normalizedTitle);
         const body = beginsWithTitle ? entry.text.slice(entry.title.length).trimStart() : entry.text;
         const lower = beginsWithTitle ? entry.normalizedText.slice(entry.normalizedTitle.length).trimStart() : entry.normalizedText;
@@ -358,7 +414,7 @@
                     if (next > start + offset && cursor < end + offset) {
                         html += part.tex === undefined
                             ? highlight(label.slice(Math.max(0, start + offset - cursor), end + offset - cursor), tokens)
-                            : '<span data-search-tex="' + encodeURIComponent(part.tex) + '">' + escapeHtml(label) + '</span>';
+                            : formulaPreview(part.tex);
                     }
                     cursor = next;
                     if (cursor >= end + offset) break;
@@ -415,7 +471,7 @@
                     <strong>${highlight(entry.title, tokens)}</strong>
                     <small>${escapeHtml(entry.subject)}</small>
                 </span>
-                <span class="search-result-snippet">${snippetFor(entry, tokens, true)}</span>
+                <span class="search-result-snippet${entry.formula ? ' search-result-formula' : ''}">${snippetFor(entry, tokens, true)}</span>
             </a>`).join('');
 
         const equations = [...state.list.querySelectorAll('[data-search-tex]')];
@@ -451,8 +507,9 @@
 
     async function run(query, limit = 36) {
         state.query = String(query || '').trim();
+        const formula = formulaQuery(state.query);
         const tokens = tokensFor(state.query);
-        if (!tokens.length || state.query.length < 2) {
+        if (!formula && (!tokens.length || state.query.length < 2)) {
             state.results = [];
             close();
             return;
@@ -480,9 +537,15 @@
             if (!localCache.has(root)) localCache.set(root, entriesFromDocument(root, { path: pagePath(location.pathname), label: document.querySelector('.page-header h1')?.textContent || document.title }));
             entries = localCache.get(root);
         }
+        const words = formula ? tokensFor(formula.words) : tokens;
         const ranked = entries
-            .map(entry => ({ entry, score: scoreEntry(entry, tokens) }))
-            .filter(item => item.score >= 0)
+            .map(entry => {
+                if (!formula) return { entry, score: scoreEntry(entry, tokens) };
+                const context = words.length ? scoreEntry(entry, words) : 0;
+                const match = context < 0 ? null : bestFormula(formulasInEntry(entry), formula);
+                return match ? { entry: { ...entry, formula: match.formula }, score: match.score + Math.min(context / 15, 5) } : null;
+            })
+            .filter(item => item && item.score >= 0)
             .sort((a, b) => b.score - a.score || a.entry.title.localeCompare(b.entry.title, 'ru'));
         const seenContexts = new Set();
         const distinct = ranked.filter(item => {
@@ -495,7 +558,7 @@
             return true;
         });
         state.matches = distinct.map(item => item.entry);
-        state.suggestion = distinct.length ? '' : suggestedQuery(entries, tokens);
+        state.suggestion = distinct.length || formula ? '' : suggestedQuery(entries, tokens);
         state.results = state.matches.slice(0, limit);
         state.selected = -1;
         render(tokens);
@@ -520,6 +583,40 @@
         return url.href;
     }
 
+    function passageWalker(root, diagrams = false) {
+        return document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, node => {
+            if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
+            if (node.matches('button,script,style,template,.katex-html,.note-filter-empty,[data-print-exclude]') || (!diagrams && node.matches('svg'))) return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_SKIP;
+        });
+    }
+
+    function findFormulaPassage(root, query) {
+        const candidates = [];
+        const walker = passageWalker(root, true);
+        for (let node; (node = walker.nextNode());) {
+            const math = node.parentElement.closest('.katex,mjx-container');
+            if (math) {
+                if (node.parentElement.matches('annotation[encoding="application/x-tex"]')) {
+                    addTex(candidates, node.data, !!math.closest('.katex-display') || math.getAttribute('display') === 'true', { math });
+                }
+                continue;
+            }
+            sourceFormulas(candidates, node.data, node);
+        }
+        const hit = bestFormula(candidates, query)?.formula.location;
+        if (!hit) return null;
+        const range = document.createRange();
+        // A diagram description is accessible text; its visible counterpart is the SVG.
+        const graphic = hit.math || hit.node.parentElement.closest('svg title, svg desc')?.closest('svg');
+        if (graphic) range.selectNode(graphic);
+        else {
+            range.setStart(hit.node, hit.start);
+            range.setEnd(hit.node, hit.end);
+        }
+        return { range, el: graphic || hit.node.parentElement, sourceNode: graphic || hit.node };
+    }
+
     // Keep ranges in the original DOM so emphasis, formulas and buttons retain their behavior.
     function findPassage(root, query) {
         const tokens = tokensFor(query).map(tokenPattern);
@@ -527,11 +624,7 @@
         const phrase = new RegExp(tokens.join('[\\s\\p{P}]+'), 'iu');
         const terms = tokens.map(token => new RegExp(token, 'iu'));
         const groups = new Map();
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, node => {
-            if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
-            if (node.matches('button,script,style,svg,template,.katex-html,.note-filter-empty,[data-print-exclude]')) return NodeFilter.FILTER_REJECT;
-            return NodeFilter.FILTER_SKIP;
-        });
+        const walker = passageWalker(root);
         for (let node; (node = walker.nextNode());) {
             const math = node.parentElement.closest('.katex');
             if (math && !node.parentElement.closest('annotation')) continue;
@@ -575,7 +668,8 @@
             if (url.href !== location.href) history.pushState(null, '', url);
         }
         releaseHighlight();
-        const match = findPassage(root, query);
+        const formula = formulaQuery(query);
+        let match = formula ? findFormulaPassage(root, formula) : findPassage(root, query);
         const target = match?.el || root;
         for (let el = target; el; el = el.parentElement) if (el.matches('details')) el.open = true;
         window.AlmanionNoteFilter?.revealMatch(target);
@@ -586,10 +680,15 @@
         let frame = 0;
         function align() {
             frame = 0;
-            if (!target.getClientRects().length) return;
+            if (formula && match?.sourceNode && !match.sourceNode.isConnected) {
+                match = findFormulaPassage(root, formula);
+                if (match && highlights) highlights.set('note-search-match', new Highlight(match.range));
+            }
+            const anchor = match?.el || target;
+            if (!anchor.getClientRects().length) return;
             const controls = document.querySelector('.note-reader-controls');
             const offset = (controls?.offsetHeight || 0) + (parseFloat(controls && getComputedStyle(controls).top) || 0) + 20;
-            const rect = match?.range.getClientRects()[0] || target.getBoundingClientRect();
+            const rect = match?.range.getClientRects()[0] || anchor.getBoundingClientRect();
             if (Math.abs(rect.top - offset) > 2) window.scrollTo({ top: scrollY + rect.top - offset, behavior: 'instant' });
         }
         // Images and rendered formulas above a deep match can change the topic height after landing.
@@ -710,7 +809,7 @@
             state.debounce = window.setTimeout(() => run(state.input.value), 80);
         });
         state.input.addEventListener('focus', () => {
-            if (state.input.value.trim().length >= 2 && state.panel.classList.contains('hidden')) run(state.input.value);
+            if (state.input.value.trim() && state.panel.classList.contains('hidden')) run(state.input.value);
         });
         state.input.addEventListener('keydown', event => {
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -753,7 +852,7 @@
         }
         restoreTarget();
         // The first input event may precede this intent-loaded script.
-        if (state.input.value.trim().length >= 2) run(state.input.value);
+        if (state.input.value.trim()) run(state.input.value);
     }
 
     window.AlmanionSearch = { init, close };

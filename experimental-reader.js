@@ -147,9 +147,11 @@
         window.addEventListener('almanion-block-style-changed', watchTopicHeading);
         if ('ResizeObserver' in window) {
             new ResizeObserver(() => {
+                updateFragmentInset();
                 if (document.body.hasAttribute('data-quiet-blocks')) watchTopicHeading();
             }).observe(state.controls);
         }
+        window.addEventListener('resize', updateFragmentInset, { passive: true });
         window.addEventListener('popstate', restoreLocation);
         window.addEventListener('almanion:note-filter-changed', event => {
             if (!state.active) return;
@@ -500,23 +502,25 @@
 
     // Images and typeset formulas above the open topic acquire their real height
     // after the feed becomes visible. Keep the same line in view until it settles.
-    function anchorLayoutChange(topic, top) {
+    function anchorLayoutChange(topic, previousTop) {
+        const linked = previousTop === undefined;
         const controller = new AbortController();
-        const observer = new ResizeObserver(align);
+        const observer = window.ResizeObserver && new ResizeObserver(align);
         let stableTimer;
         let afterCloseFrame;
         function release() {
             cancelAnimationFrame(afterCloseFrame);
-            observer.disconnect();
+            observer?.disconnect();
             controller.abort();
             clearTimeout(stableTimer);
             state.releaseLayoutAnchor = null;
         }
         function align() {
-            const delta = topic.getBoundingClientRect().top - top;
+            if (!topic.getClientRects().length) return;
+            const delta = topic.getBoundingClientRect().top - (previousTop ?? fragmentInset());
             if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' });
             clearTimeout(stableTimer);
-            if (!document.querySelector('#settingsModal[aria-hidden="false"]')) stableTimer = setTimeout(release, 500);
+            if (!linked && !document.querySelector('#settingsModal[aria-hidden="false"]')) stableTimer = setTimeout(release, 500);
         }
         state.releaseLayoutAnchor = release;
         for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
@@ -524,11 +528,18 @@
                 if (!event.target.closest?.('#settingsModal')) release();
             }, { capture: true, passive: true, signal: controller.signal });
         }
-        // WebKit restores the viewport after the sheet relinquishes focus.
-        window.addEventListener('almanion-settings-closed', () => {
-            afterCloseFrame = requestAnimationFrame(align);
-        }, { once: true, signal: controller.signal });
-        observer.observe(topic.closest('main') || topic.parentElement);
+        if (linked) {
+            // A native fragment jump and the saved note scale can both arrive late.
+            // Follow the requested heading until the reader first interacts.
+            window.addEventListener('scroll', align, { passive: true, signal: controller.signal });
+            window.addEventListener('almanion-settings-ready', align, { once: true, signal: controller.signal });
+        } else {
+            // WebKit restores the viewport after the sheet relinquishes focus.
+            window.addEventListener('almanion-settings-closed', () => {
+                afterCloseFrame = requestAnimationFrame(align);
+            }, { once: true, signal: controller.signal });
+        }
+        observer?.observe(topic.closest('main') || topic.parentElement);
         align();
     }
 
@@ -567,9 +578,13 @@
         applyTopicVisibility();
         prepareTopic(state.topics[state.index]);
         updateReaderUi();
+        updateFragmentInset();
 
         if (history.state?.readerPlace) restoreLocation();
-        else if (hashIndex >= 0) goToId(hashId, { animate: false, updateHash: false });
+        else if (hashIndex >= 0) {
+            goToId(hashId, { animate: false, updateHash: false });
+            if (state.feed && !new URLSearchParams(location.search).has('find')) anchorLayoutChange(hashTarget);
+        }
     }
 
     function goToId(id, options) {
@@ -580,7 +595,7 @@
         const nested = target !== state.topics[index];
         if (!goToIndex(index, { ...settings, targetId: id, scroll: !nested && settings.scroll })) return false;
         if (nested && settings.scroll) {
-            const offset = state.controls.getBoundingClientRect().height + 16;
+            const offset = fragmentInset();
             window.scrollTo({ top: Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset), behavior: 'auto' });
         }
         return true;
@@ -857,10 +872,18 @@
         if (Number.isFinite(y)) window.scrollTo({ top: y, behavior: 'instant' });
     }
 
+    function fragmentInset() {
+        const stickyTop = Number.parseFloat(getComputedStyle(state.controls).top) || 0;
+        return Math.ceil(stickyTop + state.controls.getBoundingClientRect().height) + 8;
+    }
+
+    function updateFragmentInset() {
+        state.controls.parentElement.style.setProperty('--reader-fragment-inset', fragmentInset() + 'px');
+    }
+
     function getReaderScrollTop(index = state.index) {
         if (state.feed) {
-            const sticky = Number.parseFloat(getComputedStyle(state.controls).top) || 0;
-            return Math.max(0, window.scrollY + state.topics[index].getBoundingClientRect().top - state.controls.offsetHeight - sticky - 4);
+            return Math.max(0, window.scrollY + state.topics[index].getBoundingClientRect().top - fragmentInset());
         }
         if (!state.anchor || !state.toolbar) return window.scrollY;
         const anchorTop = state.anchor.getBoundingClientRect().top + window.scrollY;

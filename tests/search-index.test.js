@@ -4,7 +4,7 @@ const os = require('os');
 const path = require('path');
 const { parseEntries, build, cleanText } = require('../performance/build-search-index');
 
-const { plainText } = require('../search-text');
+const { plainText, formulaKey, formulaRows, writtenFormulas, formulaQuery, formulaScore } = require('../search-text');
 
 for (const [formula, expected] of [
     ['', ''],
@@ -18,6 +18,40 @@ for (const [formula, expected] of [
     assert.equal(cleanText(formula), expected);
 }
 assert.equal(cleanText('x&nbsp;&lt;&nbsp;\\sqrt{121}'), 'x < √(121)');
+
+for (const [source, typed] of [
+    ['\\boxed{pV=\\nu RT}.', 'pV = νRT'],
+    ['G\\frac{m_1 m_2}{r^2}', 'G*m1*m2/r²'],
+    ['\\frac{a+b}{c+d}', '(a+b)/(c+d)'],
+    ['\\sqrt{a^2+b^2}', 'sqrt(a² + b²)'],
+    ['\\sqrt{2}', '√2'],
+    ['\\cos\\varphi', 'cos(phi)'],
+    ['\\tan\\alpha', 'tg(alpha)'],
+    ['10^{-3}', '10^-3'],
+    ['10^{-12}', '10^(-12)'],
+    ['\\rho=\\frac{m}{V}', 'rho=m/V'],
+    ['\\mathrm{H}_2\\mathrm{SO}_4', 'H₂SO₄'],
+    ['SO_4^{2-}', 'SO₄²⁻'],
+    ['H_2 + Cl_2 \\to 2HCl', 'H2 + Cl2 -> 2HCl']
+]) assert.equal(formulaKey(source), formulaKey(typed), typed);
+for (const [equation, other] of [
+    ['Co', 'CO'], ['x²', 'x2'], ['v=s/t', 'v=s*t'], ['\\frac{a}{b+c}', 'a/b+c'], ['2*3', '23']
+]) assert.notEqual(formulaKey(equation), formulaKey(other));
+assert.ok(formulaScore('pV=νRT', formulaQuery('PV = nRT')));
+assert.ok(formulaScore('pV=νRT', formulaQuery('nuRT=pV')));
+assert.ok(formulaScore('pV=nRT', formulaQuery('pV=νRT')));
+assert.ok(formulaScore('ρ', formulaQuery('rho')));
+assert.ok(formulaScore('sinx', formulaQuery('sin x')));
+assert.ok(formulaScore('x^20+x^2', formulaQuery('x²')));
+assert.equal(formulaScore('x^20', formulaQuery('x²')), 0);
+assert.equal(formulaScore('p=νkT', formulaQuery('p=nkT')), 0);
+assert.ok(formulaScore('H2SO4', formulaQuery('h2so4')));
+assert.equal(formulaScore('CO', formulaQuery('Co')), 0);
+assert.deepEqual(writtenFormulas('Газ: pV=νRT. Реакция: H₂ + Cl₂ → 2HCl.').map(m => m[0]), ['pV=νRT', 'H₂ + Cl₂ → 2HCl']);
+assert.equal(formulaKey('{'.repeat(200) + 'x'), '');
+assert.equal(formulaQuery('газовые законы'), null);
+assert.equal(formulaQuery('молекулярно-кинетическая теория'), null);
+assert.deepEqual(formulaRows('\\begin{aligned}a&=b\\\\[4pt] c&=d.\\end{aligned}'), ['a=b', 'c=d.']);
 
 const root = path.join(__dirname, '..');
 const client = fs.readFileSync(path.join(root, 'search.js'), 'utf8');
