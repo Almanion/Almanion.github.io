@@ -347,10 +347,11 @@
 
     function sourceFormulas(candidates, source, node) {
         let start = 0;
-        for (const part of mathParts(source)) {
+        const parts = mathParts(source);
+        for (const [index, part] of parts.entries()) {
             const end = start + part.text.length;
             if (part.tex !== undefined) {
-                addTex(candidates, part.tex, part.display, node && { node, start, end });
+                addTex(candidates, part.tex, part.display, node ? { node, start, end } : { parts, index });
             } else {
                 for (const match of writtenFormulas(part.text)) {
                     const text = match[0], from = start + match.index;
@@ -386,10 +387,41 @@
         return '<span data-search-tex="' + encodeURIComponent(tex) + '">' + escapeHtml(plainText(tex)) + '</span>';
     }
 
+    // Keep nearby words and inline equations together, stopping at a display equation.
+    // TeX is always included as a whole; only the surrounding prose may be shortened.
+    function formulaContext(entry, before, available) {
+        const { parts, index } = entry.formula.location;
+        const step = before ? -1 : 1;
+        let html = '';
+        for (let i = index + step; i >= 0 && i < parts.length && available > 0; i += step) {
+            const part = parts[i];
+            if (part.display) break;
+            let label = part.tex === undefined ? part.text : plainText(part.tex);
+            if (i === 0 && part.tex === undefined && label.startsWith(entry.title)) label = label.slice(entry.title.length).trimStart();
+            let fragment;
+            if (label.length <= available) {
+                fragment = part.tex === undefined ? escapeHtml(label) : formulaPreview(part.tex);
+            } else if (part.tex !== undefined) break;
+            else {
+                const edge = before ? label.slice(-available).replace(/^\S*\s/, '') : label.slice(0, available).replace(/\s\S*$/, '');
+                fragment = before ? '…' + escapeHtml(edge.trimStart()) : escapeHtml(edge.trimEnd()) + '…';
+            }
+            html = before ? fragment + html : html + fragment;
+            available -= label.length;
+        }
+        return html;
+    }
+
     function snippetFor(entry, tokens, rich = false) {
         if (entry.formula) {
-            if (!rich) return plainText(entry.formula.text);
-            return entry.formula.tex ? formulaPreview(entry.formula.text) : escapeHtml(entry.formula.text);
+            const formula = entry.formula;
+            if (!rich) return plainText(formula.text);
+            if (!formula.tex) return escapeHtml(formula.text);
+            const primary = formulaPreview(formula.text);
+            if (formula.display) return primary;
+            return formulaContext(entry, true, 44)
+                + '<mark class="search-result-term">' + primary + '</mark>'
+                + formulaContext(entry, false, 84);
         }
         const beginsWithTitle = entry.normalizedText.startsWith(entry.normalizedTitle);
         const body = beginsWithTitle ? entry.text.slice(entry.title.length).trimStart() : entry.text;

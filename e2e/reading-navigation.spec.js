@@ -89,7 +89,8 @@ test('chemistry search accepts typed subscripts and can land on a diagram captio
     await page.locator('#homeSearchOpen').click();
     const input = page.locator('#searchInput');
     await input.fill('h2so4');
-    await expect(page.getByRole('option').filter({ hasText: '6. Кислоты' }).locator('annotation')).toContainText('H_2SO_4');
+    await expect(page.getByRole('option').filter({ hasText: '6. Кислоты' })
+        .locator('annotation').filter({ hasText: 'H_2SO_4' }).first()).toBeAttached();
     await input.fill('C₆H₁₄');
     const diagramResult = page.getByRole('option').filter({ hasText: 'Крекинг' }).first();
     await expect(diagramResult.locator('.search-result-formula')).toContainText(/C[₆6]H[₁1][₄4]/);
