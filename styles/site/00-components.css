@@ -918,12 +918,50 @@ body:not(.no-hover) .kc-answer-remember:hover { background: var(--success-color)
 }
 
 .account-btn {
+    --account-hat: url("../../images/account-winter-hat.svg?v=2");
+    --hat-scale: var(--header-scale, 1);
+    position: relative;
     display: inline-flex; align-items: center; justify-content: center;
     width: 32px; height: 32px; border-radius: 50%;
     border: none; background: var(--bg-tertiary); color: var(--text-secondary);
     cursor: pointer; flex-shrink: 0; padding: 0;
     transition: background 0.15s ease, color 0.15s ease;
 }
+.account-btn::before {
+    --hat-width: 22px;
+    --hat-left: 3px;
+    --hat-rise: 9px;
+    content: "";
+    position: absolute;
+    inset: -10px -4px;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        var(--account-hat)
+            calc(50% - var(--hat-left) * var(--hat-scale)) calc(50% - var(--hat-rise) * var(--hat-scale)) /
+            calc(var(--hat-width) * var(--hat-scale)) auto no-repeat,
+        var(--account-divider, none) left center / 1px calc(16px * var(--header-scale, 1)) no-repeat;
+}
+.account-btn.signed-in::before {
+    --hat-width: 25px;
+    --hat-left: 7px;
+    --hat-rise: 14px;
+}
+/* The badge grows leftwards. Keep the brim just outside its leading edge. */
+.account-btn:has(> .account-review-count:not([hidden]))::before { --account-hat: none; }
+.account-btn > .account-review-count::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    right: calc(100% + 2px);
+    top: 50%;
+    width: calc(20px * var(--hat-scale));
+    aspect-ratio: 4 / 3;
+    transform: translateY(-68%);
+    background: var(--account-hat) center / contain no-repeat;
+}
+.exp-graphite .account-btn::before,
+.exp-graphite .account-btn > .account-review-count::before { filter: grayscale(1); }
 .account-btn svg { width: 18px; height: 18px; }
 .account-btn:hover { background: var(--border-color); color: var(--text-primary); }
 .account-btn.signed-in { background: var(--accent-color); color: #fff; }

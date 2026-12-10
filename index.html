@@ -6,7 +6,7 @@
     <script defer src="page-transitions.js?v=20261206-3"></script>
     <link rel="icon" href="favicons/favicon.svg?v=20261210-winter" type="image/svg+xml">
     <script defer src="favicon-theme.js?v=20261210-winter"></script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" sizes="180x180" href="favicons/apple-touch-icon.png?v=20261210-winter">
     <meta name="theme-color" content="#2563eb">
@@ -22,7 +22,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
     <link rel="stylesheet" href="styles/home-motion.css?v=20261206-2">
-    <link rel="stylesheet" href="styles/home-dashboard.css?v=20261207-1">
+    <link rel="stylesheet" href="styles/home-dashboard.css?v=20261211-1">
+    <script defer src="home-stars.js?v=20261210-static"></script>
+    <script defer src="home-garland.js?v=20261211-67"></script>
     <script defer src="home-art.js?v=20261126-4"></script>
 </head>
 <body class="home-page">
@@ -94,6 +96,54 @@
     </svg>
     <!-- Кнопка настроек создается автоматически через settings.js -->
 
+    <div class="home-garland-band" aria-hidden="true">
+        <svg class="home-garland" viewBox="0 0 1200 68" focusable="false">
+            <defs>
+                <radialGradient id="garland-halo">
+                    <stop stop-color="var(--garland-glow)" stop-opacity=".66"/>
+                    <stop offset=".32" stop-color="var(--garland-glow)" stop-opacity=".26"/>
+                    <stop offset="1" stop-color="var(--garland-glow)" stop-opacity="0"/>
+                </radialGradient>
+                <g id="garland-star">
+                    <path fill="var(--garland-gold)" d="m0-10 1.9 6.9 4.5-2.7-2.8 4.4L10 0 3.6 1.4l2.8 4.4-4.5-2.7L0 10l-1.9-6.9-4.5 2.7 2.8-4.4L-10 0l6.4-1.4-2.8-4.4 4.5 2.7Z"/>
+                    <path fill="var(--garland-shine)" d="M0-8.5 1.1-1.2 8 0 1.1 1.2 0 8.5-1.1 1.2-8 0l6.9-1.2Z"/>
+                </g>
+                <g id="garland-bauble" stroke="var(--garland-ice)" stroke-width="1">
+                    <path d="M-1.8-6.8v-2.4h3.6v2.4" fill="var(--garland-ice)"/>
+                    <circle r="6.8" fill="var(--garland-glass)"/>
+                    <path d="M-1.8-6.3q-5 5.2-.5 12.5M1.3-6.4q5 6.8.8 12.7" fill="none" stroke-width=".7"/>
+                    <path d="m-4.3-2.2.6-1.7" stroke="var(--garland-shine)" stroke-linecap="round"/>
+                </g>
+                <linearGradient id="garland-violet-enamel" x2="85%" y2="100%">
+                    <stop stop-color="var(--garland-silver)"/>
+                    <stop offset=".42" stop-color="#bab4fc"/>
+                    <stop offset="1" stop-color="#8782d8"/>
+                </linearGradient>
+                <linearGradient id="garland-amber-enamel" x2="85%" y2="100%">
+                    <stop stop-color="var(--garland-shine)"/>
+                    <stop offset=".42" stop-color="#f8d08c"/>
+                    <stop offset="1" stop-color="#d69753"/>
+                </linearGradient>
+                <ellipse id="garland-digit-loop" cy="-8" rx="1.65" ry="2.25" fill="none" stroke="var(--garland-gold)" stroke-width="1.15"/>
+                <path id="garland-six-line" d="M4.4-4H0a7.8 7.8 0 0 0-7.8 7.8V15a7.8 7.8 0 1 0 7.8-7.8h-7.8"/>
+                <path id="garland-seven-line" d="M-7.6-4H7.6L-3.8 22.8"/>
+                <g id="garland-six" transform="rotate(4 0 -8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <use href="#garland-digit-loop"/>
+                    <use href="#garland-six-line" stroke="#615a8c" stroke-width="6.2"/>
+                    <use href="#garland-six-line" stroke="url(#garland-violet-enamel)" stroke-width="4.5"/>
+                    <path d="M-7.8 2.5c.4-2.8 2-4.7 4.6-5.9M.6 6.7c2.3.1 4.2 1.1 5.5 2.8" stroke="#faf5ff" stroke-width="1.15"/>
+                </g>
+                <g id="garland-seven" transform="rotate(-3 0 -8)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <use href="#garland-digit-loop"/>
+                    <use href="#garland-seven-line" stroke="#94623e" stroke-width="6.2"/>
+                    <use href="#garland-seven-line" stroke="url(#garland-amber-enamel)" stroke-width="4.5"/>
+                    <path d="M-6.7-4.9h10M4.6 1.3 2.2 6.9" stroke="#fffae7" stroke-width="1.15"/>
+                </g>
+                <path id="garland-crystal" fill="var(--garland-ice)" d="m0-4.8 1.2 3.6L4.5 0 1.2 1.2 0 4.8l-1.2-3.6L-4.5 0l3.3-1.2Z"/>
+            </defs>
+            <g class="home-garland-strands"></g>
+        </svg>
+    </div>
     <main class="home-container" id="homeMain">
         <header class="home-header">
             <h1>
@@ -461,18 +511,11 @@
     <script src="home-motion.js?v=20261210-1"></script>
 
 
-    <!-- Контейнер для снега -->
-    <div class="snow-container" id="snowContainer"></div>
-    
-    <!-- Контейнер для пасхалок -->
-    <div class="easter-eggs-container" id="easterEggsContainer"></div>
-
     <!-- Local controls start before the optional cloud connection. -->
     <script src="data-sync.js?v=20260908-1"></script>
     <script src="kc-storage.js?v=20260911-1"></script>
 
     <script src="script.js?v=20261204-1"></script>
-    <script src="newyear.js?v=20261002-1"></script>
     <script src="settings.js?v=20261206-2"></script>
     <script>
         (function () {
@@ -482,9 +525,6 @@
                 script.src = 'home-dashboard.js?v=20261207-1';
                 script.dataset.homeDashboard = 'true';
                 document.head.appendChild(script);
-                var stars = document.createElement('script');
-                stars.src = 'home-stars.js?v=20261124-stable';
-                document.head.appendChild(stars);
             }
             if ('requestIdleCallback' in window) requestIdleCallback(loadHomeDashboard, { timeout: 900 });
             else setTimeout(loadHomeDashboard, 250);

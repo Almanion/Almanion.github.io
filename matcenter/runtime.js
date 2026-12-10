@@ -6,7 +6,7 @@
         print: 'matcenter/75-print.js?v=20261129-1',
         settings: 'settings.js?v=20261206-2',
         analytics: 'firebase-analytics.js?v=20261009-4',
-        newyear: 'newyear.js?v=20261002-1'
+        newyear: 'newyear.js?v=20261210-home'
     });
     const pending = new Map();
     const initialized = new Set();
@@ -47,22 +47,11 @@
         }
     }
 
-    function readNewYearPreference() {
-        try {
-            if (root.localStorage.getItem('newYearMode') === 'true') return true;
-            const settings = JSON.parse(root.localStorage.getItem('siteSettings') || '{}');
-            return settings.newYearMode === true;
-        } catch (_) {
-            return false;
-        }
-    }
-
     function boot() {
         // Настройки появляются почти сразу, но не конкурируют за первый кадр со списком задач.
         idle(() => loadScript('settings').catch(() => null), 800);
         // Статистика не влияет на интерфейс и загружается после основного содержимого.
         idle(() => loadScript('analytics').catch(() => null), 2200);
-        if (readNewYearPreference()) loadScript('newyear').catch(() => null);
     }
 
     root.addEventListener('almanion-load-newyear', () => loadScript('newyear').catch(() => null));

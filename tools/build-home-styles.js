@@ -6,7 +6,8 @@ const path = require('node:path');
 const esbuild = require('esbuild');
 
 const dashboardPath = 'styles/home-dashboard.css';
-function compileDashboard(css) {
+const compactStylesheets = new Set([dashboardPath, 'styles/site/00-components.css']);
+function compileStylesheet(css) {
     return esbuild.transformSync(css, { loader: 'css', minifyWhitespace: true }).code;
 }
 
@@ -25,8 +26,8 @@ function build(site) {
         if (visiting.has(file)) throw new Error('Circular stylesheet import: ' + file);
         visiting.add(file);
         let css = fs.readFileSync(path.join(site, file), 'utf8');
-        if (file === dashboardPath) {
-            css = compileDashboard(css);
+        if (compactStylesheets.has(file)) {
+            css = compileStylesheet(css);
             fs.writeFileSync(path.join(site, file), css);
         }
         css = css.replace(/(@import\s+(?:url\(\s*)?)(?:"([^"]+)"|'([^']+)'|([^\s;)'"(]+))(\s*\)?)/gi,
@@ -76,4 +77,4 @@ function build(site) {
     return paths;
 }
 
-module.exports = { build, dashboardPath, compileDashboard };
+module.exports = { build, compactStylesheets, compileStylesheet, dashboardPath, compileDashboard: compileStylesheet };

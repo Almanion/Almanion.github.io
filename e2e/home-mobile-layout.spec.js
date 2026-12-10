@@ -111,7 +111,8 @@ async function expectPhoneBar(page, ids) {
     await expect(controls.locator('#accountBtn')).toBeVisible();
     const icons = await controls.boundingBox();
     const field = await search.boundingBox();
-    expect(icons.y).toBeLessThan(24);
+    const header = await page.locator('.home-header').boundingBox();
+    expect(icons.y - header.y).toBeLessThan(24);
     expect(field.y).toBeGreaterThanOrEqual(icons.y + icons.height);
     expect(field.x).toBeLessThan(icons.x);
     expect(field.x + field.width).toBeCloseTo(icons.x + icons.width, 0);

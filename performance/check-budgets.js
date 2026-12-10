@@ -5,7 +5,7 @@ const path = require('path');
 const childProcess = require('child_process');
 const { readerScripts, compileReaderScript } = require('./reader-scripts.js');
 
-const { dashboardPath, compileDashboard } = require('../tools/build-home-styles.js');
+const { compactStylesheets, compileStylesheet } = require('../tools/build-home-styles.js');
 
 function publishedBytes(file) {
     const bytes = fs.readFileSync(file);
@@ -148,11 +148,11 @@ function check(rootDir, builtSite) {
         if (sizes.has(relative)) return sizes.get(relative);
         const source = path.join(root, relative);
         // Keep checking source files that the build copies as-is, and measure
-        // the actual deliverables for compiled scripts and the homepage stylesheet.
+        // the actual deliverables for compiled scripts and stylesheets.
         let bytes;
-        if (relative === dashboardPath) {
+        if (compactStylesheets.has(relative)) {
             bytes = builtSite ? fs.statSync(path.join(builtSite, relative)).size
-                : Buffer.byteLength(compileDashboard(fs.readFileSync(source, 'utf8')));
+                : Buffer.byteLength(compileStylesheet(fs.readFileSync(source, 'utf8')));
         } else if (!readerScripts.has(relative)) bytes = publishedBytes(source);
         else if (builtSite) bytes = fs.statSync(path.join(builtSite, relative)).size;
         else bytes = Buffer.byteLength(compileReaderScript(fs.readFileSync(source, 'utf8')));

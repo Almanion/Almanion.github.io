@@ -25,7 +25,7 @@
         knowledge: 'knowledge-check.js?v=20261204-10',
         knowledgeStyles: 'styles/knowledge-check.css?v=20261127-study-setup-2',
         studyInk: 'study-ink.js?v=2',
-        newyear: 'newyear.js?v=20261002-1',
+        newyear: 'newyear.js?v=20261210-home',
         firebaseApp: 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app-compat.js',
         firebaseDatabase: 'https://www.gstatic.com/firebasejs/12.18.0/firebase-database-compat.js',
         firebaseAuth: 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth-compat.js',
@@ -431,10 +431,6 @@
             ensure('account').then(function () { return loadScript('analytics'); }).catch(function () {});
         }, 2400);
 
-        try {
-            const enabled = localStorage.getItem('newYearMode') === 'true';
-            if (enabled) ensure('newyear').catch(function () {});
-        } catch (_) {}
     }
 
     window.AlmanionNoteRuntime = Object.freeze({ ensure, openLearning });

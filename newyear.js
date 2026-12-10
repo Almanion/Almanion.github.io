@@ -47,6 +47,9 @@ function _nyGet(k) { try { return localStorage.getItem(k); } catch(_) { return n
 function _nySet(k, v) { try { localStorage.setItem(k, v); } catch(_) {} }
 
 function initializeNewYearFeatures() {
+    // Only the legacy homepage with its snow container hosts this effect.
+    // A saved preference must never add snowfall or icons to a reading page.
+    if (!document.body.classList.contains('home-page') || !document.getElementById('snowContainer')) return;
     if (initializeNewYearFeatures.done) return;
     initializeNewYearFeatures.done = true;
     // Загружаем настройки из localStorage

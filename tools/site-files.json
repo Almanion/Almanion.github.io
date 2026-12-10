@@ -39,6 +39,7 @@
     "geometry.html",
     "home-motion.js",
     "home-stars.js",
+    "home-garland.js",
     "home-dashboard.js",
     "home-art.js",
     "home-art-canvas.js",

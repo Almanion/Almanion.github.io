@@ -9,7 +9,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
     let readState = () => null;
-    // One switch removes only the click wave, preserving stars and hover links.
+    // Click waves and hover links can be enabled independently.
     const CLICK_WAVES_ENABLED = true;
     let configureWaves = () => {};
     function createStars(width, height, random) {
@@ -22,13 +22,13 @@
             x: width * (i === groupCount - 1 ? .25 + rand() * .5
                 : i % 2 ? .88 + rand() * .08 : .04 + rand() * .08),
             y: height * (i + .2 + rand() * .6) / groupCount,
-            spread: Math.min(width, height) * (.045 + rand() * .035),
+            spread: Math.min(width, height) * (.055 + rand() * .045),
             stretch: 1.15 + rand() * .7,
             angle: rand() * Math.PI * 2
         }));
         const stars = [];
         for (let i = 0; i < count; i++) {
-            const group = i < Math.round(count * .7) ? groups[i % groupCount] : null;
+            const group = i < Math.round(count * .58) ? groups[i % groupCount] : null;
             let point;
             for (let attempt = 0; attempt < 16; attempt++) {
                 let x = width * (.015 + rand() * .97), y = height * (.015 + rand() * .97);
@@ -42,21 +42,33 @@
                     y = group.y + gx * Math.sin(group.angle) + gy * Math.cos(group.angle);
                 }
                 if (x < 4 || y < 4 || x > width - 4 || y > height - 4) continue;
-                if (stars.some(star => (star.u * width - x) ** 2 + (star.v * height - y) ** 2 < 20.25)) continue;
+                if (stars.some(star => (star.u * width - x) ** 2 + (star.v * height - y) ** 2 < 81)) continue;
                 point = { x, y }; break;
             }
             point ||= { x: width * (.015 + rand() * .97), y: height * (.015 + rand() * .97) };
-            const brightness = rand();
+            const depth = rand() ** 1.35, phase = rand() * Math.PI * 2;
             stars.push({
                 u: point.x / width, v: point.y / height,
-                radius: .95 + brightness * .9,
-                alpha: .38 + brightness * .28,
-                phase: rand() * Math.PI * 2,
+                radius: .95 + depth * 1.75,
+                alpha: .44 + depth * .31,
+                depth, phase,
                 sparkle: false,
                 dx: 0, dy: 0
             });
         }
-        stars.filter(star => star.alpha > .63).sort((a, b) => b.alpha - a.alpha)
+        // Distant grains resolve to a point. Only larger crystals have visible arms.
+        for (const flake of stars) {
+            const variety = rand();
+            if (flake.radius < 1.35) flake.shape = variety < .76 ? 'grain' : 'needle';
+            else if (variety < .20) flake.shape = 'needle';
+            else if (variety < .43) flake.shape = 'plate';
+            else flake.shape = flake.radius > 1.9 && variety > .65 ? 'fern' : 'star';
+            flake.fallSpeed = (5 + 21 * flake.depth) * (.7 + rand() * .72);
+            flake.swaySpeed = 1 + rand() * (3 + 6 * flake.depth);
+            flake.flutterRate = .48 + rand() * .95;
+            flake.spin = (rand() - .5) * .75;
+        }
+        stars.filter(star => star.alpha > .70).sort((a, b) => b.alpha - a.alpha)
             .slice(0, Math.max(1, Math.round(count * .025))).forEach(star => { star.sparkle = true; });
         return stars;
     }
@@ -69,7 +81,6 @@
         return { x: dx / Math.max(1, distance) * eased * 12, y: dy / Math.max(1, distance) * eased * 12, glow: eased };
     }
     function createConnections(stars, width, height, maxLength) {
-        // Neighbours are computed only when the sky changes, not on each frame.
         // Prefer short edges and bound each star's degree to avoid dense tangles.
         const candidates = [], degree = new Uint8Array(stars.length), edges = [];
         for (let a = 0; a < stars.length; a++) for (let b = a + 1; b < stars.length; b++) {
@@ -132,6 +143,21 @@
         const strength = age < 0 ? Math.max(0, 1 + age / 22) : Math.max(0, 1 - age / 100);
         return strength * strength * (3 - 2 * strength);
     }
+    function snowShapes(win) {
+        const grain = new win.Path2D();
+        grain.ellipse(0, 0, .79, 1, 0, 0, 2 * Math.PI);
+        const needle = new win.Path2D('M0 -1Q.42 -.28 .22 .35L0 1Q-.38 .32 -.22 -.3Z');
+        const plate = new win.Path2D('M0 -1 .87 -.5 .87 .5 0 1 -.87 .5 -.87 -.5Z M0 -.88V0L.75 .43 M0 0 -.75 .43');
+        const star = new win.Path2D(), fern = new win.Path2D();
+        const spoke = new win.Path2D('M0 0V-1');
+        const branch = new win.Path2D('M0 0V-1 M-.32 -.86 0 -.50 .32 -.86');
+        for (let arm = 0; arm < 6; arm++) {
+            const rotation = new win.DOMMatrix().rotate(arm * 60);
+            star.addPath(spoke, rotation);
+            fern.addPath(branch, rotation);
+        }
+        return { grain, needle, plate, star, fern };
+    }
     function init(win) {
         const doc = win.document;
         if (!doc.body.classList.contains('home-page') || doc.querySelector('.home-starfield')) return;
@@ -141,11 +167,14 @@
         doc.body.prepend(canvas);
         const ctx = canvas.getContext('2d');
         if (!ctx) { canvas.remove(); return; }
-        let width = 0, height = 0, stars = [], frame = 0, last = 0, color = '', paused = false;
+        const shapes = snowShapes(win);
+        const garlandBand = doc.querySelector('.home-garland-band');
+        let width = 0, height = 0, flakes = [], points = [], frame = 0, last = 0, color = '', paused = false;
         let mode = 'full', time = 0, touchUntil = 0, edges = [], edgeFade = 0, visibleEdges = 0;
+        let linksAt = -Infinity;
         let waves = [], wavesEnabled = CLICK_WAVES_ENABLED, lastWave = -Infinity, visibleWaveEdges = 0, press = null;
         const pointer = { active: false, x: 0, y: 0 };
-        readState = () => ({ mode, count: stars.length, edges: visibleEdges, touchActive: pointer.active && touchUntil > win.performance.now(),
+        readState = () => ({ mode, count: flakes.length, edges: visibleEdges, touchActive: pointer.active && touchUntil > win.performance.now(),
             wavesEnabled, waves: waves.length, waveEdges: visibleWaveEdges, waveReach: Math.max(0, ...waves.map(wave => wave.reach)) });
         configureWaves = enabled => {
             wavesEnabled = CLICK_WAVES_ENABLED && enabled !== false;
@@ -155,29 +184,55 @@
         const coarse = win.matchMedia('(pointer: coarse)');
         let touchLayout = false;
         function stop() { if (frame) win.cancelAnimationFrame(frame); frame = 0; }
-        function draw(timestamp, moving) {
+        function refreshLinks(timestamp) {
+            // Sample the flakes that are actually on screen, including their pointer offsets.
+            const layout = points.map(p => ({ u: p.x / width, v: p.y / height }));
+            edges = createConnections(layout, width, height, coarse.matches ? 90 : 120);
+            linksAt = timestamp;
+            return layout;
+        }
+        function draw(timestamp, moving, elapsed = 0) {
             ctx.clearRect(0, 0, width, height);
-            ctx.fillStyle = color;
             ctx.strokeStyle = color;
             if (touchUntil && timestamp > touchUntil) { pointer.active = false; touchUntil = 0; }
             const touchFade = touchUntil ? Math.min(1, Math.max(0, (touchUntil - timestamp) / 650)) : 1;
             if (!moving) waves = [];
             waves = waves.filter(wave => timestamp - wave.start < (wave.reach + 100) / wave.speed * 1000);
             const travelling = waves.map(wave => ({ ...wave, travelled: Math.max(0, timestamp - wave.start) * wave.speed / 1000 }));
-            const glowAt = distanceFor => Math.min(1, travelling.reduce((glow, wave) => glow + waveIntensity(distanceFor(wave), wave.travelled), 0));
-            const points = stars.map((star, i) => {
-                const x = star.u * width, y = star.v * height;
+            // A slow breeze moves the field together. Each flake also slips from
+            // side to side and changes its descent slightly as it turns in the air.
+            const wind = 1.4 + 3.8 * Math.sin(time * .27) + 1.6 * Math.sin(time * .63);
+            points = flakes.map((flake, i) => {
+                const flutter = Math.sin(time * flake.flutterRate + flake.phase);
+                let x = flake.u * width + (wind * (.5 + flake.depth) + flake.swaySpeed * flutter) * elapsed;
+                let y = flake.v * height + flake.fallSpeed * (1 - .12 * flutter * flutter) * elapsed;
+                if (y > height + 24 || x > width + 24 || x < -24) {
+                    if (y > height + 24) {
+                        y -= height + 48;
+                        x = Math.random() * width;
+                    } else {
+                        x += x < 0 ? width + 48 : -(width + 48);
+                    }
+                    // Sever links at the edge before the flake re-enters elsewhere.
+                    flake.dx = 0; flake.dy = 0;
+                    for (const wave of travelling) wave.distances[i] = Infinity;
+                    linksAt = -Infinity;
+                }
+                flake.u = x / width;
+                flake.v = y / height;
                 const target = moving ? influence(x, y, pointer, coarse.matches ? 100 : 155) : { x: 0, y: 0, glow: 0 };
-                star.dx += (target.x * touchFade - star.dx) * .13;
-                star.dy += (target.y * touchFade - star.dy) * .13;
-                const drift = moving && mode === 'full' && !touchLayout ? Math.sin(time / 8500 + star.phase) * 1.8 : 0;
-                const alpha = star.alpha + (moving ? Math.sin(time / 3700 + star.phase) * .025 : 0) + target.glow * touchFade * .16;
-                const waveGlow = glowAt(wave => wave.distances[i]);
-                return { x: x + star.dx + drift, y: y + star.dy + drift * .5, alpha: alpha + waveGlow * .12, glow: target.glow, waveGlow };
+                if (moving) {
+                    flake.dx += (target.x * touchFade - flake.dx) * .13;
+                    flake.dy += (target.y * touchFade - flake.dy) * .13;
+                }
+                const waveGlow = Math.min(1, travelling.reduce((sum, wave) => sum + waveIntensity(wave.distances[i], wave.travelled), 0));
+                const glow = target.glow * touchFade;
+                return { x: x + flake.dx, y: y + flake.dy, alpha: flake.alpha + glow * .22 + waveGlow * .24, glow, waveGlow, flutter };
             });
             edgeFade = moving ? edgeFade + ((pointer.active ? touchFade : 0) - edgeFade) * .14 : 0;
             visibleEdges = 0;
             if (edgeFade > .005) {
+                if (timestamp - linksAt >= 600) refreshLinks(timestamp);
                 const centre = { x: pointer.x, y: pointer.y, active: true };
                 ctx.lineWidth = .65;
                 edges.forEach(edge => {
@@ -190,16 +245,17 @@
                 });
             }
             visibleWaveEdges = 0;
-            if (travelling.length) {
+            travelling.forEach(wave => {
                 ctx.lineWidth = .85;
-                edges.forEach(edge => {
+                wave.edges.forEach(edge => {
+                    const da = wave.distances[edge.a], db = wave.distances[edge.b];
+                    if (!Number.isFinite(da) || !Number.isFinite(db)) return;
                     const a = points[edge.a], b = points[edge.b];
                     const slices = Math.max(1, Math.ceil(edge.distance / 20));
                     let lit = false;
                     for (let i = 0; i < slices; i++) {
                         const from = i / slices, to = (i + 1) / slices, middle = (from + to) / 2;
-                        const glow = glowAt(wave => Math.min(wave.distances[edge.a] + middle * edge.distance,
-                            wave.distances[edge.b] + (1 - middle) * edge.distance));
+                        const glow = waveIntensity(Math.min(da + middle * edge.distance, db + (1 - middle) * edge.distance), wave.travelled);
                         if (glow < .015) continue;
                         ctx.globalAlpha = glow * (mode === 'medium' ? .15 : .22);
                         ctx.beginPath();
@@ -209,20 +265,24 @@
                     }
                     if (lit) visibleWaveEdges++;
                 });
-            }
-            stars.forEach((star, i) => {
-                const point = points[i], px = point.x, py = point.y;
-                ctx.globalAlpha = point.alpha;
-                ctx.beginPath(); ctx.arc(px, py, star.radius + point.waveGlow * .3, 0, Math.PI * 2); ctx.fill();
-                if (star.sparkle) {
-                    const size = star.radius * 2.2 + point.glow * .5;
-                    ctx.globalAlpha = point.alpha * .5;
-                    ctx.lineWidth = .65;
-                    ctx.beginPath();
-                    ctx.moveTo(px - size, py); ctx.lineTo(px + size, py);
-                    ctx.moveTo(px, py - size); ctx.lineTo(px, py + size);
-                    ctx.stroke();
+            });
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.fillStyle = color;
+            flakes.forEach((flake, i) => {
+                const p = points[i], size = flake.radius + (flake.sparkle ? .17 : 0) + p.glow * .22 + p.waveGlow * .32;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(flake.phase + time * flake.spin + .18 * p.flutter);
+                ctx.scale(size * (.86 + .14 * p.flutter), size);
+                ctx.globalAlpha = Math.min(1, p.alpha);
+                if (flake.shape === 'grain' || flake.shape === 'needle') {
+                    ctx.fill(shapes[flake.shape]);
+                } else {
+                    ctx.lineWidth = (.56 + .18 * flake.depth) / size;
+                    ctx.stroke(shapes[flake.shape]);
                 }
+                ctx.restore();
             });
             ctx.globalAlpha = 1;
         }
@@ -231,16 +291,18 @@
             if (paused || doc.hidden || mode === 'off') return;
             const delta = timestamp - last;
             if (delta >= (coarse.matches ? 1000 / 24 : 1000 / 30)) {
-                time += last ? Math.min(delta, 70) : 0;
+                const elapsed = last ? Math.min(delta, 70) / 1000 * (mode === 'medium' ? .5 : 1) : 0;
+                time += elapsed;
                 last = timestamp;
-                draw(timestamp, true);
+                draw(timestamp, true, elapsed);
             }
             frame = win.requestAnimationFrame(tick);
         }
         function resume() {
             stop(); last = 0;
-            if (!paused && !doc.hidden && mode !== 'off') frame = win.requestAnimationFrame(tick);
-            else draw(win.performance.now(), false);
+            const active = !paused && !doc.hidden && mode !== 'off';
+            if (!active || !points.length) draw(win.performance.now(), false);
+            if (active) frame = win.requestAnimationFrame(tick);
             canvas.dataset.motion = mode;
         }
         function settings() {
@@ -263,24 +325,25 @@
             canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             if (!keepSky) {
-                stars = createStars(width, height);
+                flakes = createStars(width, height);
             } else if (height > oldHeight) {
                 // A larger display may expose a new strip. Preserve existing pixel positions.
-                stars.forEach(star => { star.v *= oldHeight / height; });
+                flakes.forEach(flake => { flake.v *= oldHeight / height; });
                 const extra = createStars(width, height).filter(star => star.v * height >= oldHeight);
-                stars.push(...extra.slice(0, 180 - stars.length));
+                flakes.push(...extra.slice(0, 180 - flakes.length));
             }
-            edges = createConnections(stars, width, height, coarse.matches ? 90 : 120);
+            points = []; edges = []; linksAt = -Infinity;
             waves = []; visibleWaveEdges = 0; press = null;
-            canvas.dataset.count = String(stars.length);
+            canvas.dataset.count = String(flakes.length);
             settings();
         }
         doc.addEventListener('pointermove', event => {
             if (press && event.pointerId === press.id && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) press = null;
             if (event.pointerType === 'touch' || mode === 'off') return;
-            pointer.x = event.clientX; pointer.y = event.clientY; pointer.active = true;
+            pointer.x = event.clientX; pointer.y = event.clientY; pointer.active = event.target !== garlandBand;
         }, { passive: true });
         doc.addEventListener('pointerdown', event => {
+            if (event.target === garlandBand) { press = null; pointer.active = false; touchUntil = 0; return; }
             if (mode !== 'off' && wavesEnabled && !doc.body.classList.contains('modal-open') && event.isPrimary !== false && event.button === 0 &&
                 !event.target.closest('a, button, input, textarea, select, label, summary, [role="dialog"], [contenteditable="true"]')) {
                 press = { id: event.pointerId, x: event.clientX, y: event.clientY, start: win.performance.now() };
@@ -294,10 +357,12 @@
             const now = win.performance.now();
             if (!tap || tap.id !== event.pointerId || mode === 'off' || !wavesEnabled || waves.length >= 3 || now - tap.start > 700 ||
                 now - lastWave < 240 || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 10) return;
-            const plan = createWavePlan(stars, edges, width, height, tap.x, tap.y, coarse.matches ? 140 : 220);
+            const layout = refreshLinks(now);
+            const plan = createWavePlan(layout, edges, width, height, tap.x, tap.y, coarse.matches ? 140 : 220);
             if (!plan) return;
             lastWave = now;
-            waves.push({ ...plan, start: now, speed: coarse.matches ? 400 : 520 });
+            // A wave keeps its paths while the hover graph finds new neighbours.
+            waves.push({ ...plan, edges, start: now, speed: coarse.matches ? 400 : 520 });
         }, { passive: true });
         // A touch pointer leaves the document on finger-up: let its soft pulse finish.
         doc.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') pointer.active = false; });
