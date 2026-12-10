@@ -3643,12 +3643,1047 @@
         }
       ],
       "navTitle": "Испарение, насыщенный пар и кипение"
+    },
+    {
+      "id": "poverkhnostnoe-natyazhenie",
+      "type": "subsection",
+      "title": "1.38 Поверхностное натяжение",
+      "content": "",
+      "children": [
+        {
+          "id": "surface-plateau",
+          "type": "experiment",
+          "title": "Опыт Плато",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-plateau-solution",
+              "type": "paragraph",
+              "title": "",
+              "content": "Большую каплю анилина вводят в раствор поваренной соли. \\(\\rho_{\\text{р-ра}}=\\rho_{\\text{анилина}}\\). Капля будет находиться в равновесии, форма останется сферической. Если разбить каплю, то много шариков собираются вместе.",
+              "children": []
+            },
+            {
+              "id": "surface-plateau-sphere",
+              "type": "paragraph",
+              "title": "",
+              "content": "Энергетически выгодно сохранять форму шара.",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-molecular-layer",
+          "type": "properties",
+          "title": "Поверхностный слой жидкости",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-packing",
+              "type": "paragraph",
+              "title": "",
+              "content": "Жидкость — плотно упакованные шары.",
+              "children": []
+            },
+            {
+              "id": "surface-molecular-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-molecules.svg",
+              "alt": "В сосуде показаны молекулы у поверхности и внутри жидкости. Справа ряд молекул 1–5 и стрелки сил с индексами из тетради.",
+              "caption": "Молекулы у поверхности и внутри жидкости."
+            },
+            {
+              "id": "surface-transfer-work",
+              "type": "paragraph",
+              "title": "",
+              "content": "При увеличении поверхности жидкости за счёт внешнего воздействия часть молекул из внутренних областей жидкости переходит на её поверхность. Силы притяжения совершают отрицательную работу.",
+              "children": []
+            },
+            {
+              "id": "surface-molecule-energy",
+              "type": "paragraph",
+              "title": "",
+              "content": "Происходит увеличение потенциальной энергии молекул, перешедших из глубины жидкости на поверхность. Молекулы поверхностного слоя обладают избытком потенциальной энергии по сравнению с молекулами внутри жидкости.",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-energy-definition",
+          "type": "statement",
+          "title": "Поверхностная энергия",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-energy-wording",
+              "type": "paragraph",
+              "title": "",
+              "content": "Избыточную потенциальную энергию, которой обладают молекулы на поверхности жидкости, называют поверхностной энергией.",
+              "children": []
+            },
+            {
+              "id": "surface-internal-energy",
+              "type": "paragraph",
+              "title": "",
+              "content": "С точки зрения термодинамики — один из видов внутренней энергии.",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-tension-definition",
+          "type": "definition",
+          "title": "",
+          "content": "удельная поверхностная энергия, т. е. энергия на единицу площади.",
+          "children": [],
+          "term": "Поверхностное натяжение",
+          "separator": "—"
+        },
+        {
+          "id": "surface-energy-coefficient",
+          "type": "statement",
+          "title": "Коэффициент поверхностного натяжения",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-coefficient-energy-formula",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\sigma=\\frac{U_{\\text{пов}}}{S},\\qquad [\\sigma]=\\left[\\frac{\\text{Н}}{\\text{м}}\\right]"
+            },
+            {
+              "id": "surface-energy-sphere",
+              "type": "paragraph",
+              "title": "",
+              "content": "Любое тело стремится к минимуму потенциальной энергии. Для данного объёма площадь минимальна, если форма — шар.",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-film-experiment",
+          "type": "experiment",
+          "title": "Опыт с мыльной плёнкой",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-film-frame-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-film-frame.svg",
+              "alt": "Мыльная плёнка в неподвижной рамке тянет подвижную сторону длиной d вправо.",
+              "caption": "Неподвижная рамка, подвижная сторона и мыльная плёнка."
+            },
+            {
+              "id": "surface-film-contracts",
+              "type": "paragraph",
+              "title": "",
+              "content": "Оттягиваем и отпускаем подвижную рамку. Плёнка сожмётся.",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-force-definition",
+          "type": "statement",
+          "title": "Сила поверхностного натяжения",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-force-wording",
+              "type": "paragraph",
+              "title": "",
+              "content": "Силу, которая действует вдоль поверхности жидкости перпендикулярно линии, ограничивающей эту поверхность, и стремится сократить её до минимума, называют силой поверхностного натяжения.",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-film-derivation",
+          "type": "derivation",
+          "title": "Работа сил при растяжении плёнки",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-film-work-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-film-work.svg",
+              "alt": "Подвижная сторона смещена влево от положения, показанного пунктиром. Внешняя сила тянет её влево, сила поверхностного натяжения направлена вправо.",
+              "caption": "Смещение подвижной стороны рамки на \\(\\Delta x\\)."
+            },
+            {
+              "id": "surface-film-external-work",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "A=F\\Delta x"
+            },
+            {
+              "id": "surface-film-two-sides",
+              "type": "paragraph",
+              "title": "",
+              "content": "Сила поверхностного натяжения действует с внутренней и внешней сторон плёнки.",
+              "children": []
+            },
+            {
+              "id": "surface-film-tension-work",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "A'=-2F_{\\text{пов}}\\Delta x,\\qquad A'=-\\Delta E_{\\text{пов}}"
+            },
+            {
+              "id": "surface-film-energy-change",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\begin{gathered}\n\\Delta E_{\\text{пов}}=2\\sigma\\Delta S,\\qquad \\Delta S=d\\Delta x\\\\\n\\Delta E_{\\text{пов}}=2d\\sigma\\Delta x\n\\end{gathered}"
+            },
+            {
+              "id": "surface-film-cancel-work",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "-2F_{\\text{пов}}\\Delta x=-2d\\sigma\\Delta x"
+            },
+            {
+              "id": "surface-force-coefficient-formula",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\sigma=\\frac{F_{\\text{пов}}}{d},\\qquad F_{\\text{пов}}=d\\sigma"
+            }
+          ]
+        },
+        {
+          "id": "surface-temperature-dependence",
+          "type": "paragraph",
+          "title": "",
+          "content": "\\(\\sigma\\) убывает при увеличении \\(T\\) и зависит от растворённых в жидкости примесей.",
+          "children": []
+        }
+      ],
+      "navTitle": "Поверхностное натяжение"
+    },
+    {
+      "id": "smachivanie-i-nesmachivanie",
+      "type": "subsection",
+      "title": "1.39 Смачивание и несмачивание",
+      "content": "",
+      "children": [
+        {
+          "id": "surface-contact-forces",
+          "type": "properties",
+          "title": "Силы на границе капли",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-contact-not-wetting",
+              "type": "paragraph",
+              "title": "",
+              "content": "Если молекулы жидкости притягиваются друг к другу сильнее, чем к молекулам твёрдого тела, силы притяжения молекул жидкости собирают её в капельку. Жидкость не смачивает поверхность.",
+              "children": []
+            },
+            {
+              "id": "surface-contact-wetting",
+              "type": "paragraph",
+              "title": "",
+              "content": "Если молекулы жидкости притягиваются друг к другу слабее, чем к молекулам твёрдого тела, жидкость стремится притянуться к поверхности, расплыться по ней. Жидкость смачивает поверхность.",
+              "children": []
+            },
+            {
+              "id": "surface-droplet-angles-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-wetting-drops.svg",
+              "alt": "Капля при несмачивании с тупым краевым углом и капля при смачивании с острым краевым углом. На каждой схеме показаны три силы в точке контакта.",
+              "caption": "Краевой угол \\(\\theta\\) и силы в точке контакта."
+            },
+            {
+              "id": "surface-contact-labels",
+              "type": "paragraph",
+              "title": "",
+              "content": "\\(\\text{тг}\\) — твёрдое тело и газ, \\(\\text{жт}\\) — жидкость и твёрдое тело, \\(\\text{жг}\\) — жидкость и газ.",
+              "children": []
+            },
+            {
+              "id": "surface-contact-equilibrium",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "F_{\\text{тг}}=F_{\\text{жт}}+F_{\\text{жг}}\\cos\\theta"
+            },
+            {
+              "id": "surface-contact-angle-formula",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\cos\\theta=\\frac{F_{\\text{тг}}-F_{\\text{жт}}}{F_{\\text{жг}}}"
+            },
+            {
+              "id": "surface-obtuse-angle",
+              "type": "paragraph",
+              "title": "",
+              "content": "\\(F_{\\text{тг}}<F_{\\text{жт}}\\), \\(\\cos\\theta<0\\), \\(\\theta\\) — тупой угол.",
+              "children": []
+            },
+            {
+              "id": "surface-acute-angle",
+              "type": "paragraph",
+              "title": "",
+              "content": "\\(F_{\\text{тг}}>F_{\\text{жт}}\\), \\(\\cos\\theta>0\\).",
+              "children": []
+            },
+            {
+              "id": "surface-contact-limits",
+              "type": "paragraph",
+              "title": "",
+              "content": "Полное смачивание — \\(\\theta=0^\\circ\\). Полное несмачивание — \\(\\theta=180^\\circ\\).",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-wall-menisci-figure",
+          "type": "image",
+          "title": "",
+          "content": "",
+          "children": [],
+          "src": "images/notes/physics-10/surface-menisci.svg",
+          "alt": "Жидкость у вертикальной стенки. При смачивании мениск поднят у стенки, при несмачивании — опущен.",
+          "caption": "Смачивание и несмачивание у стенки."
+        },
+        {
+          "id": "surface-meniscus-definition",
+          "type": "definition",
+          "title": "",
+          "content": "изогнутая поверхность жидкости.",
+          "children": [],
+          "term": "Мениск",
+          "separator": "—"
+        }
+      ],
+      "navTitle": "Смачивание и несмачивание"
+    },
+    {
+      "id": "kapillyary",
+      "type": "subsection",
+      "title": "1.40 Капилляры",
+      "content": "",
+      "children": [
+        {
+          "id": "surface-capillary-definition",
+          "type": "statement",
+          "title": "Капилляр",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-capillary-wording",
+              "type": "paragraph",
+              "title": "",
+              "content": "Капилляром является сосуд, поперечный размер которого очень мал («тонкие узкие трубки»).",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-rise-force-balance",
+          "type": "derivation",
+          "title": "Подъём жидкости в капилляре",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-rise-level-note",
+              "type": "paragraph",
+              "title": "",
+              "content": "Жидкость поднялась над свободной поверхностью жидкости.",
+              "children": []
+            },
+            {
+              "id": "surface-capillary-force-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-capillary-forces.svg",
+              "alt": "Радиус капилляра r, высота поднявшегося столба h, вес mg и разложение силы поверхностного натяжения на составляющие.",
+              "caption": "Силы, действующие на поднявшуюся в капилляре жидкость."
+            },
+            {
+              "id": "surface-capillary-hemisphere-context",
+              "type": "remark",
+              "title": "Запись под рисунком",
+              "content": "",
+              "children": [
+                {
+                  "id": "surface-capillary-hemisphere-note",
+                  "type": "paragraph",
+                  "title": "",
+                  "content": "Если капилляр — цилиндрический, то полусфера.",
+                  "children": []
+                },
+                {
+                  "id": "surface-capillary-complete-wetting",
+                  "type": "paragraph",
+                  "title": "",
+                  "content": "При полном смачивании \\(\\theta=0^\\circ\\). Из соотношения \\(R=r/\\cos\\theta\\) в капиллярном методе следует \\(R=r\\).",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "surface-capillary-equilibrium",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\vec F_{\\text{пов}}+m\\vec g=\\vec 0,\\qquad F_{\\text{пов}}=mg"
+            },
+            {
+              "id": "surface-capillary-small-piece",
+              "type": "paragraph",
+              "title": "",
+              "content": "Маленький кусочек контура.",
+              "children": []
+            },
+            {
+              "id": "surface-capillary-force-components",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\Delta\\vec F_{\\text{пов}}=\\Delta\\vec F_{\\perp}+\\Delta\\vec F_{\\parallel}"
+            },
+            {
+              "id": "surface-capillary-resultant",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\vec F_{\\text{пов}}=\\underbrace{\\sum\\Delta\\vec F_{\\perp}}_{0}+\\sum\\Delta\\vec F_{\\parallel}"
+            },
+            {
+              "id": "surface-capillary-vertical-component",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\Delta F_{\\parallel}=\\Delta F\\cos\\theta=\\sigma\\Delta l\\cos\\theta"
+            },
+            {
+              "id": "surface-capillary-vertical-sum",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\begin{aligned}\nF_{\\text{пов}}&=\\sigma\\cos\\theta\\sum\\Delta l\\\\\n              &=\\sigma\\cos\\theta\\cdot 2\\pi r\n\\end{aligned}"
+            },
+            {
+              "id": "surface-capillary-balance-expanded",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\sigma\\cos\\theta\\cdot2\\pi r=mg=\\rho\\pi r^2hg"
+            },
+            {
+              "id": "surface-capillary-height-force",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "h=\\frac{2\\sigma\\cos\\theta}{\\rho rg}"
+            }
+          ]
+        },
+        {
+          "id": "surface-cylinder-meniscus-exercise",
+          "type": "reminder",
+          "title": "Самостоятельно",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-cylinder-meniscus-wording",
+              "type": "paragraph",
+              "title": "",
+              "content": "Для цилиндрического мениска.",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-flame-experiment",
+          "type": "experiment",
+          "title": "Опыт со свечкой и пузырём",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-flame-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-bubble-candle.svg",
+              "alt": "Пузырь на конце изогнутой трубки. Стрелка в трубке направлена к отклоняющемуся пламени свечки.",
+              "caption": "Трубка направлена от пузыря к пламени свечки."
+            },
+            {
+              "id": "surface-flame-pressure",
+              "type": "paragraph",
+              "title": "",
+              "content": "Пламя свечки отклоняется. \\(p_{\\text{внутри}}>p_{\\text{снаружи}}\\).",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-different-levels-figure",
+          "type": "image",
+          "title": "",
+          "content": "",
+          "children": [],
+          "src": "images/notes/physics-10/surface-capillary-levels.svg",
+          "alt": "Сосуд и капилляр. Два уровня вынесены пунктиром, разность уровней обозначена h.",
+          "caption": "Капилляр и разность уровней \\(h\\)."
+        }
+      ],
+      "navTitle": "Капилляры"
+    },
+    {
+      "id": "davlenie-laplasa",
+      "type": "subsection",
+      "title": "1.41 Давление Лапласа под искривлённой поверхностью жидкости",
+      "content": "",
+      "children": [
+        {
+          "id": "surface-pressure-comparison",
+          "type": "statement",
+          "title": "Давление под поверхностью жидкости",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-pressure-comparison-wording",
+              "type": "paragraph",
+              "title": "",
+              "content": "Давление непосредственно под выпуклой поверхностью жидкости больше давления под плоской поверхностью жидкости, а давление под вогнутой поверхностью меньше давления под плоской.",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-laplace-derivation",
+          "type": "derivation",
+          "title": "Поправка Лапласа для сферической поверхности",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-laplace-piston-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-laplace-piston.svg",
+              "alt": "Сферическая поверхность соединена трубкой с цилиндром и поршнем. Пунктиром показано изменение размера поверхности.",
+              "caption": "Сферическая поверхность и поршень."
+            },
+            {
+              "id": "surface-laplace-pressure-work",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "A=-p\\Delta V"
+            },
+            {
+              "id": "surface-laplace-energy-work",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "A=-\\Delta E_{\\text{пов}}=-\\sigma\\Delta S"
+            },
+            {
+              "id": "surface-laplace-small-change",
+              "type": "paragraph",
+              "title": "",
+              "content": "В последних равенствах для \\(\\Delta V\\) и \\(\\Delta S\\) оставлены только члены первого порядка по \\(\\Delta r\\).",
+              "children": []
+            },
+            {
+              "id": "surface-laplace-volume-change",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\begin{aligned}\n\\Delta V&=\\frac{4}{3}\\pi(r+\\Delta r)^3-\\frac{4}{3}\\pi r^3\\\\\n        &=4\\pi r^2\\Delta r\n\\end{aligned}"
+            },
+            {
+              "id": "surface-laplace-area-change",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\begin{aligned}\n\\Delta S&=4\\pi(r+\\Delta r)^2-4\\pi r^2\\\\\n        &=8\\pi r\\Delta r\n\\end{aligned}"
+            },
+            {
+              "id": "surface-laplace-work-balance",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "-p\\cdot4\\pi r^2\\Delta r=-\\sigma\\cdot8\\pi r\\Delta r"
+            },
+            {
+              "id": "surface-laplace-correction",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "p=\\frac{2\\sigma}{r}"
+            }
+          ]
+        },
+        {
+          "id": "surface-laplace-pressure-signs",
+          "type": "properties",
+          "title": "Плоская, выпуклая и вогнутая поверхности",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-laplace-surfaces-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-laplace-surfaces.svg",
+              "alt": "Давление над каждой поверхностью равно p₀. Под плоской поверхностью p = p₀, под выпуклой p = p₀ + 2σ/r, под вогнутой p = p₀ − 2σ/r.",
+              "caption": "Давление под плоской, выпуклой и вогнутой поверхностями."
+            },
+            {
+              "id": "surface-laplace-sign-formulas",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\begin{array}{ll}\np=p_0 & \\text{плоская},\\\\\np=p_0+\\dfrac{2\\sigma}{r} & \\text{выпуклая},\\\\\np=p_0-\\dfrac{2\\sigma}{r} & \\text{вогнутая}.\n\\end{array}"
+            }
+          ]
+        },
+        {
+          "id": "surface-laplace-capillary",
+          "type": "derivation",
+          "title": "Высота подъёма через давление под мениском",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-capillary-pressure-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-capillary-pressure.svg",
+              "alt": "Точка A под мениском. Точки B и C на уровне плоской части свободной поверхности. Разность высот обозначена h.",
+              "caption": "Точки \\(A\\), \\(B\\) и \\(C\\) под поверхностью жидкости."
+            },
+            {
+              "id": "surface-laplace-capillary-radius",
+              "type": "paragraph",
+              "title": "",
+              "content": "Здесь \\(r\\) — радиус кривизны мениска. В описании капиллярного метода этот радиус обозначен \\(R\\).",
+              "children": []
+            },
+            {
+              "id": "surface-pressure-a",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "p_A=p_0-\\frac{2\\sigma}{r}"
+            },
+            {
+              "id": "surface-pressure-b",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\begin{aligned}\np_B&=p_A+\\rho gh\\\\\n   &=p_0-\\frac{2\\sigma}{r}+\\rho gh\n\\end{aligned}"
+            },
+            {
+              "id": "surface-pressure-b-c",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "p_B=p_C=p_0"
+            },
+            {
+              "id": "surface-hydrostatic-balance",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "p_0-\\frac{2\\sigma}{r}+\\rho gh=p_0"
+            },
+            {
+              "id": "surface-laplace-rise-height",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "h=\\frac{2\\sigma}{\\rho gr}"
+            }
+          ]
+        }
+      ],
+      "navTitle": "Давление Лапласа"
+    },
+    {
+      "id": "metody-opredeleniya-poverkhnostnogo-natyazheniya",
+      "type": "subsection",
+      "title": "1.42 Методы определения коэффициента поверхностного натяжения жидкостей",
+      "content": "",
+      "children": [
+        {
+          "id": "surface-method-capillary",
+          "type": "experiment",
+          "title": "1. Капиллярный метод",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-method-height-intro",
+              "type": "paragraph",
+              "title": "",
+              "content": "Метод основан на использовании соотношения",
+              "children": []
+            },
+            {
+              "id": "surface-method-height",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "h=\\frac{2\\sigma}{\\rho gR}=\\frac{2\\sigma\\cos\\theta}{\\rho gr}"
+            },
+            {
+              "id": "surface-method-radius",
+              "type": "paragraph",
+              "title": "",
+              "content": "где \\(R=r/\\cos\\theta\\), \\(\\theta\\) — краевой угол, радиус капилляра — \\(r\\), радиус кривизны мениска — \\(R\\).",
+              "children": []
+            },
+            {
+              "id": "surface-fountain-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-fountain.jpg",
+              "alt": "Фотография фонтана из приложенного материала.",
+              "caption": "Фонтан."
+            },
+            {
+              "id": "surface-method-capillary-measure",
+              "type": "paragraph",
+              "title": "",
+              "content": "Для определения коэффициента поверхностного натяжения жидкости измеряют высоту \\(h\\) поднятия её уровня в капилляре известного радиуса \\(r\\).",
+              "children": []
+            },
+            {
+              "id": "surface-method-capillary-sigma",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\sigma=\\frac{\\rho ghr}{2\\cos\\theta}"
+            },
+            {
+              "id": "surface-method-capillary-limitation",
+              "type": "paragraph",
+              "title": "",
+              "content": "Основной недостаток этого метода — сложность определения величины краевого угла \\(\\theta\\). Поэтому использовать этот метод удобно только в тех случаях, когда смачивание близко к идеальному и \\(\\cos\\theta\\approx1\\).",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-method-rebinder",
+          "type": "experiment",
+          "title": "2. Метод Ребиндера (метод определения максимального давления в пузырьке)",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-rebinder-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-rebinder.svg",
+              "alt": "Исследуемая жидкость 1, капиллярная трубка 2, резиновая пробка и отвод к водяному насосу. Узкий конец трубки касается мениска, под ним изображён пузырёк.",
+              "caption": "Схема метода Ребиндера по рисунку FizPortal.ru из приложенного материала."
+            },
+            {
+              "id": "surface-method-rebinder-apparatus",
+              "type": "paragraph",
+              "title": "",
+              "content": "В исследуемую жидкость 1, находящуюся в сосуде, вертикально опускается капиллярная трубка 2, узкий конец которой диаметром не более 0,5 мм касается мениска исследуемой жидкости. Другим концом эта трубка сообщается с атмосферным воздухом, поэтому внутри капилляра поддерживается атмосферное давление \\(p_0\\).",
+              "children": []
+            },
+            {
+              "id": "surface-method-rebinder-pump",
+              "type": "paragraph",
+              "title": "",
+              "content": "Давление \\(p\\) над исследуемой жидкостью постепенно уменьшают с помощью водяного насоса. Разность давлений \\((p_0-p)\\) стремится выдуть пузырёк воздуха из капилляра в жидкость, но этому противодействует добавочное давление",
+              "children": []
+            },
+            {
+              "id": "surface-method-rebinder-laplace",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\Delta p=\\frac{2\\sigma}{r}"
+            },
+            {
+              "id": "surface-method-rebinder-bubble",
+              "type": "paragraph",
+              "title": "",
+              "content": "создаваемое силами поверхностного натяжения жидкости в образующемся пузырьке радиуса \\(r\\) и направленное к центру пузырька. Наконец, при некоторой разности давлений \\((p_0-p)\\) из капиллярной трубки выдувается в жидкость воздушный пузырёк.",
+              "children": []
+            },
+            {
+              "id": "surface-method-rebinder-manometer",
+              "type": "paragraph",
+              "title": "",
+              "content": "Разность давлений \\((p_0-p)\\), максимальная в этот момент, измеряется U-образным манометром и равна \\(\\rho gh\\), где \\(\\rho\\) — плотность жидкости в манометре, \\(h\\) — разность её уровней. Таким образом, в момент выдувания пузырька имеет место равенство",
+              "children": []
+            },
+            {
+              "id": "surface-method-rebinder-equation-1",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\rho gh=\\frac{2\\sigma}{r}\\tag{1}"
+            },
+            {
+              "id": "surface-method-rebinder-reference-liquid",
+              "type": "paragraph",
+              "title": "",
+              "content": "Здесь неизвестен радиус \\(r\\) выдуваемого пузырька, измерить который крайне затруднительно. Поэтому прибегают к использованию эталонной жидкости, коэффициент поверхностного натяжения \\(\\sigma_0\\) которой известен и близок к коэффициенту поверхностного натяжения \\(\\sigma\\) исследуемой жидкости. При этом полагают, что радиусы пузырьков, выдуваемых из одного и того же капилляра в обоих случаях, будут одинаковы.",
+              "children": []
+            },
+            {
+              "id": "surface-method-rebinder-reference-height",
+              "type": "paragraph",
+              "title": "",
+              "content": "Теперь вместо исследуемой жидкости в сосуд наливают эталонную жидкость и измеряют по манометру максимальную разность уровней \\(h_0\\), при которой пузырёк воздуха выдувается в эталонной жидкости и выполняется равенство",
+              "children": []
+            },
+            {
+              "id": "surface-method-rebinder-equation-2",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\rho gh_0=\\frac{2\\sigma_0}{r}\\tag{2}"
+            },
+            {
+              "id": "surface-method-rebinder-division",
+              "type": "paragraph",
+              "title": "",
+              "content": "Разделив уравнение (1) на (2) и решив относительно \\(\\sigma\\), получаем формулу для вычисления поверхностного натяжения исследуемой жидкости",
+              "children": []
+            },
+            {
+              "id": "surface-method-rebinder-sigma",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\sigma=\\sigma_0\\frac{h}{h_0}"
+            },
+            {
+              "id": "surface-method-rebinder-interfaces",
+              "type": "paragraph",
+              "title": "",
+              "content": "Рассмотренным методом можно определять поверхностное натяжение и на границе раздела двух не смешивающихся жидкостей. В этом случае узкий конец капиллярной трубки должен касаться поверхности раздела этих жидкостей, но при этом следует обязательно учитывать гидростатическое давление \\(\\rho_1 gH\\) жидкости, расположенной сверху, толщина слоя которой равна \\(H\\), а плотность — \\(\\rho_1\\).",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-method-stalagmometer",
+          "type": "experiment",
+          "title": "3. Сталагмометрический метод (метод счёта капель)",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-method-drop-shape",
+              "type": "paragraph",
+              "title": "",
+              "content": "Под действием поверхностного натяжения свободная поверхность капель жидкости стремится принять шарообразную форму, соответствующую наименьшей поверхностной энергии и наименьшей площади свободной поверхности. Их форма тем ближе к шаровой, чем меньше вес капель, поскольку для малых капель сила поверхностного натяжения превосходит силу тяжести.",
+              "children": []
+            },
+            {
+              "id": "surface-method-drop-size",
+              "type": "paragraph",
+              "title": "",
+              "content": "Форма и размер капель, отрывающихся от конца капиллярной трубки, зависят не только от силы поверхностного натяжения, но и от диаметра трубки и плотности вытекающей жидкости. При вытекании жидкости из капиллярной трубки размер капли постепенно растёт.",
+              "children": []
+            },
+            {
+              "id": "surface-drop-count-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-drop-count.svg",
+              "alt": "На конце капиллярной трубки диаметром d₁ образуется капля с шейкой диаметром d. Сила тяжести направлена вниз, сила поверхностного натяжения — вверх.",
+              "caption": "Образование капли по рисунку FizPortal.ru из приложенного материала."
+            },
+            {
+              "id": "surface-method-neck",
+              "type": "paragraph",
+              "title": "",
+              "content": "Перед отрывом капли образуется шейка, диаметр \\(d\\) которой несколько меньше диаметра \\(d_1\\) капиллярной трубки. По окружности шейки капли действуют силы поверхностного натяжения, удерживающие каплю.",
+              "children": []
+            },
+            {
+              "id": "surface-method-drop-balance",
+              "type": "paragraph",
+              "title": "",
+              "content": "По мере увеличения размера капли растёт сила тяжести \\(mg\\), стремящаяся оторвать её. В момент отрыва капли она равна результирующей силе поверхностного натяжения \\(F_{\\text{н}}=\\pi d\\sigma\\).",
+              "children": []
+            },
+            {
+              "id": "surface-method-drop-detachment",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\pi d\\sigma=mg"
+            },
+            {
+              "id": "surface-method-drop-calculation",
+              "type": "paragraph",
+              "title": "",
+              "content": "Отсюда следует, что, измеряя массу \\(m\\) одной капли и зная диаметр \\(d\\) шейки капли, можно вычислить коэффициент поверхностного натяжения.",
+              "children": []
+            },
+            {
+              "id": "surface-method-drop-sigma",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\sigma=\\frac{mg}{\\pi d}"
+            },
+            {
+              "id": "surface-method-drop-mass",
+              "type": "paragraph",
+              "title": "",
+              "content": "Массу одной капли определяют взвешиванием на аналитических весах определённого отсчитанного количества капель (отсюда и название метода) и последующего вычисления средней массы одной капли.",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "surface-method-ring",
+          "type": "experiment",
+          "title": "4. Метод отрыва кольца",
+          "content": "",
+          "children": [
+            {
+              "id": "surface-method-ring-forces",
+              "type": "paragraph",
+              "title": "",
+              "content": "На поверхность исследуемой жидкости помещают кольцо или рамку. Если жидкость смачивает кольцо, то силы поверхностного натяжения \\(F_1\\) и \\(F_2\\), действующие на его наружную и внутреннюю поверхности диаметрами \\(D\\) и \\(d\\), направлены внутрь жидкости.",
+              "children": []
+            },
+            {
+              "id": "surface-ring-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-ring.svg",
+              "alt": "Отрыв кольца. Вверху сила F направлена вверх, силы F₁ и F₂ направлены вниз. Внизу вид кольца сверху, наружный диаметр D, внутренний d.",
+              "caption": "Отрыв кольца по рисунку FizPortal.ru из приложенного материала."
+            },
+            {
+              "id": "surface-method-ring-resultant",
+              "type": "paragraph",
+              "title": "",
+              "content": "Эти силы создают суммарную силу поверхностного натяжения, равную",
+              "children": []
+            },
+            {
+              "id": "surface-method-ring-equation-3",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "F_{\\text{п}}=\\sigma\\pi(D+d)\\tag{3}"
+            },
+            {
+              "id": "surface-method-ring-lift",
+              "type": "paragraph",
+              "title": "",
+              "content": "Чтобы оторвать кольцо от поверхности жидкости, надо приложить направленную вверх силу \\(F\\), которая скомпенсирует силу тяжести \\(mg\\) кольца и силу поверхностного натяжения \\(F_{\\text{п}}\\).",
+              "children": []
+            },
+            {
+              "id": "surface-method-ring-equation-4",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "F=F_{\\text{п}}+mg\\tag{4}"
+            },
+            {
+              "id": "surface-method-ring-calculation",
+              "type": "paragraph",
+              "title": "",
+              "content": "Измерив с помощью динамометра или весов силу \\(F\\) отрыва кольца и зная его массу и размеры, из соотношений (3) и (4) получают выражение для коэффициента поверхностного натяжения жидкости",
+              "children": []
+            },
+            {
+              "id": "surface-method-ring-sigma",
+              "type": "formula",
+              "title": "",
+              "content": "",
+              "children": [],
+              "latex": "\\sigma=\\frac{F-mg}{\\pi(D+d)}"
+            }
+          ]
+        }
+      ],
+      "navTitle": "Методы определения поверхностного натяжения"
     }
   ],
   "order": 1,
-  "revision": 27,
+  "revision": 28,
   "createdAt": 1788739200000,
-  "updatedAt": "2026-11-28T21:24:18.648Z",
+  "updatedAt": "2026-12-10T18:24:40.105Z",
   "updatedBy": "codex",
   "reviewStatus": "published"
 }

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 416 496" role="img" aria-labelledby="title description">
+<title id="title">Образование капли на конце капиллярной трубки</title>
+<desc id="description">Диаметр капиллярной трубки d₁, диаметр шейки капли d. Стрелки вверх показывают силу поверхностного натяжения, стрелка вниз — силу тяжести mg.</desc>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
+.label{font-size:23px}.small{font-size:20px}.heading{font-size:25px;font-weight:600}
+.math{font:italic 28px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
+.wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3.2}
+.force{stroke:#205a91;stroke-width:2.9;marker-end:url(#forceTip)}
+.guide{stroke:#687c8c;stroke-width:1.75;stroke-dasharray:6 6}
+.dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
+.angle{stroke:#7d4a36;stroke-width:2.3}.leader{stroke:#465b6b;stroke-width:1.65}
+.hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
+.point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
+.molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
+</style>
+<defs>
+  <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
+</defs>
+<rect width="416" height="496" rx="9" fill="#ffffff"/>
+<path d="M136 25 H276 V216 Q276 242 261 256 Q272 277 285 301 C312 359 260 424 205 424 C149 424 103 359 131 302 Q143 280 151 256 Q136 242 136 216Z" class="fluid"/>
+<path d="M136 25 V216 Q136 242 151 256 M276 25 V216 Q276 242 261 256" class="wall"/>
+<path d="M151 256 Q143 280 131 302 C103 359 149 424 205 424 C260 424 312 359 285 301 Q272 277 261 256" class="interface"/>
+<path d="M140 105 H272" class="dim"/><text x="206" y="90" text-anchor="middle" class="math">d<tspan class="sub">1</tspan></text>
+<path d="M174 274 V218" class="force"/>
+<path d="M195 273 V198" class="force"/>
+<path d="M216 273 V198" class="force"/>
+<path d="M237 274 V218" class="force"/>
+<text x="207" y="183" text-anchor="middle" class="math">F<tspan class="sub">н</tspan></text>
+<path d="M122 259 H149 M264 259 H304" class="leader"/>
+<path d="M156 259 H255" class="dim"/><text x="314" y="267" class="math">d</text>
+<circle cx="206" cy="341" r="4" class="point"/><path d="M206 341 V468" class="force"/>
+<text x="222" y="465" class="math">mg</text>
+</svg>

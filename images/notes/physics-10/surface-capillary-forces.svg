@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 572 390" role="img" aria-labelledby="title description">
+<title id="title">Силы в капилляре</title>
+<desc id="description">В цилиндрической трубке отмечены радиус r, высота поднявшегося столба h и вес mg. Справа показано разложение силы поверхностного натяжения на составляющие вдоль и поперёк стенки капилляра.</desc>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
+.label{font-size:23px}.small{font-size:20px}.heading{font-size:25px;font-weight:600}
+.math{font:italic 28px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
+.wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3.2}
+.force{stroke:#205a91;stroke-width:2.9;marker-end:url(#forceTip)}
+.guide{stroke:#687c8c;stroke-width:1.75;stroke-dasharray:6 6}
+.dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
+.angle{stroke:#7d4a36;stroke-width:2.3}.leader{stroke:#465b6b;stroke-width:1.65}
+.hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
+.point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
+.molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
+</style>
+<defs>
+  <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
+</defs>
+<rect width="572" height="390" rx="9" fill="#ffffff"/>
+<path d="M169 166 C206 223 288 228 329 166 V326 C291 358 207 358 169 326Z" class="fluid"/>
+<path d="M169 67 V326 M329 67 V326 M169 326 C207 358 291 358 329 326" class="wall"/>
+<ellipse cx="249" cy="67" rx="80" ry="17" class="wall"/>
+<path d="M169 166 C205 131 293 131 329 166" class="guide"/>
+<path d="M169 166 C206 223 288 228 329 166" class="interface"/>
+<path d="M249 67 H325" class="dim"/><text x="286" y="49" class="math">r</text>
+<path d="M116 208 H221 M116 335 H247" class="guide"/>
+<path d="M119 213 V330" class="dim"/><text x="89" y="277" class="math">h</text>
+<path d="M187 192 L170 172" class="force"/>
+<path d="M218 208 L204 181" class="force"/>
+<path d="M248 214 V184" class="force"/>
+<path d="M277 211 L293 184" class="force"/>
+<circle cx="249" cy="271" r="4" class="point"/>
+<path d="M249 271 V367" class="force"/><text x="266" y="364" class="math">mg</text>
+<path d="M329 166 L370 105" class="force"/>
+<path d="M329 166 V105" class="force"/>
+<path d="M329 166 H370" class="force"/>
+<path d="M329 105 H370 V166" class="guide"/>
+<path d="M329 130 A36 36 0 0 1 349 136" class="angle"/>
+<text x="349" y="129" class="math">θ</text>
+<text x="383" y="106" class="math">F<tspan class="sub">пов</tspan></text>
+<text x="300" y="104" class="math">F<tspan class="sub">∥</tspan></text>
+<text x="385" y="175" class="math">F<tspan class="sub">⊥</tspan></text>
+</svg>
