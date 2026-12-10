@@ -53,11 +53,11 @@ body .auth-overlay > .account-modal:not(.shake) {
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-    :root:not([data-page-motion="off"]) body:not(.animations-off) :is(.settings-modal:not(.hidden), .auth-overlay:has(> .account-modal):not(.hidden)) {
+    :root:not([data-page-motion="off"]) body:not(.animations-off) .auth-overlay:has(> .account-modal):not(.hidden) {
         animation: almanion-backdrop-in var(--enter-duration) ease-out;
     }
 
-    :root:not([data-page-motion="off"]) body:not(.animations-off) :is(.settings-modal:not(.hidden) .settings-modal-content, .auth-overlay:not(.hidden) > .account-modal:not(.shake), .home-quick-dialog-panel, .note-filter[open] > .note-filter-popover) {
+    :root:not([data-page-motion="off"]) body:not(.animations-off) :is(.auth-overlay:not(.hidden) > .account-modal:not(.shake), .home-quick-dialog-panel, .note-filter[open] > .note-filter-popover) {
         animation: almanion-element-in var(--enter-duration) var(--enter-ease);
     }
 

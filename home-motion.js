@@ -418,10 +418,15 @@
     }
     restoreGrade();
     window.addEventListener('pageshow', event => { if (event.persisted) restoreGrade(); });
+    window.addEventListener('almanion-settings-changed', finishInitialEntrance, { once: true });
+    window.addEventListener('almanion-settings-applied', finishInitialEntrance, { once: true });
     window.requestAnimationFrame(function () {
         window.requestAnimationFrame(function () {
             if (tabList) tabList.classList.add('home-tabs-ready');
+            // A cold tab can wait for its first paint longer than the entrance itself.
+            if (document.body.classList.contains('home-motion-initial')) {
+                initialEntranceTimer = window.setTimeout(finishInitialEntrance, 320);
+            }
         });
     });
-    initialEntranceTimer = window.setTimeout(finishInitialEntrance, 320);
 }());

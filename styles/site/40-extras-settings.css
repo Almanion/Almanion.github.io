@@ -249,6 +249,9 @@ body.new-year-mode .ny-toggle {
     width: 90%;
     max-height: 90vh;
     overflow-y: auto;
+}
+
+.ny-settings-modal:not(.hidden) > .ny-settings-content {
     animation: modalSlideIn 0.42s var(--ease-spring);
 }
 
@@ -1379,8 +1382,7 @@ body.dark-theme .telegram-welcome-message {
 }
 
 .settings-modal.hidden {
-    visibility: hidden;
-    pointer-events: none;
+    display: none;
 }
 
 .settings-modal-content {
@@ -1395,6 +1397,26 @@ body.dark-theme .telegram-welcome-message {
     display: flex;
     flex-direction: column;
     transition: background-color 0.3s ease;
+}
+
+/* Enter only when the sheet becomes visible, including when it is reopened. */
+@media screen and (prefers-reduced-motion: no-preference) {
+    body:not(.animations-off) #settingsModal {
+        transition: background-color var(--enter-duration) ease-out;
+    }
+
+    body:not(.animations-off) #settingsModal .settings-modal-content {
+        transition: background-color .3s ease, opacity var(--enter-duration) var(--enter-ease),
+            translate var(--enter-duration) var(--enter-ease);
+    }
+
+    @starting-style {
+        #settingsModal { background-color: transparent; }
+        #settingsModal .settings-modal-content {
+            opacity: .86;
+            translate: 0 var(--enter-y, var(--enter-distance));
+        }
+    }
 }
 
 .settings-modal-body::-webkit-scrollbar {
@@ -1773,44 +1795,13 @@ body.animations-medium .ny-decorated::after {
     animation: none !important;
 }
 
-/* РЈР±РёСЂР°РµРј hover-С‚СЂР°РЅСЃС„РѕСЂРјР°С†РёРё СЃ РєРѕРЅС‚РµРЅС‚-Р±РѕРєСЃРѕРІ */
-body.animations-medium .definition-box:hover,
-body.animations-medium .formula-box:hover,
-body.animations-medium .remark-box:hover,
-body.animations-medium .experiment-box:hover,
-body.animations-medium .derivation-box:hover {
-    transform: none !important;
+body.animations-medium :is(.definition-box, .formula-box, .remark-box, .experiment-box, .derivation-box):hover {
     border-width: inherit !important;
 }
 
-/* РЈР±РёСЂР°РµРј hover-С‚СЂР°РЅСЃС„РѕСЂРјР°С†РёРё СЃРѕ stat-card */
-body.animations-medium .stat-card:hover {
+body.animations-medium :is(.topic, .task-card, .subject-card, .stat-card,
+    .definition-box, .formula-box, .remark-box, .experiment-box, .derivation-box):hover {
     transform: none !important;
-}
-
-/* РЈРїСЂРѕС‰Р°РµРј hover РґР»СЏ РєР°СЂС‚РѕС‡РµРє Рё С‚РµРј вЂ” С‚РѕР»СЊРєРѕ С‚РµРЅСЊ, Р±РµР· РїРѕРґСЉС‘РјР° */
-body.animations-medium .topic:hover {
-    transform: none !important;
-}
-
-body.animations-medium .task-card:hover {
-    transform: none !important;
-}
-
-body.animations-medium .subject-card:hover {
-    transform: none !important;
-}
-
-/* РћС‚РєР»СЋС‡Р°РµРј СЃР»РѕР¶РЅС‹Рµ box-shadow РїРµСЂРµС…РѕРґС‹ РїСЂРё РЅР°РІРµРґРµРЅРёРё (С‚РѕР»СЊРєРѕ Р»С‘РіРєР°СЏ С‚РµРЅСЊ) */
-body.animations-medium .topic:hover,
-body.animations-medium .task-card:hover,
-body.animations-medium .subject-card:hover,
-body.animations-medium .definition-box:hover,
-body.animations-medium .formula-box:hover,
-body.animations-medium .remark-box:hover,
-body.animations-medium .experiment-box:hover,
-body.animations-medium .derivation-box:hover,
-body.animations-medium .stat-card:hover {
     box-shadow: var(--shadow-md) !important;
 }
 

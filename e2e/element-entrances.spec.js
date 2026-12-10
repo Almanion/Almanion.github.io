@@ -35,10 +35,50 @@ test('home cards settle once, and changing class moves only the selected panel',
     await expect(page.locator('#gradePanel11')).toBeVisible();
     await expect.poll(() => page.evaluate(() => entrances.filter(item => item.classes.includes('grade-panel')).length)).toBe(1);
     expect((await cards()).length).toBe(initial.length);
-    await page.locator('.settings-button').first().click();
-    await expect(page.locator('.settings-modal-content')).toBeVisible();
-    await expect.poll(() => page.evaluate(() => entrances.some(item => item.classes.includes('settings-modal-content')))).toBe(true);
 });
+
+for (const [view, url, width, opener] of [
+    ['phone homepage', '/', 390, '#settingsButton'],
+    ['desktop note', '/physics-10.html', 1440, '#settingsButtonSidebar']
+]) {
+    test('changing motion keeps the open settings steady on the ' + view, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(url);
+        await page.evaluate(() => {
+            window.sheetMotion = [];
+            const record = event => {
+                if (event.target.matches('#settingsModal, #settingsModal > .settings-modal-content')) {
+                    window.sheetMotion.push(event.animationName || event.propertyName);
+                }
+            };
+            document.addEventListener('animationstart', record);
+            document.addEventListener('transitionrun', record);
+        });
+        const history = () => page.evaluate(() => window.sheetMotion.slice());
+        const open = page.locator(opener);
+        const sheet = page.locator('#settingsModal');
+        await open.click();
+        await expect.poll(history).toContain('opacity');
+        await expect.poll(history).toContain('background-color');
+        await sheet.evaluate(async el => {
+            await Promise.all([...el.getAnimations(), ...el.querySelector('.settings-modal-content').getAnimations()]
+                .map(animation => animation.finished));
+            window.sheetMotion.length = 0;
+        });
+
+        for (const level of ['medium', 'off', 'max', 'off', 'medium']) {
+            const option = sheet.locator('[data-level="' + level + '"]');
+            await option.click();
+            await expect(option).toHaveAttribute('aria-pressed', 'true');
+        }
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        expect(await history()).toEqual([]);
+        await expect(sheet.locator('.settings-modal-content')).toHaveCSS('opacity', '1');
+        await sheet.locator('#settingsDoneBtn').click();
+        await open.click();
+        await expect.poll(history).toContain('opacity');
+    });
+}
 
 test('reading keeps the title steady, skips fast steps and lets a filter open immediately on mobile', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
