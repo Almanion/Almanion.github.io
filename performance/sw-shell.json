@@ -6,7 +6,7 @@
     "/offline.html",
     "/manifest.json",
     "/theme-bootstrap.js",
-    "/favicon-theme.js?v=20261124-aligned-a",
+    "/favicon-theme.js?v=20261210-winter",
     "/page-transitions.js?v=20261206-3",
     "/home-motion.js?v=20261210-1",
     "/home-stars.js?v=20261124-stable",
@@ -26,11 +26,11 @@
     "/styles/typography.css",
     "/styles/home-motion.css?v=20261206-2",
     "/styles/home-dashboard.css?v=20261207-1",
-    "/images/almanion-wordmark.svg?v=20261124-aligned-a",
-    "/favicons/favicon.svg?v=20261124-aligned-a",
-    "/favicons/favicon-dark.svg?v=20261124-aligned-a",
-    "/favicons/favicon-graphite.svg?v=20261124-aligned-a",
-    "/favicons/favicon-graphite-dark.svg?v=20261124-aligned-a",
-    "/favicons/app-icon.svg?v=20261124-aligned-a"
+    "/images/almanion-wordmark.svg?v=20261210-winter",
+    "/favicons/favicon.svg?v=20261210-winter",
+    "/favicons/favicon-dark.svg?v=20261210-winter",
+    "/favicons/favicon-graphite.svg?v=20261210-winter",
+    "/favicons/favicon-graphite-dark.svg?v=20261210-winter",
+    "/favicons/app-icon.svg?v=20261210-winter"
   ]
 }
