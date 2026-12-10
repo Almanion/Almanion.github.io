@@ -1,32 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 325" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 337" role="img" aria-labelledby="title description">
 <title id="title">Капилляр и разность уровней</title>
-<desc id="description">По рисунку из тетради. Слева сосуд, справа трубка. Нижний изгиб заштрихован и подписан «капилляр». Два уровня вынесены пунктиром, расстояние между ними обозначено h.</desc>
+<desc id="description">Отметки двух уровней перенесены к размерной стрелке h. Линия к слову «Капилляр» указывает на изогнутый заштрихованный участок трубки, как в тетради.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:20px}.heading{font-size:25px;font-weight:600}
-.math{font:italic 28px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
+.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
+.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
 .wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3.2}
-.force{stroke:#205a91;stroke-width:2.9;marker-end:url(#forceTip)}
-.guide{stroke:#687c8c;stroke-width:1.75;stroke-dasharray:6 6}
+.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
+.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
+.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
 .dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:2.3}.leader{stroke:#465b6b;stroke-width:1.65}
+.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
 .hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
 .point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
 .molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
+.divider{stroke:#cadce6;stroke-width:1.6}
 </style>
 <defs>
   <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
   <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
   <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
 </defs>
-<rect width="520" height="325" rx="9" fill="#ffffff"/>
-<path d="M61 35 H194 V142 Q193 162 214 169 Q250 175 253 208 Q258 229 277 226 Q292 223 297 200 V42 M61 35 V248 H183 V205 Q205 204 217 217 Q224 251 247 270 Q274 290 298 266 Q327 244 338 197 V42" class="wall"/>
-<path d="M216 218 Q236 215 253 208 Q258 229 277 226 Q292 223 297 200 H337 Q325 244 298 266 Q274 290 247 270 Q225 253 216 218Z" fill="#dceef6"/>
-<path d="M216 218 Q236 215 253 208 Q258 229 277 226 Q292 223 297 200 H337 Q325 244 298 266 Q274 290 247 270 Q225 253 216 218Z" fill="url(#soil)"/>
-<path d="M61 86 H194" class="interface"/>
-<path d="M196 86 H366 M196 143 H366" class="guide"/>
-<path d="M363 92 V137" class="dim"/><text x="378" y="124" class="math">h</text>
-<path d="M279 271 Q301 294 332 299" class="leader"/>
-<text x="343" y="307">Капилляр</text>
+<rect width="536" height="337" rx="9" fill="#ffffff"/>
+<path d="M208 210 Q231 209 249 197 Q256 220 278 215 Q296 212 301 187 H346 Q335 240 300 263 Q273 286 246 260 Q219 238 208 210Z" class="fluid"/>
+<path d="M208 210 Q231 209 249 197 Q256 220 278 215 Q296 212 301 187 H346 Q335 240 300 263 Q273 286 246 260 Q219 238 208 210Z" fill="url(#soil)"/>
+<path d="M56 32 H181 V134 Q182 157 204 164 Q240 169 249 197 Q256 220 278 215 Q296 212 301 187 V39 M56 32 V239 H169 V200 Q193 200 209 212 Q224 244 246 260 Q273 286 300 263 Q335 240 346 187 V39" class="wall"/>
+<path d="M56 81 H181 M301 140 H346" class="interface"/>
+<path d="M182 81 H393 M183 140 H393" class="guide"/>
+<path d="M390 87 V134" class="dim"/>
+<text x="408" y="119" class="math">h</text>
+<path d="M271 264 Q300 292 338 291" class="leader"/>
+<text x="350" y="301" class="label">Капилляр</text>
 </svg>

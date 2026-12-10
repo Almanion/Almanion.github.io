@@ -1,49 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 646 294" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 494" role="img" aria-labelledby="title description">
 <title id="title">Краевой угол и силы на границе капли</title>
-<desc id="description">Слева капля при несмачивании с тупым углом θ, справа растёкшаяся капля с острым углом θ. У правой точки контакта на каждой схеме показаны силы Fжт, Fтг и Fжг.</desc>
+<desc id="description">При несмачивании краевой угол тупой, при смачивании острый. На обеих схемах угол отложен внутри жидкости, силы Fжт и Fтг направлены вдоль поверхности, Fжг — по касательной к капле.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:20px}.heading{font-size:25px;font-weight:600}
-.math{font:italic 28px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
+.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
+.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
 .wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3.2}
-.force{stroke:#205a91;stroke-width:2.9;marker-end:url(#forceTip)}
-.guide{stroke:#687c8c;stroke-width:1.75;stroke-dasharray:6 6}
+.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
+.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
+.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
 .dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:2.3}.leader{stroke:#465b6b;stroke-width:1.65}
+.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
 .hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
 .point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
 .molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
+.divider{stroke:#cadce6;stroke-width:1.6}
 </style>
 <defs>
   <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
   <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
   <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
 </defs>
-<rect width="646" height="294" rx="9" fill="#ffffff"/>
-<text x="155" y="37" text-anchor="middle" class="heading">Несмачивание</text>
-<text x="478" y="37" text-anchor="middle" class="heading">Смачивание</text>
-<path d="M35 222 H305 V240 H35Z M351 222 H622 V240 H351Z" fill="url(#soil)"/>
-<path d="M93 222 A96 96 0 1 1 209 222Z" class="fluid"/>
-<path d="M93 222 A96 96 0 1 1 209 222" class="interface"/>
-<path d="M371 222 C407 208 448 184 485 186 C514 187 529 200 552 222Z" class="fluid"/>
-<path d="M371 222 C407 208 448 184 485 186 C514 187 529 200 552 222" class="interface"/>
-<path d="M35 222 H305 M351 222 H622" class="wall"/>
-<path d="M209 222 H142" class="force"/>
-<path d="M209 222 H289" class="force"/>
-<path d="M209 222 L273 173" class="force"/>
-<path d="M173 222 A36 36 0 0 1 238 200" class="angle"/>
-<text x="170" y="175" class="math">θ</text>
-<text x="132" y="270" class="math">F<tspan class="sub">жт</tspan></text>
-<text x="263" y="270" class="math">F<tspan class="sub">тг</tspan></text>
-<text x="271" y="155" class="math">F<tspan class="sub">жг</tspan></text>
-<path d="M552 222 H467" class="force"/>
-<path d="M552 222 H616" class="force"/>
-<path d="M552 222 L487 160" class="force"/>
-<path d="M512 222 A40 40 0 0 1 523 194" class="angle"/>
-<text x="488" y="208" class="math">θ</text>
-<text x="457" y="270" class="math">F<tspan class="sub">жт</tspan></text>
-<text x="580" y="270" class="math">F<tspan class="sub">тг</tspan></text>
-<text x="470" y="143" class="math">F<tspan class="sub">жг</tspan></text>
-<circle cx="209" cy="222" r="3.7" class="point"/><circle cx="552" cy="222" r="3.7" class="point"/>
+<rect width="540" height="494" rx="9" fill="#ffffff"/>
+<text x="25" y="38" class="heading">Несмачивание</text>
+<text x="25" y="76" class="math">θ &gt; 90°</text>
+<path d="M38 188 H503 V204 H38Z" fill="url(#soil)"/>
+<path d="M211 188 A94 94 0 1 1 329 188Z" class="fluid"/>
+<path d="M211 188 A94 94 0 1 1 329 188" class="interface"/>
+<path d="M38 188 H503" class="wall"/>
+<path d="M329 188 H246" class="force"/>
+<path d="M329 188 H457" class="force"/>
+<path d="M329 188 L404 128" class="force"/>
+<path d="M288 188 A41 41 0 0 1 361 162" class="angle"/>
+<text x="285" y="140" class="math">θ</text>
+<text x="222" y="228" class="math">F<tspan class="sub">жт</tspan></text>
+<text x="420" y="228" class="math">F<tspan class="sub">тг</tspan></text>
+<text x="414" y="122" class="math">F<tspan class="sub">жг</tspan></text>
+<circle cx="329" cy="188" r="4" class="point"/>
+
+<path d="M26 256 H516" class="divider"/>
+<text x="25" y="291" class="heading">Смачивание</text>
+<text x="25" y="328" class="math">θ &lt; 90°</text>
+<path d="M38 422 H503 V438 H38Z" fill="url(#soil)"/>
+<path d="M106 422 C173 394 244 363 295 370 C318 373 349 389 391 422Z" class="fluid"/>
+<path d="M106 422 C173 394 244 363 295 370 C318 373 349 389 391 422" class="interface"/>
+<path d="M38 422 H503" class="wall"/>
+<path d="M391 422 H294" class="force"/>
+<path d="M391 422 H485" class="force"/>
+<path d="M391 422 L313 361" class="force"/>
+<path d="M338 422 A53 53 0 0 1 349.3 389.3" class="angle"/>
+<text x="309" y="405" class="math">θ</text>
+<text x="284" y="465" class="math">F<tspan class="sub">жт</tspan></text>
+<text x="436" y="465" class="math">F<tspan class="sub">тг</tspan></text>
+<text x="335" y="351" class="math">F<tspan class="sub">жг</tspan></text>
+<circle cx="391" cy="422" r="4" class="point"/>
 </svg>

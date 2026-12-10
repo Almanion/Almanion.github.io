@@ -1024,21 +1024,30 @@ body[data-note-subject] .main-content > .exp-reader-footer {
    ============================================ */
 
 /* РћРїСЂРµРґРµР»РµРЅРёСЏ */
-.definition-box {
-    background: var(--definition-bg);
-    border-left: 4px solid var(--definition-border);
-    padding: 1.5rem;
+.definition-box,
+.formula-box,
+.formula-group {
     margin: 1.25rem 0;
     border-radius: var(--border-radius);
     box-shadow: var(--shadow-sm);
+    position: relative;
+}
+
+.definition-box,
+.formula-box {
     transition: transform 0.3s ease,
                 box-shadow 0.3s ease,
                 border-width 0.3s ease,
                 background-color 0.3s ease,
                 border-color 0.3s ease;
+}
+
+.definition-box {
+    background: var(--definition-bg);
+    border-left: 4px solid var(--definition-border);
+    padding: 1.5rem;
     overflow-wrap: break-word;
     word-wrap: break-word;
-    position: relative;
 }
 
 body:not(.no-hover) .definition-box:hover {
@@ -1051,24 +1060,19 @@ body:not(.no-hover) .definition-box:hover {
 }
 
 /* Р¤РѕСЂРјСѓР»С‹ */
-.formula-box {
+.formula-box,
+.formula-group {
     background: var(--formula-bg);
     border: 2px solid var(--formula-border);
-    padding: 1.75rem;
-    margin: 1.25rem 0;
-    border-radius: var(--border-radius);
-    box-shadow: var(--shadow-sm);
-    position: relative;
-    overflow-x: auto;
-    overflow-y: visible;
-    transition: transform 0.3s ease,
-                box-shadow 0.3s ease,
-                border-width 0.3s ease,
-                background-color 0.3s ease,
-                border-color 0.3s ease;
 }
 
-body:not(.no-hover) .formula-box:hover {
+.formula-box {
+    padding: 1.75rem;
+    overflow-x: auto;
+    overflow-y: visible;
+}
+
+body:not(.no-hover) .formula-box:where(:not(.formula-group > *)):hover {
     box-shadow: var(--shadow-md);
     transform: translateY(-2px);
     border-width: 2.5px;
@@ -1076,6 +1080,22 @@ body:not(.no-hover) .formula-box:hover {
 
 .formula-box p {
     margin-bottom: 0.75rem;
+}
+
+.formula-group {
+    padding: 0.5rem;
+}
+
+.formula-group:not(:has(> .formula-box:not([data-note-filter-hidden]))) {
+    display: none;
+}
+
+.formula-group > .formula-box[data-note-block] {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
 }
 
 /* Р—Р°РјРµС‡Р°РЅРёСЏ */

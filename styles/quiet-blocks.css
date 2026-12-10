@@ -3,7 +3,7 @@
         --reading-action-size: 34px;
     }
     .main-content .definition-box { --reading-ink: var(--t-definition); }
-    .main-content .formula-box { --reading-ink: var(--t-formula); }
+    .main-content :is(.formula-box, .formula-group) { --reading-ink: var(--t-formula); }
     .main-content .theorem-box { --reading-ink: var(--t-theorem); }
     .main-content .lemma-box { --reading-ink: var(--t-lemma); }
     .main-content .statement-box { --reading-ink: var(--t-statement); }
@@ -18,7 +18,8 @@
     .main-content .properties-box { --reading-ink: var(--t-properties); }
     .main-content .system-box { --reading-ink: var(--t-system); }
 
-    html body.experimental[data-quiet-blocks] .main-content :is(.definition-box, .formula-box, .theorem-box, .lemma-box,
+    html body.experimental[data-quiet-blocks] .main-content :is(.definition-box, .formula-box:where(:not(.formula-group > *)),
+        .formula-group, .theorem-box, .lemma-box,
         .statement-box, .corollary-box, .proof-box, .derivation-box, .example-box, .experiment-box, .remark-box,
         .reminder-box, .exercise-box, .properties-box, .system-box) {
         background: transparent !important;
@@ -28,7 +29,7 @@
         box-shadow: none !important;
         padding: 0 0 .25rem clamp(.68rem, 2vw, 1rem) !important;
     }
-    html body.experimental[data-quiet-blocks] .main-content :is(.definition-box, .formula-box, .theorem-box, .lemma-box,
+    html body.experimental[data-quiet-blocks] .main-content :is(.definition-box, .formula-box, .formula-group, .theorem-box, .lemma-box,
         .statement-box, .corollary-box, .proof-box, .derivation-box, .example-box, .experiment-box, .remark-box,
         .reminder-box, .exercise-box, .properties-box, .system-box)::before,
     html body.experimental[data-quiet-blocks] .main-content .example-box:not(.constructor-topic .example-box) > strong:first-child {

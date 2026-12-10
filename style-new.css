@@ -494,21 +494,9 @@ body.experimental .subsection-title {
 /* =========================================================
    7. БЛОКИ — нейтральная карточка + цветной ярлык-чип (::before)
    ========================================================= */
-body.experimental .definition-box,
-body.experimental .formula-box,
-body.experimental .remark-box,
-body.experimental .reminder-box,
-body.experimental .experiment-box,
-body.experimental .derivation-box,
-body.experimental .theorem-box,
-body.experimental .lemma-box,
-body.experimental .example-box,
-body.experimental .statement-box,
-body.experimental .corollary-box,
-body.experimental .proof-box,
-body.experimental .exercise-box,
-body.experimental .properties-box,
-body.experimental .system-box {
+body.experimental :is(.definition-box, .formula-box:where(:not(.formula-group > *)), .formula-group,
+    .remark-box, .reminder-box, .experiment-box, .derivation-box, .theorem-box, .lemma-box,
+    .example-box, .statement-box, .corollary-box, .proof-box, .exercise-box, .properties-box, .system-box) {
     background: var(--exp-surface) !important;
     border: 1px solid var(--exp-border) !important;
     border-left: 1px solid var(--exp-border) !important;
@@ -527,7 +515,7 @@ body.experimental .formula-box {
     width: 100%;
 }
 body:not(.no-hover).experimental .definition-box:hover,
-body:not(.no-hover).experimental .formula-box:hover,
+body:not(.no-hover).experimental .formula-box:where(:not(.formula-group > *)):hover,
 body:not(.no-hover).experimental .reminder-box:hover,
 body:not(.no-hover).experimental .theorem-box:hover,
 body:not(.no-hover).experimental .lemma-box:hover,
@@ -565,6 +553,8 @@ body.experimental .statement-box::before   { content: "Утверждение"; 
 body.experimental .corollary-box::before   { content: "Следствие"; color: var(--t-corollary); }
 body.experimental .example-box::before     { content: "Пример"; color: var(--t-example); }
 body.experimental .formula-box::before     { content: "Формула"; color: var(--t-formula); }
+body.experimental .formula-group::before   { content: "Формулы"; color: var(--t-formula); }
+body.experimental .formula-group > .formula-box::before { content: none; }
 body.experimental .proof-box::before       { content: "Доказательство"; color: var(--t-proof); }
 body.experimental .derivation-box::before  { content: "Вывод"; color: var(--t-derivation); }
 body.experimental .experiment-box::before  { content: "Эксперимент"; color: var(--t-experiment); }
@@ -575,21 +565,9 @@ body.experimental .system-box::before      { content: "Система"; color: v
 body.experimental .reminder-box::before    { content: "Напоминание"; color: var(--t-reminder); }
 body.experimental .example-box > strong:first-child { color: var(--t-example) !important; }
 
-body.experimental .definition-box::before,
-body.experimental .theorem-box::before,
-body.experimental .lemma-box::before,
-body.experimental .statement-box::before,
-body.experimental .corollary-box::before,
-body.experimental .example-box::before,
-body.experimental .formula-box::before,
-body.experimental .proof-box::before,
-body.experimental .derivation-box::before,
-body.experimental .experiment-box::before,
-body.experimental .remark-box::before,
-body.experimental .exercise-box::before,
-body.experimental .properties-box::before,
-body.experimental .system-box::before,
-body.experimental .reminder-box::before,
+body.experimental :is(.definition-box, .theorem-box, .lemma-box, .statement-box, .corollary-box,
+    .example-box, .formula-box, .formula-group, .proof-box, .derivation-box, .experiment-box,
+    .remark-box, .exercise-box, .properties-box, .system-box, .reminder-box)::before,
 body.experimental .example-box > strong:first-child {
     display: block;
     width: fit-content;
@@ -1138,21 +1116,9 @@ body.experimental.exp-animate .definition-box {
     body.experimental .page-header h1 { font-size: 1.55rem; }
     body.experimental .topic-title { font-size: 1.15rem; }
     body.experimental .exp-mode-grid { grid-template-columns: 1fr; }
-    body.experimental .definition-box,
-    body.experimental .formula-box,
-    body.experimental .remark-box,
-    body.experimental .reminder-box,
-    body.experimental .experiment-box,
-    body.experimental .derivation-box,
-    body.experimental .theorem-box,
-    body.experimental .lemma-box,
-    body.experimental .example-box,
-    body.experimental .statement-box,
-    body.experimental .corollary-box,
-    body.experimental .proof-box,
-    body.experimental .exercise-box,
-    body.experimental .properties-box,
-    body.experimental .system-box {
+    body.experimental :is(.definition-box, .formula-box:where(:not(.formula-group > *)), .formula-group,
+        .remark-box, .reminder-box, .experiment-box, .derivation-box, .theorem-box, .lemma-box,
+        .example-box, .statement-box, .corollary-box, .proof-box, .exercise-box, .properties-box, .system-box) {
         padding: 0.765rem 1rem 0.9rem !important;
     }
 

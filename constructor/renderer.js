@@ -96,7 +96,29 @@
 
     function renderChildren(block, depth) {
         if (!Array.isArray(block.children) || block.children.length === 0) return '';
-        return block.children.map(child => renderBlock(child, depth + 1)).filter(Boolean).join('\n');
+        if (!block.groupAdjacentFormulas) {
+            return block.children.map(child => renderBlock(child, depth + 1)).filter(Boolean).join('\n');
+        }
+
+        const parts = [];
+        const formulas = [];
+        const appendFormulas = () => {
+            if (!formulas.length) return;
+            const html = formulas.join('\n');
+            parts.push(formulas.length > 1 ? '<div class="formula-group" role="group">' + html + '</div>' : html);
+            formulas.length = 0;
+        };
+        for (const child of block.children) {
+            const html = renderBlock(child, depth + 1);
+            if (!html) continue;
+            if (child.type === 'formula') formulas.push(html);
+            else {
+                appendFormulas();
+                parts.push(html);
+            }
+        }
+        appendFormulas();
+        return parts.join('\n');
     }
 
     function isGenericTitle(type, title) {

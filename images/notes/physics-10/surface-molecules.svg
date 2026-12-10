@@ -1,49 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 324" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 360" role="img" aria-labelledby="title description">
 <title id="title">Молекулы у поверхности и внутри жидкости</title>
-<desc id="description">Слева схема сосуда с молекулами в двух слоях жидкости и над ней. Справа ряд молекул 1–5 и стрелки сил с индексами, как в тетради.</desc>
+<desc id="description">В сосуде отмечены граница жидкости и два скопления молекул — у поверхности и внутри. Справа раздельно показаны направления сил с индексами из записи.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:20px}.heading{font-size:25px;font-weight:600}
-.math{font:italic 28px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
+.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
+.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
 .wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3.2}
-.force{stroke:#205a91;stroke-width:2.9;marker-end:url(#forceTip)}
-.guide{stroke:#687c8c;stroke-width:1.75;stroke-dasharray:6 6}
+.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
+.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
+.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
 .dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:2.3}.leader{stroke:#465b6b;stroke-width:1.65}
+.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
 .hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
 .point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
 .molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
+.divider{stroke:#cadce6;stroke-width:1.6}
 </style>
 <defs>
   <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
   <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
   <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
 </defs>
-<rect width="600" height="324" rx="9" fill="#ffffff"/>
-<path d="M40 107 H248 V264 Q248 275 235 275 H53 Q40 275 40 264Z" class="fluid"/>
-<path d="M40 61 V264 Q40 275 53 275 H235 Q248 275 248 264 V61" class="wall"/>
-<path d="M40 107 H248" class="interface"/>
+<rect width="570" height="360" rx="9" fill="#ffffff"/>
+<text x="28" y="34" class="heading">Молекулы жидкости</text>
+<text x="384" y="34" class="heading">Силы</text>
+<path d="M302 23 V330" class="divider"/>
+<path d="M35 116 H246 V316 Q246 326 236 326 H45 Q35 326 35 316Z" class="fluid"/>
+<path d="M35 66 V316 Q35 326 45 326 H236 Q246 326 246 316 V66" class="wall"/>
+<path d="M35 116 H246" class="interface"/>
 <g class="molecule">
-  <circle cx="87" cy="82" r="11"/><circle cx="156" cy="76" r="11"/><circle cx="211" cy="52" r="11"/>
-  <circle cx="101" cy="120" r="12"/><circle cx="125" cy="120" r="12"/><circle cx="149" cy="120" r="12"/>
-  <circle cx="113" cy="141" r="12"/><circle cx="137" cy="141" r="12"/>
-  <circle cx="121" cy="216" r="12"/><circle cx="145" cy="216" r="12"/>
-  <circle cx="109" cy="237" r="12"/><circle cx="133" cy="237" r="12"/><circle cx="157" cy="237" r="12"/>
-  <circle cx="121" cy="258" r="12"/><circle cx="145" cy="258" r="12"/>
-  <circle cx="382" cy="62" r="16"/><circle cx="382" cy="147" r="16"/>
-  <circle cx="382" cy="221" r="16"/><circle cx="382" cy="263" r="16"/><circle cx="382" cy="305" r="16"/>
+  <circle cx="80" cy="90" r="10"/><circle cx="152" cy="85" r="10"/><circle cx="216" cy="71" r="10"/>
+  <circle cx="105" cy="128" r="12"/><circle cx="129" cy="128" r="12"/><circle cx="153" cy="128" r="12"/>
+  <circle cx="117" cy="149" r="12"/><circle cx="141" cy="149" r="12"/>
+  <circle cx="116" cy="237" r="12"/><circle cx="140" cy="237" r="12"/>
+  <circle cx="104" cy="258" r="12"/><circle cx="128" cy="258" r="12"/><circle cx="152" cy="258" r="12"/>
+  <circle cx="116" cy="279" r="12"/><circle cx="140" cy="279" r="12"/>
+  <circle cx="393" cy="91" r="15"/><circle cx="393" cy="173" r="15"/>
+  <circle cx="393" cy="243" r="15"/><circle cx="393" cy="284" r="15"/><circle cx="393" cy="325" r="15"/>
 </g>
+<text x="91" y="191" class="small">У поверхности</text>
+<text x="76" y="314" class="small">Внутри жидкости</text>
 <g text-anchor="middle" class="small">
-  <text x="382" y="69">1</text><text x="382" y="154">2</text><text x="382" y="228">3</text>
-  <text x="382" y="270">4</text><text x="382" y="312">5</text>
+  <text x="393" y="99">1</text><text x="393" y="181">2</text><text x="393" y="251">3</text>
+  <text x="393" y="292">4</text><text x="393" y="333">5</text>
 </g>
-<path d="M382 44 V18" class="force"/><path d="M391 80 V111" class="force"/>
-<path d="M372 128 V107" class="force"/><path d="M392 163 V195" class="force"/>
-<path d="M371 161 L336 196" class="force"/>
-<text x="399" y="32" class="math">F<tspan class="sub">2</tspan></text>
-<text x="408" y="104" class="math">F<tspan class="sub">3,4,5,…</tspan></text>
-<text x="343" y="122" class="math">F<tspan class="sub">3</tspan></text>
-<text x="408" y="187" class="math">F<tspan class="sub">1</tspan></text>
-<text x="286" y="218" class="math">F<tspan class="sub">4,5,6,…</tspan></text>
+<path d="M393 75 V49" class="force"/>
+<path d="M401 109 V137" class="force"/>
+<path d="M383 157 V131" class="force"/>
+<path d="M401 190 V216" class="force"/>
+<path d="M379 187 L346 218" class="force"/>
+<text x="414" y="65" class="math">F<tspan class="sub">2</tspan></text>
+<text x="421" y="130" class="math">F<tspan class="sub">3,4,5,…</tspan></text>
+<text x="345" y="148" class="math">F<tspan class="sub">3</tspan></text>
+<text x="418" y="214" class="math">F<tspan class="sub">1</tspan></text>
+<text x="311" y="244" class="math">F<tspan class="sub">4,5,6,…</tspan></text>
 </svg>

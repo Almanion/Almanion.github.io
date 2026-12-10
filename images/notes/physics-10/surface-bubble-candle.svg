@@ -1,32 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 574 302" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 546 278" role="img" aria-labelledby="title description">
 <title id="title">Опыт со свечкой и пузырём</title>
-<desc id="description">Пузырь находится на правом конце изогнутой трубки. Стрелка в трубке указывает к пламени свечи слева. Пламя отклонено влево.</desc>
+<desc id="description">Из пузыря воздух движется по трубке в сторону свечки. Стрелка указывает направление потока вправо-налево, пламя наклонено от выходного отверстия.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:20px}.heading{font-size:25px;font-weight:600}
-.math{font:italic 28px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
+.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
+.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
 .wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3.2}
-.force{stroke:#205a91;stroke-width:2.9;marker-end:url(#forceTip)}
-.guide{stroke:#687c8c;stroke-width:1.75;stroke-dasharray:6 6}
+.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
+.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
+.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
 .dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:2.3}.leader{stroke:#465b6b;stroke-width:1.65}
+.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
 .hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
 .point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
 .molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
+.divider{stroke:#cadce6;stroke-width:1.6}
 </style>
 <defs>
   <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
   <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
   <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
 </defs>
-<rect width="574" height="302" rx="9" fill="#ffffff"/>
-<path d="M144 118 H361 Q394 118 413 149 L424 165 M144 137 H357 Q375 137 388 158 L396 169" class="wall"/>
-<path d="M396 167 C374 195 346 244 385 269 C432 300 478 254 456 209 Q446 189 424 165Z" class="fluid" stroke="#195d81" stroke-width="3"/>
-<path d="M343 128 H180" class="force"/>
-<path d="M91 166 H121 V272 H91Z" class="solid"/>
-<path d="M106 161 V169" class="wall"/>
-<path d="M106 165 C87 162 89 146 74 121 C104 128 122 143 106 165Z" fill="#f3bd83" stroke="#934f2e" stroke-width="2.3"/>
-<text x="41" y="93">Свечка</text><path d="M97 100 L90 122" class="leader"/>
-<text x="474" y="264">Пузырь</text><path d="M469 247 L456 238" class="leader"/>
+<rect width="546" height="278" rx="9" fill="#ffffff"/>
+<path d="M137 102 H339 Q374 102 396 138 L410 151 M137 121 H335 Q354 121 374 151 L381 159" class="wall"/>
+<path d="M381 159 C362 183 336 224 365 250 C401 282 461 248 443 207 Q433 183 410 151Z" class="fluid" stroke="#195d81" stroke-width="3"/>
+<path d="M324 111 H162" class="force"/>
+<text x="166" y="74">Поток воздуха</text><path d="M248 80 V101" class="leader"/>
+<path d="M70 154 H100 V249 H70Z" class="solid"/>
+<path d="M85 150 V158" class="wall"/>
+<path d="M85 151 C70 151 68 134 54 110 C80 118 103 130 85 151Z" fill="#f3bd83" stroke="#934f2e" stroke-width="2.3"/>
+<text x="26" y="91">Пламя</text><path d="M74 97 L71 117" class="leader"/>
+<text x="454" y="231">Пузырь</text><path d="M452 238 L434 241" class="leader"/>
 </svg>

@@ -1,34 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 243" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 546 270" role="img" aria-labelledby="title description">
 <title id="title">Смещение подвижной стороны рамки</title>
-<desc id="description">Вертикальный пунктир обозначает прежнее положение стороны рамки. Смещение Δx направлено от плёнки, сила F направлена влево, Fпов — вправо.</desc>
+<desc id="description">Пунктиром показано исходное положение, сплошной линией — положение после смещения на Δx. Внешняя сила F направлена влево, сила плёнки Fпов — вправо.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:20px}.heading{font-size:25px;font-weight:600}
-.math{font:italic 28px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
+.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
+.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
 .wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3.2}
-.force{stroke:#205a91;stroke-width:2.9;marker-end:url(#forceTip)}
-.guide{stroke:#687c8c;stroke-width:1.75;stroke-dasharray:6 6}
+.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
+.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
+.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
 .dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:2.3}.leader{stroke:#465b6b;stroke-width:1.65}
+.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
 .hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
 .point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
 .molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
+.divider{stroke:#cadce6;stroke-width:1.6}
 </style>
 <defs>
   <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
   <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
   <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
 </defs>
-<rect width="576" height="243" rx="9" fill="#ffffff"/>
-<path d="M202 40 H468 V166 H202Z" class="film"/>
-<path d="M202 40 H326 V166 H202Z" fill="#eff6fa"/>
-<path d="M87 40 H468 V166 H87 M202 40 V166" class="wall"/>
-<circle cx="202" cy="40" r="5" fill="#fff" class="wall"/><circle cx="202" cy="166" r="5" fill="#fff" class="wall"/>
-<path d="M326 42 V192 M202 172 V192" class="guide"/>
-<path d="M192 100 H112" class="force"/>
-<path d="M211 100 H303" class="force"/>
-<text x="125" y="86" class="math">F</text>
-<text x="255" y="86" class="math">F<tspan class="sub">пов</tspan></text>
-<path d="M206 193 H322" class="dim"/><text x="265" y="225" text-anchor="middle" class="math">Δx</text>
+<rect width="546" height="270" rx="9" fill="#ffffff"/>
+<path d="M170 63 H460 V200 H170Z" class="film"/>
+<path d="M170 63 H319 V200 H170Z" fill="#f3f9fc"/>
+<path d="M64 63 H460 V200 H64" class="wall"/>
+<path d="M170 63 V200" stroke="#253746" stroke-width="4"/>
+<circle cx="170" cy="63" r="5" fill="#fff" class="wall"/><circle cx="170" cy="200" r="5" fill="#fff" class="wall"/>
+<path d="M319 65 V223 M170 208 V223" class="guide"/>
+<text x="26" y="32" class="small">После смещения</text>
+<path d="M148 42 L162 57" class="leader"/>
+<text x="290" y="32" class="small">Исходное положение</text>
+<path d="M335 43 L322 60" class="leader"/>
+<path d="M160 136 H76" class="force"/>
+<path d="M180 136 H283" class="force"/>
+<text x="87" y="120" class="math">F</text>
+<text x="218" y="120" class="math">F<tspan class="sub">пов</tspan></text>
+<path d="M174 223 H315" class="dim"/>
+<text x="245" y="252" text-anchor="middle" class="math">Δx</text>
 </svg>
