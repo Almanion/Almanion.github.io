@@ -1011,13 +1011,18 @@ test('admin status keeps later batches and open cards in a filtered list', async
     await page.goto('/matcenter.html?grade=grade-9&filter=unsolved&view=compact');
     const cards = page.locator('#unsolvedContainer .task-card');
     await cards.first().waitFor();
-    await page.locator('#unsolvedContainer .matcenter-render-more').first().click();
+    // Scrolling into view already loads the next batch. Its sentinel is
+    // removed by the observer before a pointer click on it can finish.
+    await cards.last().scrollIntoViewIfNeeded();
     const next = cards.nth(61);
+    await expect(next).toBeAttached();
     await next.locator('.task-condition-toggle').click();
+    await expect(next).toHaveClass(/\bopen\b/);
     const original = await next.elementHandle();
     await pickStatus(page,70,'Разобрано');
     await expect(page.locator('#unsolvedTasks')).toHaveText('129');
     await expect(cards.nth(60).locator('.task-number-label')).toHaveText('Задача 69');
+    await expect(cards.nth(60)).toHaveClass(/\bopen\b/);
     await expect(cards.nth(60).locator('.task-description')).toBeVisible();
     expect(await original.evaluate(node => node.isConnected)).toBe(true);
     await expect.poll(() => writes.length).toBe(1);
