@@ -107,6 +107,9 @@
         return ranges.some(r => Array.isArray(r) ? number >= r[0] && number <= r[1] : number === r);
     }
     function subject(task) {
+        return Object.prototype.hasOwnProperty.call(subjects, task.subject) ? task.subject : autoSubject(task);
+    }
+    function autoSubject(task) {
         const n = task.number;
         if (!Number.isInteger(n)) return '';
         if (task.grade === 'grade-10' && task.taskId === 'g10-2026-t' + String(n).padStart(3, '0')) {
@@ -132,7 +135,7 @@
         if (/числ|делит|кратн|неравенств|уравнени|многочлен|прогресси|функци|последовательност|\\(?:frac|sqrt|sum|prod|ge|le)|[=<>≥≤]/.test(s)) return 'АТЧ';
         return 'Др';
     }
-    const api = { series, seriesKey, identity, seriesList, initialGrade, matches, normalize, date, parts, subjects, subject };
+    const api = { series, seriesKey, identity, seriesList, initialGrade, matches, normalize, date, parts, subjects, subject, autoSubject };
     root.MatcenterWorkspaceModel = api;
     if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

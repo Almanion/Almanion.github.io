@@ -9,6 +9,7 @@ function makeSheet(name, values) {
     return {
         getName: () => name,
         getLastRow: () => values.length,
+        getMaxColumns: () => 26,
         getLastColumn: () => Math.max(0, ...values.map(row => row.length)),
         getDataRange: () => ({
             getDisplayValues: () => values.map(row => row.slice()),
@@ -18,7 +19,11 @@ function makeSheet(name, values) {
             if (row === 1 && column === 1 && rowCount === 1) {
                 return { getDisplayValues: () => [values[0].slice(0, columnCount)] };
             }
-            return { setValue: () => {} };
+            return {
+                getFormula: () => '',
+                getDisplayValue: () => values[row - 1][column - 1] || '',
+                setValue: value => { values[row - 1][column - 1] = value; }
+            };
         }
     };
 }
@@ -148,6 +153,47 @@ function run() {
     assert.equal(readOnly.success,false);
     assert.match(readOnly.error,/Недостаточно прав/);
     assert.deepEqual(JSON.parse(vm.runInContext('getTasks(false).text',sandbox)),extended,'future years do not mutate legacy archives');
+    let locked = false;
+    sandbox.LockService = { getScriptLock: () => ({
+        waitLock: () => { assert.equal(locked, false); locked = true; },
+        releaseLock: () => { locked = false; }
+    }) };
+    sandbox.SpreadsheetApp.flush = () => assert.equal(locked, true);
+    const change = (params = {}) => {
+        const request = {action:'changeSubject',source:'academicYearTasks',sourceSheet:yearSheet.getName(),
+            grade:'grade-10',taskNumber:'16',taskId:'g10-2026-t016',newSubject:'КГ',...params};
+        const result = JSON.parse(sandbox.handle({postData:{contents:JSON.stringify(request)}}, 'POST').text);
+        assert.equal(locked, false);
+        return result;
+    };
+    const reads = yearReads;
+    assert.match(change().error, /Недостаточно прав/);
+    assert.equal(yearReads, reads);
+    sandbox.resolveAccess = () => ({allowed:true, role:'admin'});
+    const before = yearSheet.getDataRange().getDisplayValues();
+    for (const invalid of [{newSubject:'=1+1'}, {taskId:'other'}, {grade:'grade-9'}, {taskNumber:'17'},
+        {sourceSheet:'other'}, {source:'tasks'}, {source:'unknown'}]) assert.equal(change(invalid).success, false);
+    assert.deepEqual(yearSheet.getDataRange().getDisplayValues(), before);
+    assert.deepEqual(change(), {success:true,subject:'КГ'});
+    const yearRow = () => JSON.parse(sandbox.getTasks(false,[yearSheet]).text).tasks[0];
+    assert.deepEqual(yearRow(), {...yearlyPayload.tasks[0], subject:'КГ'});
+    assert.equal(change({newSubject:'МатАн'}).success, true);
+    assert.equal(yearRow().subject,'МатАн');
+    assert.equal(change({newSubject:''}).success, true);
+    assert.deepEqual(yearSheet.getDataRange().getDisplayValues(), [[...before[0],'Тип задачи'],[...before[1],'']]);
+    const legacy = {source:'tasks',sourceSheet:sheets[0].getName(),grade:'grade-9',taskNumber:'1',taskId:''};
+    assert.equal(change(legacy).success, true);
+    assert.deepEqual(JSON.parse(sandbox.getTasks(false).text).tasks[0], {...payload.tasks[0],subject:'КГ'});
+    assert.deepEqual(sheets[0].getDataRange().getDisplayValues()[3],['1','Полезная подсказка','']);
+    assert.equal(change({...legacy,sourceSheet:sheets[1].getName(),grade:'grade-summer-9-10',taskNumber:'2'}).success,true);
+    sandbox.getCamp2026Sheets = () => [campSheet];
+    assert.equal(change({source:'campTasks',sourceSheet:'Лагерь 2026',grade:'grade-camp-2026',
+        taskNumber:'1',taskId:'camp-2026-t001',newSubject:'ЛА'}).success,true);
+    assert.deepEqual(JSON.parse(sandbox.getTasks(false,[campSheet]).text).tasks[0],{...campPayload.tasks[0],subject:'ЛА'});
+    const duplicate = makeSheet('Повтор', [['Номер','Условие'],['1','А'],['1','Б']]);
+    sheets.push(duplicate);
+    assert.equal(change({...legacy,sourceSheet:'Повтор'}).success,false);
+    assert.equal(duplicate.getLastColumn(),2);
     console.log('apps script multi-sheet loading: all tests passed');
 }
 

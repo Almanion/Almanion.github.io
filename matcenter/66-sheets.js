@@ -142,13 +142,31 @@ const MatcenterSheets = (() => {
         expand.title = 'Фокус на задаче № ' + task.number;
         expand.setAttribute('aria-label',expand.title);
         card.querySelector('.mc-task-tools').append(expand);
-        const code = MatcenterWorkspaceModel.subject(task);
-        const tag = document.createElement('abbr');
-        tag.title = MatcenterWorkspaceModel.subjects[code];
+        const tag = isAdmin ? button('', event => {
+            event.stopPropagation();
+            showStatusDropdown(tag, task, 'subject');
+        }) : document.createElement('abbr');
         tag.className = 'mc-subject';
-        tag.setAttribute('aria-label',tag.title);
-        tag.textContent = code;
+        if (isAdmin) {
+            tag.setAttribute('aria-haspopup', 'menu');
+            tag.setAttribute('aria-expanded', 'false');
+        }
         card.querySelector('.task-number-wrap').append(tag);
+        paintSubject(card, task);
+    }
+
+    function paintSubject(card, task) {
+        const tag = card.querySelector('.mc-subject');
+        if (!tag) return;
+        const code = MatcenterWorkspaceModel.subject(task);
+        const name = MatcenterWorkspaceModel.subjects[code];
+        tag.textContent = code;
+        tag.title = name;
+        if (tag.matches('button')) {
+            tag.title = 'Изменить тип задачи ' + task.numberText + ' · ' + name;
+            tag.setAttribute('aria-busy', String(matcenterSubjectWrites.has(MatcenterWorkspaceModel.identity(task))));
+        }
+        tag.setAttribute('aria-label', tag.title);
     }
 
     // Only typeset previews near the viewport. The same KaTeX nodes become
@@ -322,5 +340,5 @@ const MatcenterSheets = (() => {
             card.querySelector('.mc-number-focus').focus();
         }
     });
-    return {heading,decorate,typeset,attach,removed,clean,syncModes,exitFocus,updateProgress,reveal};
+    return {heading,decorate,paintSubject,typeset,attach,removed,clean,syncModes,exitFocus,updateProgress,reveal};
 })();

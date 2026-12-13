@@ -8,6 +8,7 @@ function buildTasksPayloadSignature(tasks) {
         task && task.number,
         task && task.numberText,
         task && task.status,
+        task && task.subject,
         task && task.description,
         task && task.hint,
         task && task._endpointIdx,
@@ -24,25 +25,29 @@ let matcenterHydratedCacheSnapshot = null;
 // Keep unconfirmed choices in memory only. A read already in flight can
 // return the old row even after the corresponding write has succeeded.
 const matcenterStatusWrites = new Map();
-const matcenterStatusesSavedDuringLoad = new Map();
+const matcenterSubjectWrites = new Map();
+const matcenterFieldsSavedDuringLoad = new Map();
 
-function tasksWithPendingStatuses(tasks) {
+function tasksWithPendingEdits(tasks) {
     const result = normalizeAllTasks(tasks);
-    if (matcenterStatusWrites.size) {
+    if (matcenterStatusWrites.size || matcenterSubjectWrites.size) {
         for (const task of result) {
-            const write = matcenterStatusWrites.get(MatcenterWorkspaceModel.identity(task));
-            if (write) task.status = write.desired;
+            const key = MatcenterWorkspaceModel.identity(task);
+            if (matcenterStatusWrites.has(key)) task.status = matcenterStatusWrites.get(key).desired;
+            if (matcenterSubjectWrites.has(key)) task.subject = matcenterSubjectWrites.get(key).desired;
         }
     }
     return result;
 }
 
-function rememberSavedStatus(key, status) {
-    if (matcenterTasksLoadController) matcenterStatusesSavedDuringLoad.set(key, status);
+function rememberSavedTaskField(key, field, value) {
+    if (matcenterTasksLoadController) {
+        matcenterFieldsSavedDuringLoad.set(key, { ...matcenterFieldsSavedDuringLoad.get(key), [field]: value });
+    }
     const snapshot = readTasksCache();
     const cached = snapshot?.tasks.find(task => MatcenterWorkspaceModel.identity(task) === key);
-    if (!cached || cached.status === status) return;
-    cached.status = status;
+    if (!cached || cached[field] === value) return;
+    cached[field] = value;
     lastTasksPayloadSignature = buildTasksPayloadSignature(snapshot.tasks);
     persistTasksCache(snapshot.tasks);
 }
@@ -226,7 +231,7 @@ function applyTasksFromCache() {
         const parsed = readTasksCache();
         if (!parsed || parsed.tasks.length === 0) return false;
 
-        allTasks = tasksWithPendingStatuses(parsed.tasks);
+        allTasks = tasksWithPendingEdits(parsed.tasks);
         matcenterTasksState = 'ready';
         if (typeof invalidateMatcenterRenderCache === 'function') invalidateMatcenterRenderCache();
         lastTasksPayloadSignature = buildTasksPayloadSignature(parsed.tasks);
@@ -244,7 +249,7 @@ function applyTasksFromCache() {
 async function loadTasksFromGoogleSheets(fromAuthAttempt = false, silent = false) {
     if (!allTasks.length) matcenterTasksState = 'loading';
     const loadSequence = ++matcenterTasksLoadSequence;
-    matcenterStatusesSavedDuringLoad.clear();
+    matcenterFieldsSavedDuringLoad.clear();
     if (matcenterTasksLoadController) matcenterTasksLoadController.abort();
     const loadController = typeof AbortController === 'function' ? new AbortController() : null;
     matcenterTasksLoadController = loadController;
@@ -307,10 +312,10 @@ async function loadTasksFromGoogleSheets(fromAuthAttempt = false, silent = false
         const result = await loadFromAppsScript(loadController ? loadController.signal : undefined);
         if (loadSequence !== matcenterTasksLoadSequence) return;
         tasks = result.tasks;
-        if (matcenterStatusesSavedDuringLoad.size) {
+        if (matcenterFieldsSavedDuringLoad.size) {
             for (const task of tasks) {
                 const key = MatcenterWorkspaceModel.identity(task);
-                if (matcenterStatusesSavedDuringLoad.has(key)) task.status = matcenterStatusesSavedDuringLoad.get(key);
+                Object.assign(task, matcenterFieldsSavedDuringLoad.get(key));
             }
         }
         adminFlag = result.isAdmin;
@@ -350,7 +355,7 @@ async function loadTasksFromGoogleSheets(fromAuthAttempt = false, silent = false
 
         if (typeof preserveMatcenterReadingPlaceForRefresh === 'function') preserveMatcenterReadingPlaceForRefresh();
         
-        allTasks = tasksWithPendingStatuses(tasks);
+        allTasks = tasksWithPendingEdits(tasks);
         matcenterTasksState = 'ready';
         if (typeof invalidateMatcenterRenderCache === 'function') invalidateMatcenterRenderCache();
         isAdmin = adminFlag;
@@ -413,7 +418,7 @@ async function loadTasksFromGoogleSheets(fromAuthAttempt = false, silent = false
         try {
             const cached = readTasksCache();
             if (cached && cached.tasks.length > 0) {
-                allTasks = tasksWithPendingStatuses(cached.tasks);
+                allTasks = tasksWithPendingEdits(cached.tasks);
                 matcenterTasksState = 'ready';
                 if (typeof invalidateMatcenterRenderCache === 'function') invalidateMatcenterRenderCache();
                 updateStatistics(getTasksForCurrentGrade());
@@ -483,6 +488,7 @@ async function loadFromOneEndpoint(endpoint, endpointIdx, signal) {
             number: cleanNumber,
             numberText: String(task.numberText || rawNumber),
             status: statusRaw,
+            subject: String(task.subject || '').trim(),
             description,
             hint: task.hint ? String(task.hint) : '',
             grade,

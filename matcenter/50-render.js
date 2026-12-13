@@ -542,59 +542,66 @@ function getStatusText(status) {
     return statusMap[status] || status;
 }
 
-function updateTaskStatusView(key, status) {
+function updateTaskFieldView(key, field, value) {
     const task = allTasks.find(item => MatcenterWorkspaceModel.identity(item) === key);
     if (!task) return;
-    const changed = task.status !== status;
-    task.status = status;
+    const changed = (task[field] || '') !== value;
+    task[field] = value;
     document.querySelectorAll('.task-card[data-task-key]').forEach(card => {
         if (card.dataset.taskKey !== key) return;
         if (changed && activeMatcenterStatusMenu && card.contains(activeMatcenterStatusMenu.trigger)) {
             closeMatcenterStatusMenu(true);
         }
-        paintTaskStatus(card, task);
+        if (field === 'subject') MatcenterSheets.paintSubject(card, task);
+        else paintTaskStatus(card, task);
     });
     if (!changed) return;
-    if (task.grade === currentGrade) updateStatistics(getTasksForCurrentGrade(), { statusOnly: true });
-    if (currentFilter !== 'all-tasks' || document.getElementById('statusFilter').value) {
+    if (field === 'status' && task.grade === currentGrade) updateStatistics(getTasksForCurrentGrade(), { statusOnly: true });
+    const filtered = field === 'subject' ? document.getElementById('mcSubject').value
+        : currentFilter !== 'all-tasks' || document.getElementById('statusFilter').value;
+    if (filtered) {
         runSearch({ statusChange: task });
     }
 }
 
-// One request per task at a time. A later choice replaces any queued value,
+// One request per task and field at a time. A later choice replaces any queued value,
 // and a response for an older choice never repaints the card over it.
-async function selectTaskStatus(task, status) {
-    if (!isAdmin || isSummerGrade(task.grade) || status === task.status) return;
+async function selectTaskField(task, field, value) {
+    const isSubject = field === 'subject';
+    if (!isAdmin || (!isSubject && isSummerGrade(task.grade)) || value === (task[field] || '')) return;
+    const writes = isSubject ? matcenterSubjectWrites : matcenterStatusWrites;
     const key = MatcenterWorkspaceModel.identity(task);
-    const pending = matcenterStatusWrites.get(key);
+    const pending = writes.get(key);
     if (pending) {
-        pending.desired = status;
-        updateTaskStatusView(key, status);
+        pending.desired = value;
+        updateTaskFieldView(key, field, value);
         return;
     }
 
-    const write = { confirmed: task.status, desired: status };
-    matcenterStatusWrites.set(key, write);
-    updateTaskStatusView(key, status);
+    const write = { confirmed: task[field] || '', desired: value };
+    writes.set(key, write);
+    updateTaskFieldView(key, field, value);
     while (true) {
         const sent = write.desired;
         let failure;
         try {
-            await changeTaskStatus(task, sent);
+            if (isSubject) await changeTaskSubject(task, sent);
+            else await changeTaskStatus(task, sent);
         } catch (error) {
             failure = error;
         }
-        if (matcenterStatusWrites.get(key) !== write) return; // вышли из аккаунта
+        if (writes.get(key) !== write) return; // вышли из аккаунта
         if (!failure) {
             write.confirmed = sent;
-            rememberSavedStatus(key, sent);
+            rememberSavedTaskField(key, field, sent);
         }
         if (write.desired !== sent && isAdmin) continue;
 
-        matcenterStatusWrites.delete(key);
-        updateTaskStatusView(key, write.confirmed);
+        writes.delete(key);
+        updateTaskFieldView(key, field, write.confirmed);
         if (failure) {
-            const message = `Не удалось сохранить статус задачи №${task.numberText || task.number}. Восстановлен прежний статус.`;
+            const label = isSubject ? 'тип' : 'статус';
+            const message = `Не удалось сохранить ${label} задачи №${task.numberText || task.number}. Восстановлен прежний ${label}.`;
             if (window.AlmanionToast) window.AlmanionToast.show(message, { type: 'error' });
             else showPersonalSolvedNotice(message);
         }
@@ -614,34 +621,44 @@ function closeMatcenterStatusMenu(returnFocus = false) {
     if (returnFocus) menu.trigger.focus({ preventScroll: true });
 }
 
-function showStatusDropdown(trigger, task) {
+function showStatusDropdown(trigger, task, field = 'status') {
     const wasOpen = activeMatcenterStatusMenu?.trigger === trigger;
     closeMatcenterStatusMenu();
     if (wasOpen || !isAdmin) return;
 
     const dropdown = document.createElement('div');
-    dropdown.className = 'status-dropdown';
+    const isSubject = field === 'subject';
+    dropdown.className = isSubject ? 'status-dropdown mc-subject-dropdown' : 'status-dropdown';
     dropdown.setAttribute('role', 'menu');
-    dropdown.setAttribute('aria-label', 'Статус задачи ' + task.numberText);
+    dropdown.setAttribute('aria-label', (isSubject ? 'Тип' : 'Статус') + ' задачи ' + task.numberText);
     const events = new AbortController();
     const { signal } = events;
     activeMatcenterStatusMenu = { trigger, dropdown, events };
     trigger.setAttribute('aria-expanded', 'true');
 
-    const options = ['Н', 'Р', 'П', 'От', ''].map(code => {
+    const codes = isSubject ? [...Object.keys(MatcenterWorkspaceModel.subjects), ''] : ['Н', 'Р', 'П', 'От', ''];
+    const current = codes.includes(task[field]) ? task[field] : '';
+    const options = codes.map(code => {
         const option = document.createElement('button');
         option.type = 'button';
         option.className = 'status-option';
-        option.classList.toggle('current', code === task.status);
+        option.classList.toggle('current', code === current);
         option.setAttribute('role', 'menuitemradio');
-        option.setAttribute('aria-checked', String(code === task.status));
+        option.setAttribute('aria-checked', String(code === current));
         option.tabIndex = -1;
-        option.textContent = getStatusText(code) || 'Без статуса';
-        option.dataset.statusCode = code;
+        if (isSubject) {
+            const badge = document.createElement('span');
+            badge.textContent = code || MatcenterWorkspaceModel.autoSubject(task);
+            option.append(badge, code ? MatcenterWorkspaceModel.subjects[code] : 'Автоматически');
+            option.dataset.subjectCode = code;
+        } else {
+            option.textContent = getStatusText(code) || 'Без статуса';
+            option.dataset.statusCode = code;
+        }
         option.addEventListener('click', event => {
             event.stopPropagation();
             closeMatcenterStatusMenu(true);
-            selectTaskStatus(task, code);
+            selectTaskField(task, field, code);
         });
         dropdown.appendChild(option);
         return option;
@@ -653,12 +670,19 @@ function showStatusDropdown(trigger, task) {
         if (!trigger.isConnected || rect.bottom < 0 || rect.top > innerHeight) return closeMatcenterStatusMenu();
         const pad = 10;
         const below = rect.bottom + 5;
-        const top = below + dropdown.offsetHeight <= innerHeight - pad ? below : rect.top - dropdown.offsetHeight - 5;
-        dropdown.style.left = Math.max(pad, Math.min(rect.right - dropdown.offsetWidth, innerWidth - dropdown.offsetWidth - pad)) + 'px';
+        const above = rect.top - dropdown.offsetHeight - 5;
+        const top = below + dropdown.offsetHeight <= innerHeight - pad ? below
+            : above >= pad ? above : innerHeight - pad - dropdown.offsetHeight;
+        const left = isSubject ? rect.left : rect.right - dropdown.offsetWidth;
+        dropdown.style.left = Math.max(pad, Math.min(left, innerWidth - dropdown.offsetWidth - pad)) + 'px';
         dropdown.style.top = Math.max(pad, top) + 'px';
     }
     positionMenu();
-    (dropdown.querySelector('.current') || options[0]).focus({ preventScroll: true });
+    const selected = dropdown.querySelector('.current') || options[0];
+    selected.focus({ preventScroll: true });
+    if (selected.offsetTop + selected.offsetHeight > dropdown.clientHeight) {
+        dropdown.scrollTop = selected.offsetTop + selected.offsetHeight - dropdown.clientHeight;
+    }
 
     dropdown.addEventListener('keydown', event => {
         const index = options.indexOf(document.activeElement);
@@ -687,6 +711,17 @@ function getEndpointForTask(taskOrNumber) {
         return TASKS_ENDPOINTS[task._endpointIdx];
     }
     return TASKS_ENDPOINTS[0];
+}
+
+async function changeTaskSubject(task, newSubject) {
+    const { taskNumber, grade, taskId } = getTaskMutationParams(task);
+    const source = task._endpointIdx === MATCENTER_ACADEMIC_SOURCE_INDEX ? 'academicYearTasks'
+        : task._endpointIdx === MATCENTER_CAMP_SOURCE_INDEX ? 'campTasks' : 'tasks';
+    const data = await postMatcenterJson(getEndpointForTask(task), {
+        action: 'changeSubject', taskNumber, grade, taskId, source, sourceSheet: task.sourceSheet,
+        newSubject, idToken: await getMatcenterIdToken()
+    }, { timeoutMs: 25000 });
+    if (!data.success || data.subject !== newSubject) throw new Error(data.error || 'Тип задачи не сохранён');
 }
 
 // Изменить статус задачи на сервере

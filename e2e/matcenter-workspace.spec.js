@@ -910,6 +910,85 @@ test('mobile task header gives admins compact hint editing next to the link', as
 });
 
 // Hold writes until the assertions have inspected the UI, without timing assumptions.
+test('admin subject menu persists manual types independently of status and restores automatic classification', async ({page},info) => {
+    const task = {...future[0],sourceSheet:'10 класс 2026-2027',number:257,taskId:'g10-2026-t257',
+        parts:['a','b','c'],academicYear:'2026/2027'};
+    await page.setViewportSize({width:320,height:640});
+    const errors = await setup(page,{admin:true,tasks:[],yearTasks:[task,future[1]]});
+    const statuses = await interceptStatuses(page);
+    const writes = [];
+    await page.route('https://script.google.com/**', async route => {
+        const data = route.request().postDataJSON();
+        if (data.action !== 'changeSubject') return route.fallback();
+        const success = await new Promise(resolve => writes.push({data,resolve}));
+        if (success) task.subject = data.newSubject;
+        await route.fulfill({json:{success,subject:task.subject}});
+    });
+    await page.goto('/matcenter.html?grade=grade-10&view=reading');
+    await ready(page);
+    const tag = page.getByRole('button',{name:/Изменить тип задачи 257/});
+    const menu = page.locator('.mc-subject-dropdown');
+    const cached = () => page.evaluate(() => readTasksCache().tasks.find(t=>t.number===257).subject);
+    await expect(tag).toHaveText('Г');
+    await tag.click();
+    await expect(menu.getByRole('menuitemradio')).toHaveCount(8);
+    await expect(menu.locator('[aria-checked=true]')).toContainText('Автоматически');
+    for (const width of [320,1280]) {
+        await page.setViewportSize({width,height:640});
+        await expect.poll(async () => {
+            const box = await menu.boundingBox();
+            return box.x>=0 && box.width>=290 && box.x+box.width<=width && box.y>=0 && box.y+box.height<=640;
+        }).toBe(true);
+        expect(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+        await page.screenshot({path:info.outputPath('subject-'+width+'.png')});
+    }
+    await menu.getByText('Комбогеометрия').click();
+    await expect(tag).toHaveText('КГ');
+    await expect(tag).toHaveAttribute('aria-busy','true');
+    await expect.poll(()=>writes.length).toBe(1);
+    expect(writes[0].data).toMatchObject({grade:'grade-10',taskNumber:'257',taskId:task.taskId,
+        source:'academicYearTasks',sourceSheet:task.sourceSheet,newSubject:'КГ'});
+    expect(await cached()).toBe('');
+    await pickStatus(page,257,'Разобрано');
+    await expect.poll(()=>statuses.length).toBe(1);
+    statuses[0].resolve(true);
+    await tag.click();
+    await menu.getByText('Математический анализ').click();
+    await expect(tag).toHaveText('МатАн');
+    writes[0].resolve(true);
+    await expect.poll(()=>writes.length).toBe(2);
+    writes[1].resolve(false);
+    await expect(tag).toHaveText('КГ');
+    await expect(tag).toHaveAttribute('aria-busy','false');
+    await expect.poll(cached).toBe('КГ');
+    await expect(page.locator('.task-card[data-number="257"]')).toHaveClass(/solved/);
+    await page.reload();
+    await ready(page);
+    await expect(tag).toHaveText('КГ');
+    await page.locator('#mcSubject').evaluate(el=>{el.value='КГ';el.dispatchEvent(new Event('change'));});
+    await expect(page.locator('#tasksContainer .task-card')).toHaveCount(1);
+    await tag.click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(tag).toHaveCount(0);
+    await expect.poll(()=>writes.length).toBe(3);
+    expect(writes[2].data.newSubject).toBe('');
+    writes[2].resolve(true);
+    await expect.poll(cached).toBe('');
+    await page.locator('#mcSubject').evaluate(el=>{el.value='';el.dispatchEvent(new Event('change'));});
+    await expect(tag).toHaveText('Г');
+    expect(errors).toEqual([]);
+});
+
+test('saved subject is visible but read-only for a regular user',async ({page})=>{
+    const errors = await setup(page,{tasks:[{...legacy[0],subject:'МатАн'},legacy[1]]});
+    await page.goto('/matcenter.html?grade=grade-9&subject=МатАн');
+    await ready(page);
+    await expect(page.locator('#tasksContainer abbr.mc-subject')).toHaveText('МатАн');
+    await expect(page.locator('button.mc-subject')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
 async function interceptStatuses(page) {
     const writes = [];
     await page.route('https://script.google.com/**', async route => {
@@ -1272,7 +1351,7 @@ for (const dark of [false, true]) test(`camp menu order and proportional three-d
         await page.setViewportSize({width,height:844});
         await page.goto('/matcenter.html?grade=grade-camp-2026');
         await ready(page);
-        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261213-3');
+        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261214-1');
         expect(await page.locator('#gradeSwitcher [data-grade]').evaluateAll(els=>els.map(el=>el.dataset.grade))).toEqual(order);
         expect(await page.locator('#mcSidebarGrade option').evaluateAll(els=>els.map(el=>el.value))).toEqual(order);
         const active = page.locator('#gradeSwitcher [data-grade="grade-camp-2026"]');

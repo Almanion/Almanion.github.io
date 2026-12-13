@@ -375,7 +375,8 @@ function logout() {
     matcenterTasksLoadSequence++;
     matcenterTasksLoadController?.abort();
     matcenterStatusWrites.clear();
-    matcenterStatusesSavedDuringLoad.clear();
+    matcenterSubjectWrites.clear();
+    matcenterFieldsSavedDuringLoad.clear();
     closeMatcenterStatusMenu();
     window.MatcenterSeriesPrint?.reset();
     document.getElementById('mcPrintButton').disabled = true;

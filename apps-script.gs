@@ -60,6 +60,7 @@ function handle(e, method) {
         accountConfirmation: true,
         legacyAuth: false,
         multiSheetTasks: true,
+        taskSubjects: true,
         campTasks: true,
         camp2026Ready: !!scriptProperties.getProperty('MATCENTER_CAMP_2026_SPREADSHEET_ID'),
         academicYearTasks: true,
@@ -150,6 +151,12 @@ function handle(e, method) {
       return json({ success: false, authVersion: AUTH_VERSION, error: 'Аккаунт не подтверждён для Матцентра' });
     }
     const isAdmin = access.role === 'admin';
+
+    if (action === 'changeSubject') {
+      if (!isAdmin) return json({ success: false, error: 'Недостаточно прав' });
+      if (!e.postData || !e.postData.contents || e.queryString) return json({ success: false, error: 'Требуется POST' });
+      return changeSubject(params);
+    }
 
     if (action === 'changeStatus') {
       if (!isAdmin) return json({ success: false, error: 'Недостаточно прав' });
@@ -242,6 +249,61 @@ function getTasks(isAdmin, selectedSheets) {
     sheets: sheets.map(function (sheet) { return sheet.getName(); }),
     tasks: tasks
   });
+}
+
+// === Изменение типа задачи =================================================
+function changeSubject(params) {
+  const subject = params.newSubject;
+  if (['Г', 'КГ', 'К', 'АТЧ', 'МатАн', 'ЛА', 'Др', ''].indexOf(subject) === -1 ||
+      !params.taskNumber || !params.grade || !params.sourceSheet) {
+    return json({ success: false, error: 'Проверьте тип и номер задачи' });
+  }
+
+  // Serialize header creation and reject ambiguous rows, including legacy hint rows.
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    let sheets;
+    if (params.source === 'academicYearTasks') sheets = getAcademicYearSheets();
+    else if (params.source === 'campTasks') sheets = getCamp2026Sheets();
+    else if (params.source === 'tasks') sheets = getTaskSheets();
+    else return json({ success: false, error: 'Неизвестный источник задач' });
+
+    const matches = [];
+    sheets.forEach(function (sheet) {
+      if (sheet.getName() !== params.sourceSheet) return;
+      const rows = getSheetValues(sheet);
+      if (rows.length < 2) return;
+      const keys = rows[0].map(headerToKey);
+      const inferred = inferGradeFromSheetName(sheet.getName());
+      for (let i = 1; i < rows.length; i++) {
+        const read = key => String(rows[i][keys.indexOf(key)] || '').trim();
+        if (!read('description') || read('taskId') !== (params.taskId || '')) continue;
+        if ((read('numberText') || read('number')) !== String(params.taskNumber)) continue;
+        if (normalizeGrade(read('grade'), inferred) !== params.grade) continue;
+        matches.push({ sheet: sheet, row: i + 1, keys: keys });
+      }
+    });
+    if (matches.length !== 1) return json({ success: false, error: 'Не удалось однозначно определить строку задачи' });
+
+    const { sheet, row, keys } = matches[0];
+    let column = keys.indexOf('subject') + 1;
+    if (!column) {
+      column = sheet.getLastColumn() + 1;
+      if (column > sheet.getMaxColumns()) sheet.insertColumnAfter(column - 1);
+      sheet.getRange(1, column).setValue('Тип задачи');
+    } else if (column !== keys.lastIndexOf('subject') + 1) {
+      return json({ success: false, error: 'Несколько колонок типа задачи' });
+    }
+    const cell = sheet.getRange(row, column);
+    if (cell.getFormula()) return json({ success: false, error: 'В ячейке типа задачи находится формула' });
+    cell.setValue(subject);
+    SpreadsheetApp.flush();
+    const saved = cell.getDisplayValue();
+    return json({ success: saved === subject, subject: saved });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // === Изменение статуса =====================================================
@@ -1530,6 +1592,9 @@ function headerToKey(h) {
     description: 'description',
     condition: 'description',
     status: 'status',
+    subject: 'subject',
+    tasksubject: 'subject',
+    типзадачи: 'subject',
     hint: 'hint',
     grade: 'grade',
     class: 'grade',
