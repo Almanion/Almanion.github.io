@@ -213,9 +213,53 @@ body.matcenter-page .matcenter-task-view .part-title { font-size: 1.15rem; }
 body.matcenter-page .task-header { gap:.3rem .5rem; flex-wrap:wrap; margin-bottom:0; }
 body.matcenter-page .task-number-wrap { flex: 1 1 auto; min-width: 0; flex-wrap:wrap; gap:.4rem; }
 body.matcenter-page .task-number { flex:0 1 auto; }
-body.matcenter-page button.task-number { padding: 0; border: 0; background: transparent; font-family: inherit; text-align: inherit; cursor: pointer; }
-body.matcenter-page button.task-number:hover { text-decoration: underline; }
-body.matcenter-page .mc-task-actions { display:inline-flex; align-items:center; flex:0 0 auto; gap:.3rem; margin-left:auto; }
+body.matcenter-page :is(.mc-task-tools, .mc-task-actions) { display:inline-flex; align-items:center; flex:0 0 auto; gap:.3rem; }
+body.matcenter-page .mc-task-tools { margin-left:auto; }
+body.matcenter-page .task-status-badge.clickable {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    min-height:32px; padding:4px 11px; border-radius:10px;
+    background:color-mix(in srgb, var(--mc-status-accent, var(--mc-muted)) 12%, var(--mc-surface)) !important;
+    border:1px solid color-mix(in srgb, var(--mc-status-accent, var(--mc-muted)) 20%, transparent);
+    color:var(--mc-ink) !important; font-size:.8rem; font-weight:600;
+}
+body.matcenter-page .task-status-badge.clickable::after {
+    content:""; width:5px; height:5px; margin-top:-3px;
+    border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+body.matcenter-page .task-status-badge[aria-busy=true]::before {
+    content:""; position:absolute; top:2px; right:2px; width:5px; height:5px;
+    border-radius:50%; background:var(--mc-status-accent, var(--mc-muted));
+}
+body.matcenter-page .mc-status-flag {
+    width:17px; height:17px; display:none;
+    color:color-mix(in srgb, var(--mc-status-accent, var(--mc-muted)) 75%, var(--mc-ink));
+}
+body.matcenter-page .with-hint .mc-status-flag { display:block; }
+body.matcenter-page .mc-status-text:empty { display:none; }
+body.matcenter-page .status-dropdown {
+    position:fixed; max-height:calc(100dvh - 20px); overflow-y:auto; overscroll-behavior:contain;
+    width:min(190px, calc(100vw - 20px));
+    background:var(--mc-surface); border:1px solid var(--mc-line); border-radius:12px;
+}
+body.matcenter-page .status-option { min-height:40px; color:var(--mc-ink); gap:8px; }
+body.matcenter-page .status-option::before {
+    content:""; width:8px; height:8px; flex:none; border-radius:50%;
+    background:var(--mc-status-accent, var(--mc-muted));
+}
+body.matcenter-page .status-option[data-status-code=""]::before { background:transparent; box-shadow:inset 0 0 0 1px var(--mc-muted); }
+body.matcenter-page .status-option.current { background:color-mix(in srgb, var(--mc-status-accent, var(--mc-muted)) 10%, var(--mc-surface)); }
+body.matcenter-page .status-option:focus-visible { outline:2px solid var(--mc-accent); outline-offset:-3px; }
+@media (max-width:768px) {
+    body.matcenter-page .task-status-badge.clickable { padding:4px 9px; gap:5px; }
+    body.matcenter-page .task-status-badge .mc-status-flag { display:block; }
+    body.matcenter-page .task-status-badge .mc-status-text { display:none; }
+}
+@media (max-width:380px) {
+    body.matcenter-page .task-header { column-gap:4px !important; align-items:center; }
+    body.matcenter-page .task-number-wrap { column-gap:4px; }
+    body.matcenter-page :is(.mc-task-tools, .mc-task-actions) { gap:0; }
+    body.matcenter-page .task-status-badge.clickable { padding-inline:6px; }
+}
 body.matcenter-page .mc-task-actions :is(.mc-task-link, .mc-task-hint-toggle, .mc-task-hint-edit) {
     display: inline-grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px;
     padding: 6px; border: 1px solid transparent; border-radius: 7px;
@@ -223,8 +267,7 @@ body.matcenter-page .mc-task-actions :is(.mc-task-link, .mc-task-hint-toggle, .m
 }
 body.matcenter-page .mc-task-actions :is(.mc-task-link, .mc-task-hint-toggle, .mc-task-hint-edit):hover,
 body.matcenter-page .mc-task-hint-toggle[aria-expanded="true"] { border-color: var(--mc-line); color: var(--mc-accent); }
-body.matcenter-page .mc-task-actions :focus-visible,
-body.matcenter-page button.task-number:focus-visible { outline: 2px solid var(--mc-accent); outline-offset: 2px; }
+body.matcenter-page .mc-task-tools :focus-visible { outline: 2px solid var(--mc-accent); outline-offset: 2px; }
 body.matcenter-page .mc-task-actions :is(.mc-task-link, .mc-task-hint-toggle, .mc-task-hint-edit) svg { width: 18px !important; height: 18px !important; }
 body.matcenter-page .task-hint[hidden] { display: none; }
 body.matcenter-page.mc-reading .tasks-container { display: flex !important; flex-direction: column; gap: .85rem; max-width: 920px; margin: 0 auto; }
@@ -308,10 +351,10 @@ body.matcenter-page #matcenterAccountLogin {
 }
 body.matcenter-page #matcenterAccountLogin:hover { color:var(--text-primary); }
 body.matcenter-page #matcenterAccountLogin:focus-visible { outline:2px solid var(--accent-color,#818cf8); outline-offset:2px; }
-body.matcenter-page .task-card.solved { --mc-status-accent:var(--t-proof,var(--success-color,#16a34a)); }
-body.matcenter-page .task-card.current-series { --mc-status-accent:var(--t-example,#fb923c); }
-body.matcenter-page .task-card.postponed { --mc-status-accent:#ef4444; }
-body.matcenter-page .task-card.with-hint { --mc-status-accent:var(--t-theorem,#8b5cf6); }
+body.matcenter-page :is(.task-card.solved, .status-option[data-status-code="Р"]) { --mc-status-accent:var(--t-proof,var(--success-color,#16a34a)); }
+body.matcenter-page :is(.task-card.current-series, .status-option[data-status-code="Н"]) { --mc-status-accent:var(--t-example,#fb923c); }
+body.matcenter-page :is(.task-card.postponed, .status-option[data-status-code="От"]) { --mc-status-accent:#ef4444; }
+body.matcenter-page :is(.task-card.with-hint, .status-option[data-status-code="П"]) { --mc-status-accent:var(--t-theorem,#8b5cf6); }
 body.matcenter-page .task-card:is(.solved,.current-series,.postponed,.with-hint),
 body.experimental.matcenter-page .task-card:is(.solved,.current-series,.postponed,.with-hint),
 body.experimental.matcenter-page .task-card.open:is(.solved,.current-series,.postponed,.with-hint) {

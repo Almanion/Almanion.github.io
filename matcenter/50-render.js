@@ -78,6 +78,7 @@ function cancelMatcenterRender(container) {
 }
 
 function invalidateMatcenterRenderCache() {
+    closeMatcenterStatusMenu();
     matcenterRenderRevision += 1;
     document.querySelectorAll('.tasks-container').forEach(container => {
         cancelMatcenterRender(container);
@@ -284,6 +285,52 @@ function displayTasks(tasks, containerId = 'tasksContainer') {
     renderNextMatcenterBatch(session);
 }
 
+// A task leaving a status filter must not reset a long list to the first
+// batch or rebuild the other cards (including their already typeset math).
+function patchMatcenterStatusFilter(containerId, remaining, task) {
+    const container = document.getElementById(containerId);
+    const session = matcenterRenderSessions.get(container);
+    if (!session) return false;
+    const renderKey = getMatcenterRenderKey(remaining, containerId);
+    if (container.dataset.renderKey === renderKey) return true;
+    if (session.tasks.length !== remaining.length + 1 || remaining.includes(task)) return false;
+    const index = session.tasks.indexOf(task);
+    if (index < 0 || index >= session.nextIndex) return false;
+    const key = MatcenterWorkspaceModel.identity(task);
+    const card = Array.from(container.querySelectorAll('.task-card')).find(node => node.dataset.taskKey === key);
+    if (!card) return false;
+    const divider = card.previousElementSibling;
+    const series = MatcenterWorkspaceModel.seriesKey(task);
+    const next = index + 1 < session.nextIndex ? session.tasks[index + 1] : null;
+    if (divider?.classList.contains('mc-series-divider') && (!next || MatcenterWorkspaceModel.seriesKey(next) !== series)) {
+        divider.remove();
+    }
+    session.tasks.splice(index, 1);
+    session.nextIndex--;
+    session.lastSeriesKey = session.nextIndex ? MatcenterWorkspaceModel.seriesKey(session.tasks[session.nextIndex - 1]) : '';
+    card.remove();
+    container.dataset.renderKey = renderKey;
+    return true;
+}
+
+const matcenterStatusClasses = { 'От': 'postponed', 'П': 'with-hint', 'Н': 'current-series', 'Р': 'solved' };
+
+function paintTaskStatus(card, task) {
+    const status = task.status || '';
+    for (const [code, name] of Object.entries(matcenterStatusClasses)) {
+        card.classList.toggle(name, code === status);
+    }
+    const badge = card.querySelector('button.task-status-badge');
+    if (!badge) return;
+    const saving = matcenterStatusWrites.has(MatcenterWorkspaceModel.identity(task));
+    const label = getStatusText(status) || 'Без статуса';
+    badge.classList.toggle('empty', !status);
+    const text = status ? label : '+ статус';
+    badge.querySelector('.mc-status-text').textContent = status === 'П' ? '' : text;
+    badge.title = label + (saving ? ' · Сохраняется…' : ' · Изменить статус');
+    badge.setAttribute('aria-busy', String(saving));
+}
+
 function createTaskElement(task) {
     // Валидация данных задачи
     if (!task || task.number === undefined || task.number === null || isNaN(task.number)) {
@@ -318,24 +365,6 @@ function createTaskElement(task) {
     // В летних сериях статусов нет вообще — не подкрашиваем карточки и не показываем бейдж.
     const isSummerTask = isSummerGrade(task.grade);
 
-    // Определяем класс по статусу (только для не-летних)
-    let statusClass = '';
-    if (!isSummerTask) {
-        if (task.status === 'От') {
-            statusClass = 'postponed'; // Отложены: "От" (красный)
-        } else if (task.status === 'П') {
-            statusClass = 'with-hint'; // С подсказкой: "П" (фиолетовый)
-        } else if (task.status === 'Н') {
-            statusClass = 'current-series'; // Текущая серия: "Н" (оранжевый)
-        } else if (task.status === 'Р') {
-            statusClass = 'solved'; // Разобрано: "Р" (зелёный)
-        }
-    }
-
-    if (statusClass) {
-        taskCard.classList.add(statusClass);
-    }
-    
     // Безопасное получение numberText
     const numberText = task.numberText || String(task.number);
     const taskDomKey = escapeHtml(encodeURIComponent(MatcenterWorkspaceModel.identity(task) + currentFilter));
@@ -371,21 +400,16 @@ function createTaskElement(task) {
         </button>
     ` : '';
     
-    // Статус «П» обозначен цветом карточки. Администратор может сменить его через номер задачи.
-    const statusOnNumber = isAdmin && !isSummerTask && task.status === 'П';
-    const numberTag = statusOnNumber ? 'button' : 'span';
-    const numberAction = statusOnNumber
-        ? ` type="button" aria-haspopup="menu" aria-label="Изменить статус задачи ${escapeHtml(numberText)}" title="Изменить статус"`
-        : '';
+    // У всех редактируемых задач одна и та же кнопка, в том числе у «П».
     let statusBadgeHTML = '';
-    if (!isSummerTask && task.status !== 'П') {
-        if (task.status) {
-            statusBadgeHTML = isAdmin
-                ? `<button type="button" class="task-status-badge clickable" data-task-number="${escapeHtml(numberText)}" aria-haspopup="menu">${getStatusText(task.status)}</button>`
-                : `<div class="task-status-badge">${getStatusText(task.status)}</div>`;
-        } else if (isAdmin) {
-            statusBadgeHTML = `<button type="button" class="task-status-badge clickable empty" data-task-number="${escapeHtml(numberText)}" aria-haspopup="menu">+ статус</button>`;
-        }
+    if (!isSummerTask && isAdmin) {
+        statusBadgeHTML = `<button type="button" class="task-status-badge clickable" data-task-number="${escapeHtml(numberText)}" aria-haspopup="menu" aria-expanded="false"
+            aria-label="Изменить статус задачи ${escapeHtml(numberText)}">
+            <svg class="mc-status-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></svg>
+            <span class="mc-status-text"></span>
+        </button>`;
+    } else if (!isSummerTask && task.status && task.status !== 'П') {
+        statusBadgeHTML = `<div class="task-status-badge">${escapeHtml(getStatusText(task.status))}</div>`;
     }
     
     taskCard.innerHTML = `
@@ -399,13 +423,13 @@ function createTaskElement(task) {
                     <svg class="task-solved-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
                     <span class="task-solved-burst" aria-hidden="true"></span>
                 </button>
-                <${numberTag} class="task-number"${numberAction}>
+                <span class="task-number">
                     <span class="task-number-label">Задача ${displayNumber}</span>
                     <span class="task-solved-strike" aria-hidden="true"></span>
-                </${numberTag}>
+                </span>
                 <span class="task-solved-caption" ${personallySolved ? '' : 'hidden'}>решено</span>
             </div>
-            <div class="mc-task-actions">${statusBadgeHTML}${hintToggleHTML}${adminButtonHTML}</div>
+            <div class="mc-task-tools">${statusBadgeHTML}<div class="mc-task-actions">${hintToggleHTML}${adminButtonHTML}</div></div>
         </div>
         <button class="task-toggle task-condition-toggle" aria-expanded="false" aria-controls="description-${taskDomKey}">
             <span class="toggle-icon">▼</span>
@@ -416,6 +440,7 @@ function createTaskElement(task) {
         </div>
         ${hasHint ? `<div class="task-hint" id="${hintId}" data-hint-id="${hintId}" hidden>${escapeHtml(hint.trim())}</div>` : ''}
     `;
+    if (!isSummerTask) paintTaskStatus(taskCard, task);
     if (typeof decoratePersonalTaskParts === 'function') decoratePersonalTaskParts(taskCard, task);
     
     // Обработчик раскрытия/скрытия условия
@@ -472,7 +497,7 @@ function createTaskElement(task) {
     
     // Обработчик клика на статус для админов
     if (isAdmin) {
-        const statusControl = taskCard.querySelector('button.task-number, .task-status-badge.clickable');
+        const statusControl = taskCard.querySelector('.task-status-badge.clickable');
         if (statusControl) {
             statusControl.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -495,94 +520,141 @@ function getStatusText(status) {
     return statusMap[status] || status;
 }
 
-// Показать выпадающий список выбора статуса
-function showStatusDropdown(badgeElement, task) {
-    // Удаляем существующий dropdown, если есть
-    const existingDropdown = document.querySelector('.status-dropdown');
-    if (existingDropdown) {
-        existingDropdown.remove();
+function updateTaskStatusView(key, status) {
+    const task = allTasks.find(item => MatcenterWorkspaceModel.identity(item) === key);
+    if (!task) return;
+    const changed = task.status !== status;
+    task.status = status;
+    document.querySelectorAll('.task-card[data-task-key]').forEach(card => {
+        if (card.dataset.taskKey !== key) return;
+        if (changed && activeMatcenterStatusMenu && card.contains(activeMatcenterStatusMenu.trigger)) {
+            closeMatcenterStatusMenu(true);
+        }
+        paintTaskStatus(card, task);
+    });
+    if (!changed) return;
+    if (task.grade === currentGrade) updateStatistics(getTasksForCurrentGrade(), { statusOnly: true });
+    if (currentFilter !== 'all-tasks' || document.getElementById('statusFilter').value) {
+        runSearch({ statusChange: task });
     }
-    
-    // Создаём dropdown
+}
+
+// One request per task at a time. A later choice replaces any queued value,
+// and a response for an older choice never repaints the card over it.
+async function selectTaskStatus(task, status) {
+    if (!isAdmin || isSummerGrade(task.grade) || status === task.status) return;
+    const key = MatcenterWorkspaceModel.identity(task);
+    const pending = matcenterStatusWrites.get(key);
+    if (pending) {
+        pending.desired = status;
+        updateTaskStatusView(key, status);
+        return;
+    }
+
+    const write = { confirmed: task.status, desired: status };
+    matcenterStatusWrites.set(key, write);
+    updateTaskStatusView(key, status);
+    while (true) {
+        const sent = write.desired;
+        let failure;
+        try {
+            await changeTaskStatus(task, sent);
+        } catch (error) {
+            failure = error;
+        }
+        if (matcenterStatusWrites.get(key) !== write) return; // вышли из аккаунта
+        if (!failure) {
+            write.confirmed = sent;
+            rememberSavedStatus(key, sent);
+        }
+        if (write.desired !== sent && isAdmin) continue;
+
+        matcenterStatusWrites.delete(key);
+        updateTaskStatusView(key, write.confirmed);
+        if (failure) {
+            const message = `Не удалось сохранить статус задачи №${task.numberText || task.number}. Восстановлен прежний статус.`;
+            if (window.AlmanionToast) window.AlmanionToast.show(message, { type: 'error' });
+            else showPersonalSolvedNotice(message);
+        }
+        return;
+    }
+}
+
+let activeMatcenterStatusMenu = null;
+
+function closeMatcenterStatusMenu(returnFocus = false) {
+    const menu = activeMatcenterStatusMenu;
+    if (!menu) return;
+    activeMatcenterStatusMenu = null;
+    menu.events.abort();
+    menu.dropdown.remove();
+    menu.trigger.setAttribute('aria-expanded', 'false');
+    if (returnFocus) menu.trigger.focus({ preventScroll: true });
+}
+
+function showStatusDropdown(trigger, task) {
+    const wasOpen = activeMatcenterStatusMenu?.trigger === trigger;
+    closeMatcenterStatusMenu();
+    if (wasOpen || !isAdmin) return;
+
     const dropdown = document.createElement('div');
     dropdown.className = 'status-dropdown';
-    
-    const statuses = [
-        { code: 'Н', text: 'Текущая серия' },
-        { code: 'Р', text: 'Разобрано' },
-        { code: 'П', text: 'Подсказка' },
-        { code: 'От', text: 'Отложена' },
-        { code: '', text: 'Без статуса' }
-    ];
-    
-    statuses.forEach(status => {
+    dropdown.setAttribute('role', 'menu');
+    dropdown.setAttribute('aria-label', 'Статус задачи ' + task.numberText);
+    const events = new AbortController();
+    const { signal } = events;
+    activeMatcenterStatusMenu = { trigger, dropdown, events };
+    trigger.setAttribute('aria-expanded', 'true');
+
+    const options = ['Н', 'Р', 'П', 'От', ''].map(code => {
         const option = document.createElement('button');
         option.type = 'button';
         option.className = 'status-option';
-        if (status.code === task.status) {
-            option.classList.add('current');
-        }
-        option.textContent = status.text;
-        option.dataset.statusCode = status.code;
-        
-        option.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            
-            // Показываем загрузку
-            option.innerHTML = '<span class="spinner-small"></span> Сохранение...';
-            option.style.pointerEvents = 'none';
-            
-            try {
-                await changeTaskStatus(task, status.code);
-                
-                // Успех - обновляем UI
-                dropdown.remove();
-                
-                // task is the exact object rendered from allTasks; no ambiguous
-                // number-only lookup across grades/endpoints is needed.
-                task.status = status.code;
-                invalidateMatcenterRenderCache();
-                
-                updateStatistics(getTasksForCurrentGrade());
-                refreshCurrentView();
-                
-            } catch (error) {
-                option.innerHTML = status.text;
-                option.style.pointerEvents = 'auto';
-                window.AlmanionToast?.show('Не удалось изменить статус: ' + error.message, { type: 'error' });
-            }
+        option.classList.toggle('current', code === task.status);
+        option.setAttribute('role', 'menuitemradio');
+        option.setAttribute('aria-checked', String(code === task.status));
+        option.tabIndex = -1;
+        option.textContent = code === 'Н' ? 'Текущая серия' : getStatusText(code) || 'Без статуса';
+        option.dataset.statusCode = code;
+        option.addEventListener('click', event => {
+            event.stopPropagation();
+            closeMatcenterStatusMenu(true);
+            selectTaskStatus(task, code);
         });
-        
         dropdown.appendChild(option);
+        return option;
     });
-    
-    // Позиционируем dropdown под бейджем, не выходя за экран
+
     document.body.appendChild(dropdown);
-    const rect = badgeElement.getBoundingClientRect();
-    const ddRect = dropdown.getBoundingClientRect();
-    const pad = 10;
-    const ddWidth = ddRect.width || 160;
-    if (rect.right + ddWidth > window.innerWidth - pad) {
-        dropdown.style.left = 'auto';
-        dropdown.style.right = `${window.innerWidth - rect.right}px`;
-    } else {
-        const left = Math.max(pad, rect.left);
-        dropdown.style.left = `${left}px`;
-        dropdown.style.right = 'auto';
+    function positionMenu() {
+        const rect = trigger.getBoundingClientRect();
+        if (!trigger.isConnected || rect.bottom < 0 || rect.top > innerHeight) return closeMatcenterStatusMenu();
+        const pad = 10;
+        const below = rect.bottom + 5;
+        const top = below + dropdown.offsetHeight <= innerHeight - pad ? below : rect.top - dropdown.offsetHeight - 5;
+        dropdown.style.left = Math.max(pad, Math.min(rect.right - dropdown.offsetWidth, innerWidth - dropdown.offsetWidth - pad)) + 'px';
+        dropdown.style.top = Math.max(pad, top) + 'px';
     }
-    dropdown.style.position = 'fixed';
-    dropdown.style.top = `${rect.bottom + 5}px`;
-    
-    // Закрытие dropdown при клике вне его
-    setTimeout(() => {
-        const closeDropdown = (e) => {
-            if (!dropdown.contains(e.target) && e.target !== badgeElement) {
-                dropdown.remove();
-                document.removeEventListener('click', closeDropdown);
-            }
-        };
-        document.addEventListener('click', closeDropdown);
-    }, 0);
+    positionMenu();
+    (dropdown.querySelector('.current') || options[0]).focus({ preventScroll: true });
+
+    dropdown.addEventListener('keydown', event => {
+        const index = options.indexOf(document.activeElement);
+        const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: options.length - 1 }[event.key];
+        if (event.key === 'Tab') return closeMatcenterStatusMenu(true);
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeMatcenterStatusMenu(true);
+        } else if (typeof next === 'number') {
+            event.preventDefault();
+            options[(next + options.length) % options.length].focus();
+        }
+    });
+    document.addEventListener('click', event => {
+        if (!dropdown.contains(event.target) && !trigger.contains(event.target)) closeMatcenterStatusMenu();
+    }, { capture: true, signal });
+    window.addEventListener('scroll', positionMenu, { passive: true, signal });
+    window.addEventListener('resize', positionMenu, { signal });
 }
 
 // Найти endpoint, к которому принадлежит задача (для админских операций).

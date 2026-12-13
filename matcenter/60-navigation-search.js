@@ -321,7 +321,7 @@ function showEmptyGradeMessage(container) {
     `;
 }
 
-function updateStatistics(tasks) {
+function updateStatistics(tasks, { statusOnly = false } = {}) {
     if (typeof matcenterTasksState !== 'undefined' && matcenterTasksState !== 'ready' && !allTasks.length) {
         ['totalTasks', 'unsolvedTasks', 'currentSeries', 'postponedTasks'].forEach(id => {
             document.getElementById(id).textContent = '—';
@@ -350,6 +350,7 @@ function updateStatistics(tasks) {
     updateSectionTitle('currentSeriesTitle', `${gradeTitle} — текущая серия (${current})`);
     updateSectionTitle('postponedTitle', `${gradeTitle} — откладыши (${postponed})`);
     updateSectionTitle('unsolvedTitle', `${gradeTitle} — неразобранные (${unsolved})`);
+    if (statusOnly) return;
 
     // Обновляем счётчики на карточках разделов (по всем классам)
     updateGradeCounts();
@@ -715,7 +716,7 @@ function matchWordRu(qWord, numStr, desc) {
     });
 }
 
-function runSearch() {
+function runSearch({ statusChange } = {}) {
     const searchInput = document.getElementById('searchInput');
     const statusFilterEl = document.getElementById('statusFilter');
     const searchTerm = searchInput ? searchInput.value : '';
@@ -749,6 +750,11 @@ function runSearch() {
         summary.textContent = `${wholeArchive ? 'Весь архив' : getGradeTitle(currentGrade)} · Найдено: ${currentTasks.filter(t => Number.isInteger(t.number)).length}`;
     }
 
+    if (statusChange && currentTasks.length) {
+        if (patchMatcenterStatusFilter(containerId, currentTasks, statusChange)) return;
+        // A failed save can put a task back into a long filtered list.
+        preserveMatcenterReadingPlaceForRefresh();
+    }
     if (currentTasks.length === 0 && (normalizedTerm || activeStatus)) {
         showNoResultsMessage(containerId, normalizedTerm, activeStatus);
     } else {

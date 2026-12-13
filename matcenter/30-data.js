@@ -21,6 +21,31 @@ let matcenterTasksLoadController = null;
 let matcenterTasksLoadSequence = 0;
 let matcenterTasksCacheHydrated = false;
 let matcenterHydratedCacheSnapshot = null;
+// Keep unconfirmed choices in memory only. A read already in flight can
+// return the old row even after the corresponding write has succeeded.
+const matcenterStatusWrites = new Map();
+const matcenterStatusesSavedDuringLoad = new Map();
+
+function tasksWithPendingStatuses(tasks) {
+    const result = normalizeAllTasks(tasks);
+    if (matcenterStatusWrites.size) {
+        for (const task of result) {
+            const write = matcenterStatusWrites.get(MatcenterWorkspaceModel.identity(task));
+            if (write) task.status = write.desired;
+        }
+    }
+    return result;
+}
+
+function rememberSavedStatus(key, status) {
+    if (matcenterTasksLoadController) matcenterStatusesSavedDuringLoad.set(key, status);
+    const snapshot = readTasksCache();
+    const cached = snapshot?.tasks.find(task => MatcenterWorkspaceModel.identity(task) === key);
+    if (!cached || cached.status === status) return;
+    cached.status = status;
+    lastTasksPayloadSignature = buildTasksPayloadSignature(snapshot.tasks);
+    persistTasksCache(snapshot.tasks);
+}
 
 function getMatcenterTaskCacheApi() {
     return typeof globalThis !== 'undefined' && globalThis.MatcenterTaskCache
@@ -201,7 +226,7 @@ function applyTasksFromCache() {
         const parsed = readTasksCache();
         if (!parsed || parsed.tasks.length === 0) return false;
 
-        allTasks = normalizeAllTasks(parsed.tasks);
+        allTasks = tasksWithPendingStatuses(parsed.tasks);
         matcenterTasksState = 'ready';
         if (typeof invalidateMatcenterRenderCache === 'function') invalidateMatcenterRenderCache();
         lastTasksPayloadSignature = buildTasksPayloadSignature(parsed.tasks);
@@ -219,6 +244,7 @@ function applyTasksFromCache() {
 async function loadTasksFromGoogleSheets(fromAuthAttempt = false, silent = false) {
     if (!allTasks.length) matcenterTasksState = 'loading';
     const loadSequence = ++matcenterTasksLoadSequence;
+    matcenterStatusesSavedDuringLoad.clear();
     if (matcenterTasksLoadController) matcenterTasksLoadController.abort();
     const loadController = typeof AbortController === 'function' ? new AbortController() : null;
     matcenterTasksLoadController = loadController;
@@ -281,6 +307,12 @@ async function loadTasksFromGoogleSheets(fromAuthAttempt = false, silent = false
         const result = await loadFromAppsScript(loadController ? loadController.signal : undefined);
         if (loadSequence !== matcenterTasksLoadSequence) return;
         tasks = result.tasks;
+        if (matcenterStatusesSavedDuringLoad.size) {
+            for (const task of tasks) {
+                const key = MatcenterWorkspaceModel.identity(task);
+                if (matcenterStatusesSavedDuringLoad.has(key)) task.status = matcenterStatusesSavedDuringLoad.get(key);
+            }
+        }
         adminFlag = result.isAdmin;
         if (typeof matcenterWorkspaceDataSettled !== 'undefined') matcenterWorkspaceDataSettled = true;
 
@@ -310,7 +342,7 @@ async function loadTasksFromGoogleSheets(fromAuthAttempt = false, silent = false
         console.log('=================================');
         
         const newSignature = buildTasksPayloadSignature(tasks);
-        if (silent && newSignature && newSignature === lastTasksPayloadSignature) {
+        if (silent && adminFlag === isAdmin && newSignature && newSignature === lastTasksPayloadSignature) {
             console.log('📦 Данные не изменились — перерисовка не нужна');
             return;
         }
@@ -318,7 +350,7 @@ async function loadTasksFromGoogleSheets(fromAuthAttempt = false, silent = false
 
         if (typeof preserveMatcenterReadingPlaceForRefresh === 'function') preserveMatcenterReadingPlaceForRefresh();
         
-        allTasks = normalizeAllTasks(tasks);
+        allTasks = tasksWithPendingStatuses(tasks);
         matcenterTasksState = 'ready';
         if (typeof invalidateMatcenterRenderCache === 'function') invalidateMatcenterRenderCache();
         isAdmin = adminFlag;
@@ -381,7 +413,7 @@ async function loadTasksFromGoogleSheets(fromAuthAttempt = false, silent = false
         try {
             const cached = readTasksCache();
             if (cached && cached.tasks.length > 0) {
-                allTasks = normalizeAllTasks(cached.tasks);
+                allTasks = tasksWithPendingStatuses(cached.tasks);
                 matcenterTasksState = 'ready';
                 if (typeof invalidateMatcenterRenderCache === 'function') invalidateMatcenterRenderCache();
                 updateStatistics(getTasksForCurrentGrade());

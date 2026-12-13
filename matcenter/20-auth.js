@@ -372,6 +372,11 @@ function hideAuthForm() {
 function logout() {
     authToken = null;
     isAdmin = false;
+    matcenterTasksLoadSequence++;
+    matcenterTasksLoadController?.abort();
+    matcenterStatusWrites.clear();
+    matcenterStatusesSavedDuringLoad.clear();
+    closeMatcenterStatusMenu();
     window.MatcenterSeriesPrint?.reset();
     document.getElementById('mcPrintButton').disabled = true;
     

@@ -909,6 +909,178 @@ test('mobile task header gives admins compact hint editing next to the link', as
     expect(errors).toEqual([]);
 });
 
+// Hold writes until the assertions have inspected the UI, without timing assumptions.
+async function interceptStatuses(page) {
+    const writes = [];
+    await page.route('https://script.google.com/**', async route => {
+        const data = route.request().postDataJSON();
+        if (data.action !== 'changeStatus') return route.fallback();
+        const success = await new Promise(resolve => writes.push({ data, resolve }));
+        await route.fulfill({ json: { success } });
+    });
+    return writes;
+}
+
+async function pickStatus(page, number, label) {
+    await page.getByRole('button', { name: 'Изменить статус задачи ' + number, exact: true }).click();
+    await page.getByRole('menuitemradio', { name: label }).click();
+    await expect(page.locator('.status-dropdown')).toHaveCount(0);
+}
+
+test('admin status buttons stay visible for every status and the menu fits a phone', async ({ page }, info) => {
+    const tasks = ['Р','От','Н','','П'].map((status,i) => ({...legacy[i], number: 264+i, status}));
+    const errors = await setup(page, {admin:true, tasks});
+    for (const [width,view] of [[320,'compact'],[1280,'reading']]) {
+        await page.setViewportSize({width,height:640});
+        await page.goto('/matcenter.html?grade=grade-9&view='+view);
+        await ready(page);
+        const buttons = page.locator('#tasksContainer button.task-status-badge');
+        await expect(buttons).toHaveCount(tasks.length);
+        const header = page.locator('#tasksContainer .task-header').first();
+        await expect.poll(() => header.evaluate(node => {
+            const number = node.querySelector('.task-number').getBoundingClientRect();
+            const button = node.querySelector('.task-status-badge').getBoundingClientRect();
+            return number.top < button.bottom && button.top < number.bottom;
+        })).toBe(true);
+        for (const button of await buttons.all()) {
+            await expect(button).toBeVisible();
+            await button.scrollIntoViewIfNeeded();
+            await button.click();
+            const menu = page.locator('.status-dropdown');
+            await expect(menu.locator('[aria-checked=true]')).toBeFocused();
+            const box = await menu.boundingBox();
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(width);
+            expect(box.y + box.height).toBeLessThanOrEqual(640);
+            await page.keyboard.press('Escape');
+            await expect(button).toBeFocused();
+        }
+        await page.locator('#tasksContainer .task-card').first().evaluate(node => node.scrollIntoView({block:'center',behavior:'instant'}));
+        await page.screenshot({path: info.outputPath('statuses-'+width+'.png')});
+    }
+    await page.goto('/matcenter.html?grade=grade-summer-9-10');
+    await ready(page);
+    await expect(page.locator('#tasksContainer button.task-status-badge')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('admin status changes immediately, coalesces choices and rolls back only the failed write', async ({page}) => {
+    const tasks = [{...future[0],status:'П',academicYear:'2026/2027',parts:['a','b']},future[1]];
+    const errors = await setup(page, {admin:true, tasks:[], yearTasks:tasks});
+    const writes = await interceptStatuses(page);
+    await page.goto('/matcenter.html?grade=grade-10&view=reading');
+    await ready(page);
+    const card = page.locator('#tasksContainer .task-card').first();
+    await card.locator('.mc-task-hint-toggle').click();
+    const original = await card.elementHandle();
+    const status = card.locator('button.task-status-badge');
+    const cached = () => page.evaluate(() => readTasksCache().tasks.find(t => t.taskId === 'new-1-1').status);
+    await pickStatus(page,1,'Разобрано');
+    await expect.poll(() => writes.length).toBe(1);
+    expect(writes[0].data).toMatchObject({grade:'grade-10',taskNumber:'1',taskId:'new-1-1',newStatus:'Р'});
+    await expect(card).toHaveClass(/\bsolved\b/);
+    await expect(status).toHaveAttribute('aria-busy','true');
+    await expect(page.locator('#postponedTasks')).toHaveText('0');
+    expect(await cached()).toBe('П');
+    await pickStatus(page,1,'Текущая серия');
+    await pickStatus(page,1,'Отложена');
+    await expect(card).toHaveClass(/postponed/);
+    expect(writes).toHaveLength(1);
+    writes[0].resolve(true);
+    await expect.poll(() => writes.length).toBe(2);
+    expect(writes[1].data.newStatus).toBe('От');
+    expect(await cached()).toBe('Р');
+    await expect(card).toHaveClass(/postponed/);
+    writes[1].resolve(false);
+    await expect(page.locator('.site-toast-error')).toContainText('статус задачи №1');
+    await expect(card).toHaveClass(/\bsolved\b/);
+    await expect(status).toHaveAttribute('aria-busy','false');
+    await expect(page.locator('#postponedTasks')).toHaveText('0');
+    await expect(card.locator('.task-hint')).toBeVisible();
+    await expect(card.locator('.mc-task-part')).toHaveCount(2);
+    expect(await original.evaluate(node => node.isConnected)).toBe(true);
+    expect(await cached()).toBe('Р');
+    await pickStatus(page,1,'Разобрано');
+    expect(writes).toHaveLength(2);
+    expect(errors).toEqual([]);
+});
+
+test('admin status keeps later batches and open cards in a filtered list', async ({page}) => {
+    const errors = await setup(page, {admin:true, tasks:legacy});
+    const writes = await interceptStatuses(page);
+    await page.goto('/matcenter.html?grade=grade-9&filter=unsolved&view=compact');
+    const cards = page.locator('#unsolvedContainer .task-card');
+    await cards.first().waitFor();
+    await page.locator('#unsolvedContainer .matcenter-render-more').first().click();
+    const next = cards.nth(61);
+    await next.locator('.task-condition-toggle').click();
+    const original = await next.elementHandle();
+    await pickStatus(page,70,'Разобрано');
+    await expect(page.locator('#unsolvedTasks')).toHaveText('129');
+    await expect(cards.nth(60).locator('.task-number-label')).toHaveText('Задача 69');
+    await expect(cards.nth(60).locator('.task-description')).toBeVisible();
+    expect(await original.evaluate(node => node.isConnected)).toBe(true);
+    await expect.poll(() => writes.length).toBe(1);
+    writes[0].resolve(true);
+    await expect.poll(() => page.evaluate(() => matcenterStatusWrites.size)).toBe(0);
+    expect(await original.evaluate(node => node.isConnected)).toBe(true);
+    expect(errors).toEqual([]);
+});
+
+test('admin status updates are independent across series and restore filtered results on failure', async ({page}) => {
+    const errors = await setup(page, {admin:true, tasks:[future[0],future[3]]});
+    const writes = await interceptStatuses(page);
+    await page.goto('/matcenter.html?grade=grade-10&status=Н&view=reading');
+    await ready(page);
+    const list = page.locator('#tasksContainer');
+    const cards = list.locator('.task-card');
+    await expect(cards).toHaveCount(2);
+    for (let i=0; i<2; i++) {
+        await cards.first().locator('.task-status-badge').click();
+        await page.getByRole('menuitemradio', { name:'Разобрано' }).click();
+        await expect(list.locator('.mc-series-divider')).toHaveCount(1-i);
+        await expect(page.locator('#mcResultSummary')).toContainText('Найдено: '+(1-i));
+    }
+    await expect.poll(() => writes.length).toBe(2);
+    expect(writes.map(item => item.data.taskId).sort()).toEqual(['new-1-1','new-2-1']);
+    writes.find(item => item.data.taskId === 'new-1-1').resolve(true);
+    writes.find(item => item.data.taskId === 'new-2-1').resolve(false);
+    await expect.poll(() => page.evaluate(() => matcenterStatusWrites.size)).toBe(0);
+    await expect(cards).toHaveCount(1);
+    await expect(list.locator('.mc-series-divider')).toHaveText('Серия 2. Геометрия');
+    await expect(page.locator('#mcResultSummary')).toContainText('Найдено: 1');
+    await expect(page.locator('#currentSeries')).toHaveText('1');
+    expect(errors).toEqual([]);
+});
+
+test('admin status survives a pending refresh and a stale read arriving after save', async ({page}) => {
+    const errors = await setup(page, {admin:true, tasks:legacy.slice(0,2)});
+    const writes = await interceptStatuses(page);
+    await page.goto('/matcenter.html?grade=grade-9');
+    await ready(page);
+    await pickStatus(page,2,'Без статуса');
+    await expect.poll(() => writes.length).toBe(1);
+    await page.evaluate(() => loadTasksFromGoogleSheets());
+    const button = page.locator('#tasksContainer button.task-status-badge').first();
+    await expect(button).toHaveClass(/empty/);
+    await expect(button).toHaveAttribute('aria-busy','true');
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route('https://script.google.com/**', async route => {
+        await gate;
+        return route.fallback();
+    });
+    const refresh = page.evaluate(() => loadTasksFromGoogleSheets(false,true));
+    await expect.poll(() => page.evaluate(() => !!matcenterTasksLoadController)).toBe(true);
+    writes[0].resolve(true);
+    await expect(button).toHaveAttribute('aria-busy','false');
+    release();
+    await refresh;
+    await expect(button).toHaveClass(/empty/);
+    expect(await page.evaluate(() => readTasksCache().tasks.find(t => t.grade==='grade-9' && t.number===2).status)).toBe('');
+    expect(errors).toEqual([]);
+});
+
 test('deep link loads paginated task and restores position after reload', async ({ page }) => {
     const errors = await setup(page);
     const target = model.identity({ ...legacy[0], numberText: '1' });
@@ -1004,7 +1176,7 @@ for (const dark of [false, true]) test(`camp menu order and proportional three-d
         await page.setViewportSize({width,height:844});
         await page.goto('/matcenter.html?grade=grade-camp-2026');
         await ready(page);
-        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261129-1');
+        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261213-1');
         expect(await page.locator('#gradeSwitcher [data-grade]').evaluateAll(els=>els.map(el=>el.dataset.grade))).toEqual(order);
         expect(await page.locator('#mcSidebarGrade option').evaluateAll(els=>els.map(el=>el.value))).toEqual(order);
         const active = page.locator('#gradeSwitcher [data-grade="grade-camp-2026"]');
