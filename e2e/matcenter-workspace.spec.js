@@ -1096,7 +1096,7 @@ test('deep link loads paginated task and restores position after reload', async 
     expect(errors).toEqual([]);
 });
 
-for (const width of [320,390]) test('phone series, types, previews, progress and focus at '+width, async ({page},info) => {
+for (const width of [320,390,1440]) test('series, types, previews, progress and focus at '+width, async ({page},info) => {
     const yearTasks = [256,257,258,259,260].map(number => ({
         grade:'grade-10',taskId:'g10-2026-t'+number,number,status:'Н',
         academicYear:'2026/2027',seriesId:'g10-2026-s19',seriesTitle:'Серия 19',
@@ -1114,26 +1114,61 @@ for (const width of [320,390]) test('phone series, types, previews, progress and
     await expect(cards.nth(1).locator('.mc-part-start')).toHaveCount(3);
     await cards.nth(1).locator('.mc-task-part').first().click();
     await expect(head.locator('output')).toHaveText('0,33 из 5 · 6,67%');
+    const desktop = width > 768;
+    if (desktop) {
+        const title=await head.locator('.mc-series-divider').boundingBox();
+        const modes=await head.locator('.mc-sheet-modes').boundingBox();
+        const progress=await head.locator('output').boundingBox();
+        expect(Math.abs(title.y+title.height/2-modes.y-modes.height/2)).toBeLessThan(2);
+        expect(progress.x).toBeGreaterThan(title.x+title.width);
+        expect(progress.x+progress.width).toBeLessThan(modes.x);
+        await expect(head.locator('.mc-sheet-modes svg:visible')).toHaveCount(3);
+        await expect(cards.first().locator('.mc-status-text')).toHaveText('Серия');
+        await expect(cards.first().locator('.mc-status-flag')).toBeVisible();
+        const first=await cards.first().boundingBox(), second=await cards.nth(1).boundingBox();
+        expect(first.x).toBe(second.x);
+        expect(first.y+first.height).toBeCloseTo(second.y,0);
+    }
     await head.locator('[data-mode=compact]').click();
     const preview=cards.first().locator('.task-description-inner');
     await expect(preview).toBeVisible();
     await expect(preview.locator('.katex')).toHaveCount(1);
     expect(await cards.first().locator('.task-condition-toggle').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    if (desktop) {
+        const expand=await cards.first().locator('.mc-focus-open').boundingBox();
+        const disclosure=await cards.first().locator('.task-condition-toggle').boundingBox();
+        expect(Math.abs(expand.y-disclosure.y)).toBeLessThan(2);
+        expect(disclosure.x).toBeGreaterThanOrEqual(expand.x+expand.width);
+        await preview.click();
+        await expect(cards.first()).toHaveClass(/\bopen\b/);
+        await cards.first().locator('.task-condition-toggle').click();
+        await expect(cards.first()).not.toHaveClass(/\bopen\b/);
+    }
     await cards.first().locator('.task-condition-toggle').click();
     await expect(cards.first()).toHaveClass(/\bopen\b/);
     await head.locator('.mc-series-divider button').click();
     await expect(root.locator('.task-card:visible')).toHaveCount(0);
     await head.locator('.mc-series-divider button').click();
-    await cards.nth(1).locator('.mc-number-focus').click();
+    await cards.nth(1).locator(desktop ? '.mc-focus-open' : '.mc-number-focus').click();
     await expect(root.locator('.task-card:visible')).toHaveCount(1);
     await expect(cards.nth(1)).toBeVisible();
     await expect(cards.nth(1).locator('.mc-task-part').first()).toHaveAttribute('aria-pressed','true');
+    if (desktop) {
+        await page.keyboard.press('ArrowLeft');
+        await expect(cards.first()).toBeVisible();
+        await page.keyboard.press('ArrowRight');
+        await expect(cards.nth(1)).toBeVisible();
+        await page.setViewportSize({width:390,height:844});
+        await expect(cards.nth(1)).toBeVisible();
+        await expect(cards.nth(1).locator('.mc-task-part').first()).toHaveAttribute('aria-pressed','true');
+        await page.setViewportSize({width,height:844});
+    }
     await head.getByRole('button',{name:'Следующая задача'}).click();
     await expect(cards.nth(2)).toBeVisible();
     await page.screenshot({path:info.outputPath('focus-'+width+'.png')});
     await head.locator('[data-mode=reading]').click();
     await expect(root.locator('.task-card:visible')).toHaveCount(5);
-    await page.locator('#mcFilterToggle').click();
+    if (await page.locator('#mcFilterToggle').isVisible()) await page.locator('#mcFilterToggle').click();
     await page.locator('#mcSubject').selectOption('АТЧ');
     await expect(cards).toHaveCount(2);
     await expect(head.locator('output')).toHaveText('0,33 из 5 · 6,67%');
@@ -1143,8 +1178,12 @@ for (const width of [320,390]) test('phone series, types, previews, progress and
     await expect(cards).toHaveCount(2);
     await head.locator('[data-mode=focus]').click();
     await page.setViewportSize({width:1100,height:840});
+    await expect(root.locator('.task-card:visible')).toHaveCount(1);
+    await expect(head.locator('[data-mode=focus]')).toHaveAttribute('aria-pressed','true');
+    await expect(cards.first()).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(root.locator('.task-card:visible')).toHaveCount(2);
-    await expect(root.locator('.mc-sheet-modes')).toBeHidden();
+    await expect(head.locator('[data-mode=reading]')).toHaveAttribute('aria-pressed','true');
     expect(errors).toEqual([]);
 });
 
@@ -1228,7 +1267,7 @@ for (const dark of [false, true]) test(`camp menu order and proportional three-d
         await page.setViewportSize({width,height:844});
         await page.goto('/matcenter.html?grade=grade-camp-2026');
         await ready(page);
-        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261213-2');
+        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261213-3');
         expect(await page.locator('#gradeSwitcher [data-grade]').evaluateAll(els=>els.map(el=>el.dataset.grade))).toEqual(order);
         expect(await page.locator('#mcSidebarGrade option').evaluateAll(els=>els.map(el=>el.value))).toEqual(order);
         const active = page.locator('#gradeSwitcher [data-grade="grade-camp-2026"]');

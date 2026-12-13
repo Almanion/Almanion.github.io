@@ -69,7 +69,7 @@ function cancelMatcenterRender(container) {
     const session = matcenterRenderSessions.get(container);
     if (!session) return;
     session.cancelled = true;
-    if (typeof MatcenterMobile !== 'undefined') MatcenterMobile.clean(session);
+    if (typeof MatcenterSheets !== 'undefined') MatcenterSheets.clean(session);
     if (session.observer) session.observer.disconnect();
     if (session.frameId) {
         if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(session.frameId);
@@ -179,12 +179,12 @@ function renderNextMatcenterBatch(session) {
                     divider.dataset.seriesKey = seriesKey;
                     divider.textContent = MatcenterWorkspaceModel.series(task).title;
                 }
-                const heading = typeof MatcenterMobile === 'undefined' ? divider : MatcenterMobile.heading(session, divider);
+                const heading = typeof MatcenterSheets === 'undefined' ? divider : MatcenterSheets.heading(session, divider);
                 if (heading) fragment.appendChild(heading);
             }
             session.lastSeriesKey = seriesKey;
             const element = createTaskElement(task);
-            if (typeof MatcenterMobile !== 'undefined') MatcenterMobile.attach(session, element);
+            if (typeof MatcenterSheets !== 'undefined') MatcenterSheets.attach(session, element);
             fragment.appendChild(element);
         } catch (error) {
             console.error(`❌ Ошибка при создании элемента для задачи #${task && task.number} (индекс ${index}):`, error);
@@ -314,7 +314,7 @@ function patchMatcenterStatusFilter(containerId, remaining, task) {
     session.nextIndex--;
     session.lastSeriesKey = session.nextIndex ? MatcenterWorkspaceModel.seriesKey(session.tasks[session.nextIndex - 1]) : '';
     card.remove();
-    MatcenterMobile.removed(session, card, index);
+    MatcenterSheets.removed(session, card, index);
     container.dataset.renderKey = renderKey;
     return true;
 }
@@ -422,7 +422,9 @@ function createTaskElement(task) {
             <span class="mc-status-text"></span>
         </button>`;
     } else if (!isSummerTask && task.status && task.status !== 'П') {
-        statusBadgeHTML = `<div class="task-status-badge">${escapeHtml(getStatusText(task.status))}</div>`;
+        statusBadgeHTML = `<div class="task-status-badge">
+            <svg class="mc-status-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${matcenterStatusIcons[task.status] || ''}"/></svg>
+            ${escapeHtml(getStatusText(task.status))}</div>`;
     }
     
     taskCard.innerHTML = `
@@ -462,6 +464,11 @@ function createTaskElement(task) {
     const toggleBtn = taskCard.querySelector('.task-condition-toggle');
 
     if (toggleBtn) {
+        // On wide screens the disclosure is in the toolbar. Keep the
+        // one-line preview clickable without intercepting text selection.
+        taskCard.querySelector('.task-description').addEventListener('click', () => {
+            if (!taskCard.classList.contains('open') && window.getSelection()?.isCollapsed) toggleBtn.click();
+        });
         toggleBtn.addEventListener('click', () => {
             const isOpen = taskCard.classList.toggle('open');
             toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');

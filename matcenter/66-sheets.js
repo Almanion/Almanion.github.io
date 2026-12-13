@@ -1,11 +1,19 @@
-// Mobile presentation shares the existing cards, status queue and progress keys.
+// Series share the existing cards, status queue and progress keys at every width.
 // Focus is temporary. It does not change the route or replace the saved view.
-const MatcenterMobile = (() => {
-    const phone = matchMedia('(max-width: 768px)');
-    const enabled = () => phone.matches;
+const MatcenterSheets = (() => {
     const groups = new WeakMap();
     let focused = null;
     const modes = [['reading','Чтение'], ['compact','Список'], ['focus','Фокус']];
+    const icons = {
+        reading: 'M12 5Q8 2 2 4v15q6-2 10 1 4-3 10-1V4q-6-2-10 1v15',
+        compact: 'M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13',
+        focus: 'M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3',
+        expand: 'M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7'
+    };
+
+    function icon(name) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + icons[name] + '"/></svg>';
+    }
 
     function button(label, action) {
         const node = document.createElement('button');
@@ -56,10 +64,7 @@ const MatcenterMobile = (() => {
             group.progress.setAttribute('aria-label','Решено в серии');
             summary.append(group.progress);
             header.append(summary);
-            // Keep the heading text identical in both presentations.
-            function setTitle() { title.replaceChildren(enabled() ? toggle : name); }
-            setTitle();
-            group.setTitle = setTitle;
+            title.replaceChildren(toggle);
         } else {
             header.classList.add('mc-no-series');
         }
@@ -82,6 +87,7 @@ const MatcenterMobile = (() => {
                 else window.scrollBy({top:header.getBoundingClientRect().top - offset,behavior:'instant'});
             });
             b.dataset.mode = mode;
+            b.insertAdjacentHTML('afterbegin',icon(mode));
             b.setAttribute('aria-pressed', String(mode === (matcenterReadingMode ? 'reading' : 'compact')));
             controls.append(b);
         }
@@ -90,7 +96,6 @@ const MatcenterMobile = (() => {
     }
 
     function updateProgress(root = document) {
-        if (!enabled()) return;
         const headers = root.querySelectorAll('.mc-sheet-head:not(.mc-no-series)');
         if (!headers.length) return;
         const totals = new Map();
@@ -113,6 +118,7 @@ const MatcenterMobile = (() => {
                 ? formatPersonalSolvedCount(solved) + ' из ' + count + ' · ' + formatPersonalSolvedCount(percent) + '%'
                 : count + ' ' + pluralizeTasks(count);
             if (group.progress.textContent !== text) group.progress.textContent = text;
+            group.progress.classList.toggle('mc-personal',!!personalSolvedUser);
             header.style.setProperty('--mc-done', percent+'%');
         }
     }
@@ -130,6 +136,12 @@ const MatcenterMobile = (() => {
         open.className = 'mc-number-focus';
         open.setAttribute('aria-label','Открыть задачу № ' + task.number + ' в фокусе');
         label.after(open);
+        const expand = button('', () => focusCard(card));
+        expand.className = 'mc-focus-open';
+        expand.innerHTML = icon('expand');
+        expand.title = 'Фокус на задаче № ' + task.number;
+        expand.setAttribute('aria-label',expand.title);
+        card.querySelector('.mc-task-tools').append(expand);
         const code = MatcenterWorkspaceModel.subject(task);
         const tag = document.createElement('abbr');
         tag.title = MatcenterWorkspaceModel.subjects[code];
@@ -143,8 +155,22 @@ const MatcenterMobile = (() => {
     // the full condition on expansion, so even long formulas appear only once.
     function typeset(card) {
         const el = card.querySelector('.task-description');
-        if (!el || !renderLatexInElement(el) || el.dataset.mobile) return;
-        el.dataset.mobile = 'true';
+        if (!el || el.dataset.typeset) return;
+        if (!renderLatexInElement(el)) {
+            // The async math loader can finish after the first visible frame.
+            if (el.dataset.latexPending && !el.dataset.waitingForMath) {
+                el.dataset.waitingForMath = 'true';
+                const observer = new MutationObserver(() => {
+                    if (el.dataset.latexPending) return;
+                    observer.disconnect();
+                    delete el.dataset.waitingForMath;
+                    if (el.dataset.latexRendered) typeset(card);
+                });
+                observer.observe(el,{attributes:true,attributeFilter:['data-latex-pending']});
+            }
+            return;
+        }
+        el.dataset.typeset = 'true';
         const inner = el.querySelector('.task-description-inner');
         const parts = new Set(Array.from(card.querySelectorAll('.mc-task-part'),b=>b.dataset.part));
         if (parts.size) {
@@ -167,7 +193,7 @@ const MatcenterMobile = (() => {
         }
         for (const formula of inner.querySelectorAll(':scope > span > .katex')) {
             const tex = formula.querySelector('annotation')?.textContent || '';
-            if (tex.length >= 42 && /\\(?:d?frac|sum|int|prod)\b/.test(tex)) {
+            if (tex.length >= 52 && /\\(?:d?frac|sum|int|prod)\b/.test(tex)) {
                 const wrap = formula.parentElement;
                 wrap.classList.add('mc-long-formula');
                 const after = wrap.nextSibling;
@@ -180,11 +206,11 @@ const MatcenterMobile = (() => {
     }
 
     function observe(session, node) {
-        if (!enabled() || !node.dataset.taskKey) return;
+        if (!node.dataset.taskKey || node.querySelector('.task-description')?.dataset.typeset) return;
         if (typeof IntersectionObserver !== 'function') { typeset(node); return; }
         if (!session.previewObserver) {
             session.previewObserver = new IntersectionObserver(entries => {
-                if (session.cancelled || !enabled()) return;
+                if (session.cancelled) return;
                 for (const entry of entries) if (entry.isIntersecting) {
                     session.previewObserver.unobserve(entry.target);
                     typeset(entry.target);
@@ -217,7 +243,7 @@ const MatcenterMobile = (() => {
 
     function focusCard(card) {
         const group = groups.get(card);
-        if (!group || !enabled()) return;
+        if (!group) return;
         const {session,header} = group;
         const tasks = session.tasks.filter(task=>Number.isInteger(task.number));
         const index = tasks.findIndex(t=>MatcenterWorkspaceModel.identity(t) === card.dataset.taskKey);
@@ -228,12 +254,11 @@ const MatcenterMobile = (() => {
         const nav = document.createElement('nav');
         nav.className = 'mc-focus-pages';
         nav.setAttribute('aria-label','Перейти к задаче');
-        focused = {card,group,nav,wasOpen:card.classList.contains('open')};
+        focused = {card,group,nav,tasks,index,wasOpen:card.classList.contains('open')};
         header.classList.add('mc-focused');
         card.classList.add('mc-focused');
         card.querySelector('.mc-number-focus').setAttribute('aria-label','Вернуться к серии');
         session.container.classList.add('mc-focusing');
-        typeset(card);
         setMatcenterReadingCard(card,true);
         const add = (i, label, name) => {
             const b = button(label, () => {
@@ -282,23 +307,20 @@ const MatcenterMobile = (() => {
         session.previewObserver?.disconnect();
         if (focused?.group.session === session) exitFocus();
     }
-    phone.addEventListener('change', () => {
-        if (!enabled()) exitFocus();
-        document.querySelectorAll('.mc-sheet-head').forEach(header => {
-            const group = groups.get(header);
-            group.setTitle?.();
-            if (enabled()) group.nodes.forEach(node=>observe(group.session,node));
-            else group.session.previewObserver?.disconnect();
-        });
-        updateProgress();
-    });
     document.addEventListener('keydown', e => {
-        if (!focused || e.defaultPrevented || document.querySelector('.status-dropdown, dialog[open]')) return;
+        if (!focused || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
+            e.target.closest('input, textarea, select, [contenteditable]') ||
+            document.querySelector('.status-dropdown, dialog[open], .hint-modal.active, .auth-modal.active')) return;
+        if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && focused.nav.contains(e.target)) {
+            e.preventDefault();
+            const {group,tasks,index} = focused;
+            goTo(group.session,tasks[index + (e.key === 'ArrowRight' ? 1 : -1)]);
+        }
         if (e.key === 'Escape') {
             const {card} = focused;
             exitFocus();
             card.querySelector('.mc-number-focus').focus();
         }
     });
-    return {enabled,heading,decorate,attach,removed,clean,syncModes,exitFocus,updateProgress,reveal};
+    return {heading,decorate,typeset,attach,removed,clean,syncModes,exitFocus,updateProgress,reveal};
 })();

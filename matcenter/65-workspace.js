@@ -58,11 +58,11 @@ function setMatcenterReadingCard(card, open) {
         toggle.setAttribute('aria-expanded', String(open));
         toggle.textContent = open ? 'Скрыть условие' : 'Показать условие';
     }
-    if (open) renderLatexInElement(card.querySelector('.task-description'));
+    if (open) MatcenterSheets.typeset(card);
 }
 
 function setMatcenterReadingMode(value) {
-    MatcenterMobile.exitFocus();
+    MatcenterSheets.exitFocus();
     matcenterReadingMode = value === 'reading';
     document.body.classList.toggle('mc-reading', matcenterReadingMode);
     document.querySelectorAll('[data-mc-view]').forEach(button => {
@@ -70,7 +70,7 @@ function setMatcenterReadingMode(value) {
     });
     safeSet('matcenter_view', matcenterReadingMode ? 'reading' : 'compact');
     document.querySelectorAll('.task-card[data-task-key]').forEach(card => setMatcenterReadingCard(card, matcenterReadingMode));
-    MatcenterMobile.syncModes();
+    MatcenterSheets.syncModes();
     rememberMatcenterRoute(false);
 }
 
@@ -100,7 +100,7 @@ function decorateMatcenterTaskCard(card, task) {
         showPersonalSolvedNotice(ok ? 'Ссылка скопирована' : 'Не удалось скопировать ссылку');
     });
     card.querySelector('.mc-task-actions').append(link);
-    MatcenterMobile.decorate(card, task);
+    MatcenterSheets.decorate(card, task);
     if (matcenterReadingMode) setMatcenterReadingCard(card, true);
 }
 
@@ -129,7 +129,7 @@ function restoreMatcenterRoute(state, place) {
         const grade = GRADE_SECTIONS.some(g => g.id === state.grade) ? state.grade : currentGrade;
         setCurrentGrade(grade);
         matcenterSelectedSeries = typeof state.series === 'string' ? state.series.slice(0, 300) : '';
-        setMatcenterReadingMode(state.view || safeGet('matcenter_view') || (MatcenterMobile.enabled() ? 'reading' : 'compact'));
+        setMatcenterReadingMode(state.view || safeGet('matcenter_view') || 'reading');
         document.getElementById('mcSubject').value = Object.hasOwn(MatcenterWorkspaceModel.subjects, state.subject) ? state.subject : '';
         document.getElementById('searchInput').value = typeof state.q === 'string' ? state.q.slice(0, 200) : '';
         document.getElementById('mcSearchScope').value = state.scope === 'archive' ? 'archive' : 'section';
@@ -163,7 +163,7 @@ function restoreMatcenterReadingPlace(container) {
         if (session.nextIndex <= index) { renderNextMatcenterBatch(session); return; }
         const card = Array.from(container.querySelectorAll('.task-card[data-task-key]')).find(c => c.dataset.taskKey === pending.task);
         if (!card) return;
-        MatcenterMobile.reveal(card);
+        MatcenterSheets.reveal(card);
         if (pending.explicit || pending.open || matcenterReadingMode) setMatcenterReadingCard(card, true);
         requestAnimationFrame(() => {
             if (matcenterPendingPlace !== pending || session.cancelled) return;

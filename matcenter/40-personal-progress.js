@@ -374,7 +374,7 @@ function applyPersonalSolvedMarks(root = document) {
 // Считает, сколько реальных задач текущего раздела пользователь отметил решёнными,
 // и обновляет полосу личного прогресса. Видна только вошедшим пользователям.
 function updatePersonalSolvedProgress(scope = document) {
-    if (typeof MatcenterMobile !== 'undefined') MatcenterMobile.updateProgress(scope);
+    if (typeof MatcenterSheets !== 'undefined') MatcenterSheets.updateProgress(scope);
     const wrap = document.getElementById('matcenterProgress');
     if (!wrap) return;
 

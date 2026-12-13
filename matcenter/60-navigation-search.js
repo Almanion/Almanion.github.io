@@ -450,7 +450,7 @@ function isAllowedFilter(filterId) {
 function setCurrentFilter(filterId, opts = {}) {
     if (!isAllowedFilter(filterId)) return;
 
-    MatcenterMobile.exitFocus();
+    MatcenterSheets.exitFocus();
     currentFilter = filterId;
     try { safeSet(FILTER_STORAGE_KEY, filterId); } catch (e) { /* ignore */ }
 
