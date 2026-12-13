@@ -8,6 +8,13 @@ const root = path.join(__dirname, '..', 'matcenter');
 const legacy = { number: 12, numberText: '12', grade: 'grade-9', sourceSheet: '2025-2026',
     description: 'Найдите радиусы окружностей. Даны две окружности.', hint: 'Есть ещё 112 вариантов.', status: 'Н' };
 assert.equal(model.series(legacy), null);
+assert.equal(model.subject(legacy),'Г');
+assert.equal(model.subject({...legacy,description:'Найдите предел последовательности.'}),'МатАн');
+assert.equal(model.subject({...legacy,description:'В каждой клетке таблицы стоит число.'}),'К');
+assert.equal(model.subject({...legacy,number:22,grade:'grade-10',taskId:'g10-2026-t022'}),'КГ');
+assert.equal(model.subject({...legacy,number:22,grade:'grade-10',taskId:'g10-2027-t022'}),'Г');
+assert.equal(model.subject({...legacy,number:277,grade:'grade-10',taskId:'g10-2026-t277'}),'МатАн');
+assert.equal(model.subject({...legacy,number:8.5}),'');
 assert.deepEqual(model.seriesList([legacy], 'grade-9'), []);
 assert.equal(model.initialGrade(null, null), 'grade-10');
 assert.equal(model.initialGrade(null, '9'), 'grade-9');

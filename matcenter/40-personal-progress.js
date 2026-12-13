@@ -368,12 +368,13 @@ function applyPersonalSolvedMarks(root = document) {
         if (task) updatePersonalTaskParts(card, task);
         setPersonalSolvedCardState(card, isTaskPersonallySolved(task || key), false);
     });
-    updatePersonalSolvedProgress();
+    updatePersonalSolvedProgress(scope);
 }
 
 // Считает, сколько реальных задач текущего раздела пользователь отметил решёнными,
 // и обновляет полосу личного прогресса. Видна только вошедшим пользователям.
-function updatePersonalSolvedProgress() {
+function updatePersonalSolvedProgress(scope = document) {
+    if (typeof MatcenterMobile !== 'undefined') MatcenterMobile.updateProgress(scope);
     const wrap = document.getElementById('matcenterProgress');
     if (!wrap) return;
 

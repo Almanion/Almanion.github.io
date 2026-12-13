@@ -133,7 +133,7 @@ function rebuildNavMenu(grade) {
             items.push({ id: s.id, title: s.title });
         });
     } else {
-        items.push({ id: 'current-series', title: 'Текущая серия' },
+        items.push({ id: 'current-series', title: 'Серия' },
             { id: 'postponed', title: 'Отложенные' },
             { id: 'unsolved', title: 'Неразобранные' });
     }
@@ -202,6 +202,7 @@ function syncFilterUI() {
 }
 
 function resetMatcenterTaskFilters() {
+    document.getElementById('mcSubject').value = '';
     const searchInput = document.getElementById('searchInput');
     const statusFilterEl = document.getElementById('statusFilter');
     const mobileSearchInput = document.getElementById('mobileSearchInput');
@@ -304,7 +305,7 @@ function refreshCurrentView() {
     const hasStatusFilter = !isSummerGrade(currentGrade)
         && statusFilterEl && statusFilterEl.value;
 
-    if (hasSearch || hasStatusFilter) {
+    if (hasSearch || hasStatusFilter || document.getElementById('mcSubject').value) {
         runSearch();
     } else {
         filterAndDisplayTasks(currentFilter);
@@ -347,7 +348,7 @@ function updateStatistics(tasks, { statusOnly = false } = {}) {
 
     // Обновляем заголовки секций с указанием класса для согласованности
     const gradeTitle = getGradeTitle(currentGrade);
-    updateSectionTitle('currentSeriesTitle', `${gradeTitle} — текущая серия (${current})`);
+    updateSectionTitle('currentSeriesTitle', `${gradeTitle} — серия (${current})`);
     updateSectionTitle('postponedTitle', `${gradeTitle} — откладыши (${postponed})`);
     updateSectionTitle('unsolvedTitle', `${gradeTitle} — неразобранные (${unsolved})`);
     if (statusOnly) return;
@@ -449,6 +450,7 @@ function isAllowedFilter(filterId) {
 function setCurrentFilter(filterId, opts = {}) {
     if (!isAllowedFilter(filterId)) return;
 
+    MatcenterMobile.exitFocus();
     currentFilter = filterId;
     try { safeSet(FILTER_STORAGE_KEY, filterId); } catch (e) { /* ignore */ }
 
@@ -731,6 +733,8 @@ function runSearch({ statusChange } = {}) {
     const wholeArchive = document.getElementById('mcSearchScope')?.value === 'archive' && !!normalizedTerm;
     if (wholeArchive) currentTasks = allTasks.filter(task => Number.isInteger(task.number));
     document.body.classList.toggle('mc-global-search', wholeArchive);
+    const subject = document.getElementById('mcSubject').value;
+    if (subject) currentTasks = currentTasks.filter(t => MatcenterWorkspaceModel.subject(t) === subject);
 
     if (activeStatus) {
         currentTasks = currentTasks.filter(t => t.status === activeStatus);
@@ -746,8 +750,9 @@ function runSearch({ statusChange } = {}) {
     const containerId = getContainerIdForFilter();
     const summary = document.getElementById('mcResultSummary');
     if (summary) {
-        summary.hidden = !normalizedTerm && !activeStatus;
-        summary.textContent = `${wholeArchive ? 'Весь архив' : getGradeTitle(currentGrade)} · Найдено: ${currentTasks.filter(t => Number.isInteger(t.number)).length}`;
+        summary.hidden = !normalizedTerm && !activeStatus && !subject;
+        const scope = wholeArchive ? 'Весь архив' : getGradeTitle(currentGrade);
+        summary.textContent = [scope, MatcenterWorkspaceModel.subjects[subject], 'Найдено: ' + currentTasks.filter(t => Number.isInteger(t.number)).length].filter(Boolean).join(' · ');
     }
 
     if (statusChange && currentTasks.length) {
@@ -755,7 +760,7 @@ function runSearch({ statusChange } = {}) {
         // A failed save can put a task back into a long filtered list.
         preserveMatcenterReadingPlaceForRefresh();
     }
-    if (currentTasks.length === 0 && (normalizedTerm || activeStatus)) {
+    if (currentTasks.length === 0 && (normalizedTerm || activeStatus || subject)) {
         showNoResultsMessage(containerId, normalizedTerm, activeStatus);
     } else {
         displayTasks(currentTasks, containerId);
@@ -791,6 +796,7 @@ function showNoResultsMessage(containerId, searchTerm, statusFilter) {
 }
 
 function clearSearch() {
+    document.getElementById('mcSubject').value = '';
     const searchInput = document.getElementById('searchInput');
     const statusFilterEl = document.getElementById('statusFilter');
     const mobileSearchInput = document.getElementById('mobileSearchInput');

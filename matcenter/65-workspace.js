@@ -39,6 +39,7 @@ function syncMatcenterWorkspace() {
     }
     select.value = matcenterSelectedSeries;
     const selected = getSelectedMatcenterSeries();
+    document.body.classList.toggle('mc-one-series', !!selected);
     const summary = document.getElementById('mcSeriesSummary');
     summary.textContent = selected ? `${selected.tasks.length} ${pluralizeTasks(selected.tasks.length)}` : '';
     updateAllTasksTitleForFilter();
@@ -61,6 +62,7 @@ function setMatcenterReadingCard(card, open) {
 }
 
 function setMatcenterReadingMode(value) {
+    MatcenterMobile.exitFocus();
     matcenterReadingMode = value === 'reading';
     document.body.classList.toggle('mc-reading', matcenterReadingMode);
     document.querySelectorAll('[data-mc-view]').forEach(button => {
@@ -68,6 +70,7 @@ function setMatcenterReadingMode(value) {
     });
     safeSet('matcenter_view', matcenterReadingMode ? 'reading' : 'compact');
     document.querySelectorAll('.task-card[data-task-key]').forEach(card => setMatcenterReadingCard(card, matcenterReadingMode));
+    MatcenterMobile.syncModes();
     rememberMatcenterRoute(false);
 }
 
@@ -97,13 +100,15 @@ function decorateMatcenterTaskCard(card, task) {
         showPersonalSolvedNotice(ok ? 'Ссылка скопирована' : 'Не удалось скопировать ссылку');
     });
     card.querySelector('.mc-task-actions').append(link);
+    MatcenterMobile.decorate(card, task);
     if (matcenterReadingMode) setMatcenterReadingCard(card, true);
 }
 
 function matcenterRouteState() {
     return { grade: currentGrade, filter: currentFilter, series: matcenterSelectedSeries,
         view: matcenterReadingMode ? 'reading' : 'compact', q: document.getElementById('searchInput').value.trim(),
-        scope: document.getElementById('mcSearchScope').value, status: document.getElementById('statusFilter').value };
+        scope: document.getElementById('mcSearchScope').value, status: document.getElementById('statusFilter').value,
+        subject: document.getElementById('mcSubject').value };
 }
 
 function rememberMatcenterRoute(push = true) {
@@ -124,7 +129,8 @@ function restoreMatcenterRoute(state, place) {
         const grade = GRADE_SECTIONS.some(g => g.id === state.grade) ? state.grade : currentGrade;
         setCurrentGrade(grade);
         matcenterSelectedSeries = typeof state.series === 'string' ? state.series.slice(0, 300) : '';
-        setMatcenterReadingMode(state.view || safeGet('matcenter_view'));
+        setMatcenterReadingMode(state.view || safeGet('matcenter_view') || (MatcenterMobile.enabled() ? 'reading' : 'compact'));
+        document.getElementById('mcSubject').value = Object.hasOwn(MatcenterWorkspaceModel.subjects, state.subject) ? state.subject : '';
         document.getElementById('searchInput').value = typeof state.q === 'string' ? state.q.slice(0, 200) : '';
         document.getElementById('mcSearchScope').value = state.scope === 'archive' ? 'archive' : 'section';
         rebuildStatusFilters(currentGrade);
@@ -157,6 +163,7 @@ function restoreMatcenterReadingPlace(container) {
         if (session.nextIndex <= index) { renderNextMatcenterBatch(session); return; }
         const card = Array.from(container.querySelectorAll('.task-card[data-task-key]')).find(c => c.dataset.taskKey === pending.task);
         if (!card) return;
+        MatcenterMobile.reveal(card);
         if (pending.explicit || pending.open || matcenterReadingMode) setMatcenterReadingCard(card, true);
         requestAnimationFrame(() => {
             if (matcenterPendingPlace !== pending || session.cancelled) return;
@@ -187,6 +194,11 @@ function saveMatcenterReadingPlace() {
 
 function initMatcenterWorkspace() {
     matcenterWorkspaceReady = true;
+    const subjects = document.getElementById('mcSubject');
+    for (const [code, name] of Object.entries(MatcenterWorkspaceModel.subjects)) {
+        subjects.add(new Option(code + ' · ' + name, code));
+    }
+    subjects.addEventListener('change', () => { rememberMatcenterRoute(false); refreshCurrentView(); });
     const printButton = document.getElementById('mcPrintButton');
     async function openSeriesPrint() {
         if (printButton.disabled || window.MatcenterSeriesPrint?.isOpen()) return;
@@ -222,9 +234,9 @@ function initMatcenterWorkspace() {
     const state = Object.fromEntries(new URLSearchParams(location.search));
     let saved = null;
     try { saved = JSON.parse(safeGet(MATCENTER_PLACE_KEY) || 'null'); } catch (_) {}
-    const hasRoute = ['grade', 'filter', 'task', 'q', 'series', 'view'].some(key => key in state);
+    const hasRoute = ['grade', 'filter', 'task', 'q', 'series', 'view', 'subject'].some(key => key in state);
     // Explicit links take precedence; a plain return restores the last reading position.
-    const sameRoute = saved?.state && ['grade', 'filter', 'series', 'view', 'q', 'scope', 'status']
+    const sameRoute = saved?.state && ['grade', 'filter', 'series', 'view', 'q', 'scope', 'status','subject']
         .every(key => (saved.state[key] || '') === (state[key] || ''));
     const restoreSaved = !state.task && ((!hasRoute && saved?.state?.grade === currentGrade) || sameRoute);
     restoreMatcenterRoute(restoreSaved ? saved.state : hasRoute ? state : { grade: currentGrade, filter: currentFilter }, restoreSaved ? saved.place : null);

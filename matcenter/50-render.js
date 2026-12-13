@@ -69,6 +69,7 @@ function cancelMatcenterRender(container) {
     const session = matcenterRenderSessions.get(container);
     if (!session) return;
     session.cancelled = true;
+    if (typeof MatcenterMobile !== 'undefined') MatcenterMobile.clean(session);
     if (session.observer) session.observer.disconnect();
     if (session.frameId) {
         if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(session.frameId);
@@ -171,16 +172,20 @@ function renderNextMatcenterBatch(session) {
         const task = session.tasks[index];
         try {
             const seriesKey = MatcenterWorkspaceModel.seriesKey(task);
-            if (seriesKey && seriesKey !== session.lastSeriesKey) {
-                const series = MatcenterWorkspaceModel.series(task);
-                const divider = document.createElement('h2');
-                divider.className = 'mc-series-divider';
-                divider.dataset.seriesKey = seriesKey;
-                divider.textContent = series.title;
-                fragment.appendChild(divider);
+            if (seriesKey !== session.lastSeriesKey) {
+                const divider = seriesKey ? document.createElement('h2') : null;
+                if (divider) {
+                    divider.className = 'mc-series-divider';
+                    divider.dataset.seriesKey = seriesKey;
+                    divider.textContent = MatcenterWorkspaceModel.series(task).title;
+                }
+                const heading = typeof MatcenterMobile === 'undefined' ? divider : MatcenterMobile.heading(session, divider);
+                if (heading) fragment.appendChild(heading);
             }
             session.lastSeriesKey = seriesKey;
-            fragment.appendChild(createTaskElement(task));
+            const element = createTaskElement(task);
+            if (typeof MatcenterMobile !== 'undefined') MatcenterMobile.attach(session, element);
+            fragment.appendChild(element);
         } catch (error) {
             console.error(`❌ Ошибка при создании элемента для задачи #${task && task.number} (индекс ${index}):`, error);
         }
@@ -302,18 +307,25 @@ function patchMatcenterStatusFilter(containerId, remaining, task) {
     const divider = card.previousElementSibling;
     const series = MatcenterWorkspaceModel.seriesKey(task);
     const next = index + 1 < session.nextIndex ? session.tasks[index + 1] : null;
-    if (divider?.classList.contains('mc-series-divider') && (!next || MatcenterWorkspaceModel.seriesKey(next) !== series)) {
+    if (divider?.classList.contains('mc-sheet-head') && (!next || MatcenterWorkspaceModel.seriesKey(next) !== series)) {
         divider.remove();
     }
     session.tasks.splice(index, 1);
     session.nextIndex--;
     session.lastSeriesKey = session.nextIndex ? MatcenterWorkspaceModel.seriesKey(session.tasks[session.nextIndex - 1]) : '';
     card.remove();
+    MatcenterMobile.removed(session, card, index);
     container.dataset.renderKey = renderKey;
     return true;
 }
 
 const matcenterStatusClasses = { 'От': 'postponed', 'П': 'with-hint', 'Н': 'current-series', 'Р': 'solved' };
+const matcenterStatusIcons = {
+    'Р': 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1ZM12 6v14m2-9 1.5 1.5L18 9',
+    'П': 'M9 18h6m-5 4h4m-2-20a6 6 0 0 0-4 10.5c.7.6 1 1.5 1 2.5h6c0-1 .3-1.9 1-2.5A6 6 0 0 0 12 2Z',
+    'Н': 'M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0',
+    'От': 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2'
+};
 
 function paintTaskStatus(card, task) {
     const status = task.status || '';
@@ -324,6 +336,7 @@ function paintTaskStatus(card, task) {
     if (!badge) return;
     const saving = matcenterStatusWrites.has(MatcenterWorkspaceModel.identity(task));
     const label = getStatusText(status) || 'Без статуса';
+    badge.querySelector('.mc-status-flag path').setAttribute('d', matcenterStatusIcons[status] || 'M5 12h14M12 5v14');
     badge.classList.toggle('empty', !status);
     const text = status ? label : '+ статус';
     badge.querySelector('.mc-status-text').textContent = status === 'П' ? '' : text;
@@ -405,7 +418,7 @@ function createTaskElement(task) {
     if (!isSummerTask && isAdmin) {
         statusBadgeHTML = `<button type="button" class="task-status-badge clickable" data-task-number="${escapeHtml(numberText)}" aria-haspopup="menu" aria-expanded="false"
             aria-label="Изменить статус задачи ${escapeHtml(numberText)}">
-            <svg class="mc-status-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></svg>
+            <svg class="mc-status-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path/></svg>
             <span class="mc-status-text"></span>
         </button>`;
     } else if (!isSummerTask && task.status && task.status !== 'П') {
@@ -424,19 +437,21 @@ function createTaskElement(task) {
                     <span class="task-solved-burst" aria-hidden="true"></span>
                 </button>
                 <span class="task-number">
-                    <span class="task-number-label">Задача ${displayNumber}</span>
+                    <span class="task-number-label"><span class="mc-num-prefix">Задача </span>${displayNumber}</span>
                     <span class="task-solved-strike" aria-hidden="true"></span>
                 </span>
                 <span class="task-solved-caption" ${personallySolved ? '' : 'hidden'}>решено</span>
             </div>
             <div class="mc-task-tools">${statusBadgeHTML}<div class="mc-task-actions">${hintToggleHTML}${adminButtonHTML}</div></div>
         </div>
-        <button class="task-toggle task-condition-toggle" aria-expanded="false" aria-controls="description-${taskDomKey}">
+        <div class="mc-condition-row">
+        <button type="button" class="task-toggle task-condition-toggle" aria-expanded="false" aria-controls="description-${taskDomKey}">
             <span class="toggle-icon">▼</span>
             Показать условие
         </button>
         <div class="task-description" id="description-${taskDomKey}">
             <div class="task-description-inner">${escapeHtml(description)}</div>
+        </div>
         </div>
         ${hasHint ? `<div class="task-hint" id="${hintId}" data-hint-id="${hintId}" hidden>${escapeHtml(hint.trim())}</div>` : ''}
     `;
@@ -614,7 +629,7 @@ function showStatusDropdown(trigger, task) {
         option.setAttribute('role', 'menuitemradio');
         option.setAttribute('aria-checked', String(code === task.status));
         option.tabIndex = -1;
-        option.textContent = code === 'Н' ? 'Текущая серия' : getStatusText(code) || 'Без статуса';
+        option.textContent = getStatusText(code) || 'Без статуса';
         option.dataset.statusCode = code;
         option.addEventListener('click', event => {
             event.stopPropagation();

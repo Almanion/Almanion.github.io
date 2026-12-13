@@ -87,7 +87,52 @@
             return /^[а-яa-z]{4,}$/.test(token) && data.stems.has(stem(token));
         });
     }
-    const api = { series, seriesKey, identity, seriesList, initialGrade, matches, normalize, date, parts };
+    // Classification is display metadata. Never include a topic in the task's
+    // identity, progress keys, source text or print payload.
+    const subjects = {
+        'Г': 'Геометрия', 'КГ': 'Комбогеометрия', 'К': 'Комбинаторика',
+        'АТЧ': 'Алгебра и теория чисел', 'МатАн': 'Математический анализ',
+        'ЛА': 'Линейная алгебра', 'Др': 'Другие задачи'
+    };
+    // Reviewed against the 2026/27 worksheets. Gaps are intentional. Never
+    // apply a number to another year, a different source or a legacy archive.
+    const tenth = {
+        'Г': [[16,20],[36,38],[46,50],[56,59],[78,80],[88,94],[100,104],[110,112],114,116,117,[121,124],[154,160],191,211,215,218,225,230,232,236,[239,244],[256,258],[267,271]],
+        'КГ': [21,22,39,95,96,106,118,125,[161,163],166,167,189,235,246,247],
+        'К': [60,105,115,119,126,127,164,165,168,212,[219,221],224,226,228,229,233,237,245,249,252,[272,274]],
+        'МатАн': [54,55,61,86,97,98,177,178,248,254,255,277],
+        'АТЧ': [[23,25],[40,45],[51,53],[62,65],[81,85],87,99,[107,109],113,120,[128,130],[169,176],180,186,187,200,213,214,216,217,222,223,227,231,234,238,250,251,253,259,260,275,276,278]
+    };
+    function inRanges(number, ranges) {
+        return ranges.some(r => Array.isArray(r) ? number >= r[0] && number <= r[1] : number === r);
+    }
+    function subject(task) {
+        const n = task.number;
+        if (!Number.isInteger(n)) return '';
+        if (task.grade === 'grade-10' && task.taskId === 'g10-2026-t' + String(n).padStart(3, '0')) {
+            for (const [code,ranges] of Object.entries(tenth)) if (inRanges(n,ranges)) return code;
+        }
+        if (task.grade === 'grade-summer-9-10' && n >= 9 && n <= 59) {
+            if (n <= 13) return 'К';
+            if (n >= 41) return 'Г';
+            return n >= 20 && n <= 22 ? 'МатАн' : 'АТЧ';
+        }
+        if (task.grade === 'grade-camp-2026' && n >= 1 && n <= 134) {
+            if (inRanges(n,[84,85,92,93,99,100,[104,106],110,111,118,119,121,[124,126],131,132,133,134])) return 'ЛА';
+            if (inRanges(n,[98,127,129])) return 'К';
+            if (n === 117 || n === 128) return 'КГ';
+            return 'АТЧ';
+        }
+        const s = normalize(task.description);
+        if (/линейн[а-я]* (?:пространств|независим)|матриц|базис|подпространств|определител[ья]/.test(s)) return 'ЛА';
+        if (/\\(?:int|lim|iint|infty)\b|производн|интеграл|непрерывн|сходимост|сходится|предел последовательности/.test(s)) return 'МатАн';
+        if (/покрыть|разреза|замост|триангуляц|выпукл[а-я]* оболоч|(?:точ[ек]|прям[а-я]*) на плоскости|на плоскости.{0,80}(?:несколько|раскра|отмечено|дано \W*n )/.test(s)) return 'КГ';
+        if (/треугольни|угольник|окружност|биссектрис|касательн|перпендикуляр|параллел|трапеци|эллипс|геометрическ|тетраэдр|сфер[аыуе]|пирамид|ромб|\\angle|\\perp/.test(s)) return 'Г';
+        if (/граф[аеуом ]|граф$|ребер|клет[ко]|таблиц|раскра|игрок|выигр|на доске|фиш[ке]|монет|перестанов|гирек|команд|вариант|способ|сколькими|по кругу|шахмат|выбирают|разбиени/.test(s)) return 'К';
+        if (/числ|делит|кратн|неравенств|уравнени|многочлен|прогресси|функци|последовательност|\\(?:frac|sqrt|sum|prod|ge|le)|[=<>≥≤]/.test(s)) return 'АТЧ';
+        return 'Др';
+    }
+    const api = { series, seriesKey, identity, seriesList, initialGrade, matches, normalize, date, parts, subjects, subject };
     root.MatcenterWorkspaceModel = api;
     if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);
