@@ -1,36 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 572 270" role="img" aria-labelledby="title description">
-<title id="title">Изменение радиуса сферической поверхности</title>
-<desc id="description">Сплошной контур соответствует радиусу r, пунктирный — радиусу r + Δr. Трубка соединяет сферическую поверхность с цилиндром, в котором движется поршень.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 534 278" role="img" aria-labelledby="title description">
+<title id="title">Увеличение радиуса сферической поверхности</title>
+<desc id="description">Поршень движется влево. Радиусы r и r + Δr проведены из общего центра до исходного и расширенного контуров.</desc>
 <style>
-text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
-.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
-.wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
-.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
-.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
-.dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
-.hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
-.point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
-.molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
-.divider{stroke:#cadce6;stroke-width:1.6}
+text{font:23px Arial,Helvetica,sans-serif;fill:#203649}
+.heading{font-size:25px;font-weight:600}
+.math{font:italic 30px Georgia,'Times New Roman',serif}
+.wall{fill:none;stroke:#23394c;stroke-width:3.2}
+.solid{fill:#dce4ec;stroke:#23394c;stroke-width:2.6}
+.water{fill:#d8effa}
+.surface{fill:none;stroke:#116993;stroke-width:3.2}
+.thin{fill:none;stroke:#566f80;stroke-width:1.75}
+.tangent{fill:none;stroke:#9b451e;stroke-width:2.5;stroke-dasharray:8 6}
+.point{fill:#203649}
+.force{fill:none;stroke:#155597;stroke-width:3.6;marker-end:url(#force)}
+.pull{fill:none;stroke:#a54220;stroke-width:3.6;marker-end:url(#pull)}
 </style>
 <defs>
-  <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
+<marker id="force" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#155597"/></marker>
+<marker id="pull" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#a54220"/></marker>
 </defs>
-<rect width="572" height="270" rx="9" fill="#ffffff"/>
-<path d="M217.02 111 A87 87 0 1 0 217.02 169" class="guide"/>
-<path d="M198 115 A68 68 0 1 0 198 165 H343 V198 H513 M198 115 H343 V96 Q343 78 363 78 H513" class="wall"/>
-<path d="M450 78 V198 H475 V78Z" class="solid"/>
-<path d="M476 138 H540" class="wall"/>
-<circle cx="135" cy="140" r="4" class="point"/>
-<path d="M130 140 H70" class="dim"/>
-<path d="M135 135 V56" class="dim"/>
-<text x="96" y="173" class="math">r</text>
-<text x="148" y="64" class="math">r + Δr</text>
-<text x="398" y="39" class="label">Поршень</text>
-<path d="M450 48 L461 70" class="leader"/>
+<rect width="534" height="278" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path class="water" d="M203.322 122A76 76 0 1 0 203.322 158H333V201H418V79H333V122Z"/>
+<path class="surface" d="M203.322 122A76 76 0 1 0 203.322 158"/>
+<path class="tangent" d="M231.43 122A104 104 0 1 0 231.43 158"/>
+<path class="wall" d="M204 122H333V79H496M204 158H333V201H496M447 140H517"/>
+<rect class="solid" x="418" y="79" width="29" height="122"/>
+<text class="heading" x="429" y="38" text-anchor="middle">Поршень</text>
+<path class="thin" d="M433 47V74"/>
+<path class="pull" d="M503 238H387"/>
+<path class="force" d="M129.5 140H53.5"/>
+<path class="pull" d="M129.5 140 129.5 36"/>
+<circle class="point" cx="129.5" cy="140" r="4"/>
+<text class="math" x="90" y="172" text-anchor="middle" style="fill:#155597">r</text>
+<text class="math" x="254" y="51" text-anchor="middle" style="fill:#a54220">r + Δr</text>
+</g>
 </svg>

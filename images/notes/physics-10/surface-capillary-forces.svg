@@ -1,59 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 626" role="img" aria-labelledby="title description">
-<title id="title">Подъём жидкости и разложение силы у стенки капилляра</title>
-<desc id="description">Сверху показан поднятый столб жидкости. h измеряется от внешнего уровня до мениска, r — радиус трубки, mg направлена вниз. Снизу увеличен правый край мениска и показаны компоненты силы в точке контакта.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 486 621" role="img" aria-labelledby="title description">
+<title id="title">Равновесие столба жидкости и силы у стенки</title>
+<desc id="description">Верхняя схема показывает подъём на высоту h в открытой трубке. Сила тяжести и результирующая сила поверхностного натяжения уравновешиваются. Внизу сила на участке контура разложена на составляющие вдоль и поперёк стенки.</desc>
 <style>
-text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
-.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
-.wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
-.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
-.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
-.dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
-.hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
-.point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
-.molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
-.divider{stroke:#cadce6;stroke-width:1.6}
+text{font:23px Arial,Helvetica,sans-serif;fill:#203649}
+.heading{font-size:25px;font-weight:600}
+.label{font-size:22px}
+.math{font:italic 30px Georgia,'Times New Roman',serif}
+.sub{font-size:66%;baseline-shift:sub;font-style:normal}
+.wall{fill:none;stroke:#23394c;stroke-width:3.2}
+.water{fill:#d8effa}
+.surface{fill:none;stroke:#116993;stroke-width:3.2}
+.thin{fill:none;stroke:#566f80;stroke-width:1.75}
+.guide{fill:none;stroke:#547283;stroke-width:1.8;stroke-dasharray:6 6}
+.split{fill:none;stroke:#cedce4;stroke-width:1.8}
+.sector{fill:#ffdd97;fill-opacity:.88;stroke:#a75615;stroke-width:1.8}
+.dim{fill:none;stroke:#405466;stroke-width:2;marker-start:url(#measure);marker-end:url(#measure)}
+.point{fill:#203649}
+.marked{fill:#ffdd97;stroke:#934715;stroke-width:2.3}
+.hatch{fill:url(#base)}
+.force{fill:none;stroke:#155597;stroke-width:3.6;marker-end:url(#force)}
+.pull{fill:none;stroke:#a54220;stroke-width:3.6;marker-end:url(#pull)}
+.teal{fill:none;stroke:#006e66;stroke-width:3.6;marker-end:url(#teal)}
 </style>
 <defs>
-  <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
+<marker id="force" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#155597"/></marker>
+<marker id="pull" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#a54220"/></marker>
+<marker id="teal" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#006e66"/></marker>
+<marker id="measure" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#405466"/></marker>
+<pattern id="base" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M-1 13 13 -1" stroke="#90a5b2" stroke-width="1.5"/></pattern>
 </defs>
-<rect width="540" height="626" rx="9" fill="#ffffff"/>
-<text x="22" y="36" class="heading">Столб жидкости</text>
-<path d="M152 159 C195 220 278 222 324 159 V315 C282 341 194 341 152 315Z" class="fluid"/>
-<path d="M152 77 V315 M324 77 V315 M152 315 C194 341 282 341 324 315" class="wall"/>
-<ellipse cx="238" cy="77" rx="86" ry="17" class="wall"/>
-<path d="M152 159 C196 126 279 126 324 159" class="guide"/>
-<path d="M152 159 C195 220 278 222 324 159" class="interface"/>
-<path d="M242 77 H320" class="dim"/>
-<text x="272" y="58" class="math">r</text>
-<path d="M91 205 H235 M91 326 H347" class="guide"/>
-<path d="M105 211 V320" class="dim"/>
-<text x="75" y="275" class="math">h</text>
-<text x="361" y="313" class="small">Уровень вне</text><text x="361" y="340" class="small">капилляра</text>
-<circle cx="238" cy="263" r="4.4" class="point"/>
-<path d="M238 263 V352" class="force"/><path d="M238 253 V178" class="force"/><text x="254" y="239" class="math">F<tspan class="sub">пов</tspan></text>
-<text x="252" y="355" class="math">mg</text>
-<circle cx="324" cy="159" r="9" fill="none" stroke="#90563f" stroke-width="2.3"/>
-<path d="M335 158 H408 V188" class="leader"/>
-<text x="358" y="216" class="small">Точка контакта</text>
-
-<path d="M23 379 H517" class="divider"/>
-<text x="22" y="416" class="heading">Силы у стенки капилляра</text>
-<path d="M79 563 Q196 561 235 517 V583 H79Z" class="fluid"/>
-<path d="M235 450 V585" class="wall"/>
-<path d="M79 563 Q196 561 235 517" class="interface"/>
-<circle cx="235" cy="517" r="4.4" class="point"/>
-<path d="M235 517 L297 447" class="force"/>
-<path d="M235 517 V447" class="force"/>
-<path d="M235 517 H297" class="force"/>
-<path d="M236 447 H297 V517" class="guide"/>
-<path d="M235 479 A38 38 0 0 1 260 488.5" class="angle"/>
-<text x="261" y="477" class="math">θ</text>
-<text x="136" y="464" class="math">ΔF<tspan class="sub">∥</tspan></text>
-<text x="310" y="452" class="math">ΔF<tspan class="sub">пов</tspan></text>
-<text x="314" y="527" class="math">ΔF<tspan class="sub">⊥</tspan></text>
+<rect width="486" height="621" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<text class="heading" x="243" y="34" text-anchor="middle">Столб жидкости</text>
+<path class="water" d="M24 256H157Q183 256 195 240V95A60 60 0 0 0 291 95V240Q303 256 329 256H462V332H24Z"/>
+<path class="wall" d="M24 219V332H462V219M195 54V301M291 54V301"/>
+<path class="surface" d="M24 256H157Q183 256 195 240M291 240Q303 256 329 256H462M195 95A60 60 0 0 0 291 95"/>
+<path class="guide" d="M104 119H240M157 256H329M243 48V112"/>
+<path class="dim" d="M115 119V256"/>
+<path class="dim" d="M243 79H291"/>
+<text class="math" x="89" y="197" text-anchor="middle">h</text>
+<text class="math" x="267" y="69" text-anchor="middle">r</text>
+<path class="force" d="M243 187V132"/>
+<path class="pull" d="M243 187V242"/>
+<circle class="point" cx="243" cy="187" r="4"/>
+<text class="label" x="386" y="79" text-anchor="middle">Контакт</text>
+<path class="thin" d="M341 86 298 95"/>
+<text class="math" x="329" y="150" text-anchor="middle" style="fill:#155597">F<tspan class="sub">пов</tspan></text>
+<text class="math" x="329" y="235" text-anchor="middle" style="fill:#a54220">mg</text>
+<circle class="marked" cx="291" cy="95" r="5"/>
+<path class="split" d="M24 361H462"/>
+<text class="heading" x="243" y="399" text-anchor="middle">У правой стенки</text>
+<path class="water" d="M32 578C118 578 170 568 212 512V599H32Z"/>
+<path class="surface" d="M32 578C118 578 170 568 212 512"/>
+<rect class="hatch" x="212" y="419" width="11" height="180"/>
+<path class="wall" d="M212 419V599"/>
+<path class="guide" d="M212 416H284V512"/>
+<path class="sector" d="M212 512V472A40 40 0 0 1 236 480Z"/>
+<path class="teal" d="M212 512V416"/>
+<path class="teal" d="M212 512H284"/>
+<path class="force" d="M212 512 284 416"/>
+<circle class="marked" cx="212" cy="512" r="5"/>
+<text class="math" x="235" y="457" text-anchor="middle" style="fill:#92400b">θ</text>
+<text class="math" x="156" y="454" text-anchor="middle" style="fill:#006e66">ΔF<tspan class="sub">∥</tspan></text>
+<text class="math" x="338" y="518" text-anchor="middle" style="fill:#006e66">ΔF<tspan class="sub">⊥</tspan></text>
+<text class="math" x="348" y="437" text-anchor="middle" style="fill:#155597">ΔF<tspan class="sub">пов</tspan></text>
+</g>
 </svg>

@@ -1,42 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 474 518" role="img" aria-labelledby="title description">
-<title id="title">Образование капли на конце капиллярной трубки</title>
-<desc id="description">d₁ измерен поперёк широкой части трубки, d — между краями шейки капли. Сила поверхностного натяжения показана стрелками вверх у шейки, сила тяжести mg — вниз от центра капли.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 438 506" role="img" aria-labelledby="title description">
+<title id="title">Капля перед отрывом</title>
+<desc id="description">Прямая капиллярная трубка имеет диаметр d₁. Участок жидкости под её краем сужается до диаметра d. По окружности шейки силы направлены вверх. Сила тяжести mg направлена вниз.</desc>
 <style>
-text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
-.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
-.wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
-.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
-.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
-.dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
-.hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
-.point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
-.molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
-.divider{stroke:#cadce6;stroke-width:1.6}
+text{font:23px Arial,Helvetica,sans-serif;fill:#203649}
+.label{font-size:22px}
+.math{font:italic 30px Georgia,'Times New Roman',serif}
+.sub{font-size:66%;baseline-shift:sub;font-style:normal}
+.solid{fill:#dce4ec;stroke:#23394c;stroke-width:2.6}
+.water{fill:#d8effa}
+.surface{fill:none;stroke:#116993;stroke-width:3.2}
+.thin{fill:none;stroke:#566f80;stroke-width:1.75}
+.guide{fill:none;stroke:#547283;stroke-width:1.8;stroke-dasharray:6 6}
+.dim{fill:none;stroke:#405466;stroke-width:2;marker-start:url(#measure);marker-end:url(#measure)}
+.point{fill:#203649}
+.force{fill:none;stroke:#155597;stroke-width:3.6;marker-end:url(#force)}
+.pull{fill:none;stroke:#a54220;stroke-width:3.6;marker-end:url(#pull)}
+.measure{fill:none;stroke:#405466;stroke-width:2;marker-end:url(#measure)}
 </style>
 <defs>
-  <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
+<marker id="force" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#155597"/></marker>
+<marker id="pull" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#a54220"/></marker>
+<marker id="measure" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#405466"/></marker>
 </defs>
-<rect width="474" height="518" rx="9" fill="#ffffff"/>
-<path d="M112 36 H263 V216 Q263 243 247 270 Q257 296 275 326 C297 369 267 434 187 434 C111 434 81 369 104 326 Q117 301 128 270 Q112 243 112 216Z" class="fluid"/>
-<path d="M112 36 V216 Q112 243 128 270 M263 36 V216 Q263 243 247 270" class="wall"/>
-<path d="M128 270 Q117 301 104 326 C81 369 111 434 187 434 C267 434 297 369 275 326 Q257 296 247 270" class="interface"/>
-<path d="M117 103 H258" class="dim"/>
-<text x="188" y="84" text-anchor="middle" class="math">d<tspan class="sub">1</tspan></text>
-<path d="M147 280 V222" class="force"/>
-<path d="M172 280 V206" class="force"/>
-<path d="M202 280 V206" class="force"/>
-<path d="M227 280 V222" class="force"/>
-<text x="185" y="193" text-anchor="middle" class="math">F<tspan class="sub">н</tspan></text>
-<path d="M92 271 H125" class="leader" marker-end="url(#dimTip)"/>
-<path d="M302 271 H250" class="leader" marker-end="url(#dimTip)"/>
-<text x="311" y="279" class="math">d</text>
-<path d="M262 257 L308 229" class="leader"/><text x="316" y="235" class="small">Шейка</text>
-<circle cx="187" cy="346" r="4.3" class="point"/>
-<path d="M187 346 V475" class="force"/>
-<text x="201" y="477" class="math">mg</text>
+<rect width="438" height="506" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<rect class="water" x="149" y="26" width="140" height="110"/>
+<rect class="solid" x="136" y="26" width="13" height="110"/>
+<rect class="solid" x="289" y="26" width="13" height="110"/>
+<path class="surface" d="M149 136C149 159 162 163 162 194C162 239 108 249 108 338A111 111 0 0 0 330 338C330 249 276 239 276 194C276 163 289 159 289 136" style="fill:#d8effa"/>
+<path class="dim" d="M149 82H289"/>
+<text class="math" x="219" y="67" text-anchor="middle">d<tspan class="sub">1</tspan></text>
+<path class="guide" d="M162 194H276"/>
+<path class="measure" d="M99 194H162"/>
+<path class="measure" d="M345 194H276"/>
+<text class="math" x="368" y="203" text-anchor="middle">d</text>
+<text class="label" x="56" y="203" text-anchor="middle">Шейка</text>
+<path class="thin" d="M162 194A57 10 0 0 0 276 194"/>
+<path class="guide" d="M162 194A57 10 0 0 1 276 194"/>
+<path class="force" d="M162 194V137" style="stroke-width:2"/>
+<path class="force" d="M276 194V137" style="stroke-width:2"/>
+<path class="force" d="M219 194V105"/>
+<text class="math" x="246" y="164" text-anchor="middle" style="fill:#155597">F<tspan class="sub">н</tspan></text>
+<path class="pull" d="M219 338V427"/>
+<circle class="point" cx="219" cy="338" r="5"/>
+<text class="math" x="258" y="408" text-anchor="middle" style="fill:#a54220">mg</text>
+</g>
 </svg>

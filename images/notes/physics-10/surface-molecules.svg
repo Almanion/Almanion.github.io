@@ -1,57 +1,113 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 360" role="img" aria-labelledby="title description">
-<title id="title">Молекулы у поверхности и внутри жидкости</title>
-<desc id="description">В сосуде отмечены граница жидкости и два скопления молекул — у поверхности и внутри. Справа раздельно показаны направления сил с индексами из записи.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 486" role="img" aria-labelledby="title description">
+<title id="title">Молекулы у поверхности и в глубине жидкости</title>
+<desc id="description">В сосуде слева выделены две молекулы. У верхней молекулы соседи в жидкости есть только сбоку и снизу. Справа показаны силы со стороны других молекул в ряду из пяти частиц.</desc>
 <style>
-text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
-.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
-.wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
-.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
-.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
-.dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
-.hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
-.point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
-.molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
-.divider{stroke:#cadce6;stroke-width:1.6}
+text{font:23px Arial,Helvetica,sans-serif;fill:#203649}
+.heading{font-size:25px;font-weight:600}
+.math{font:italic 30px Georgia,'Times New Roman',serif}
+.sub{font-size:66%;baseline-shift:sub;font-style:normal}
+.wall{fill:none;stroke:#23394c;stroke-width:3.2}
+.water{fill:#d8effa}
+.surface{fill:none;stroke:#116993;stroke-width:3.2}
+.thin{fill:none;stroke:#566f80;stroke-width:1.75}
+.split{fill:none;stroke:#cedce4;stroke-width:1.8}
+.bead{fill:#f4fbff;stroke:#4a728a;stroke-width:1.8}
+.marked{fill:#ffdd97;stroke:#934715;stroke-width:2.3}
+.inner{fill:#abe4da;stroke:#006e66;stroke-width:2.3}
+.force{fill:none;stroke:#155597;stroke-width:3.6;marker-end:url(#force)}
 </style>
 <defs>
-  <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
+<marker id="force" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#155597"/></marker>
 </defs>
-<rect width="570" height="360" rx="9" fill="#ffffff"/>
-<text x="28" y="34" class="heading">Молекулы жидкости</text>
-<text x="384" y="34" class="heading">Силы</text>
-<path d="M302 23 V330" class="divider"/>
-<path d="M35 116 H246 V316 Q246 326 236 326 H45 Q35 326 35 316Z" class="fluid"/>
-<path d="M35 66 V316 Q35 326 45 326 H236 Q246 326 246 316 V66" class="wall"/>
-<path d="M35 116 H246" class="interface"/>
-<g class="molecule">
-  <circle cx="80" cy="90" r="10"/><circle cx="152" cy="85" r="10"/><circle cx="216" cy="71" r="10"/>
-  <circle cx="105" cy="128" r="12"/><circle cx="129" cy="128" r="12"/><circle cx="153" cy="128" r="12"/>
-  <circle cx="117" cy="149" r="12"/><circle cx="141" cy="149" r="12"/>
-  <circle cx="116" cy="237" r="12"/><circle cx="140" cy="237" r="12"/>
-  <circle cx="104" cy="258" r="12"/><circle cx="128" cy="258" r="12"/><circle cx="152" cy="258" r="12"/>
-  <circle cx="116" cy="279" r="12"/><circle cx="140" cy="279" r="12"/>
-  <circle cx="393" cy="91" r="15"/><circle cx="393" cy="173" r="15"/>
-  <circle cx="393" cy="243" r="15"/><circle cx="393" cy="284" r="15"/><circle cx="393" cy="325" r="15"/>
+<rect width="540" height="486" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<text class="heading" x="134" y="35" text-anchor="middle">Поверхность</text>
+<circle class="bead" cx="61" cy="85" r="15.7"/>
+<circle class="bead" cx="192" cy="65" r="15.7"/>
+<circle class="bead" cx="218" cy="95" r="15.7"/>
+<rect class="water" x="22" y="115" width="224" height="257"/>
+<path class="wall" d="M22 66V372H246V66"/>
+<path class="surface" d="M23 115H245"/>
+<circle class="bead" cx="38" cy="131.0" r="15.7"/>
+<circle class="bead" cx="70" cy="131.0" r="15.7"/>
+<circle class="bead" cx="102" cy="131.0" r="15.7"/>
+<circle class="marked" cx="134" cy="131.0" r="15.7"/>
+<circle class="bead" cx="166" cy="131.0" r="15.7"/>
+<circle class="bead" cx="198" cy="131.0" r="15.7"/>
+<circle class="bead" cx="230" cy="131.0" r="15.7"/>
+<circle class="bead" cx="54" cy="158.71" r="15.7"/>
+<circle class="bead" cx="86" cy="158.71" r="15.7"/>
+<circle class="bead" cx="118" cy="158.71" r="15.7"/>
+<circle class="bead" cx="150" cy="158.71" r="15.7"/>
+<circle class="bead" cx="182" cy="158.71" r="15.7"/>
+<circle class="bead" cx="214" cy="158.71" r="15.7"/>
+<circle class="bead" cx="38" cy="186.43" r="15.7"/>
+<circle class="bead" cx="70" cy="186.43" r="15.7"/>
+<circle class="bead" cx="102" cy="186.43" r="15.7"/>
+<circle class="bead" cx="134" cy="186.43" r="15.7"/>
+<circle class="bead" cx="166" cy="186.43" r="15.7"/>
+<circle class="bead" cx="198" cy="186.43" r="15.7"/>
+<circle class="bead" cx="230" cy="186.43" r="15.7"/>
+<circle class="bead" cx="54" cy="214.14" r="15.7"/>
+<circle class="bead" cx="86" cy="214.14" r="15.7"/>
+<circle class="bead" cx="118" cy="214.14" r="15.7"/>
+<circle class="bead" cx="150" cy="214.14" r="15.7"/>
+<circle class="bead" cx="182" cy="214.14" r="15.7"/>
+<circle class="bead" cx="214" cy="214.14" r="15.7"/>
+<circle class="bead" cx="38" cy="241.86" r="15.7"/>
+<circle class="bead" cx="70" cy="241.86" r="15.7"/>
+<circle class="bead" cx="102" cy="241.86" r="15.7"/>
+<circle class="bead" cx="134" cy="241.86" r="15.7"/>
+<circle class="bead" cx="166" cy="241.86" r="15.7"/>
+<circle class="bead" cx="198" cy="241.86" r="15.7"/>
+<circle class="bead" cx="230" cy="241.86" r="15.7"/>
+<circle class="bead" cx="54" cy="269.57" r="15.7"/>
+<circle class="bead" cx="86" cy="269.57" r="15.7"/>
+<circle class="bead" cx="118" cy="269.57" r="15.7"/>
+<circle class="bead" cx="150" cy="269.57" r="15.7"/>
+<circle class="bead" cx="182" cy="269.57" r="15.7"/>
+<circle class="bead" cx="214" cy="269.57" r="15.7"/>
+<circle class="bead" cx="38" cy="297.28" r="15.7"/>
+<circle class="bead" cx="70" cy="297.28" r="15.7"/>
+<circle class="bead" cx="102" cy="297.28" r="15.7"/>
+<circle class="inner" cx="134" cy="297.28" r="15.7"/>
+<circle class="bead" cx="166" cy="297.28" r="15.7"/>
+<circle class="bead" cx="198" cy="297.28" r="15.7"/>
+<circle class="bead" cx="230" cy="297.28" r="15.7"/>
+<circle class="bead" cx="54" cy="325.0" r="15.7"/>
+<circle class="bead" cx="86" cy="325.0" r="15.7"/>
+<circle class="bead" cx="118" cy="325.0" r="15.7"/>
+<circle class="bead" cx="150" cy="325.0" r="15.7"/>
+<circle class="bead" cx="182" cy="325.0" r="15.7"/>
+<circle class="bead" cx="214" cy="325.0" r="15.7"/>
+<circle class="bead" cx="38" cy="352.71000000000004" r="15.7"/>
+<circle class="bead" cx="70" cy="352.71000000000004" r="15.7"/>
+<circle class="bead" cx="102" cy="352.71000000000004" r="15.7"/>
+<circle class="bead" cx="134" cy="352.71000000000004" r="15.7"/>
+<circle class="bead" cx="166" cy="352.71000000000004" r="15.7"/>
+<circle class="bead" cx="198" cy="352.71000000000004" r="15.7"/>
+<circle class="bead" cx="230" cy="352.71000000000004" r="15.7"/>
+<path class="thin" d="M134 48V113"/>
+<path class="thin" d="M134 314V401"/>
+<text class="heading" x="134" y="433" text-anchor="middle">В глубине</text>
+<path class="split" d="M273 22V461"/>
+<text class="heading" x="394" y="35" text-anchor="middle">Силы</text>
+<g transform="translate(0 41)">
+<path class="force" d="M394 72V25"/>
+<path class="force" d="M394 110V151"/>
+<path class="force" d="M394 198V163"/>
+<path class="force" d="M394 236V277"/>
+<path class="force" d="M381 232 341 274"/>
+<text class="math" x="416" y="46" text-anchor="start" style="fill:#155597">F<tspan class="sub">2</tspan></text>
+<text class="math" x="416" y="134" text-anchor="start" style="fill:#155597">F<tspan class="sub">3,4,5,…</tspan></text>
+<text class="math" x="416" y="187" text-anchor="start" style="fill:#155597">F<tspan class="sub">3</tspan></text>
+<text class="math" x="416" y="269" text-anchor="start" style="fill:#155597">F<tspan class="sub">1</tspan></text>
+<text class="math" x="278" y="300" text-anchor="start" style="fill:#155597">F<tspan class="sub">4,5,6,…</tspan></text>
+<circle class="marked" cx="394" cy="91" r="19"/><text x="394" y="99" text-anchor="middle">1</text>
+<circle class="bead" cx="394" cy="217" r="19"/><text x="394" y="225" text-anchor="middle">2</text>
+<circle class="bead" cx="394" cy="300" r="19"/><text x="394" y="308" text-anchor="middle">3</text>
+<circle class="bead" cx="394" cy="355" r="19"/><text x="394" y="363" text-anchor="middle">4</text>
+<circle class="bead" cx="394" cy="410" r="19"/><text x="394" y="418" text-anchor="middle">5</text>
 </g>
-<text x="91" y="191" class="small">У поверхности</text>
-<text x="76" y="314" class="small">Внутри жидкости</text>
-<g text-anchor="middle" class="small">
-  <text x="393" y="99">1</text><text x="393" y="181">2</text><text x="393" y="251">3</text>
-  <text x="393" y="292">4</text><text x="393" y="333">5</text>
 </g>
-<path d="M393 75 V49" class="force"/>
-<path d="M401 109 V137" class="force"/>
-<path d="M383 157 V131" class="force"/>
-<path d="M401 190 V216" class="force"/>
-<path d="M379 187 L346 218" class="force"/>
-<text x="414" y="65" class="math">F<tspan class="sub">2</tspan></text>
-<text x="421" y="130" class="math">F<tspan class="sub">3,4,5,…</tspan></text>
-<text x="345" y="148" class="math">F<tspan class="sub">3</tspan></text>
-<text x="418" y="214" class="math">F<tspan class="sub">1</tspan></text>
-<text x="311" y="244" class="math">F<tspan class="sub">4,5,6,…</tspan></text>
 </svg>

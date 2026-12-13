@@ -3691,8 +3691,8 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-molecules.svg?v=20261210-2",
-              "alt": "В сосуде отмечены граница жидкости и молекулы у поверхности и внутри. Справа показаны направления сил с индексами из тетради.",
+              "src": "images/notes/physics-10/surface-molecules.svg?v=20261213",
+              "alt": "Слева выделены молекулы на поверхности и в глубине, справа показаны силы в ряду частиц.",
               "caption": "Молекулы у поверхности и внутри жидкости."
             },
             {
@@ -3777,9 +3777,9 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-film-frame.svg?v=20261210-2",
-              "alt": "Подвижная сторона длиной d отмечена утолщённой линией. Сила поверхностного натяжения тянет её вправо, к плёнке.",
-              "caption": "Сила поверхностного натяжения тянет подвижную сторону внутрь рамки."
+              "src": "images/notes/physics-10/surface-film-frame.svg?v=20261213",
+              "alt": "Подвижную сторону длины d плёнка тянет вправо.",
+              "caption": "Показана сила со стороны одной поверхности плёнки."
             },
             {
               "id": "surface-film-contracts",
@@ -3817,9 +3817,9 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-film-work.svg?v=20261210-2",
-              "alt": "Пунктир обозначает исходное положение стороны рамки. Внешняя сила тянет её влево, сила плёнки — вправо.",
-              "caption": "Смещение подвижной стороны рамки на \\(\\Delta x\\)."
+              "src": "images/notes/physics-10/surface-film-work.svg?v=20261213",
+              "alt": "Внешняя сила тянет влево, обе силы натяжения — вправо. Пунктир отмечает прежнее положение.",
+              "caption": "Выделен прирост площади одной стороны плёнки \\(\\Delta S=d\\Delta x\\)."
             },
             {
               "id": "surface-film-external-work",
@@ -3913,8 +3913,8 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-wetting-drops.svg?v=20261210-2",
-              "alt": "На верхней схеме при несмачивании краевой угол тупой. На нижней, при смачивании, угол острый. В обеих точках контакта показаны три силы.",
+              "src": "images/notes/physics-10/surface-wetting-drops.svg?v=20261213",
+              "alt": "При несмачивании угол тупой и Fтг < Fжт, при смачивании угол острый и Fтг > Fжт.",
               "caption": "Краевой угол \\(\\theta\\) показан со стороны жидкости."
             },
             {
@@ -3970,8 +3970,8 @@
           "title": "",
           "content": "",
           "children": [],
-          "src": "images/notes/physics-10/surface-menisci.svg?v=20261210-2",
-          "alt": "У стенки смачивание поднимает поверхность жидкости, а несмачивание опускает её. Пунктир показывает касательную к мениску.",
+          "src": "images/notes/physics-10/surface-menisci.svg?v=20261213",
+          "alt": "При смачивании жидкость у стенки поднимается, при несмачивании опускается.",
           "caption": "Пунктир показывает касательную к мениску у стенки."
         },
         {
@@ -4026,9 +4026,9 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-capillary-forces.svg?v=20261210-2",
-              "alt": "Сначала показан поднявшийся столб и высота h от внешнего уровня. Ниже увеличена точка контакта и показано разложение силы у стенки.",
-              "caption": "Поднявшийся столб жидкости и разложение силы в точке контакта."
+              "src": "images/notes/physics-10/surface-capillary-forces.svg?v=20261213",
+              "alt": "Сверху показано равновесие столба высоты h, снизу — составляющие силы у правой стенки.",
+              "caption": "Сила на участке контура направлена по касательной к мениску."
             },
             {
               "id": "surface-capillary-hemisphere-context",
@@ -4145,9 +4145,9 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-bubble-candle.svg?v=20261210-2",
-              "alt": "Стрелка показывает поток воздуха от пузыря к пламени свечки. Пламя отклоняется от выходного отверстия трубки.",
-              "caption": "Трубка направлена от пузыря к пламени свечки."
+              "src": "images/notes/physics-10/surface-bubble-candle.svg?v=20261213",
+              "alt": "Поток воздуха отклоняет пламя влево.",
+              "caption": "Воздух выходит из пузыря через трубку."
             },
             {
               "id": "surface-flame-pressure",
@@ -4164,9 +4164,9 @@
           "title": "",
           "content": "",
           "children": [],
-          "src": "images/notes/physics-10/surface-capillary-levels.svg?v=20261210-2",
-          "alt": "Два уровня вынесены пунктиром к размерной стрелке h. Подпись «Капилляр» указывает на изогнутый участок трубки.",
-          "caption": "Капилляр и разность уровней \\(h\\)."
+          "src": "images/notes/physics-10/surface-capillary-levels.svg?v=20261213",
+          "alt": "В правой трубке уровень ниже, чем в сосуде слева.",
+          "caption": "Разность уровней жидкости \\(h\\)."
         }
       ],
       "navTitle": "Капилляры"
@@ -4204,8 +4204,8 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-laplace-piston.svg?v=20261210-2",
-              "alt": "Сплошной контур сферы имеет радиус r, пунктирный — r + Δr. Трубка идёт от сферы к цилиндру с поршнем.",
+              "src": "images/notes/physics-10/surface-laplace-piston.svg?v=20261213",
+              "alt": "Поршень движется влево, радиус сферы увеличивается.",
               "caption": "Сплошной контур соответствует \\(r\\), пунктирный — \\(r+\\Delta r\\)."
             },
             {
@@ -4278,9 +4278,9 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-laplace-surfaces.svg?v=20261210-2",
-              "alt": "На трёх схемах давление p₀ обозначено над поверхностью. Справа для каждого случая записано давление непосредственно под поверхностью.",
-              "caption": "Давление под плоской, выпуклой и вогнутой поверхностями."
+              "src": "images/notes/physics-10/surface-laplace-surfaces.svg?v=20261213",
+              "alt": "Под выпуклой поверхностью давление больше p₀, под вогнутой — меньше.",
+              "caption": "Над каждой поверхностью давление равно \\(p_0\\)."
             },
             {
               "id": "surface-laplace-sign-formulas",
@@ -4304,9 +4304,9 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-capillary-pressure.svg?v=20261210-2",
-              "alt": "A отмечена у мениска. Нижний пунктир показывает общий уровень точек B и C. Высота h лежит между двумя уровнями.",
-              "caption": "Точки \\(B\\) и \\(C\\) находятся на одном уровне. На высоту \\(h\\) выше — точка \\(A\\)."
+              "src": "images/notes/physics-10/surface-capillary-pressure.svg?v=20261213",
+              "alt": "A находится под мениском, B и C — на уровне свободной поверхности.",
+              "caption": "Точки \\(B\\) и \\(C\\) находятся на одной высоте, на \\(h\\) ниже точки \\(A\\)."
             },
             {
               "id": "surface-laplace-capillary-radius",
@@ -4396,6 +4396,16 @@
               "children": []
             },
             {
+              "id": "surface-method-capillary-figure",
+              "type": "image",
+              "title": "",
+              "content": "",
+              "children": [],
+              "src": "images/notes/physics-10/surface-capillary-method.svg?v=20261213",
+              "alt": "Радиус капилляра r — проекция радиуса мениска R на горизонталь.",
+              "caption": "Угол между радиусами равен краевому углу \\(\\theta\\)."
+            },
+            {
               "id": "surface-fountain-figure",
               "type": "image",
               "title": "",
@@ -4441,9 +4451,9 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-rebinder.svg?v=20261210-2",
-              "alt": "Сосуд, капилляр и отвод к насосу. Внизу отдельно показан пузырёк на конце капилляра с давлением P₀ внутри и P снаружи.",
-              "caption": "Схема метода Ребиндера по рисунку FizPortal.ru из приложенного материала."
+              "src": "images/notes/physics-10/surface-rebinder.svg?v=20261213",
+              "alt": "Уровни в манометре различаются на h. В капилляре 2 давление p₀, над жидкостью 1 — p.",
+              "caption": "Метод Ребиндера. Схема по рисунку FizPortal.ru."
             },
             {
               "id": "surface-method-rebinder-apparatus",
@@ -4561,9 +4571,9 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-drop-count.svg?v=20261210-2",
-              "alt": "d₁ измерен поперёк широкой части трубки, d — между краями шейки. Стрелки вверх обозначают силу поверхностного натяжения, вниз — силу тяжести.",
-              "caption": "Образование капли по рисунку FizPortal.ru из приложенного материала."
+              "src": "images/notes/physics-10/surface-drop-count.svg?v=20261213",
+              "alt": "Шейка капли диаметра d уже трубки диаметра d₁. Натяжение удерживает каплю.",
+              "caption": "Капля перед отрывом. По рисунку FizPortal.ru."
             },
             {
               "id": "surface-method-neck",
@@ -4630,9 +4640,9 @@
               "title": "",
               "content": "",
               "children": [],
-              "src": "images/notes/physics-10/surface-ring.svg?v=20261210-2",
-              "alt": "В сечении сила F направлена вверх, силы F₁ снаружи и F₂ изнутри — вниз. Вид сверху показывает диаметры D и d.",
-              "caption": "Отрыв кольца по рисунку FizPortal.ru из приложенного материала."
+              "src": "images/notes/physics-10/surface-ring.svg?v=20261213",
+              "alt": "F направлена вверх, mg, F₁ и F₂ — вниз. F₁ действует по наружной окружности, F₂ — по внутренней.",
+              "caption": "Отрыв кольца. Разрез и вид сверху по рисунку FizPortal.ru."
             },
             {
               "id": "surface-method-ring-resultant",
@@ -4686,9 +4696,9 @@
     }
   ],
   "order": 1,
-  "revision": 29,
+  "revision": 30,
   "createdAt": 1788739200000,
-  "updatedAt": "2026-12-10T19:53:02.563Z",
+  "updatedAt": "2026-12-13T20:46:19.719Z",
   "updatedBy": "codex",
   "reviewStatus": "published"
 }

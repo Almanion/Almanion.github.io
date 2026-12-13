@@ -1,49 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 546 564" role="img" aria-labelledby="title description">
-<title id="title">Давление под плоской, выпуклой и вогнутой поверхностями</title>
-<desc id="description">Давление p₀ обозначено над каждой поверхностью. Справа указано давление p непосредственно под поверхностью. На обеих кривых стрелка r соединяет центр кривизны и поверхность.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 497 548" role="img" aria-labelledby="title description">
+<title id="title">Давление по обе стороны поверхности</title>
+<desc id="description">Жидкость в каждом случае закрашена голубым. Давление над ней равно p₀. Под выпуклой поверхностью к p₀ прибавляется 2σ/r, под вогнутой эта величина вычитается.</desc>
 <style>
-text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
-.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
-.wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
-.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
-.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
-.dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
-.hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
-.point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
-.molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
-.divider{stroke:#cadce6;stroke-width:1.6}
+text{font:23px Arial,Helvetica,sans-serif;fill:#203649}
+.heading{font-size:25px;font-weight:600}
+.math{font:italic 30px Georgia,'Times New Roman',serif}
+.sub{font-size:66%;baseline-shift:sub;font-style:normal}
+.water{fill:#d8effa}
+.surface{fill:none;stroke:#116993;stroke-width:3.2}
+.thin{fill:none;stroke:#566f80;stroke-width:1.75}
+.split{fill:none;stroke:#cedce4;stroke-width:1.8}
+.point{fill:#203649}
+.measure{fill:none;stroke:#405466;stroke-width:2;marker-end:url(#measure)}
 </style>
 <defs>
-  <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
+<marker id="measure" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#405466"/></marker>
 </defs>
-<rect width="546" height="564" rx="9" fill="#ffffff"/>
-<text x="31" y="35" class="heading">Плоская</text>
-<text x="333" y="41" class="small">Под поверхностью</text>
-<path d="M36 116 H277 V154 H36Z" class="fluid"/>
-<path d="M36 116 H277" class="interface"/>
-<text x="142" y="98" class="math">p<tspan class="sub">0</tspan></text>
-<text x="335" y="134" class="math">p = p<tspan class="sub">0</tspan></text>
-<path d="M24 176 H522" class="divider"/>
+<rect width="497" height="548" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(0 0)">
+<path class="water" d="M28 82H228V164H28Z"/>
+<path class="surface" d="M28 82H228"/>
+<text class="math" x="79" y="52" text-anchor="middle">p<tspan class="sub">0</tspan></text>
+<text class="math" x="79" y="129" text-anchor="middle">p</text>
 
-<text x="31" y="213" class="heading">Выпуклая</text>
-<path d="M52 311.21 A110 110 0 0 1 262 311.21 V349 H52Z" class="fluid"/>
-<path d="M52 311.21 A110 110 0 0 1 262 311.21" class="interface"/>
-<text x="224" y="239" class="math">p<tspan class="sub">0</tspan></text>
-<circle cx="157" cy="344" r="3.4" class="point"/>
-<path d="M157 344 L212 248.74" class="dim"/><text x="206" y="304" class="math">r</text>
-<text x="335" y="300" class="math">p = p<tspan class="sub">0</tspan> + 2σ/r</text>
-<path d="M24 367 H522" class="divider"/>
-
-<text x="31" y="406" class="heading">Вогнутая</text>
-<path d="M52 452.79 A110 110 0 0 0 262 452.79 V543 H52Z" class="fluid"/>
-<path d="M52 452.79 A110 110 0 0 0 262 452.79" class="interface"/>
-<text x="100" y="475" class="math">p<tspan class="sub">0</tspan></text>
-<circle cx="157" cy="420" r="3.4" class="point"/>
-<path d="M157 420 L212 515.26" class="dim"/><text x="208" y="482" class="math">r</text>
-<text x="335" y="503" class="math">p = p<tspan class="sub">0</tspan> − 2σ/r</text>
+<text class="heading" x="370" y="50" text-anchor="middle">Плоская</text>
+<text class="math" x="370" y="120" text-anchor="middle">p = p<tspan class="sub">0</tspan></text>
+</g>
+<path class="split" d="M22 182H475"/>
+<g transform="translate(0 182)">
+<path class="water" d="M28 132A100 100 0 0 1 228 132V164H28Z"/>
+<path class="surface" d="M28 132A100 100 0 0 1 228 132"/>
+<text class="math" x="50" y="35" text-anchor="middle">p<tspan class="sub">0</tspan></text>
+<text class="math" x="79" y="129" text-anchor="middle">p</text>
+<path class="measure" d="M128 132 208 72"/><circle class="point" cx="128" cy="132" r="4"/><text class="math" x="186" y="128" text-anchor="middle">r</text>
+<text class="heading" x="370" y="50" text-anchor="middle">Выпуклая</text>
+<text class="math" x="348" y="120" text-anchor="middle">p = p<tspan class="sub">0</tspan> +</text><text class="math" x="436" y="104" text-anchor="middle">2σ</text><path class="thin" d="M410 111h52"/><text class="math" x="436" y="140" text-anchor="middle">r</text>
+</g>
+<path class="split" d="M22 364H475"/>
+<g transform="translate(0 364)">
+<path class="water" d="M28 28A100 100 0 0 0 228 28V164H28Z"/>
+<path class="surface" d="M28 28A100 100 0 0 0 228 28"/>
+<text class="math" x="79" y="52" text-anchor="middle">p<tspan class="sub">0</tspan></text>
+<text class="math" x="79" y="150" text-anchor="middle">p</text>
+<path class="measure" d="M128 28 208 88"/><circle class="point" cx="128" cy="28" r="4"/><text class="math" x="185" y="51" text-anchor="middle">r</text>
+<text class="heading" x="370" y="50" text-anchor="middle">Вогнутая</text>
+<text class="math" x="348" y="120" text-anchor="middle">p = p<tspan class="sub">0</tspan> −</text><text class="math" x="436" y="104" text-anchor="middle">2σ</text><path class="thin" d="M410 111h52"/><text class="math" x="436" y="140" text-anchor="middle">r</text>
+</g>
+</g>
 </svg>

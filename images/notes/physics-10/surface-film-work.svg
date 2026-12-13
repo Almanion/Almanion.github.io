@@ -1,41 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 546 270" role="img" aria-labelledby="title description">
-<title id="title">Смещение подвижной стороны рамки</title>
-<desc id="description">Пунктиром показано исходное положение, сплошной линией — положение после смещения на Δx. Внешняя сила F направлена влево, сила плёнки Fпов — вправо.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 338" role="img" aria-labelledby="title description">
+<title id="title">Растяжение мыльной плёнки</title>
+<desc id="description">Перекладину смещают влево от пунктирной линии. У каждой из двух поверхностей площадь увеличивается на ΔS. Обе силы поверхностного натяжения направлены вправо, внешняя сила — влево.</desc>
 <style>
-text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
-.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
-.wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
-.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
-.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
-.dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
-.hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
-.point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
-.molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
-.divider{stroke:#cadce6;stroke-width:1.6}
+text{font:23px Arial,Helvetica,sans-serif;fill:#203649}
+.heading{font-size:25px;font-weight:600}
+.math{font:italic 30px Georgia,'Times New Roman',serif}
+.sub{font-size:66%;baseline-shift:sub;font-style:normal}
+.wall{fill:none;stroke:#23394c;stroke-width:3.2}
+.solid{fill:#dce4ec;stroke:#23394c;stroke-width:2.6}
+.water{fill:#d8effa}
+.thin{fill:none;stroke:#566f80;stroke-width:1.75}
+.guide{fill:none;stroke:#547283;stroke-width:1.8;stroke-dasharray:6 6}
+.dim{fill:none;stroke:#405466;stroke-width:2;marker-start:url(#measure);marker-end:url(#measure)}
+.force{fill:none;stroke:#155597;stroke-width:3.6;marker-end:url(#force)}
+.pull{fill:none;stroke:#a54220;stroke-width:3.6;marker-end:url(#pull)}
+.measure{fill:none;stroke:#405466;stroke-width:2;marker-end:url(#measure)}
 </style>
 <defs>
-  <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
+<marker id="force" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#155597"/></marker>
+<marker id="pull" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#a54220"/></marker>
+<marker id="measure" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#405466"/></marker>
 </defs>
-<rect width="546" height="270" rx="9" fill="#ffffff"/>
-<path d="M170 63 H460 V200 H170Z" class="film"/>
-<path d="M170 63 H319 V200 H170Z" fill="#f3f9fc"/>
-<path d="M64 63 H460 V200 H64" class="wall"/>
-<path d="M170 63 V200" stroke="#253746" stroke-width="4"/>
-<circle cx="170" cy="63" r="5" fill="#fff" class="wall"/><circle cx="170" cy="200" r="5" fill="#fff" class="wall"/>
-<path d="M319 65 V223 M170 208 V223" class="guide"/>
-<text x="26" y="32" class="small">После смещения</text>
-<path d="M148 42 L162 57" class="leader"/>
-<text x="290" y="32" class="small">Исходное положение</text>
-<path d="M335 43 L322 60" class="leader"/>
-<path d="M160 136 H76" class="force"/>
-<path d="M180 136 H283" class="force"/>
-<text x="87" y="120" class="math">F</text>
-<text x="218" y="120" class="math">F<tspan class="sub">пов</tspan></text>
-<path d="M174 223 H315" class="dim"/>
-<text x="245" y="252" text-anchor="middle" class="math">Δx</text>
+<rect width="500" height="338" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<rect class="water" x="174" y="77" width="244" height="181"/>
+<rect x="174" y="77" width="140" height="181" fill="#abe4da"/>
+<path class="wall" d="M22 77H418V258H22"/>
+<path class="guide" d="M314 60V307"/>
+<path class="wall" d="M174 77V258" style="stroke-width:8"/>
+<circle class="solid" cx="174" cy="77" r="7"/>
+<circle class="solid" cx="174" cy="258" r="7"/>
+<text class="heading" x="311" y="35" text-anchor="middle">До растяжения</text>
+<path class="thin" d="M314 45V62"/>
+<path class="pull" d="M170 168H30"/>
+<text class="math" x="96" y="147" text-anchor="middle" style="fill:#a54220">F</text>
+<path class="force" d="M178 113H248"/>
+<path class="force" d="M178 222H248"/>
+<text class="math" x="281" y="119" text-anchor="middle" style="fill:#155597">F<tspan class="sub">пов</tspan></text>
+<text class="math" x="281" y="228" text-anchor="middle" style="fill:#155597">F<tspan class="sub">пов</tspan></text>
+<text class="math" x="244" y="178" text-anchor="middle" style="fill:#006e66">ΔS</text>
+<path class="guide" d="M418 77H459M418 258H459M174 265V307"/>
+<path class="dim" d="M449 77V258"/>
+<text class="math" x="474" y="176" text-anchor="middle">d</text>
+<path class="measure" d="M314 288H174"/>
+<text class="math" x="244" y="322" text-anchor="middle">Δx</text>
+</g>
 </svg>

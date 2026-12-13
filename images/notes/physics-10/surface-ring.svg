@@ -1,49 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 644" role="img" aria-labelledby="title description">
-<title id="title">Отрыв кольца от поверхности жидкости</title>
-<desc id="description">В сечении сила F направлена вверх, силы F₁ на наружной поверхности кольца и F₂ на внутренней направлены вниз. На виде сверху показаны внутренний диаметр d и наружный диаметр D.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 486 747" role="img" aria-labelledby="title description">
+<title id="title">Метод отрыва кольца</title>
+<desc id="description">Сверху дан разрез кольца. F направлена вверх, сила тяжести mg и силы поверхностного натяжения направлены вниз. На виде сверху D соответствует наружной, d — внутренней окружности.</desc>
 <style>
-text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
-.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
-.wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
-.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
-.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
-.dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
-.hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
-.point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
-.molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
-.divider{stroke:#cadce6;stroke-width:1.6}
+text{font:23px Arial,Helvetica,sans-serif;fill:#203649}
+.heading{font-size:25px;font-weight:600}
+.math{font:italic 30px Georgia,'Times New Roman',serif}
+.sub{font-size:66%;baseline-shift:sub;font-style:normal}
+.wall{fill:none;stroke:#23394c;stroke-width:3.2}
+.solid{fill:#dce4ec;stroke:#23394c;stroke-width:2.6}
+.water{fill:#d8effa}
+.surface{fill:none;stroke:#116993;stroke-width:3.2}
+.guide{fill:none;stroke:#547283;stroke-width:1.8;stroke-dasharray:6 6}
+.dim{fill:none;stroke:#405466;stroke-width:2;marker-start:url(#measure);marker-end:url(#measure)}
+.point{fill:#203649}
+.force{fill:none;stroke:#155597;stroke-width:3.6;marker-end:url(#force)}
+.pull{fill:none;stroke:#a54220;stroke-width:3.6;marker-end:url(#pull)}
+.teal{fill:none;stroke:#006e66;stroke-width:3.6;marker-end:url(#teal)}
 </style>
 <defs>
-  <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
+<marker id="force" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#155597"/></marker>
+<marker id="pull" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#a54220"/></marker>
+<marker id="teal" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#006e66"/></marker>
+<marker id="measure" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#405466"/></marker>
 </defs>
-<rect width="550" height="644" rx="9" fill="#ffffff"/>
-<text x="25" y="40" class="heading">Сечение</text>
-<path d="M41 163 H102 Q125 163 125 142 H177 Q177 163 199 163 H351 Q373 163 373 142 H425 Q425 163 446 163 H509 V213 H41Z" class="fluid"/>
-<path d="M41 163 H102 Q125 163 125 142 M177 142 Q177 163 199 163 H351 Q373 163 373 142 M425 142 Q425 163 446 163 H509" class="interface"/>
-<path d="M125 141 H177 V165 H125Z M373 141 H425 V165 H373Z" class="solid"/>
-<path d="M151 140 L275 73 L399 140" class="wall"/>
-<path d="M275 73 V24" class="force"/><text x="292" y="49" class="math">F</text>
-<path d="M125 171 V212" class="force"/>
-<path d="M177 171 V212" class="force"/>
-<path d="M373 171 V212" class="force"/>
-<path d="M425 171 V212" class="force"/>
-<text x="101" y="242" class="math">F<tspan class="sub">1</tspan></text>
-<text x="175" y="242" class="math">F<tspan class="sub">2</tspan></text>
-<text x="352" y="242" class="math">F<tspan class="sub">2</tspan></text>
-<text x="425" y="242" class="math">F<tspan class="sub">1</tspan></text>
-
-<path d="M27 259 H523" class="divider"/>
-<text x="25" y="295" class="heading">Вид сверху</text>
-<circle cx="275" cy="439" r="150" class="solid"/>
-<circle cx="275" cy="439" r="98" fill="#fff" stroke="#253746" stroke-width="2.6"/>
-<path d="M125 441 V600 M425 441 V600" class="guide"/>
-<path d="M181 439 H369" class="dim"/>
-<path d="M129 600 H421" class="dim"/>
-<text x="275" y="419" text-anchor="middle" class="math">d</text>
-<text x="275" y="622" text-anchor="middle" class="math">D</text>
+<rect width="486" height="747" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<text class="heading" x="24" y="44" text-anchor="start">Разрез</text>
+<path class="force" d="M243 170V12"/>
+<text class="math" x="269" y="65" text-anchor="middle" style="fill:#155597">F</text>
+<g transform="translate(0 55)">
+<circle class="point" cx="243" cy="115" r="5"/>
+<path class="wall" d="M122 157 243 115 364 157"/>
+<path class="water" d="M20 233H53Q97 233 97 195L147 195Q147 233 191 233H295Q339 233 339 195H389Q389 233 433 233H466V288H20Z"/>
+<path class="surface" d="M20 233H53Q97 233 97 195M147 195Q147 233 191 233H295Q339 233 339 195M389 195Q389 233 433 233H466"/>
+<rect class="solid" x="97" y="157" width="50" height="38"/>
+<rect class="solid" x="339" y="157" width="50" height="38"/>
+<path class="pull" d="M243 176V228"/>
+<circle class="point" cx="243" cy="176" r="4"/>
+<text class="math" x="274" y="201" text-anchor="middle" style="fill:#a54220">mg</text>
+<path class="force" d="M97 195V259"/><text class="math" x="66" y="267" text-anchor="middle" style="fill:#155597">F<tspan class="sub">1</tspan></text>
+<path class="teal" d="M147 195V237"/><text class="math" x="175" y="267" text-anchor="middle" style="fill:#006e66">F<tspan class="sub">2</tspan></text>
+<path class="teal" d="M339 195V237"/><text class="math" x="311" y="267" text-anchor="middle" style="fill:#006e66">F<tspan class="sub">2</tspan></text>
+<path class="force" d="M389 195V259"/><text class="math" x="420" y="267" text-anchor="middle" style="fill:#155597">F<tspan class="sub">1</tspan></text>
+<text class="heading" x="243" y="325" text-anchor="middle">Вид сверху</text>
+<g transform="translate(0 76)">
+<path class="solid" d="M97 412A146 146 0 1 0 389 412A146 146 0 1 0 97 412ZM147 412A96 96 0 1 0 339 412A96 96 0 1 0 147 412Z" fill-rule="evenodd"/>
+<circle class="force" cx="243" cy="412" r="146" style="marker-end:none;stroke-width:3"/>
+<circle class="teal" cx="243" cy="412" r="96" style="marker-end:none;stroke-width:3"/>
+<path class="guide" d="M97 212V594M147 212V412M339 212V412M389 212V594"/>
+<path class="dim" d="M147 412H339"/>
+<text class="math" x="243" y="399" text-anchor="middle" style="fill:#006e66">d</text>
+<path class="dim" d="M97 590H389"/>
+<text class="math" x="419" y="596" text-anchor="middle" style="fill:#155597">D</text>
+</g></g>
+</g>
 </svg>

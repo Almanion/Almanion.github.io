@@ -1,53 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 532 624" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 556 624" role="img" aria-labelledby="title description">
 <title id="title">Метод Ребиндера</title>
-<desc id="description">Вверху схема установки. Узкий конец капиллярной трубки 2 касается поверхности жидкости 1, отвод направлен к водяному насосу. Ниже увеличен пузырёк на конце капилляра: P₀ внутри, P снаружи, стрелки направлены к пузырьку.</desc>
+<desc id="description">Капилляр 2 открыт в атмосферу и касается жидкости 1. Над жидкостью давление p ниже атмосферного p₀. В соединённом с сосудом колене манометра уровень выше на h. Внизу увеличен пузырёк на конце капилляра.</desc>
 <style>
-text{font-family:Arial,Helvetica,sans-serif;font-size:23px;fill:#253746}
-.label{font-size:23px}.small{font-size:22px}.heading{font-size:26px;font-weight:600}
-.math{font:italic 29px Georgia,'Times New Roman',serif}.sub{font-size:64%;baseline-shift:sub}
-.wall,.interface,.force,.guide,.dim,.angle,.leader,.hatch{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.wall{stroke:#253746;stroke-width:3}.interface{stroke:#195d81;stroke-width:3}
-.force{stroke:#205a91;stroke-width:3;marker-end:url(#forceTip)}
-.guide{stroke:#56717f;stroke-width:1.75;stroke-dasharray:6 6}
-.dim{stroke:#465b6b;stroke-width:1.8;marker-start:url(#dimTip);marker-end:url(#dimTip)}
-.angle{stroke:#7d4a36;stroke-width:3}.leader{stroke:#465b6b;stroke-width:1.65}
-.hatch{stroke:#9aa8b2;stroke-width:1.1}.fluid{fill:#dceef6}.film{fill:#dfedf5}
-.point{fill:#253746}.solid{fill:#e2e8eb;stroke:#253746;stroke-width:2.5}
-.molecule{fill:#f4fafc;stroke:#263d51;stroke-width:2}
-.divider{stroke:#cadce6;stroke-width:1.6}
+text{font:23px Arial,Helvetica,sans-serif;fill:#203649}
+.heading{font-size:25px;font-weight:600}
+.label{font-size:22px}
+.math{font:italic 30px Georgia,'Times New Roman',serif}
+.sub{font-size:66%;baseline-shift:sub;font-style:normal}
+.wall{fill:none;stroke:#23394c;stroke-width:3.2}
+.solid{fill:#dce4ec;stroke:#23394c;stroke-width:2.6}
+.water{fill:#d8effa}
+.surface{fill:none;stroke:#116993;stroke-width:3.2}
+.thin{fill:none;stroke:#566f80;stroke-width:1.75}
+.guide{fill:none;stroke:#547283;stroke-width:1.8;stroke-dasharray:6 6}
+.split{fill:none;stroke:#cedce4;stroke-width:1.8}
+.dim{fill:none;stroke:#405466;stroke-width:2;marker-start:url(#measure);marker-end:url(#measure)}
+.point{fill:#203649}
+.force{fill:none;stroke:#155597;stroke-width:3.6;marker-end:url(#force)}
+.measure{fill:none;stroke:#405466;stroke-width:2;marker-end:url(#measure)}
 </style>
 <defs>
-  <marker id="forceTip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#205a91" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <marker id="dimTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#465b6b" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  <pattern id="soil" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M-1 9 L9 -1 M3 13 L13 3" class="hatch"/></pattern>
+<marker id="force" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#155597"/></marker>
+<marker id="measure" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 11 6 1 11 3 6Z" fill="#405466"/></marker>
 </defs>
-<rect width="532" height="624" rx="9" fill="#ffffff"/>
-<path d="M75 273 H315 V394 H75Z" class="fluid"/>
-<path d="M75 130 V394 H315 V202 L480 159 M475 137 L315 177 V130" class="wall"/>
-<path d="M75 130 H315 V169 H75Z" class="solid"/>
-<path d="M161 57 V224 Q152 238 161 254 L167 273 H187 L194 254 Q204 238 194 224 V57Z" fill="#fff"/>
-<path d="M161 57 V224 Q152 238 161 254 L167 273 M187 273 L194 254 Q204 238 194 224 V57" class="wall"/>
-<path d="M75 273 H167 M187 273 H315" class="interface"/>
-<path d="M167 273 C153 286 156 300 176 301 C196 301 202 286 187 273" fill="#fff" stroke="#195d81" stroke-width="2.8"/>
-<circle cx="177" cy="282" r="25" fill="none" stroke="#90563f" stroke-width="1.8"/>
-<text x="162" y="42" class="math">P<tspan class="sub">0</tspan></text>
-<text x="240" y="223" class="math">P</text>
-<text x="109" y="331" class="math">1</text>
-<text x="96" y="93" class="math">2</text><path d="M113 97 L160 110" class="leader"/>
-<text x="221" y="64" class="label">Резиновая пробка</text><path d="M267 76 L254 142" class="leader"/>
-<path d="M340 182 L468 150" class="force"/>
-<text x="344" y="106" class="small">К водяному</text><text x="344" y="131" class="small">насосу</text>
-<text x="102" y="363" class="small">Исследуемая жидкость</text>
-
-<path d="M24 414 H508" class="divider"/>
-<text x="24" y="450" class="heading">Пузырёк у конца трубки</text>
-<path d="M63 508 H453 V599 H63Z" class="fluid"/>
-<path d="M63 508 H226 M281 508 H453" class="interface"/>
-<path d="M223 460 V497 L226 508 M284 460 V497 L281 508" class="wall"/>
-<path d="M226 508 C207 525 197 548 222 570 C248 593 290 577 300 551 C305 536 293 518 281 508" fill="#fff" stroke="#195d81" stroke-width="3"/>
-<path d="M175 548 H204" class="force"/>
-<path d="M335 548 H303" class="force"/>
-<path d="M253 607 V581" class="force"/>
-<text x="240" y="546" class="math">P<tspan class="sub">0</tspan></text>
-<text x="345" y="556" class="math">P</text>
+<rect width="556" height="624" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<text class="heading" x="104" y="82" text-anchor="middle">Манометр</text>
+<text class="math" x="49" y="120" text-anchor="middle">p<tspan class="sub">0</tspan></text>
+<text class="label" x="116" y="32" text-anchor="middle">Резиновая пробка</text>
+<text class="math" x="328" y="37" text-anchor="middle">p<tspan class="sub">0</tspan></text>
+<path d="M33 285V320A65 65 0 0 0 163 320V218H133V320A35 35 0 0 1 63 320V285Z" fill="#ffda98"/>
+<path class="thin" d="M33 285H63M133 218H163" style="stroke:#92400b;stroke-width:3"/>
+<path class="wall" d="M33 140V320A65 65 0 0 0 163 320V187H227M63 140V320A35 35 0 0 0 133 320V160H227"/>
+<path class="guide" d="M64 285H113M132 218H84"/>
+<path class="dim" d="M99 218V285"/>
+<text class="math" x="80" y="261" text-anchor="middle">h</text>
+<rect class="water" x="227" y="252" width="205" height="133"/>
+<path class="wall" d="M227 160V98H432V160L512 131M512 158 432 187V385H227V187"/>
+<rect class="solid" x="227" y="98" width="205" height="37"/>
+<path class="thin" d="M216 39 251 114"/>
+<path d="M305 56V209L317 252H339L351 209V56" fill="#fff"/>
+<path class="wall" d="M305 56V209L317 252M339 252 351 209V56"/>
+<text class="heading" x="274" y="63" text-anchor="middle">2</text>
+<path class="thin" d="M282 70 318 84"/>
+<text class="math" x="268" y="208" text-anchor="middle">p</text>
+<text class="math" x="327" y="179" text-anchor="middle">p<tspan class="sub">0</tspan></text>
+<text class="label" x="464" y="63" text-anchor="middle">К водяному</text>
+<text class="label" x="464" y="92" text-anchor="middle">насосу</text>
+<path class="force" d="M452 166 530 138"/>
+<path class="surface" d="M227 252H317M339 252H432"/>
+<path class="surface" d="M317 252A11 11 0 0 0 339 252" style="fill:#fff"/>
+<circle class="guide" cx="328" cy="257" r="29"/>
+<text x="328" y="344" text-anchor="middle">1. Жидкость</text>
+<path class="split" d="M23 410H533"/>
+<text class="heading" x="278" y="444" text-anchor="middle">Пузырёк у конца трубки</text>
+<rect class="water" x="24" y="527" width="508" height="88"/>
+<path class="surface" d="M24 527H199M357 527H532"/>
+<path class="wall" d="M199 463V527M357 463V527"/>
+<text class="math" x="278" y="492" text-anchor="middle">p<tspan class="sub">0</tspan></text>
+<text class="math" x="134" y="499" text-anchor="middle">p</text>
+<path class="surface" d="M199 527A79 79 0 0 0 357 527" style="fill:#fff"/>
+<path class="measure" d="M278 527V606"/>
+<text class="math" x="298" y="576" text-anchor="middle">r</text>
+<circle class="point" cx="278" cy="527" r="4"/>
+<path class="force" d="M172 550 223 539"/>
+<path class="force" d="M384 550 333 539"/>
+<path class="force" d="M199 601 240 563"/>
+<path class="force" d="M357 601 316 563"/>
+</g>
 </svg>
