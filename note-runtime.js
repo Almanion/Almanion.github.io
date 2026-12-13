@@ -18,7 +18,7 @@
         printStyles: 'styles/print.css?v=20261121-4',
         filterStyles: 'styles/note-filter.css?v=20261204-1',
         filter: 'note-filter.js?v=20261121-4',
-        settings: 'settings.js?v=20261206-2',
+        settings: 'settings.js?v=20261214-2',
         searchText: 'search-text.js?v=20261208-1',
         search: 'search.js?v=20261208-1',
         print: 'print-export.js?v=20261204-1',

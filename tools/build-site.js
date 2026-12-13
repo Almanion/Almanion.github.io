@@ -277,7 +277,8 @@ function build(options) {
             .replace(/(src=["'](?:\.\.\/)?(?:page-transitions|script|experimental-reader|settings|account|knowledge-check|bookmarks|note-runtime)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261204-10$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:settings|english-ui|note-runtime)\.js|styles\/site\/(?:index|features)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261206-2$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:page-transitions|home-dashboard)\.js|styles\/home-dashboard\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261206-3$2')
-            .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:note-runtime|experimental-reader|search|search-text)\.js|style-new\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261208-1$2');
+            .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:experimental-reader|search|search-text)\.js|style-new\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261208-1$2')
+            .replace(/(src=["'](?:\.\.\/)?(?:note-runtime|settings|english-ui|theme-bootstrap)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261214-2$2');
         // The browser decides whether to take a navigation snapshot before
         // deferred scripts run. Make the opt-in available with the first bytes of HTML.
         const transitionLink = /[ \t]*<link rel="stylesheet" href="styles\/page-transitions\.css[^"]*">\n/;

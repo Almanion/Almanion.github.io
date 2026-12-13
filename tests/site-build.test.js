@@ -21,7 +21,9 @@ if (process.env.ALMANION_TEST_SITE) {
     }
     for (const [page, script] of [
         ['forecast.html', 'account.js?v=20261204-10'],
-        ['index.html', 'note-runtime.js?v=20261208-1'],
+        ['index.html', 'note-runtime.js?v=20261214-2'],
+        ['index.html', 'settings.js?v=20261214-2'],
+        ['matcenter.html', 'matcenter/runtime.js?v=20261214-2'],
         ['physics-10.html', 'experimental-reader.js?v=20261208-1'],
         ['profile.html', 'account.js?v=20261204-10']
     ]) {
