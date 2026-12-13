@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1926.4" height="410" viewBox="0.7 2.1 96.32 20.5" role="img" aria-labelledby="title">
   <title id="title">Almanion</title>
-  <style>@media (prefers-color-scheme: dark) { #lmanion { fill: #F0EFF5; } }</style>
+  <style>
+    @media (prefers-color-scheme: dark) { #lmanion { fill: #F0EFF5; } }
+    #lmanion:target { fill: #F0EFF5; }
+  </style>
   <g fill="#818CF8" fill-rule="evenodd">
     <path id="book-a" transform="translate(1.896064 2.018697) scale(.94 0.8917090)" d="
       M12 3.22 C14.261 3.22 15.933 4.08 17.2155 6

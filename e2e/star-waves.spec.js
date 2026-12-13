@@ -16,6 +16,41 @@ async function home(page) {
     await page.waitForTimeout(1000);
 }
 
+test('the aurora lights up beside the active flakes and clears on expiry or reduced motion', async ({ page }) => {
+    await page.setViewportSize({ width: 1670, height: 940 });
+    const time = new Date('2026-12-13T12:00:00Z');
+    await page.clock.install({ time });
+    await page.clock.pauseAt(new Date(time.getTime() + 1000));
+    await page.goto('/');
+    await page.clock.runFor(950);
+    // Sample the painted canvas. The original flakes and their hairlines
+    // cover very few pixels compared with a translucent band of light.
+    const lit = x => page.locator('.home-starfield').evaluate((sky, x) => {
+        const { data } = sky.getContext('2d').getImageData(x, 120, 265, 426);
+        let count = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 8) count++;
+        return count;
+    }, x);
+    expect(await lit(0)).toBeLessThan(1500);
+    await page.mouse.move(132, 320);
+    await page.clock.runFor(800);
+    expect(await lit(0)).toBeGreaterThan(15000);
+    expect(await lit(1400)).toBeLessThan(1500);
+    await page.mouse.click(132, 320);
+    await page.evaluate(() => document.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })));
+    await page.clock.runFor(560);
+    expect(await lit(0)).toBeGreaterThan(10000);
+    await page.clock.runFor(2600);
+    expect(await lit(0)).toBeLessThan(1500);
+    await page.mouse.move(135, 320);
+    await page.clock.runFor(480);
+    expect(await lit(0)).toBeGreaterThan(15000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.runFor(160);
+    await expect(page.locator('.home-starfield')).toHaveAttribute('data-motion', 'off');
+    expect(await lit(0)).toBeLessThan(1500);
+});
+
 test('a click travels over existing edges, fades fully and can be disabled independently', async ({ page }, info) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await home(page);

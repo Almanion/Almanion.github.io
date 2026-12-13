@@ -1,0 +1,2194 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="night" width="1536" height="64" viewBox="0 -14 1536 64" fill="none">
+  <title>Зимняя набережная с университетом, праздничными ёлками и колесом обозрения</title>
+  <!-- The page selects the moving scene only when full motion is enabled. -->
+  <g id="day-live"/>
+  <g id="night-live"/>
+  <style>
+    :root {
+      --far: #dce5f4;
+      --haze: #a4b9da;
+      --ridge: #b4c6e4;
+      --mist: #e6f0ff;
+      --hearth: #fff1cd;
+      --sunset: #ffe2cc;
+      --spark: #ffffff;
+      --ice: #a4b9db;
+      --snow: #f2f7ff;
+      --roof: #576b93;
+      --pine: #275367;
+      --branch: #458385;
+      --fir: #598c9d;
+      --frost: #a4cdd5;
+      --berry: #bd4449;
+      --wire: #6b7896;
+      --star: #d78a1c;
+      --deep: #334e78;
+      --water: #507fab;
+      --shallows: #85c7d7;
+      --glint: #efffff;
+      --reflection: #ffbd52;
+      --powder: #d3e6ee;
+      --fir-shade: #7aafb7;
+      --fir-snow: #b6dadd;
+      --blue: #879dc5;
+      --teal: #79a3b6;
+      --plum: #a69cc7;
+      --rose: #ce9290;
+      --sand: #d9b39a;
+      --brick: #ba7471;
+      --brown: #98645c;
+      --cream: #fcdfb6;
+      --copper: #43868b;
+      --pane: #475478;
+      --light: #ffe193;
+      --lit: #fff3bd;
+      --lamp: #425572;
+    }
+    :root:target, :root:has(> #night-live:target) {
+      --far: #1f243a;
+      --haze: #303e60;
+      --ridge: #495579;
+      --mist: #819ccc;
+      --hearth: #efbd88;
+      --sunset: #cc8b88;
+      --spark: #c9eeff;
+      --ice: #768eb9;
+      --snow: #dee9ff;
+      --roof: #283553;
+      --pine: #17364b;
+      --branch: #29606c;
+      --fir: #3c7286;
+      --frost: #84b3c9;
+      --berry: #d45358;
+      --wire: #8497ba;
+      --star: #ffbf54;
+      --deep: #101c39;
+      --water: #224c77;
+      --shallows: #388ba4;
+      --glint: #abecff;
+      --reflection: #ffa542;
+      --powder: #dcefff;
+      --fir-shade: #589796;
+      --fir-snow: #a4d5da;
+      --blue: #435883;
+      --teal: #38617a;
+      --plum: #595486;
+      --rose: #915e71;
+      --sand: #886b68;
+      --brick: #964f58;
+      --brown: #75474b;
+      --cream: #f0d2ac;
+      --copper: #377576;
+      --pane: #192540;
+      --light: #ffca75;
+      --lit: #fff2b7;
+      --lamp: #8a9ac1;
+    }
+    .brick { fill: var(--brick) }
+    .brown { fill: var(--brown) }
+    .cream { fill: var(--cream) }
+    .copper { fill: var(--copper) }
+    .blue { fill: var(--blue) }
+    .teal { fill: var(--teal) }
+    .plum { fill: var(--plum) }
+    .rose { fill: var(--rose) }
+    .sand { fill: var(--sand) }
+    .snow { fill: var(--snow) }
+    .ice { fill: var(--ice) }
+    .roof { fill: var(--roof) }
+    .pane { fill: var(--pane) }
+    .lit { fill: url(#window) }
+    .sill { stroke: var(--cream); stroke-width: 1.4 }
+    .ledge { fill: none; stroke: var(--snow); stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round }
+    .joinery { fill: none; stroke: var(--roof); stroke-width: .8 }
+    .shade { fill: var(--deep); opacity: .31 }
+    .stone { fill: none; stroke: var(--cream); stroke-width: .94 }
+    .cap { stroke-width: 2.2; stroke: var(--snow); stroke-linecap: round; stroke-linejoin: round }
+    .string { stroke: var(--wire); stroke-width: 1.15 }
+    .bulbs { stroke: var(--lit); stroke-width: 2.3; stroke-linecap: round; stroke-dasharray: .1 5 }
+    .berry { fill: var(--berry) }
+    .frost { fill: var(--frost) }
+    .pine { fill: var(--pine) }
+    .branch { fill: var(--branch) }
+    .strand { opacity: .94 }
+    /* With motion paused, show a quiet midpoint of the passing ripples. */
+    .ripple { opacity: .55 }
+    .wisp { opacity: 0 }
+    @media (prefers-reduced-motion: no-preference) {
+      :root:has(> :is(#day-live, #night-live):target) {
+        --turn: orbit;
+        --twinkle: glimmer;
+        --current: ripple;
+        --refraction: refract;
+        --wind: bend;
+        --smoke: rise;
+        --lights: switch-room;
+        --flutter: flutter;
+        --wave: wave;
+        --pennant: billow;
+        --tail: flick-tail;
+        --look: watch-snow;
+        --blink: blink;
+        --bird: peck;
+        --steam: curl;
+      }
+      .rotor, .cabin {
+        transform-origin: 0 0;
+        animation: var(--turn, none) 48s linear infinite;
+      }
+      /* Counter-rotate about each hanger to keep the cabin floor horizontal. */
+      .cabin { animation-direction: reverse }
+      .strand { animation: var(--twinkle, none) 4s ease-in-out var(--phase, 0s) infinite }
+      .strand.alternate {
+        animation-duration: 6s;
+        animation-delay: calc(var(--phase, 0s) - 1.65s);
+      }
+      .strand.late { animation-delay: calc(var(--phase, 0s) - 2.5s) }
+      .ripple, .light-band {
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      .ripple { animation: var(--current, none) 4s linear var(--lag, -1.4s) infinite }
+      .ripple.near {
+        animation-duration: 6s;
+        animation-delay: calc(var(--lag, -1.4s) - 3s);
+      }
+      .light-band {
+        animation: var(--refraction, none) 6s ease-in-out var(--lag, -1.4s) infinite;
+      }
+      .light-band.offset {
+        animation-duration: 4s;
+        animation-delay: calc(var(--lag, -1.4s) - 1s);
+      }
+      /* Only the glass changes brightness. The frames and sills stay opaque. */
+      .room { --cycle: var(--lights, none) var(--period) ease-in-out var(--phase) infinite }
+      .glass { animation: var(--cycle, none) }
+      .plume {
+        transform-origin: 0 0;
+        animation: var(--wind, none) var(--breeze) ease-in-out var(--phase) infinite;
+      }
+      .wisp {
+        animation: var(--smoke, none) var(--rise) linear var(--phase) infinite;
+      }
+      .wisp.second { animation-delay: calc(var(--phase) - var(--rise) / 2) }
+      .pennant { animation: var(--pennant, none) 5s ease-in-out infinite }
+      .pennant, .scarf-tail, .mitten { transform-origin: 0 0 }
+      .mitten { animation: var(--wave, none) 17s ease-in-out -10s infinite }
+      .scarf-tail {
+        animation: var(--flutter, none) 7s ease-in-out infinite;
+      }
+      .cat-tail, .cat-head, .cat-eyes { transform-origin: 0 0 }
+      .cat-tail { animation: var(--tail, none) 8s ease-in-out infinite }
+      .cat-head { animation: var(--look, none) 17s ease-in-out -4s infinite }
+      .cat-eyes { animation: var(--blink, none) 8.5s ease -1s infinite }
+      .bird-body {
+        transform-origin: 0 -1.6px;
+        animation: var(--bird, none) 12s ease-in-out -1s infinite;
+      }
+      .steam {
+        transform-origin: 0 0;
+        animation: var(--steam, none) 3.8s ease-out infinite;
+      }
+      .steam + .steam { animation-delay: -1.9s }
+    }
+    @keyframes flick-tail {
+      0%, 42%, 76%, 100% { transform: rotate(0) }
+      53% { transform: rotate(-17deg) }
+      65% { transform: rotate(8deg) }
+    }
+    @keyframes watch-snow {
+      0%, 40%, 68%, 100% { transform: rotate(0) }
+      48%, 59% { transform: rotate(-15deg) }
+    }
+    @keyframes blink {
+      0%, 15%, 18%, 83%, 86%, 100% { transform: scaleY(1) }
+      16.5%, 84.5% { transform: scaleY(.18) }
+    }
+    @keyframes peck {
+      0%, 26%, 35%, 43%, 67%, 79%, 100% { transform: rotate(0) }
+      32%, 40% { transform: rotate(-46deg) }
+      72% { transform: rotate(11deg) }
+    }
+    @keyframes curl {
+      0% { opacity: 0; transform: scale(.55) }
+      28% { opacity: .8 }
+      100% { opacity: 0; transform: translate(.6px, -1.65px) skewX(-11deg) }
+    }
+    @keyframes switch-room {
+      0%, 62%, 87%, 100% { opacity: 1 }
+      64%, 85% { opacity: 0 }
+    }
+    /* The foot of the plume stays at the chimney. Curls widen and fade as they rise. */
+    @keyframes bend {
+      0%, 100% { transform: skewX(-5deg) scaleY(.94) }
+      40% { transform: skewX(9deg) scaleY(1.05) }
+      72% { transform: skewX(-2deg) scaleY(.88) }
+    }
+    @keyframes rise {
+      0% { transform: translate(0, -2px) scale(.38); opacity: 0 }
+      22% { transform: translate(1.7px, -6.2px) scale(.72); opacity: .56 }
+      48% { transform: translate(3.9px, -10px) scale(1.02); opacity: .62 }
+      73% { transform: translate(4.1px, -14px) scale(1.27); opacity: .28 }
+      100% { transform: translate(7.5px, -18px) scale(1.65); opacity: 0 }
+    }
+    @keyframes billow {
+      0%, 60%, 100% { transform: skewY(0) scaleX(.95) }
+      16%, 76% { transform: skewY(-9deg) scaleX(1.05) }
+      36%, 87% { transform: skewY(6deg) scaleX(.81) }
+    }
+    @keyframes wave {
+      0%, 74%, 85%, 100% { transform: rotate(0) }
+      76%, 82% { transform: rotate(-12deg) }
+      79% { transform: rotate(3deg) }
+    }
+    @keyframes flutter {
+      0%, 43%, 100% { transform: rotate(0) }
+      18%, 69% { transform: rotate(-15deg) }
+      29%, 77% { transform: rotate(-6deg) }
+      88% { transform: rotate(-23deg) }
+    }
+    @keyframes orbit { to { transform: rotate(1turn) } }
+    @keyframes ripple {
+      0% { transform: translate(-.5px, -.7px) scaleX(.68); opacity: 0 }
+      30% { opacity: .92 }
+      56% { transform: translate(.18px, .1px) scaleX(1.06); opacity: .79 }
+      100% { transform: translate(.9px, .85px) scaleX(1.16); opacity: 0 }
+    }
+    /* A crest stretches the reflection across the current, then lets it narrow again. */
+    @keyframes refract {
+      0%, 100% { transform: translate(-.28px, -.12px) scaleX(.84); opacity: .8 }
+      36% { transform: translate(.35px, .2px) scaleX(1.12); opacity: 1 }
+      72% { transform: translate(.06px, -.18px) scaleX(.69); opacity: .66 }
+    }
+    @keyframes glimmer {
+      0%, 42%, 100% { opacity: 1 }
+      21% { opacity: .48 }
+      68% { opacity: .95 }
+      80% { opacity: .63 }
+    }
+  </style>
+  <defs>
+    <linearGradient id="river" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="29" y2="50">
+      <stop stop-color="var(--water)"/>
+      <stop offset=".32" stop-color="var(--ice)"/>
+      <stop offset=".35" stop-color="var(--shallows)"/>
+      <stop offset=".58" stop-color="var(--water)"/>
+      <stop offset=".73" stop-color="var(--water)"/>
+      <stop offset="1" stop-color="var(--shallows)"/>
+    </linearGradient>
+    <radialGradient id="open-sky">
+      <stop stop-color="var(--glint)" stop-opacity=".82"/>
+      <stop offset="1" stop-color="var(--glint)" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pier-shadow">
+      <stop stop-color="var(--deep)"/>
+      <stop offset=".4" stop-color="var(--deep)" stop-opacity=".82"/>
+      <stop offset="1" stop-color="var(--deep)" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lamplight">
+      <stop stop-color="var(--lit)"/>
+      <stop offset=".36" stop-color="var(--reflection)" stop-opacity=".57"/>
+      <stop offset="1" stop-color="var(--reflection)" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold-water" gradientUnits="userSpaceOnUse" x1="-7" x2="7">
+      <stop stop-color="var(--reflection)" stop-opacity="0"/>
+      <stop offset=".29" stop-color="var(--reflection)"/>
+      <stop offset=".47" stop-color="var(--lit)"/>
+      <stop offset=".72" stop-color="var(--reflection)"/>
+      <stop offset="1" stop-color="var(--reflection)" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="riverbanks">
+      <!-- Follow the inside edges of the three arches, then the snow on each bank. -->
+      <path d="M598 44Q607 27 616 44H621Q642 15 664 44H669Q678 27 687 44
+               C683 45.2 694 45.1 695 46.1C697 47 688 47 692 47.7Q706 48.5 712 50H572
+               Q579 48.9 592 47.8C597 46.9 584 47.4 589 46.1C592 45.4 601 45.5 598 44Z"/>
+    </clipPath>
+    <g id="lamp-trail">
+      <ellipse cy="42.4" rx="9.5" ry="11.5" fill="url(#lamplight)" opacity=".74"/>
+      <!-- Shallow waves break each pool of lamplight into wider ribbons towards the viewer. -->
+      <g fill="url(#gold-water)">
+        <path d="M-2.7 38.1q1.7-.8 4.9-.4l-1.6.5-3.3-.1ZM-5.5 42.2Q-.4 41 5 41.8l-3.2.3 1.5.3C.6 42-.6 43-3.7 42.8l1.7-.4Z"/>
+        <path class="light-band" d="M-4 40Q-.7 38.9 1 39.4l2.4.4-3.7.2 1.3.3q-2.2.6-4.4.1l1.9-.6Z
+                 M-6 45.2C-2 45.7-.5 43.8 5 44.8l-4 .5 1.3.3-4.5.6 1.2-.5Z
+                 M-7 48.5q3.5-1.2 8-.4t6 .1q-3.3 1-7 .5l-2 .4Z"/>
+        <path class="ripple" d="M-3.2 39.1q2.8-1 5-.3l-2.6.5ZM-3 41q5-.9 8 .1l-5 .4.7-.4Z
+                                M-6 44q4-1.1 8-.6l3 .1-3.8.6-2.6-.2Z"/>
+        <path class="ripple near" d="M-5 46.6q3-.2 6-.1t6-.4l-5 1-3.6-.3-1.2.4Z
+                                     M-6 49.8l3.7-.6 3.5.4 5-.5-2.5.9Z"/>
+      </g>
+      <path class="light-band offset" fill="#fffada" d="M-1.6 39.7q1.5-1 3.4-.1l-2.8.4ZM-2.8 42.3l3.2-.7 1.7.3-2.4.5ZM-3 45.4q2-1 4.9-.7l-2.4.8Z"/>
+    </g>
+    <g id="pier-wake">
+      <path fill="var(--shallows)" d="M-7 0Q-1 1.8 7-.2 1 2.7-7 0Z"/>
+      <path class="ripple" fill="var(--glint)" fill-opacity=".72" d="M-7 .8Q-4 2 .3 1.8-3 2.8-7 .8ZM2 1.7Q5 1.4 8 .1 6 1.7 2 1.7Z"/>
+    </g>
+    <radialGradient id="glow">
+      <stop stop-color="#fff5c8"/>
+      <stop offset=".25" stop-color="#ffc46c" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#ffb355" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="window" x2="0" y2="1">
+      <stop stop-color="#ffab51"/>
+      <stop offset=".65" stop-color="var(--light)"/>
+      <stop offset="1" stop-color="var(--lit)"/>
+    </linearGradient>
+
+    <!-- The horizon fades to clear before the top of the artwork. -->
+    <radialGradient id="afterglow">
+      <stop stop-color="var(--sunset)" stop-opacity=".85"/>
+      <stop offset=".48" stop-color="var(--sunset)" stop-opacity=".45"/>
+      <stop offset="1" stop-color="var(--sunset)" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="var(--mist)" stop-opacity="0"/>
+      <stop offset=".45" stop-color="var(--mist)" stop-opacity=".48"/>
+      <stop offset="1" stop-color="var(--mist)" stop-opacity=".9"/>
+    </linearGradient>
+    <path id="ice-star" d="M0-2.45Q.28-.16 1.8 0 .24.32 0 2.45-.28.26-1.8 0-.3-.22 0-2.45Z"/>
+    <!-- Back streets are painted at a different scale on each hill. -->
+    <g id="roofline">
+      <path d="M0 26V9h5V5l4-3 4 3v2h3V2h2v3h3v6h6V6l3-4h7v4h5V3h3V0h1v3h2v7h6V5l6-3 5 3v4h3V3h2v2h6v5h5V8h4v-3h1v3h5v5h5v13Z"/>
+      <path d="M7 7h1.2v1.56H7Zm3 0h1.2v1.56H10Zm20-1h1.2v1.56H30Zm3 0h1.2v1.56H33Zm23 1h1.2v1.56H56Zm3 0h1.2v1.56H59Z" fill="var(--mist)" opacity=".64"/>
+    </g>
+    <!-- Rows of lights are cut into their own facade, in the same local coordinates. -->
+    <g id="back-gable">
+      <path d="M0 19V0l7-5 7 5v19Z"/>
+      <path d="M7-5l7 5v10H7Z" fill="var(--mist)" opacity=".16"/>
+      <path d="M.36.12 7-4.65l6.64 4.77" fill="none" stroke="var(--mist)" stroke-width=".89" opacity=".8"/>
+      <path d="M2.6 2h1.55v2H2.6Zm7.25 0h1.55v2H9.85Zm-3.63 4h1.55v2H6.22Z" fill="var(--mist)" opacity=".64"/>
+      <path d="M6.22 2h1.55v2H6.22Z" fill="var(--hearth)"/>
+    </g>
+    <g id="back-inn">
+      <path d="M0 19V1l3.8-4h13.4L21 1v18Z"/>
+      <path d="M.35 1 4-2.85h13L20.65 1M9-2.7h5" fill="none" stroke="var(--mist)" stroke-width=".82" opacity=".69"/>
+      <path d="M2 2.14h1.44v1.72H2Zm3.89 0h1.44v1.72H5.89Zm3.89 0h1.44v1.72H9.78Zm3.89 0h1.44v1.72h-1.44Zm3.89 0H19v1.72h-1.44Z" fill="var(--mist)" opacity=".6"/>
+      <path d="M5.89 6h1.44v1.85H5.89Zm3.89 0h1.44v1.85H9.78Z" fill="var(--hearth)"/>
+    </g>
+    <g id="back-mill">
+      <path d="M0 19V0h11v-5h2v5h5v19Z"/>
+      <path d="M.2 0q4-.59 8-.28l3 .18m1.8 0 4.8.1" fill="none" stroke="var(--mist)" stroke-width=".92" opacity=".72"/>
+      <path d="M2.2 3h1.6v2H2.2Zm4 0h1.6v2H6.2Zm8 0h1.6v2h-1.6Z" fill="var(--mist)" opacity=".64"/>
+      <path d="M10.2 3h1.6v2h-1.6Z" fill="var(--hearth)"/>
+    </g>
+    <g id="back-row">
+      <path d="M0 19V4h6V0h9v3h3v-5h12v8h4v13Z"/>
+      <path d="M6.2 0h8.6m3.45-2h11.5" stroke="var(--mist)" stroke-width=".88" opacity=".68"/>
+      <path d="M8 3h1.5v2H8Zm3.5 0H13v2h-1.5ZM20 1h1.5v2H20Zm6.5 0H28v2h-1.5Z" fill="var(--mist)" opacity=".57"/>
+    </g>
+    <!-- Low firs break up the snowy ridge beyond the fair. -->
+    <g id="distant-firs">
+      <path d="M0 6V1l2-4-.93.25L3-6.8l1.98 4.05-1.1-.28L5 .1l2.4-5.22-1.2.52L8.7-10l2.58 5.38-1.1-.36 2.7 5.06L15-4.45l2.1 3.9 1.8-3.4-.94.21L20-8l2.11 4.2-1.02-.21L23 .45l2.5-5.28L28 .75V9H0Z"/>
+      <path d="M1.16-2.95 3-6.8l1.98 4.05-2.26-1.62Zm5.04-1.7L8.7-10l2.58 5.38L8.6-6.11Zm11.78.76L20-8l2.11 4.2-2.08-1.29Z" fill="var(--mist)" opacity=".65"/>
+    </g>
+    <!-- Curved copper lantern and a slender, stepped belfry. -->
+    <g id="lantern-tower">
+      <path d="M-7 32V9h1Q-6 4-2 2V-.7h1L0-4l1 3.3h1V2Q6 4 6 9h1v23Z"/>
+      <path d="M-6.07 8.66Q-5.85 3.15-1.91 2L0 1.7Q5 3.2 6.03 8.57L3.66 5.8l-1-.11L0 3.56-2.64 5l-1.15-.12Z" fill="var(--mist)" opacity=".66"/>
+      <path d="M-6.8 9H7M-2 .2h4M-6 15H6M-3.44 8.7Q-3.1 5-.26 2.76M3.3 8.77Q3 5 .26 2.76" stroke="var(--mist)" opacity=".65" stroke-width=".92"/>
+      <path d="M-4.2 13.4v-1.8a1 1 0 0 1 2 0v1.8Zm3.2 0v-1.8a1 1 0 0 1 2 0v1.8Zm3.2 0v-1.8a1 1 0 0 1 2 0v1.8Z" fill="var(--hearth)"/>
+      <path d="M1 3Q4 6 4 9v20h2V9Q6 5 1 3" fill="var(--far)" opacity=".28"/>
+    </g>
+    <g id="steeple">
+      <path d="M-7 40V18h2v-7l2-3 3-13L3 8l2 3v7h2v22Z"/>
+      <path d="M0-5V8l3 3H0v7h5v20h2V18H5v-7L3 8Z" fill="var(--far)" opacity=".3"/>
+      <path d="M-5.8 11H6M-6.5 18h13M-3.1 8 0-5" stroke="var(--mist)" opacity=".7" stroke-width=".85"/>
+      <path d="M-2.1 13v3M1 13v3" stroke="var(--hearth)" stroke-width="1.5"/>
+      <circle cy="-4.8" r=".7" fill="var(--hearth)"/>
+    </g>
+    <path id="star" d="M0-5.3 1.45-1.6 5.3-1.4 2.25 1.1 3.3 5 0 2.8-3.3 5-2.25 1.1-5.3-1.4-1.45-1.6Z" fill="var(--star)"/>
+    <!-- Real glass is lit most strongly off centre. Keep one highlight even at rest. -->
+    <radialGradient id="cranberry" cx=".32" cy=".28" r=".78">
+      <stop stop-color="#ffac86"/>
+      <stop offset=".44" stop-color="#f55246"/>
+      <stop offset=".85" stop-color="#b92a42"/>
+      <stop offset="1" stop-color="#7c2439"/>
+    </radialGradient>
+    <radialGradient id="gilt" cx=".33" cy=".29" r=".8">
+      <stop stop-color="#fffadf"/>
+      <stop offset=".45" stop-color="#ffd06b"/>
+      <stop offset="1" stop-color="#c16828"/>
+    </radialGradient>
+    <radialGradient id="sapphire" cx=".33" cy=".27" r=".8">
+      <stop stop-color="#eefeff"/>
+      <stop offset=".47" stop-color="#70ccf4"/>
+      <stop offset="1" stop-color="#3961b2"/>
+    </radialGradient>
+    <g id="glass">
+      <path d="M-.62-1.6v-1h1.24v1Z" fill="#eebe75"/>
+      <circle r="1.97" cy=".22" fill="#122840" opacity=".39"/>
+      <circle r="1.89"/>
+      <path d="M-1.31-.7q-.5 1.8 1 2.1" stroke="#fffcea" stroke-width=".25" fill="none" opacity=".3"/>
+      <circle cx="-.62" cy="-.67" r=".46" fill="#fffce0"/>
+      <path d="M.64 1.21q.55-.24.78-.96" stroke="#ffe2c0" opacity=".73" stroke-width=".22" fill="none" stroke-linecap="round"/>
+    </g>
+    <g id="gold-star">
+      <circle r="6.6" fill="url(#glow)" opacity=".84"/>
+      <path d="M0-5.3 1.48-1.73l4 .29L2.4 1.07l.98 3.78L0 2.7l-3.38 2.15.98-3.78-3.08-2.51 4-.29Z" fill="#ffb332" stroke="#f59732" stroke-width=".33" stroke-linejoin="round"/>
+      <path d="M0 0V-5.3l1.48 3.57ZM0 0l5.48-1.44L2.4 1.07ZM0 0l3.38 4.85L0 2.7ZM0 0l-3.38 4.85.98-3.78ZM0 0l-5.48-1.44 4-.29Z" fill="#fff6bb"/>
+      <path d="M0-2.7.74-.8l2.1.14L1.16.58l.49 2L0 1.42l-1.65 1.16.49-2L-2.84-.66-.74-.8Z" fill="#ffe283"/>
+      <path d="M0-2.6.4-.3l1.6.3-1.6.3L0 2l-.4-1.7L-2 0l1.6-.3Z" fill="#fffef0"/>
+    </g>
+    <g id="ribbon">
+      <path d="M0-.3Q-2.4-2.4-3-1.6L-2.9.8l1.8-.4-1 2.1 1.3-.6.3.7.6-2 .7 1.8.5-.8 1.2.5L1 .3l2 .4.1-2.1Q2.2-2.1 0-.3Z" fill="#c02d3f"/>
+      <path d="M-.2-.1q-2.2-1.8-2.6-.7l.2 1.2L0 0l2.7.4.1-1.7Q2.3-2-.2-.1Z" fill="#fa6651"/>
+      <circle r=".7" fill="#ffc16a"/>
+    </g>
+    <g id="spark">
+      <circle r="3.13" fill="url(#glow)" opacity=".74"/>
+      <circle r=".98" fill="var(--bulb, #ffd370)"/>
+      <circle r=".63" fill="#fffde1"/>
+    </g>
+    <!-- The street shares joinery and street furniture, not building silhouettes. -->
+    <!-- Windows are anchored at the sill, doors at the foot of the steps. -->
+    <g id="sash">
+      <path d="M-3.1.8v-8.3h6.2V.8Z" class="shade"/>
+      <path d="M-2.55 0v-6.7h5.1V0Z" class="pane"/>
+      <path d="M-2.55 0v-6.7h5.1V0Z" class="glass"/>
+      <path d="M0-6.7V0M-2.6-4.1h5.2" stroke="var(--roof)" fill="none" stroke-width=".58"/>
+      <path d="M-3.35-7h6.7M-3.5.1h7" class="stone"/>
+    </g>
+    <g id="roundel">
+      <circle r="3.15" class="cream"/>
+      <circle r="2.35"/>
+      <path d="M0-2.5v5M-2.5 0h5" class="joinery"/>
+    </g>
+    <g id="door">
+      <path d="M-4.65 0v-9a4.65 4.65 0 0 1 9.3 0v9Z" class="shade"/>
+      <path d="M-4.25-1v-8a4.25 4.25 0 0 1 8.5 0v8Z" class="cream"/>
+      <path d="M-3.25-1v-8a3.25 3.25 0 0 1 6.5 0v8Z" class="pane"/>
+      <path d="M-3-9a3 3 0 0 1 6 0ZM-2.05-7.75h4.1v3h-4.1Z" class="lit"/>
+      <path d="M-2.2-11.2 0-9l2.2-2.2M0-7.8v3" class="joinery"/>
+      <path d="M-2.2-2.8h4.4" stroke="var(--blue)" stroke-width="1.2"/>
+      <circle cx="2.25" cy="-4" r=".55" fill="var(--reflection)"/>
+      <path d="M-5-1.4H5v3.8H-5Z" class="blue"/>
+      <path d="M-5-1.6H5V0H-5Z" class="ice"/>
+      <path d="M-4.8-1.7h9.6" class="ledge"/>
+    </g>
+    <g id="stoop">
+      <path d="M-4.1-1v-10.7h8.2V-1Z" class="shade"/>
+      <path d="M-3.5-1.6v-9.8h7v9.8Z" fill="currentColor"/>
+      <path d="M-2.55-6.1v-4.1h5.1v4.1Z" class="lit"/>
+      <path d="M0-10.2v4.1M-2.6-8.2h5.2" class="joinery"/>
+      <path d="M-1.4-5.3v2.6m2.8-2.6v2.6" stroke="var(--deep)" stroke-width="1.7" opacity=".5"/>
+      <circle cx="2.55" cy="-5.1" r=".55" fill="var(--light)"/>
+      <path d="M-4.9-1.7h9.8v4.6h-9.8Z" class="blue"/>
+      <path d="M-4.8-11.3h9.6M-4.2-1.9h8.4" class="sill"/>
+      <path d="M-5-12h10M-5-.3H5" class="ledge"/>
+    </g>
+    <g id="wreath">
+      <circle r="2.65" stroke="var(--pine)" stroke-width="2.15"/>
+      <circle r="2.8" stroke="var(--branch)" stroke-width="1.3" stroke-dasharray="2 .6"/>
+      <path d="M-2.7 0h.1M0 2.5h.1M2.6-.4h.1" stroke="var(--lit)" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M-2.5-4.6 0-3.4l2.5-1.2-.3 3.1L.8-2.2l.8 1.6L0-1.4l-1.6.8.8-1.6-1.4.7Z" fill="#ef5e58"/>
+    </g>
+    <g id="swag">
+      <path d="M-9-2.5Q0 3 9-2.5" stroke="var(--pine)" stroke-width="2.5"/>
+      <path d="M-9-2.5Q0 3 9-2.5" stroke="var(--branch)" stroke-width="1.4" stroke-dasharray="2 .65"/>
+      <path d="M-7-1.5h.1M-3.6-.2h.1M0 .2h.1M3.6-.2h.1M7-1.5h.1" stroke="var(--lit)" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M-9-2.5h.1M9-2.5h.1" stroke="var(--berry)" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+    <g id="chimney">
+      <path d="M-2.5 8V0h5v8Z" class="brick"/>
+      <path d="M.6 8V1H-3V0h6v1h-.5v7Z" class="shade"/>
+      <path d="M-3 0q1-1 3-.8l3 .8" class="ledge"/>
+    </g>
+    <g id="porch-light">
+      <circle r="5.6" fill="url(#glow)" opacity=".84"/>
+      <path d="M0-3.2 1.95-1.5 1.3 1.7 0 2.75l-1.3-1.05-.65-3.2Z" class="pane"/>
+      <path d="M-1.25-1.3h2.5L.8 1.2H-.8Z" class="lit"/>
+      <path d="M0-1v1.8" stroke="#fff9cd" stroke-width=".85"/>
+    </g>
+    <g id="bay">
+      <path d="M-9 0v-20l4-2H5l4 2V0Z" fill="currentColor"/>
+      <path d="M-9 0v-20l4-2V0ZM5 0v-22l4 2V0Z" class="shade"/>
+      <path d="M-8-12v-6l3-1v7.5ZM5-11.5V-19l3 1v6ZM-3.65-2v-7.1h7.3V-2Z" class="pane"/>
+      <path d="M-3.65-11.5v-7.2h7.3v7.2ZM-8-2.5V-9l3-.2V-2ZM5-2v-7.2l3 .2v6.5Z" class="lit"/>
+      <path d="M-8-16l3-.7h10l3 .7m-16 9 3-.3H5l3 .3M0-19v7.5M0-9v7" class="joinery"/>
+      <path d="M-4.4-19v18m8.8 0v-18" stroke="var(--sand)" stroke-width=".66"/>
+      <path d="M-9-10.7l4-.3H5l4 .3v.9H-9Z" class="shade"/>
+      <path d="M-9.6-11l4.6-.3H5l4.6.3M-9.6-1.8l4.6.4H5l4.6-.4" class="sill"/>
+      <path d="M-10-19.4l5-3.3H5l5 3.3Z" class="roof"/>
+      <path d="M-10-20l5-3H5l5 3" class="ledge"/>
+    </g>
+    <!-- Canopies stretch with each storefront. -->
+    <g id="awning">
+      <path d="M-14 .5h28v2.1h-28Z" class="shade"/>
+      <path d="M-14 0l2-4.7h24L14 0q-1.5 3.3-4 0Q8 3.3 6 0 4 3.3 2 0 0 3.3-2 0-4 3.3-6 0-8 3.3-10 0q-2.5 3.3-4 0Z" fill="currentColor"/>
+      <path d="M-10 0l1.4-4.7h3.5L-6 0q-2 3.3-4 0Zm8 0 .3-4.7h3.4L2 0q-2 3.3-4 0Zm8 0-.9-4.7h3.5L10 0Q8 3.3 6 0Z" class="snow"/>
+      <path d="M-12-4.8q3.5-1 6.6-.2L2-4.9q4.7-.85 10 .1" class="ledge"/>
+    </g>
+    <g id="books">
+      <path d="M-4 0h8" stroke="var(--brown)" stroke-width=".86"/>
+      <path d="M-3.3-.35v-3h1.45v3Zm4.7 0v-3.3h1.25v3.3Z" class="berry"/>
+      <path d="M-1.45-.35v-2.4h1.1v2.4Zm2.1 0L-.1-3.2.87-3.4l.7 2.8Z" class="pine"/>
+    </g>
+    <!-- The windward side catches light. Small shelves of blue ice sit under the snow. -->
+    <linearGradient id="needles" x1="0" x2="1" y1=".1" y2=".6">
+      <stop stop-color="var(--pine)"/>
+      <stop offset=".32" stop-color="var(--branch)"/>
+      <stop offset=".68" stop-color="var(--pine)"/>
+      <stop offset="1" stop-color="var(--deep)"/>
+    </linearGradient>
+    <linearGradient id="powder" x1=".2" y1="0" x2=".7" y2="1">
+      <stop stop-color="var(--snow)"/>
+      <stop offset=".62" stop-color="var(--powder)"/>
+      <stop offset="1" stop-color="var(--fir-snow)"/>
+    </linearGradient>
+    <g id="trunk">
+      <path d="M-1.3-12H1.5L2 0h-4Z" class="brown"/>
+      <path d="M-.6-8H1.5L2 0H.6Z" class="shade"/>
+    </g>
+    <!-- Broad, spreading firs by the river. Each tier has its own droop. -->
+    <g id="pine">
+      <use href="#trunk"/>
+      <path fill="url(#needles)" d="M.2-43Q-1-37-5.3-33.8l1.9-.2-3.6 3.8 3.5-.6
+        Q-5.1-27.3-9.2-25l2.4-.2-4.9 3.7 5.6-.9-3.3 4.1 1.6-.2q-3 3.6-7.5 5.2l3.6.1-1.6 1.6 5-1.4
+        Q-12.4-7.3-18.7-6l3.1.9-1 1.3 5.3-1.1-.9 1.7 6.1-2-1.1 1.7 5.1-1.8-1 2.4L.3-4l2.4 1.4.4-1.4 5.5 1.1-.7-1.7 5.7 1.2-1.1-1.8 6.3.8-3.4-2.7 1.3-.1
+        Q11.5-9 9.2-13.2l5.2 1.5-1.7-2.2 3.1.6q-4.8-3.3-7.9-8l3.6.4-2.1-2.4 1.3.1Q6.6-26 4.2-30.7l3.7.7-2.7-3.2 1 .1Q2.2-36.5.2-43Z"/>
+      <path class="branch" d="M-16-5Q-11-7-8-12l5-3-3.4 5.4 2.9-.7-3.7 3.1 4.5-1.4-5.8 3.5.7-1.8-5.8 2.2 1.2-1.8Zm17-7 5 5-1.7-2.8L12-5l-4.8-1.4.9 1.6L3-6.7 2-4 .5-5.8-2.7-4l1.8-6.1Z
+        M-13-13l9-10-1 4 2.6-2-3 5.5 2.8-1.4-6.8 4.4 1.3-2.5Zm12-7 2-4 3.6 4.6-.4-1.7 6 6.3-4.8-2 2 2.6-4.7-2.6L2-14l-2.6-2.6-3 1.4Zm-7.5-2.4 6.5-9-.5 3.6 2-2L-2-25l1.9-.9-6.8 4.3 1.8-2Z"/>
+      <path fill="var(--fir)" d="M-15.5-7q3.7-.5 6-4l5-1.3-6.3 4.8.8-1.8Zm17-2.5 4 2.5-1.6-2.7 4.6 2.3-1.6-3 6.7 3.9-2.8-3.1-6-3.1ZM-2-17.5l4-3 3.1 3.9-3.5-1.8 1.3 2.6-2.5-1.8-3.1 1.6Z"/>
+      <!-- Snow breaks into separate pads over the longer, lower sprays. -->
+      <path class="frost" d="M-4-14Q-9-13-11-11q-1 1.8-5.8 3-3 1.7.2 2.4 3 .3 5.9-1.7 2.5.7 5.5-2.2 3.3-.3 3.6-2.8ZM2-11Q4-8 7-8q3.2 1 4.5.5 4.2 2.8 6.3 1.1 1-.9-2.9-2.6L9-13l-4-.7ZM-5-7.6q-.6 2.7 4.8 1 4.4 1.7 5-.9L1-11H-.9Z
+        M-4-23q-4 1.5-6 4.9-1.3 1.9-4.5 3.1-2 1.9 1 2.4 2.5.1 5.6-2.6 3 .5 5.3-2.1 2.5 1.1 4.8-1 2.7 2.1 5.7 2.2 3.5 3.2 7.3 2l-5.9-5.7L3-23Z
+        M-2.3-32Q-5-28-9.8-25.3q-3.2 3 .9 2.8 3-.1 5.6-2.2 2.9 1.6 5.5-1.1 1.9 2.5 4.4 2.2 3.6 2.1 4.3.2l-6.4-6.9Z
+        M0-43q-1.2 5.4-5.9 9.6-1.9 3.2 3.1 1.6l2-1.4q2 2.2 3.4 1.1 2.7 1.6 4.6.3L3-37Z"/>
+      <path fill="url(#powder)" d="M-3.2-14q-1.8-1.4-4.4.6-2.9-.4-4.2 2.3-1.6 1.7-4.6 2.7c-3.2 1.9.4 2.6 4.2.3l2.1-1.4q2 .6 3.6-1.5 4.1.3 3.3-3ZM2.9-13q1.6-2.7 4.1-.8 2.8-1.1 5.1 2.7 1.3 1.7 4.7 3.2c2 2.5-3.8.5-5.1-1.3q-1.9.9-5.3-1.9-3.5.1-3.5-1.9ZM-4.6-9.4q2.1-.2 3.5-2 2.7-1.6 4.6 1.5 2.4 2.5-1.5 1.6l-2-1q-4.8 2.2-4.6-.1Z
+        M-14-15.5q3.3-1.3 4.9-4.8 1.4-2.7 4.4-1.9 1.7-.2 3.5-1.6 1.6-1 3.6.1 5.1-1.1 7.4 3.5 1 1.9 4.7 4.7c1.1 2-4.1.1-6.2-2.6q-2.9.7-5.8-2.6-2.2 2.8-5.5 1.8-2.3 2.8-5.1 2.1-4.8 3.8-5.9 1.3Z
+        M-10-25.4q4.1-2.1 5.4-5 1.2-2.5 3.7-1.8 2.3-2 4.8.9 1.6.1 2.8 2.6l3.6 4q-1.9.9-5-2.7-1.8.2-3.4-1.5Q.4-25-3.6-27c-3.8 3.5-8 3.9-6.4 1.6Z
+        M.2-43c-1.6.7-1.2 3.3-3 5.4l-.7 2-2.6 2.7q1.7.8 5-3.2 1.7 2.9 4.3 2.2l3.1 1.2-3-4.4q-1.7-5.2-3.1-5.9Z"/>
+      <path d="M-2.6-14.4q1.5-.6 2.7-2 1.8.4 2.5 2.2-2.1-.8-3-.1ZM-10-6l2.9-.9-.7.8Z" fill="var(--fir-snow)"/>
+      <path class="branch" d="M-4.6-30.8q2.3-.1 4.6-2.6L1-31l-2-.8-.9.9ZM-2.2-22.1q1.7-.6 3.5-2.7l2.3 2.5-2-.7-1 .9-.3-.8ZM-12-10q3.7-1.3 5.2-4.9l-3.6 1.3.8-.9-1.3.2L-15-10l4.1-1.2Z"/>
+      <path fill="var(--snow)" d="M-3.7-36q2-5 3.8-5.9l-1.6 4.7Zm-4.1 9q2.6-3.5 4-3.7l-2.1 3.1Zm.2 6.4 2.5-.8L-6.9-20l-3 1.6Zm7.4 7.9q1.3-1.4 2.7-1.3l1 1.8-2.5-.6ZM-16-8l3.3-1.6q-1 1.5-3.3 1.6Z"/>
+      <path stroke="var(--powder)" stroke-width=".92" stroke-linecap="round" d="M3.3-30.5h.1M7.5-21h.1M-6.2-15.6h.1M6.5-7.5h.1M-3.7-6.3h.1"/>
+      <path d="M-5.8-33.1Q-1.7-37.1-.4-42q.9-2.6 3.4 5.4" stroke="var(--fir-snow)" stroke-width=".36" opacity=".8" stroke-linecap="round"/>
+      <path fill="var(--fir-snow)" d="M-4.1-33q2.3-1.6 3.2-5L0-39.7l-.2 3.1Zm-5.6 8.4 4.5-2.8-1 1.6ZM-7.9-18q1.6-.1 2.8-1.3l-1.6 2Zm9.7-4.3 2.8 1.7L3-21l-.7.6Z"/>
+      <path d="M-6.7-26.8q1-2.3 4.4-3.4M-11-17.5q2.4-3.8 5-3.4M-10.1-10.2l3.2-1.4" stroke="var(--snow)" stroke-width=".78" stroke-linecap="round"/>
+    </g>
+    <!-- Slender blue spruce, with a bent leader and short, upturned tips. -->
+    <g id="spruce">
+      <path d="M-1-12h2.3L1.7 0h-3.1Z" class="roof"/>
+      <path class="pine" d="M.8-38Q-.5-32-4-29l1.9-.5-3.8 5 3.2-.5q-2.8 4.1-6.1 5.5l2.4.4-1.6 1.8 3.4-.8q-2.2 4.2-6.3 6.4l3.2-.6-1.8 2.7 3.3-.9Q-9-6-13-5l3 .2-1.2 1.7 6.3-1.6L-6-3l4.7-1.7.7 2.3 4-2.4 4 2.1-.7-2 6.2 1.2-1.9-2 2.2.1-7.9-7.8 5.6 1.8-2.5-3.3 1.3.2-6.8-6.6 4.7 1.3-2.4-3.4 1.4.4Q3.5-25 2.4-28.7l2.8.8Q1.5-33 .8-38Z"/>
+      <path fill="var(--fir)" d="M.4-35-4-26l2.6-.9-5.8 7.6 5.4-2.3-3.7 5.1 2.3-1.1-6.3 6.8L-4.8-13l-1.5 2.7L-3-12l-7.4 7 6.2-1.9-.7 1.5L-.5-8l1 3.3 2-2.7 5.7 2.1-3.1-3 6.4 1.9-9.9-10 6.8 2.6-7.6-9.3 5.2 1.9-5.7-9.3 2.9.9Z"/>
+      <path class="frost" d="M1-38Q0-34-4-29l2.1-.5-3 2.9q.3 1.4 2.7.1L.7-29 5-27l-2.4-5.1ZM-2.7-25Q-4-22-8-20q-.7 2.2 4-.3l2.7-2.1.1 1.4L2-23.4l5.5 2.8L2-26l-2.6.7Z
+        M-1-20q-6.2 3.6-9.2 8.3 2.7.4 6.9-3.7 2.2.6 2.4-.6l1.5-1.7L3-16l7 2.2q-3.9-2.9-6.7-6.1l-2.4.4ZM-12-5q1 1.3 8-2.9L-4.6-6l4.3-3 4 1.5L3-9q5 3.7 9 2.9L4-12l-3.7-1.6-3.5 1Z"/>
+      <path fill="url(#powder)" d="M.8-38C-1-37-.6-33-4-29l2.4-.7-1.8 2.1q1.7-.7 3.7-3.8l1.7 1.6 2.1.6L2-33.8ZM-3.2-25.8q-1.2 3.3-4.6 5.4 2.2.2 6.2-4.2l.5 1.5 2.6-2 3.8 2.6-2.7-4.2-2 .4-1.1-.9Z
+        M-9.4-13q3.5-2 5.7-6.1Q-2-19-.1-21.6q2.1 2.4 3.6 1.4L9-14.6q-4.8-1.6-7.8-4.8l-3.1 2.7-.5-.8Q-7-13.2-9.4-13ZM-11.8-5.6q3.3-1.9 6.7-6.7l2.2-.4Q-.6-15.5 1-15l2.1 2.2q1.9-.5 3.6 2.1l4.2 3.9Q6-8.2 3.1-11.4l-1.1.7-1.7-1.4-3 2.2.2-1.2q-5.2 5-9.3 5.5Z"/>
+      <path d="M-3.9-29.1Q-1.3-32 .8-37.6l1.5 5.2" stroke="var(--fir-snow)" stroke-width=".37" opacity=".83" stroke-linejoin="round"/>
+      <path fill="var(--fir-snow)" d="M-2.3-29.3.8-35l-.4 3.4ZM-4-13.4l2.1-1.9 1-.2-1.4 1.2ZM3-11l4 2.7-2-.4Z"/>
+      <path d="M-2.1-25.3h.1M2-18.7h.1M-4.8-12h.1M1.9-7.5h.1" stroke="var(--snow)" stroke-width=".87" stroke-linecap="round"/>
+    </g>
+    <!-- Taller firs carry less snow on their sweeping outer boughs. -->
+    <g id="fir-bough">
+      <path class="pine" d="M.8-2.3Q-3.5.8-6.2 1.4l1.5.5Q-7.9 4.7-12 4.4l2.4 1.2-1.6.7 3.9-.4-.8 1.1 3.9-1.7-.7 1.3L.7 3.5Z"/>
+      <path class="branch" d="M0-1Q-2.7 2-5.7 2.7L-4.1 3l-5.7 2.3 4.1-.6-1.1 1.1 4.1-2 .2.9L.2 2Z"/>
+      <path fill="var(--fir)" d="M-1.6.6-5.4 3l1.1.2-2.9 1.5 4-1.1 1.4-1.2 1.7-.2Z"/>
+      <path class="frost" d="M-10.9 4.4q3.4-.7 5.6-3.1 2.1-.1 4.4-2.3 1.5 1 .3 2.5L-4 3.2l.6-.9q-5.7 3.9-7.5 2.1Z"/>
+      <path fill="url(#powder)" d="M-10.8 4.3q2.8-1 4.7-3Q-5 .3-4 .7l2.5-2.2q2.6.1 1 1.6L-3.6 2l-.3-.5q-5.1 3.4-6.9 2.8Z"/>
+    </g>
+    <g id="silver-fir">
+      <use href="#trunk"/>
+      <path fill="url(#needles)" d="M.3-44Q-.6-38-4-32l2.3-.9-4.5 8.2 2.7-1.8-4.9 10 3.6-1.8-7 11 5.1-1L-9-5l6.3-1.8L-5-3l4.8-1.3 3.9 1-.7-1.9 6.7 1.4-1.8-3.8 3.9.9L4-20l3 2.6-4.3-11 2.4 1.1Z"/>
+      <use href="#fir-bough" transform="translate(-.4 -11) scale(1.43 1.1)"/>
+      <use href="#fir-bough" transform="translate(.1 -13) scale(-1.47 1.37)"/>
+      <use href="#fir-bough" transform="translate(.3 -17) scale(1.16 1.12)"/>
+      <use href="#fir-bough" transform="translate(.1 -19.3) scale(-1.2 1.15)"/>
+      <use href="#fir-bough" transform="translate(.2 -24.2) scale(.93 1.18)"/>
+      <use href="#fir-bough" transform="translate(0 -25.6) scale(-.84 1.05)"/>
+      <use href="#fir-bough" transform="translate(0 -30.4) scale(.67 .95)"/>
+      <use href="#fir-bough" transform="translate(0 -31.4) scale(-.58 .94)"/>
+      <path class="branch" d="M-1-36-4.2-30l3-1.4-1.3 3.7 2.8-1.9-3.1 7 3.1-1.7-2 5.2 2.9-1.7-4.6 7.6 2.9-1.5-4.4 6.6 3.6-1.6L-5-5l4.6-2.7 3 2.7-1-3.7 4.2 1.2-4.4-6 2.8 1.6-3-7 3 2.3L.9-24l2 1.3-1.6-6.9 2.5 1.8L1-36Z"/>
+      <path class="frost" d="M.3-44Q-1-36-5-32l3.6-1.2-.5 2.4L.8-33l3.7 1.9ZM-5.7-24.1-1-30l3.4 1.7 2.8 3.7-3.4-1.5.4 2-2.5-2ZM-3.1-19l2.7-4.1 6 6.2-4.9-2.2-.1 1.5-1.5-2.2-3.5 1.9ZM-4-12l4.7-5 4.4 5.1-5.5-2.3ZM-5.4-7Q-2-9 .7-12L4-8l-3.7-1.1L-1-7.4l-.5-.8Z"/>
+      <path fill="url(#powder)" d="M.3-44q-1 5.3-4.3 10.1l3.6-2.5 3.6 3.1Q1-38 .3-44ZM-4.7-25.3l3.9-5.8 2.7 1.6 2.4 3.2-4.6-2.1ZM-2.4-20.2l2.3-3.4 3.7 4.1L0-21.6ZM-3-13.2q.6-1.7 3.4-4.7L3-14.2l-3-1.3Z"/>
+      <path class="branch" d="M0-40Q-1.9-37-3.8-35l2.7-.8L-3.5-33l3.7-2.7L4-34l-2.3-2.7 1.4.4Z"/>
+      <path fill="url(#powder)" d="M.2-43.9q-1 6-3.8 8.7l3.1-1.4 1.6.7 1.5.1 1.3 1Z"/>
+      <path class="frost" d="M-5.2-5.1Q-1.9-8.3 0-7.4l3.6 1.6-2.9.4-2.6-.9ZM-3-10l2.5-1.9 3.2 2.8L-.5-10Z"/>
+      <path d="M-8.5-7.5q2.5.3 5.1-2.6M4.7-16.7l3.8 1.4M-1.8-28.3l.7-.5M6-6.5l.8.2" stroke="var(--powder)" stroke-width=".83" stroke-linecap="round"/>
+    </g>
+    <g id="lamp">
+      <circle cy="-23" r="17" fill="url(#glow)" opacity=".77"/>
+      <ellipse cy="-1" rx="5.6" ry=".75" class="shade"/>
+      <path d="M0-5v-15" stroke="var(--lamp)" stroke-width="2"/>
+      <path d="M-1.6-7.5h3.2v1.3l.7 2.9H3v2h-6v-2h.7l.7-2.9Z" class="roof"/>
+      <path d="M-1.15-6.7h1.7l.7 3.6h-3.1Z" fill="var(--lamp)"/>
+      <path d="M-2-7.2h4" stroke="var(--lamp)" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M-1.7-6.5h3.4" stroke="var(--cream)" stroke-width=".58"/>
+      <path d="M-3.5-2.3h7v1.4h-7Z" fill="var(--deep)"/>
+      <path d="M-4.6-1.1q1.6-2 2.9-.9l1.5.9Z" class="snow"/>
+      <path d="M-4-26 0-31l4 5-2 7h-4Z" fill="var(--lamp)"/>
+      <path d="M-3-26h6l-1.6 6h-2.8Z" fill="var(--lit)"/>
+      <path d="M-4-27q4-6 8 0Z" class="snow"/>
+    </g>
+    <linearGradient id="bridge-stone" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="22" y2="44">
+      <stop stop-color="var(--roof)"/>
+      <stop offset=".32" stop-color="var(--blue)"/>
+      <stop offset="1" stop-color="var(--deep)"/>
+    </linearGradient>
+    <linearGradient id="bridge-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="var(--powder)"/>
+      <stop offset=".43" stop-color="var(--ice)"/>
+      <stop offset="1" stop-color="var(--blue)"/>
+    </linearGradient>
+    <linearGradient id="bridge-vault" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="28" y2="44">
+      <stop stop-color="var(--deep)"/>
+      <stop offset=".70" stop-color="var(--water)"/>
+      <stop offset="1" stop-color="var(--deep)"/>
+    </linearGradient>
+    <!-- Warm stone at the crown, with a bevel catching the light. -->
+    <g id="keystone">
+      <path d="M-3.1 0h6.2L2 4.6l-2 .5-2-.5Z" class="sand"/>
+      <path d="M-3.1 0h6.2L1.4 3.7l-1.4.4-1.4-.4Z" class="cream"/>
+      <path d="M-3.2-.3h6.4v.9h-6.4Z" fill="var(--powder)"/>
+    </g>
+    <g id="side-arch">
+      <path d="M-12.4 42Q0 16.8 12.4 42L10.6 43Q0 21.6-10.6 43Z" fill="url(#bridge-rim)"/>
+      <path d="M-10.5 38.6l1.9 1M-7.3 33.8l1.9 1.4M-4.1 30.8l.9 2.4M4.1 30.8l-.9 2.4M7.3 33.8l-1.9 1.4M10.5 38.6l-1.9 1"
+            stroke="var(--roof)" stroke-width=".72" opacity=".8"/>
+      <path d="M-10.4 42.8Q0 22 10.4 42.8" stroke="var(--deep)" stroke-width=".9"/>
+      <use href="#keystone" transform="translate(0 28.9) scale(.74 .87)"/>
+    </g>
+    <!-- Projecting granite cutwaters meet the ripples below each pier. -->
+    <g id="bridge-pier">
+      <path d="M-2.6 38.2H2.6L3.1 44h-6.2Z" class="roof"/>
+      <path d="M-2.6 38.2 0 39.4V44h-3.1Z" class="blue"/>
+      <path d="M-3.5 37.5 0 38.3l3.5-.8v1.8L0 40.1l-3.5-.8Z" class="ice"/>
+      <path d="M-3.5 37.5Q-2 36 .2 36.1t3.3 1.4L.4 38.6l-1.6-.7Z" class="snow"/>
+      <path d="M-3.7 42 0 42.7l3.7-.7V44h-7.4Z" fill="var(--deep)"/>
+      <path d="M-3.7 41.6 0 42.2l3.7-.6v.8L0 43l-3.7-.6Z" class="ice"/>
+    </g>
+    <g id="bridge-rosette">
+      <circle r="2.9" fill="var(--roof)" stroke="url(#bridge-rim)" stroke-width=".78"/>
+      <path d="M0-2.36.45-.85 1.34-1.34.85-.45 2.3 0 .85.45 1.34 1.34.45.85 0 2.36-.45.85-1.34 1.34-.85.45-2.3 0-.85-.45-1.34-1.34-.45-.85Z" fill="var(--cream)"/>
+    </g>
+    <!-- Mirrored evergreen swags. The last light clears the central wreath. -->
+    <g id="bridge-swag">
+      <path d="M594 22.2Q600.5 27 607 19.5Q624 24.7 640 15.9" stroke="var(--pine)" stroke-width="3.1"/>
+      <path class="branch" d="M594 22.7l4.3.8-.5-1.1 2.5 1 4.1-2-.9 1.6-4 1.7-3.1-.6.3.9Z
+        M607 19.8l5.2.2-1.2.8 5-.9-.9 1.1 4.9-.8-1.2 1.4 4.5-1.8-1 1.3 6-2.4-1 1.6 6.1-3.3-.9 1.6 6.8-4.1-.7 2 2.9-.2-4.1 2.6.1-1.1-5.3 3.2.3-1.3-6.1 2.8.9-1.4-6.4 2 .7-1.2-5.9 1.5.7-1.3-5-.1.6-.7Z"/>
+      <path d="M610 19.1q1.5-1.1 4.3.2l2.5.8-3.1.1ZM625 19.3q2.2-1.7 6.8-1.9l-3.2 1.4Z" fill="var(--powder)" opacity=".84"/>
+      <path d="M598.4 23.7h.1M610.8 20.5h.1M621.3 21.3h.1M631.7 19.4h.1" stroke="var(--light)" stroke-width="1.85" stroke-linecap="round"/>
+      <path d="M603.6 22.4h.1M616 21.2h.1M626.6 20.5h.1M636.5 17.5h.1" stroke="var(--lit)" stroke-width="2.05" stroke-linecap="round"/>
+    </g>
+    <!-- One curled iron panel follows the slope of the handrail at each post. -->
+    <g id="bridge-scroll" stroke="var(--lamp)" stroke-width="1.15" stroke-linecap="round">
+      <path d="M-6 8C-5 5.4-4.5 1.2.4 1.2c4 0 3.9 5 .8 4.6-1.1-.2-1.3-1.2-1-1.8M6 0v9.6"/>
+    </g>
+    <g id="bridge-rail">
+      <path d="M595 29Q597 20 601 19v10" stroke="var(--lamp)" stroke-width="1.25"/>
+      <use href="#bridge-scroll" transform="translate(613 15) skewY(-14)"/>
+      <use href="#bridge-scroll" transform="translate(625 12.6) skewY(-8.5)"/>
+      <use href="#bridge-scroll" transform="translate(637 11.4) skewY(-3)"/>
+      <path d="M594 21.3Q618.5 11.3 643 11.3" stroke="var(--lamp)" stroke-width="2.1"/>
+      <path d="M594 19.7Q618.5 9.7 643 9.7" stroke="var(--snow)" stroke-width="1.65" stroke-linecap="round"/>
+      <use href="#bridge-swag" y="-.86"/>
+      <path d="M591.6 31.9V20h4.8v11.9Z" class="blue"/>
+      <path d="M594.6 20h1.8v11.9h-1.8Z" class="roof"/>
+      <path d="M591.2 22v-1.6h5.6V22Zm0 10.7v-2h5.6v2Z" class="ice"/>
+      <path d="M590.9 20.7q.5-2.5 3.4-2 2.2-.1 2.8 2Z" class="snow"/>
+    </g>
+    <!-- The plinth is level on top. Its lower edge follows the curve of the parapet. -->
+    <g id="bridge-lantern">
+      <circle cy="-19.8" r="15.7" fill="url(#glow)" opacity=".84"/>
+      <path d="M-4.1-3.1h8.2v2.7Q0 .7-4.1 2.1Z" class="roof"/>
+      <path d="M-3.8-3.3h7.6v2.2Q0-.1-3.8 1.25Z" class="blue"/>
+      <path d="M-3.8-3.3h1.3V.8l-1.3.45Z" class="ice"/>
+      <path d="M-4.6-3.9h9.2v1.5h-9.2Z" fill="url(#bridge-rim)"/>
+      <path d="M-4.7-3.2q.7-1.5 2.9-1.1l1.9.4 3.3-.4q1.2-.1 1.5 1Z" class="snow"/>
+      <path d="M-3-3.5v-1.4h.8l1.3-3.7v-4.7l-1.7-1.6-1.6-7.9L0-27l4.2 4.2-1.6 7.9-1.7 1.6v4.7l1.3 3.7H3v1.4Z" fill="var(--lamp)"/>
+      <path d="M-.7-8.6h1.4l1.4 4.1h-3.9Z" class="roof"/>
+      <path d="M-3.1-4.3h6.2v1.05h-6.2Z" fill="var(--deep)"/>
+      <path d="M-6.1 1.2Q-4.9-.3-3.7.5L-2 1.4l-4.1 1ZM3-1.1Q4-2.5 5.7-2.2l.4.7-3.3.8Z" class="snow"/>
+      <path d="M-3.5-22.3h7l-1.5 6.8h-4Z" class="lit"/>
+      <path d="M-1.6-22.3l.65 6.8m2 0 .6-6.8" stroke="var(--brown)" stroke-width=".6" opacity=".8"/>
+      <path d="M-1.4-22.3h2.8l-.5 6.8H-.9Z" fill="var(--lit)"/>
+      <path d="M0-20.5l.8 1.8-.8 2.2-.9-1.6Z" fill="#fffdf3"/>
+      <path d="M-3.4-15.35h6.8l-1.2 1.65h-4.4Z" fill="var(--lamp)"/>
+      <path d="M-2.4-14.8h4.8M-1.5-10h3M-1.6-7.4h3.2" stroke="var(--light)" stroke-width=".95" stroke-linecap="round"/>
+      <path d="M-4.7-23.8h9.4v1.4h-9.4Z" fill="var(--lamp)"/>
+      <path d="M-5.3-23.6Q-4-24.2-3.7-25.3q.7-1.1 2.1-1.3.8-.1 1.6-1.8.8 1.8 2 2 1.3.2 1.9 1.4l1.5 1.4-2.2-.1q-1.1.9-2.4.3L-2-24Z" class="snow"/>
+      <path d="M-1.95-5h3.9" stroke="var(--light)" stroke-width=".58"/>
+      <circle cy="-28.6" r="1.06" fill="var(--light)"/>
+    </g>
+    <!-- The hall shares its stonework and joinery across the two wings. -->
+    <linearGradient id="hall-column">
+      <stop stop-color="var(--sand)"/>
+      <stop offset=".22" stop-color="var(--cream)"/>
+      <stop offset=".52" stop-color="#fff1d2"/>
+      <stop offset=".78" stop-color="var(--cream)"/>
+      <stop offset="1" stop-color="var(--sand)"/>
+    </linearGradient>
+    <linearGradient id="hall-dome">
+      <stop stop-color="var(--pine)"/>
+      <stop offset=".36" stop-color="var(--frost)"/>
+      <stop offset=".65" stop-color="var(--copper)"/>
+      <stop offset="1" stop-color="var(--pine)"/>
+    </linearGradient>
+    <linearGradient id="hall-recess" x2="0" y2="1">
+      <stop stop-color="var(--deep)"/>
+      <stop offset=".36" stop-color="var(--brown)"/>
+      <stop offset="1" stop-color="var(--pane)"/>
+    </linearGradient>
+    <g id="hall-dormer">
+      <path d="M-4.1 18.8v-5.3L0 10.1l4.1 3.4v5.3Z" class="ice"/>
+      <path d="M-2.6 18v-3.7L0 12l2.6 2.3V18Z" class="pane"/>
+      <path d="M-1.8 17.6v-2.8a1.8 1.8 0 0 1 3.6 0v2.8Z" class="glass"/>
+      <path d="M-4.2 18.4H4.2" stroke="var(--ice)" stroke-width="1.1"/>
+      <path d="M0 13.1v4.7" stroke="var(--roof)" stroke-width=".58"/>
+      <path d="M-5 14.6 0 10.3l5 4.3" fill="none" stroke="var(--roof)" stroke-width="1.7"/>
+      <path d="M-5 13.6Q-2.4 11 .1 9.5q2.2 1.2 4.9 4.1" fill="none" stroke="var(--snow)" stroke-width="1.55" stroke-linecap="round"/>
+    </g>
+    <g id="hall-wing">
+      <path d="M17 44V20h37v24Z" class="brick"/>
+      <path d="M17 20h37v5H17Zm0 10h37v1.4H17Zm0 10h37v4H17Z" class="brown"/>
+      <path d="M25 25.7h1m4.2 1.5h2.7m-.9 1.7h1.7M41 25.7h2.9m-2.2 1.5h.9m.2 1.7h1M23 33.2h2m5.4 1.7h1.9m.1 1.6h2m-3 1.8h1.1M41 33.9h2.4m-1 1.8h1.8m-3.1 2.4h1.7m7.9-4.3h1.1" stroke="var(--rose)" stroke-width=".58" opacity=".8"/>
+      <path d="M52 22h2v19h-2Z" class="sand"/>
+      <path d="M52 24h2m-2 2h2m-2 2h2m-2 2h2m-2 4h2m-2 2h2m-2 2h2" stroke="var(--brown)" stroke-width=".55"/>
+      <path d="M43 13V6h5v9Z" class="brick"/>
+      <path d="M46 7h2v6h-2Zm-4-1h7v1.8h-7Z" class="brown"/>
+      <path d="M42 6h7" class="cap"/>
+      <path d="M0 20V11h49l7 9Z" class="roof"/>
+      <path d="M49 11l-2 9h9ZM0 11h12l7 9H0Z" fill="var(--deep)" opacity=".55"/>
+      <path d="M10 10.2q9.4-1 16.4-.2l9.1-.2 5.2.7q7.3-1.2 9 .2l2.9 4-4.1-2.6-5.5-.3q-2.5 1.3-6.2.2L20 12.5l-10-.3Z" class="snow"/>
+      <path d="M17 20h37m-33 11.6h33" stroke="var(--cream)" stroke-width="1.1"/>
+      <path d="M17 19.8H56" stroke="var(--snow)" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M17 41.3h37v2.9H17Z" class="ice"/>
+      <path d="M17 41.2h37.6" stroke="var(--snow)" stroke-width="1.35"/>
+      <path d="M17 20h4.8l3 21H17Z" fill="var(--deep)" opacity=".34"/>
+    </g>
+    <g id="hall-window">
+      <path d="M-3.5.8v-5.1a3.5 3.5 0 0 1 7 0V.8Z" class="brown"/>
+      <path d="M-3-3.95a3 3 0 0 1 6 0" stroke="var(--cream)" stroke-width=".86"/>
+      <path d="M-2.65 0v-4a2.65 2.65 0 0 1 5.3 0v4Z" class="pane"/>
+      <path d="M-2.65 0v-4a2.65 2.65 0 0 1 5.3 0v4Z" class="glass"/>
+      <path d="M0-6.5V0M-2.65-4h5.3" stroke="var(--brown)" stroke-width=".62"/>
+      <path d="M-3.45 0h6.9" stroke="var(--cream)" stroke-width=".92"/>
+    </g>
+    <g id="hall-garland" transform="translate(0 -.65)">
+      <path d="M21 20.7Q29 25.8 38 20.7q8 5.2 16 0" stroke="var(--pine)" stroke-width="2.2"/>
+      <path d="M22 20.8l6 1.6-.4.8 5.2-1.1-.8 1 5.8-2.6-1.9 2.4-.2-.7-5.4 2 .3-.8-4.5.1 1-1-2.7-.1Zm16 0 5.8 1.3-1 .9 6.4-1-.9.9 5.6-2.4-3.8 3.2-.1-.8-4.3 1.5.4-.8-4.3-.1.4-.7-2-.1Z" class="branch"/>
+      <path d="M25 20.7q1.6-.7 5 .4l-1.1.7Zm20 .6q3.7-1.4 6-1.2l-3.4 1.6Z" fill="var(--powder)"/>
+      <path d="M24.5 22.2h.1m4.6 1h.1m4.7-.8h.1M41.5 22.3h.1m4.4.9h.1m4.4-.9h.1" stroke="var(--lit)" stroke-width="1.7" stroke-linecap="round"/>
+      <path d="M35.8 19.4l2.2.9 2.2-.9-.3 2.6-1.6-.6.7 1.7-1.2-.7-1.2.7.7-1.9-1.4.7Z" class="berry"/>
+      <circle cx="38" cy="20.8" r=".65" fill="var(--reflection)"/>
+    </g>
+    <g id="hall-pillar">
+      <path d="M-1.32 26h2.64L1.7 38.6h-3.4Z" fill="url(#hall-column)"/>
+      <path d="M-2.65 25h5.3v1.2H1.9l-.6 1.2h-2.6l-.6-1.2h-.75ZM-2 37.4h4v1.1h.55v1.4h-5.1v-1.4H-2Z" class="cream"/>
+      <path d="M-1.7 27.1h3.4m-3.8 11.3h4.2" stroke="var(--sand)" stroke-width=".58"/>
+    </g>
+    <g id="hall-sconce">
+      <path d="M0 25.3v5" stroke="var(--pane)" stroke-width=".92"/>
+      <circle cy="32.6" r="7" fill="url(#glow)" opacity=".85"/>
+      <path d="M0 28.9l2.2 2.2-.8 3.7L0 36.1l-1.4-1.3-.8-3.7Z" fill="var(--pane)"/>
+      <path d="M-1.65 31.2h3.3L1 34.4h-2Z" class="lit"/>
+      <path d="M-2.1 31h4.2M-1.6 34.65h3.2" stroke="var(--pane)" stroke-width=".7" stroke-linecap="round"/>
+      <path d="M0 31.4v2.3" stroke="#fffde3" stroke-width="1"/>
+    </g>
+    <g id="hall-planter">
+      <use href="#spruce" transform="translate(0 41) scale(.31)"/>
+      <use href="#ribbon" transform="translate(0 37.4) scale(.68)"/>
+      <path d="M-1.55 35h.1M.65 33h.1M1.8 35.4h.1" stroke="var(--light)" stroke-width=".71" stroke-linecap="round"/>
+      <path d="M-2.6 39.7h5.2l-.8 3.4h-3.6Z" class="roof"/>
+      <path d="M-2.2 40.2h1.3l.2 2.5h-.95Z" class="blue"/>
+      <path d="M1 40h1.4l-.7 3H.8Z" class="shade"/>
+      <path d="M-2.9 40.1h5.8" stroke="var(--cream)" stroke-width=".85"/>
+      <path d="M-2.8 39.8q1-1 2.4-.4l3.2.4Z" class="snow"/>
+      <path d="M-2.1 42.6h4.2v1h-4.2Z" fill="var(--deep)"/>
+    </g>
+    <!-- Granite side blocks sit flush with the lower stair and carry the entire pot. -->
+    <g id="stair-planter">
+      <path d="M-3.1 43h6.2v3.9h-6.2Z" class="roof"/>
+      <path d="M-2.9 43H1.5v2.3h-4.4Z" class="blue"/>
+      <path d="M-3.55 42.9h7.1v1.45h-7.1Z" class="ice"/>
+      <path d="M-3.7 43.3q.2-1.2 3.6-.7 2.7-.4 3.8.7Z" class="snow"/>
+      <path d="M-3 44.2h6" stroke="var(--deep)" stroke-width=".6" opacity=".45"/>
+      <use href="#hall-planter" y="-.45"/>
+      <path d="M-3.6 43.3q.7-1.1 2-.6l.9.6Zm4.9 0q1-1.5 2.4 0ZM1.6 46q.4-1.7 2-1.4l3.8.7V47H1.6Z" class="snow"/>
+    </g>
+    <g id="rail">
+      <path d="M0 0v-9M8 0v-8m8 8v-8m8 8v-8m8 8v-8m8 8v-9M0-7h40" stroke="var(--lamp)" stroke-width="1.6"/>
+      <path d="M0-9q9-1 15 0t13 0h12" class="cap" stroke-width="1.8"/>
+    </g>
+    <g id="elm" stroke="var(--lamp)" stroke-linecap="round">
+      <path d="M0 0Q1-19-4-26m4 10Q7-21 7-32m-8 19Q-10-17-12-24" stroke-width="2"/>
+      <path d="M-12-24l-5-3m6 5 1-8m3 13-9-3m12-6 1-8m0 9-5-7m8 13 3-10m4-1 5-6M6-23l10-6M4-19l9-2 4-4M7-26l7-1m-15-2-3 6"/>
+      <path d="M-14-20l6 2m14-2 7-2M7-27l6-1" stroke="var(--snow)" stroke-width="1.4"/>
+    </g>
+    <!-- The square's fir leaves dark pockets between sprays for the glass ornaments. -->
+    <linearGradient id="balsam" x1="0" x2="1" y1=".35" y2=".6">
+      <stop stop-color="#215264"/>
+      <stop offset=".31" stop-color="#357e79"/>
+      <stop offset=".56" stop-color="#155356"/>
+      <stop offset="1" stop-color="#123447"/>
+    </linearGradient>
+    <g id="balsam-fir">
+      <use href="#trunk"/>
+      <path fill="url(#balsam)" d="M0-42Q-1.6-36-5.8-33l1.5-.2L-7-30l3.6-.6-2.2 3.4-4.9 3.1 2.4.4-3.1 2.5 5.2-.8-3.4 3.5 1.4-.2q-3.6 3.4-7.9 4.4l3.3 1-1.5 1.7 5.4-1.7-5 5 1.7-.2-7.1 4.1
+        L-14-5l-1.3 1.6 6.6-1.2-1.1 1.8 6.2-2-.7 1.8L.4-4l2.8 1.2.3-1.6 5.9 1.6-.8-1.8 6 1.7-.9-1.6 5.7.3
+        Q16-6 13-9l2.7.7-5-5.2 4.5 1.2-2.2-2 2.4-.2q-3.6-2.6-5.2-5.1l1.9.4-4.9-4.3 4.2.7-2.2-2 1.3.2Q5-27.4 4.1-31.4l2.8.9-2.6-3.2 1.5.4Q1.5-37.1 0-42Z"/>
+      <!-- Shadows at the joints, then the lighter tips facing the square. -->
+      <path fill="#102f40" opacity=".8" d="M-5-30l4.7-4.3 6.9 3.4-5.2-.9L0-30l-.8-1.3Zm-5.7 8.6 6.9-5.7L1-27l8.4 3.9L5-24l2 2.5-6-2.8L-1-22l-1-2-2.4 1.9.3-1.6ZM-14-13l9-5.7 5-1 8 .1 5.6 6.3-6.5-3 1 1.9-6-2.6L.2-15-2-16.5l-4.8 2.9 1.5-2.2-5 2.5 1-1.7Z
+        M-16-5L-9-9l-.2 1.8 5-3.7.5 1.7L1-12l7 3.7-.5-2.2 8.6 5.7L9-6.5l1 1.8L4.1-7l-.3 1.6L1-6.8-3.4-5l1-1.6-6.7 2.2 1.6-2Z"/>
+      <path fill="#42847a" d="M0-39-5-32l3.3-1.7-.7 2.3L1-35l3 2-1.7-3ZM-9-24l5-3.9-.3 2 4.6-4 3.5 3.6-.7-1.8 6.1 4-4.4-1.2 1.2 2-4.9-3 1.4 2.5-3-1.5L-5-23l1.8-2.4Z
+        M-12-15q5-2 8-7l-.2 3.1 4.3-3.3 1.3 2.3L4-22l4 4.1-.8-2.7 6.3 5.8-5.6-2.3 1.8 2.7-5.8-3.3.3 2-3.4-3.2L-4-16l.5-1.6-5.7 3 2.2-2.2ZM-17-6-8-13l-1.4 3.1 6-4.4-.2 2.6L.3-14 3-10l-.2-2.7 6.9 3.2-1.1-3.3 8 6-6.5-1.4.5 1.1-6.9-1.8 2 2.1L-.5-9.7-2-7.8-3.7-9l-6.7 2.6 1.5-1.9Z"/>
+      <path fill="var(--fir-shade)" d="M-5.7-33.8Q-2-38 0-41q2.2 3 5.5 6.7L1-35l-.2 1.7-2.9-1.3ZM-9.6-24Q-6-26-5-29l4.7-1.3L-2-27q-2.7.7-3.5 2.2ZM2-28l2.7-1.9 5.5 5.6-4.5-1 1.3 1.5ZM-14-15q2.7-1.2 4.8-4.4l4.9-1.6-2.6 3.3-3.3 1.3Zm9-3.4L.3-21l4.9 3.3L2-18l.6 1.6-3.4-1.3-3.6 2 1-2.2ZM8-20l6 5q-5 0-8-4ZM-17.7-6.1l5.2-3.5 3.6-.5-3.5 2.7ZM-7-8l7-4 7 3.8-5.6-.7-2.3 1.6-1-1.4ZM9-10l3-1.9 6.1 5.2-5-.2Z"/>
+      <path fill="url(#powder)" d="M-5.8-34Q-3-36.5-2-39q2-3.5 4.2-.2l3.2 4.9-2.6-1.3q-1 .7-2.2-.4l-1 .8-1.3-1.2ZM-9.5-24.8q2.9-2 4.4-4.9l5.1-1-2.6 2.6-1.6.1-3 2.8ZM2-28q1-3.9 4.5-.3l3.4 3.5-3.7-1.7-1.1.5Z
+        M-14-15q3.5-1.6 5.3-5.2l3.4-1.6q2.4-.1-.5 2.7l-2.8.8q-2.3 3.5-5.4 3.3ZM-3.7-19.4q1-.1 2.3-1.6t3.3 0q1.5 0 2.6 2.7l-4.1-1-.9.9-.5-.8ZM7-19.6q.2-1.2 1.7-.5l5 4.8-3.6-1.3ZM-18.1-6.3q5.4-1.9 6.4-5.5l2.5 1.9-3.7 2.5ZM-6.8-8.6Q-2.3-12.4.8-12l4 2.1-5-1-2.8 1.8-.2-.9ZM10-11.4q1.6-3 4.7 1.8l3.2 2.7-4.2-1.3Z"/>
+      <path d="M-5-30.4l1.7-.6-.75 1.3 3.1-2.1-.3 1.5 2-1.7M3.3-30l.9 1m-.9 6.4 2.8 1.5-.8-1.1 2.2.7M-9.6-16l3.3-1.1-1.2 1.3 2.9-1.5M-.1-14.4l2.5-2 1.3 1.9.7-1.4 2.8 1.7M-13.2-7.2l2.6-.7-.5 1.4 3.1-1.7M5.2-9l2 1.2-.3-1.6 3.9 2.3" stroke="#74b3a2" stroke-width=".58" stroke-linecap="round" opacity=".8"/>
+      <path d="M2-30.3h.1M-4.6-25.7h.1M1.9-26.9h.1M-8.7-18.2h.1M-1.1-17.8h.1M7.7-17.9h.1M-10.9-9.3h.1M-4.2-8.4h.1M5.8-11.4h.1M10-7h.1" stroke="var(--powder)" stroke-width=".6" stroke-linecap="round"/>
+    </g>
+    <g id="golden-lights">
+      <path d="M-4.3 -32.8Q-1 -29.4 4.7 -32.8M-8 -24.6Q-2 -20.4 8 -25.1M-11.2 -17.4Q-1 -10.7 11.5 -17.9M-13.8 -9.6Q-2 -4.4 14.4 -10.4" stroke="var(--wire-light, #ffc76f)" stroke-width=".63" opacity=".9"/>
+      <g class="strand">
+        <use href="#spark" x="-3.9" y="-32.4"/>
+        <use href="#spark" x="-4.5" y="-23"/>
+        <use href="#spark" x="7.4" y="-24.8"/>
+        <use href="#spark" x="-7.4" y="-15.4"/>
+        <use href="#spark" x="3.3" y="-14.6"/>
+        <use href="#spark" x="-13.4" y="-9.4"/>
+        <use href="#spark" x="-2.8" y="-7.2"/>
+        <use href="#spark" x="9.4" y="-8.8"/>
+      </g>
+      <g class="strand alternate">
+        <use href="#spark" x="-0.4" y="-31.1"/>
+        <use href="#spark" x="-7.6" y="-24.4"/>
+        <use href="#spark" x="3" y="-23.2"/>
+        <use href="#spark" x="-4" y="-14.4"/>
+        <use href="#spark" x="7.1" y="-15.8"/>
+        <use href="#spark" x="-6.5" y="-7.5"/>
+        <use href="#spark" x="5.2" y="-7.8"/>
+      </g>
+      <g class="strand late">
+        <use href="#spark" x="4.1" y="-32.4"/>
+        <use href="#spark" x="-1" y="-22.6"/>
+        <use href="#spark" x="-10.8" y="-17.1"/>
+        <use href="#spark" x="-0.4" y="-14.2"/>
+        <use href="#spark" x="11" y="-17.6"/>
+        <use href="#spark" x="-10" y="-8.3"/>
+        <use href="#spark" x="1.1" y="-7.3"/>
+        <use href="#spark" x="13.8" y="-10.2"/>
+      </g>
+    </g>
+    <g id="evergreen">
+      <use href="#balsam-fir"/>
+      <use href="#golden-lights"/>
+      <g fill="url(#cranberry)">
+        <use href="#glass" transform="translate(-2.4 -27.1) scale(.95)"/>
+        <use href="#glass" x="5.6" y="-19.8"/>
+        <use href="#glass" x="-7.7" y="-11.7"/>
+        <use href="#glass" transform="translate(1.7 -10.6) scale(.88)"/>
+      </g>
+      <g fill="url(#gilt)">
+        <use href="#glass" transform="translate(.1 -35) scale(.73)"/>
+        <use href="#glass" transform="translate(4 -27.8) scale(.75)"/>
+        <use href="#glass" transform="translate(-5 -19) scale(.76)"/>
+        <use href="#glass" transform="translate(9.4 -12.6) scale(.72)"/>
+      </g>
+      <use href="#gold-star" y="-43.3"/>
+    </g>
+    <!-- The west tree has velvet bows. The old market has frosted glass and a crystal finial. -->
+    <g id="honey-lights">
+      <path d="M-5.2 -30.9Q0.5 -28.3 5.1 -33.5M-8.3 -24.3Q0.7 -20.3 8.7 -26M-11.3 -16.3Q-1 -11.2 12.6 -18.7M-14.3 -7.2Q1 -3.3 14.2 -9.6" stroke="var(--wire-light, #ffc76f)" stroke-width=".63" opacity=".9"/>
+      <g class="strand">
+        <use href="#spark" x="-4.5" y="-30.6"/>
+        <use href="#spark" x="-3.6" y="-22.9"/>
+        <use href="#spark" x="8.2" y="-25.7"/>
+        <use href="#spark" x="-6.7" y="-14.7"/>
+        <use href="#spark" x="6.9" y="-16.1"/>
+        <use href="#spark" x="-13.8" y="-7.1"/>
+        <use href="#spark" x="-1.5" y="-5.7"/>
+        <use href="#spark" x="10" y="-7.9"/>
+      </g>
+      <g class="strand alternate">
+        <use href="#spark" x="0.2" y="-30.2"/>
+        <use href="#spark" x="-7.8" y="-24.1"/>
+        <use href="#spark" x="4.4" y="-23.7"/>
+        <use href="#spark" x="-2.4" y="-14.2"/>
+        <use href="#spark" x="11.9" y="-18.3"/>
+        <use href="#spark" x="-5.5" y="-5.8"/>
+        <use href="#spark" x="6.3" y="-6.8"/>
+      </g>
+      <g class="strand late">
+        <use href="#spark" x="4.6" y="-32.9"/>
+        <use href="#spark" x="0.4" y="-22.7"/>
+        <use href="#spark" x="-10.8" y="-16.1"/>
+        <use href="#spark" x="2.1" y="-14.7"/>
+        <use href="#spark" x="-9.6" y="-6.2"/>
+        <use href="#spark" x="2.4" y="-6.1"/>
+        <use href="#spark" x="13.7" y="-9.4"/>
+      </g>
+    </g>
+    <g id="ribbon-fir">
+      <use href="#pine" transform="scale(-1.04 1)" style="--frost:var(--fir-shade)"/>
+      <use href="#honey-lights"/>
+      <use href="#ribbon" transform="translate(-.6 -35.1) rotate(-8) scale(.93)"/>
+      <use href="#ribbon" transform="translate(2.4 -27.1) rotate(9) scale(.92)"/>
+      <use href="#ribbon" transform="translate(-4.3 -18.85) rotate(-9) scale(.92)"/>
+      <use href="#ribbon" transform="translate(6.7 -11.1) rotate(7)"/>
+      <use href="#ribbon" transform="translate(-8.1 -9.8) rotate(-11) scale(.87)"/>
+      <g fill="url(#gilt)">
+        <use href="#glass" x="-4" y="-26.6"/>
+        <use href="#glass" x="5.5" y="-19.7"/>
+        <use href="#glass" x="-.7" y="-9.9"/>
+      </g>
+      <use href="#gold-star" transform="translate(0 -43.3) scale(.92)"/>
+    </g>
+    <g id="ice-lights">
+      <path d="M-4.2 -31.2Q-1.7 -29.4 4.7 -30.7M-7.6 -25.1Q-1 -20.6 7.4 -23.9M-10.4 -18.3Q1 -11.7 10.6 -16M-12.6 -10.7Q-1 -4.2 14.2 -8" stroke="var(--wire-light, #ffc76f)" stroke-width=".63" opacity=".9"/>
+      <g class="strand">
+        <use href="#spark" x="-3.9" y="-31"/>
+        <use href="#spark" x="-4" y="-23.3"/>
+        <use href="#spark" x="6.9" y="-23.7"/>
+        <use href="#spark" x="-5.6" y="-16"/>
+        <use href="#spark" x="6.4" y="-14.7"/>
+        <use href="#spark" x="-12.2" y="-10.5"/>
+        <use href="#spark" x="-1.9" y="-7"/>
+        <use href="#spark" x="9.6" y="-7.1"/>
+      </g>
+      <g class="strand alternate">
+        <use href="#spark" x="-0.7" y="-30.2"/>
+        <use href="#spark" x="-7.2" y="-24.8"/>
+        <use href="#spark" x="3.1" y="-22.7"/>
+        <use href="#spark" x="-1.5" y="-14.7"/>
+        <use href="#spark" x="10.1" y="-15.8"/>
+        <use href="#spark" x="-5.5" y="-7.8"/>
+        <use href="#spark" x="5.6" y="-6.7"/>
+      </g>
+      <g class="strand late">
+        <use href="#spark" x="4" y="-30.6"/>
+        <use href="#spark" x="-0.5" y="-22.6"/>
+        <use href="#spark" x="-9.8" y="-18"/>
+        <use href="#spark" x="2.5" y="-14.3"/>
+        <use href="#spark" x="-8.9" y="-8.9"/>
+        <use href="#spark" x="1.8" y="-6.6"/>
+        <use href="#spark" x="13.7" y="-7.9"/>
+      </g>
+    </g>
+    <g id="crystal">
+      <circle r="7.5" fill="url(#glow)" opacity=".68"/>
+      <path d="M0-6.7 1.3-2.9 4.9-4.9 3-1.3 6.7 0 3 1.3 4.9 4.9 1.3 3 0 6.7-1.3 3-4.9 4.9-3 1.3-6.7 0-3-1.3-4.9-4.9-1.3-2.9Z" fill="#82c5ea" stroke="#5795c0" stroke-width=".34"/>
+      <path d="M0-6.1 1-1 6.1 0 1 1 0 6.1-1 1-6.1 0-1-1ZM-4-4 0-1.9 4-4 1.9 0 4 4 0 1.9-4 4-1.9 0Z" fill="#eaffff"/>
+      <path d="M0-2.7 2.7 0 0 2.7-2.7 0Z" fill="#ffce6d"/>
+      <circle r="1.25" fill="#fffee5"/>
+    </g>
+    <g id="ice-fir" style="--frost:var(--fir-shade)">
+      <path d="M0-42Q-3-34-5.9-29.3l2.6-.8-5.1 8 3.9-1-7.7 9.5 4-1.2-7.9 9L0-3l16.5-2-7.3-8.4 4.2 1.5-8-12 3.9 1.6-6-9.2 2.4.6Z" fill="url(#needles)"/>
+      <use href="#silver-fir" transform="scale(1.09 1)"/>
+      <use href="#ice-lights" style="--wire-light:#b3e4ee;--bulb:#d2f9ff"/>
+      <g fill="url(#sapphire)">
+        <use href="#glass" transform="translate(-.5 -35.6) scale(.88)"/>
+        <use href="#glass" transform="translate(3.7 -26.8) scale(.9)"/>
+        <use href="#glass" x="-5.7" y="-20"/>
+        <use href="#glass" x="2.1" y="-11.3"/>
+      </g>
+      <g fill="url(#gilt)">
+        <use href="#glass" transform="translate(-2.5 -27.4) scale(.88)"/>
+        <use href="#glass" x="3" y="-19.3"/>
+        <use href="#glass" x="-7.1" y="-12.3"/>
+        <use href="#glass" x="9.4" y="-11.7"/>
+      </g>
+      <use href="#crystal" y="-44"/>
+    </g>
+    <g id="bench">
+      <ellipse cy="-.15" rx="11.6" ry=".82" class="shade"/>
+      <path d="M-8.5-9v5.8l-.9 2.9M8.5-9v5.8l.9 2.9M-10.9-.6h3.1M7.8-.6h3.1" stroke="var(--roof)" stroke-width="1.55" stroke-linejoin="round"/>
+      <path d="M-10-8.7h20v2.9h-20Zm-.8 4.2h21.6v2h-21.6Z" class="brown"/>
+      <path d="M-10.8-2.9h21.6M-10-6.2h20" stroke="var(--deep)" stroke-width=".7" opacity=".54"/>
+      <path d="M-10-8.9Q-3-9.9 2-8.9h8M-10.4-4.6H1" stroke="var(--snow)" stroke-width="1.7" stroke-linecap="round"/>
+      <path d="M-8.5-7.4h.1m16.9 0h.1" stroke="var(--cream)" stroke-width=".7" stroke-linecap="round"/>
+    </g>
+    <!-- The cat sits on the clear end of the bench. Only the free end of its tail swings. -->
+    <g id="tabby" stroke-linecap="round">
+      <ellipse cx="-.38" cy="-.02" rx="4.85" ry=".7" class="shade"/>
+      <g transform="translate(-3.3 -1.6)">
+        <g class="cat-tail">
+          <path d="M.6-.25Q-3.6-1.6-3.5 2.2t-1.9 2.95" stroke="#ae522c" stroke-width="2.16"/>
+          <path d="M.48-.45Q-3.63-1.65-3.61 2.26t-1.8 2.84" stroke="#f59446" stroke-width="1.48"/>
+          <path d="M-4.3 1.15l1.37.21m-1.46 1.9 1.34.25" stroke="#aa5037" stroke-width=".79"/>
+          <path d="M-4.5 5.09q-.55.26-1.22-.08" stroke="#ffe8be" stroke-width="1.67"/>
+        </g>
+      </g>
+      <path d="M-4.16-.24Q-6-4.07-2.85-6.8L-1-8.6l3.94.16q1.42 2.1.35 5.2L2.87-.2Z" fill="#ed8138"/>
+      <path d="M-3.4-.2Q-4.4-3.15-1.1-4L-1-.3Z" fill="#ffb355"/>
+      <path d="M-1.46-6.8.85-7.86l2.46 1.2Q3.4-4.2 2-3.4l-.29 3H.32L0-4.12Z" fill="#ffebce"/>
+      <path d="M-4.45-4.27l1.86.64m-1.92.92 1.2.34M-.5-2.4l.11 1.8M2.1-3.3v2.23" stroke="#b3512e" stroke-width=".76"/>
+      <path d="M-.39-.41h1.57m1.04 0h1.25" stroke="#fff1d2" stroke-width="1.06"/>
+      <g transform="translate(1 -8.7)">
+        <g class="cat-head">
+          <path d="M-3.62-.31l-.7-4.5L-1.2-3q1.2-.34 2.42-.03L3.66-5l-.15 4.12C5.85 3.2-.94 4.5-3.29 1.94Q-4.25.95-3.62-.31Z" fill="#ffac53" stroke="#b35738" stroke-width=".43" stroke-linejoin="round"/>
+          <path d="M-3.34-1.56l-.41-2.05 1.73 1.21ZM2-2.27l1.18-1.45-.14 2.12Z" fill="#c96148"/>
+          <path d="M-3.79-.33l1.58.57-1.58.35ZM-3.68 1l1.9.03-1.2.8ZM-1.48-2.8l1.1-.25.02 1.98ZM.18-3.08l1 .1-.53 1.7Z" fill="#c15e36"/>
+          <path d="M-.99 1.5q.73-.93 1.93-.74L1.33.1l.61.66q1.3-.16 1.89.6-.96 2.41-4.08 1.44Z" fill="#fff1d2"/>
+          <path d="M.72.7h1.49l-.78.82Z" fill="#733d40"/>
+          <path class="cat-eyes" d="M-.88-.29v.44m3.69-.64v.42" stroke="#28263a" stroke-width="1.01"/>
+          <path d="M-.4 1.41l-2.74.51m5.97-.76 2.17.26" stroke="#fff1d2" stroke-width=".37"/>
+        </g>
+      </g>
+    </g>
+    <g id="bullfinch">
+      <path d="M-.89-1.83-.64.14m1.5-2L1.1.23M-1.6 0h1.26m.66.24h1.26" stroke="var(--deep)" stroke-width=".59" stroke-linecap="round"/>
+      <g class="bird-body">
+        <path d="M1.56-3.7l5.5 2.25-1.25.85L.48-2Z" fill="#182743"/>
+        <path d="M-3-4.9C-4.8-1.8-.2.38 3.7-2.44 2.1-4.2.01-6.3-3-4.9Z" fill="#e24f42"/>
+        <path d="M-2.1-1.39Q.65-.15 3.9-2.27L2.68-3Q1.5-1.25-2.1-1.39Z" fill="#ffefdf"/>
+        <path d="M-1.1-4.1Q1-6.36 4.21-2.36 1.19-2.02-1.1-4.1Z" fill="#344763"/>
+        <path d="M.77-3.58l1.72-.43" stroke="#f1fbff" stroke-width=".61"/>
+        <path d="M-3.77-4.46a2.42 2.42 0 0 1 4.73-.38q-1.7-.58-3.13 1.23L-3.14-4l-1.72-.02Z" fill="#18243e"/>
+        <circle cx="-2.46" cy="-5.32" r=".37" fill="#fffcdd"/>
+      </g>
+    </g>
+    <g id="parcel">
+      <ellipse cy="-.1" rx="5.4" ry=".65" class="shade"/>
+      <path d="M-4.2-6h8.4v6h-8.4Z" fill="currentColor"/>
+      <path d="M1.3-6h2.9v6H1.3Zm-5.5 0h8.4v1.5h-8.4Z" class="shade"/>
+      <path d="M-4.6-5.8h9.2" stroke-width="1.4" stroke="#ffe2a5"/>
+      <path d="M-.6 0v-6.5c-1.8-4.8-6.3-2.4 0 .1 4.1-5.2 6.4-1.1 0 0" stroke="#ffca64" stroke-width="1.06" stroke-linejoin="round"/>
+    </g>
+    <!-- A little companion for the tree. The scarf pivots at the knot, out of the way of the lamp. -->
+    <radialGradient id="snowball" cx=".28" cy=".29" r=".75">
+      <stop stop-color="#fffdf3"/>
+      <stop offset=".6" stop-color="#f0f8ff"/>
+      <stop offset="1" stop-color="#b1c8e7"/>
+    </radialGradient>
+    <g id="snowman">
+      <ellipse cx=".3" cy="-.15" rx="8.4" ry="1.25" class="shade"/>
+      <path d="M4.6-8.6l3.9 2.4 1.75 2.5m-2.1-2.7 2.3-.2" stroke="#794740" stroke-width="1.16" stroke-linecap="round"/>
+      <g transform="translate(-5 -8)">
+        <g class="mitten">
+          <path d="M0 0q-3.1-1.6-4.8-6.7" stroke="#794740" stroke-width="1.16" stroke-linecap="round"/>
+          <path d="M-6.2-5.9c-1.6-2.4-1.2-5.3.4-5.3 1.7 0 1.8 2.5 1.8 2.5 1.1-1.6 2.3.3.5 1.7Z" fill="#ed5156"/>
+          <path d="M-6.2-5.55l2.9-1.4" stroke="#ffdda5" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+      </g>
+      <path d="M-5.3-.1c-4.6-3.1-1.3-12.2 4.9-12.8 6.7-.5 10 8.6 6.2 12.2Q2.2.9-5.3-.1Z" fill="url(#snowball)" stroke="var(--ice)" stroke-width=".55"/>
+      <path d="M-5-10.1q1.8 3.2 7.7 2.6L1-5.2l2.4 1.3 2-4.7-1-2.1Z" fill="#89a5d0" opacity=".58"/>
+      <path d="M-2.3-6.7h.04m-.35 3.55h.04" stroke="#243449" stroke-width="1.85" stroke-linecap="round"/>
+      <g transform="translate(-.25 -15.6) rotate(-6)">
+        <ellipse rx="5.52" ry="5.15" fill="url(#snowball)" stroke="var(--ice)" stroke-width=".5"/>
+        <ellipse cx="2.6" cy="1.45" rx="1.22" ry=".75" fill="#f69787"/>
+        <path d="M-3.95-.55h.04M.65-.5h.06" stroke="#222538" stroke-linecap="round" stroke-width="1.32"/>
+        <path d="M-2.65 2.2q1.4 1.25 3.3-.45" stroke="#3b384b" stroke-width=".69" stroke-linecap="round"/>
+        <path d="M-2.3-.3Q-7 .4-6.75 1.15l4.55.5q1.7-1.2-.1-2.1Z" fill="#f98227"/>
+        <path d="M-2.5-.35Q-7 .5-6.75 1.15l4.95-.6Z" fill="#ffb043"/>
+        <!-- Ribbed cap and pompom. -->
+        <path d="M-5.2-2.7Q-5.5-9 2.8-8.9 5-7.8 5-2Z" fill="#c23348"/>
+        <path d="M-5.2-2.9Q-5.4-8 2-8.8q-4 2.5-2.3 5.9Z" fill="#f15454"/>
+        <path d="M-4.7-4.6Q-3-7 .2-6l1.5.6 1.6-.7 1.1.9" stroke="#ffbc76" stroke-width=".86"/>
+        <path d="M-5.4-2.3Q-.6-3.8 5-2" stroke="#941f39" stroke-width="2.55" stroke-linecap="round"/>
+        <path d="M-5.25-2.8Q-.6-4.3 5-2.5" stroke="#ffecd0" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="3.3" cy="-8.9" r="1.95" fill="url(#snowball)"/>
+      </g>
+      <g transform="translate(3.3 -10.8)">
+        <g class="scarf-tail">
+          <path d="M0-1.2c3.4-1.6 4.6 2.6 7.7 1l.5 2.7C4 4.3 3.7.5.3 1.8Z" fill="#d53e4d"/>
+          <path d="M5.9.1l.5 2.9" stroke="#ffce7f" stroke-width="1.15"/>
+          <path d="M7.6.1l1.4-.7m-1 1.7 1.2-.4M8 2.2l1.5-.3" stroke="#ed5156" stroke-width=".68" stroke-linecap="round"/>
+        </g>
+      </g>
+      <path d="M1.9-11Q3-8.1.9-5.6l2.6 1.3Q6-7.7 4.2-11Z" fill="#be3043"/>
+      <path d="M1.8-6.8 4.2-5.6" stroke="#ffcd81" stroke-width="1.1"/>
+      <path d="M-4.8-11.6Q-.8-9 4-11.2" stroke="#ed5156" stroke-width="2.85" stroke-linecap="round"/>
+      <path d="M-4.6-12.4Q-2.5-11 .2-11.2" stroke="#ff9571" stroke-width=".68" stroke-linecap="round"/>
+      <path d="M-8.5.7q.5-1.6 2.7-1.6L-2 0q1 .2 4.8-.2Q6-2 8.1.7Z" class="snow"/>
+    </g>
+    <linearGradient id="chimney-draught" x2="0" y2="1">
+      <stop stop-color="var(--ice)" stop-opacity="0"/>
+      <stop offset=".48" stop-color="var(--ice)" stop-opacity=".31"/>
+      <stop offset="1" stop-color="var(--ice)" stop-opacity=".86"/>
+    </linearGradient>
+    <radialGradient id="vapour">
+      <stop stop-color="var(--ice)"/>
+      <stop offset=".54" stop-color="var(--ice)" stop-opacity=".48"/>
+      <stop offset="1" stop-color="var(--ice)" stop-opacity="0"/>
+    </radialGradient>
+    <g id="smoke" class="plume">
+      <path d="M-1.6 0C-4-7 4.9-8.1 2.3-12.5Q.5-16 7-19c-4.9 6.1 5.1 5.6-2.4 13Q1-3.4 1.6 0Z" fill="url(#chimney-draught)"/>
+      <g fill="url(#vapour)">
+        <ellipse class="wisp" rx="5.1" ry="4.3"/>
+        <ellipse class="wisp second" rx="4.5" ry="5.3"/>
+      </g>
+    </g>
+    <g id="pines">
+      <use href="#spruce" transform="translate(-20) scale(-.58 .71)"/>
+      <use href="#pine" transform="translate(-5) scale(-.88 .93)"/>
+      <use href="#silver-fir" transform="translate(9) scale(.47 .53)"/>
+    </g>
+    <path id="catenary" d="M151 12Q168 28 187 13Q206 31 227 17L239 15"/>
+    <!-- One eighth of the wheel. The narrow ring braces the forked spokes. -->
+    <linearGradient id="wheel-brass" x2=".28" y2="1">
+      <stop stop-color="#fff5c3"/>
+      <stop offset=".38" stop-color="#ffc465"/>
+      <stop offset=".62" stop-color="#bd783e"/>
+      <stop offset="1" stop-color="#ffdc87"/>
+    </linearGradient>
+    <g id="wheel-spoke" stroke-linejoin="round">
+      <path d="M0-4V-21.7" stroke="var(--wire)" stroke-width="1.45"/>
+      <path d="M-3.5-17.46 0-11.4l3.5-6.06M0-21l3.5 3.54 4.55-1.95 1.84 4.62 4.96-.06"
+            stroke="var(--lamp)" stroke-width=".79"/>
+      <path d="M0-5v-15" stroke="var(--mist)" stroke-width=".54"/>
+      <path d="M0-17.8v-4.27" stroke="var(--roof)" stroke-width="2.15" stroke-linecap="round"/>
+      <path d="M0-17.8v-4" stroke="var(--cream)" stroke-width=".84"/>
+      <path d="M4.12-20.69h.04m3.91 1.2h.04m3.61 1.95h.04" stroke="var(--lit)" stroke-linecap="round" stroke-width="1.86"/>
+      <circle cx="8.07" cy="-19.49" r="3.3" fill="url(#glow)" opacity=".7"/>
+      <circle cx="8.07" cy="-19.49" r="1.21" fill="#ffffdd"/>
+    </g>
+    <!-- The hinge is the cabin's origin. Its snow cap, glazing and enamel all stay upright. -->
+    <g id="gondola" stroke-linejoin="round">
+      <path d="M-1.86 2.44 0 0l1.86 2.44" stroke="var(--pane)" stroke-width=".92"/>
+      <circle r="1.1" class="roof"/>
+      <circle r=".69" fill="url(#wheel-brass)"/>
+      <path d="M-3.85 3Q-3.94 7-2.85 7.79Q-2.4 8.11 0 8.11T2.85 7.79Q3.94 7 3.85 3Z"
+            fill="currentColor" stroke="var(--pane)" stroke-width=".54"/>
+      <path d="M-3.14 3.1h6.28l-.2 2.48h-5.88Z" class="lit"/>
+      <path d="M-3.1 3.1h1.74L-3 5.38ZM.5 3.1h1.43L.5 5.1Z" fill="#ffffec" opacity=".8"/>
+      <path d="M0 3v2.55M-3.14 5.54h6.28" stroke="var(--pane)" stroke-width=".59"/>
+      <path d="M-3.44 5.93h6.88" stroke="#ffd889" stroke-width=".54"/>
+      <path d="M-2.97 7.44h5.94l-.65.64h-4.64ZM2.2 6.18h1.2L2.98 7.5H1.5Z" class="shade"/>
+      <path d="M-2.85 6.6h1.4" stroke="var(--cream)" stroke-width=".44" opacity=".78"/>
+      <path d="M0 6.15l.78.73-.78.78-.78-.78Z" fill="#ffdc83"/>
+      <path d="M-4.23 3.11Q-3.75 1.91 0 1.91t4.23 1.2Z" fill="currentColor" stroke="var(--roof)" stroke-width=".47"/>
+      <path d="M-4.22 2.92Q-3.68 1.74-2 1.86-.48 1.17 1.3 1.7q1.94-.08 2.92 1.15l-1.66-.1q-1.46.38-3.62-.03Z" class="snow"/>
+    </g>
+    <g id="wheel-rail">
+      <path d="M10 0v-3.1M14 0v-3.1M18 0v-3.1M10-1.42h8" stroke="var(--pane)" stroke-width=".92"/>
+      <path d="M9.6-2.85h8.8" stroke="var(--roof)" stroke-width="1.25"/>
+      <path d="M9.6-3.25h8.8" stroke="var(--snow)" stroke-width=".8" stroke-linecap="round"/>
+      <path d="M10-3.27h.03m3.97 0h.03m3.97 0h.03" stroke="var(--light)" stroke-linecap="round" stroke-width="1.53"/>
+    </g>
+    <g id="wheel-leg">
+      <path d="M-1 0h3l12 28H8.8Z" class="roof" stroke="var(--deep)" stroke-width=".72"/>
+      <path d="M.8 1.4 12.62 28h-2.8L0 1.4Z" class="ice"/>
+      <path d="M2.4 7.4l7.8 19.8" stroke="var(--mist)" stroke-width=".66"/>
+      <path d="M8.2 23.8h4.5l.44 1.13H8.6Z" fill="url(#wheel-brass)"/>
+      <path d="M8.1 26.4h6.5v3.8H8.1Z" class="roof"/>
+      <path d="M8 26.4q1-1 2.8-.56l3.9.17v.96H8Z" class="snow"/>
+    </g>
+    <g id="wheel-hub">
+      <circle r="11.4" fill="url(#glow)"/>
+      <circle r="5.9" class="pane" stroke="var(--deep)" stroke-width=".68"/>
+      <circle r="5.48" stroke="url(#wheel-brass)" stroke-width="1.12"/>
+      <circle r="5.1" fill="url(#glow)" opacity=".81"/>
+      <use href="#star" transform="scale(.84)" stroke="#ffb448" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M0-4.45V0l-1.22-1.34ZM0 0l4.45-1.18L1.89.92ZM0 0l2.77 4.2L0 2.35ZM0 0l-2.77 4.2.88-3.28ZM0 0l-4.45-1.18 3.23-.16Z" fill="#fff1a7"/>
+      <circle r=".86" fill="#fffde7"/>
+    </g>
+    <!-- The two counters flank the boarding platform. Their eaves clear the moving cars. -->
+    <g id="cocoa-cup">
+      <path d="M1.8-2.8h.86a1.05 1.05 0 0 1 0 2.1h-1" fill="none" stroke="currentColor" stroke-width=".79"/>
+      <path d="M-2.55-3.54h4.8v1.62Q2.2 0 .45 0H-.7q-1.85 0-1.85-1.92Z" fill="currentColor"/>
+      <ellipse cx="-.16" cy="-3.31" rx="1.88" ry=".39" class="brown"/>
+    </g>
+    <g id="cocoa-hut" stroke-linejoin="round">
+      <use href="#smoke" transform="translate(-6.3 22.7) scale(.43 .58)" style="--breeze:9s;--rise:4.7s;--phase:-1.6s"/>
+      <use href="#chimney" transform="translate(-6.3 22.7) scale(.63 .87)"/>
+      <path d="M-8.8 46V30L0 23l8.8 7v16Z" class="brown"/>
+      <path d="M-8.8 46v-6.2H8.8V46ZM-9 31h18v6l-3.6-3.8H-5.4L-9 37Z" class="shade"/>
+      <path d="M-7 39.9v-7.5H7v7.5Z" class="lit"/>
+      <path d="M-6.7 34.8H6.7m-11.2.1v2.55m2-2.55v2.55m2-2.55v2.55" stroke="var(--brown)" stroke-width=".73" opacity=".58"/>
+      <path d="M-7.8 32v8M7.8 32v8" class="stone"/>
+      <path d="M-5.7 39.6v-1.3h1v-.8h.9v.8h1.1v1.3ZM2.9 39.45v-3.4h3.05v3.4Z" class="brown"/>
+      <path d="M2.5 36.2h3.8L5 35.1H3.9Zm.55 1.2h2.8" stroke="var(--roof)" fill="var(--roof)" stroke-width=".56"/>
+      <use href="#cocoa-cup" transform="translate(-.65 39.5) scale(.71)" color="var(--berry)"/>
+      <g transform="translate(-.86 36.76)" fill="none" stroke="#fffbee" stroke-width=".55" opacity=".8">
+        <path class="steam" d="M0 0c-.99-.8.86-1.16-.18-2.35"/>
+        <path class="steam" d="M.72 0Q1.37-.58.76-1.22T.89-2.7"/>
+      </g>
+      <path d="M-7.7 40.2H7.7v3.3H-7.7Z" class="berry"/>
+      <path d="M-7.2 41.4H7.2" stroke="var(--brown)" stroke-width="2.7" stroke-dasharray=".65 2"/>
+      <path d="M-9.6 39.65H9.6" stroke="var(--cream)" stroke-width="1.16"/>
+      <path d="M-9.4 39.93q1-1 3-.67l1.5.72Zm14.6.1q1.6-1.03 4.25-.48v.63Z" class="snow"/>
+      <path d="M-10.6 32 0 22.65 10.6 32v1H-10.6Z" class="berry"/>
+      <path d="M-10.8 32.4 0 23l10.8 9.4" stroke="var(--brown)" stroke-width="2.6"/>
+      <path d="M-10 32.5 0 24l10 8.5" stroke="var(--light)" stroke-width=".74"/>
+      <path d="M-11 31.7q1.8-2.62 3.9-3.27L-2 23q2-2.32 4.6-.13l4.3 4.05q2.76 1.28 4.1 4.78l-4.43-3.18-1.17-.03L0 23.8l-5.1 4.42-1.36.4-1.7 2Z" class="snow"/>
+      <path d="M-11 31.6 0 22.3l11 9.3" stroke="var(--snow)" stroke-width="1.18" stroke-linecap="round"/>
+      <use href="#cocoa-cup" transform="translate(-.35 31.35) scale(.94)" color="var(--lit)"/>
+      <path d="M-1.4 27.1c.5-.64-.58-.86.04-1.46M.38 27c.5-.69-.59-1.1.1-1.97" stroke="var(--cream)" stroke-width=".57" stroke-linecap="round"/>
+      <use href="#swag" transform="translate(0 33.65) scale(1.02 .72)"/>
+    </g>
+    <g id="ticket-office" stroke-linejoin="round">
+      <path d="M-8.8 47V30H8.8v17Z" class="pine"/>
+      <path d="M-8.8 47V32h3.7v15ZM5.1 47V32h3.7v15Z" class="copper"/>
+      <path d="M-7.7 41v-7h1.5v7Zm13.9 0v-7h1.5v7Z" class="pane"/>
+      <path d="M-4.45 41.3V36a4.45 4.45 0 0 1 8.9 0v5.3Z" class="lit" stroke="var(--cream)" stroke-width=".68"/>
+      <path d="M-4.5 36h9m-7.6-3.1L0 36l3.1-3.1M0 31.5V36m-2.8 0v5m5.6-5v5" stroke="var(--pine)" stroke-width=".67"/>
+      <path d="M-1.76 41.2V40a1.76 1.76 0 1 1 3.52 0v1.2Z" class="pane"/>
+      <path d="M-5.4 41.1H5.4M-8 43.9H8" class="stone"/>
+      <path d="M-6.8 42.6h.1m3.28 0h.1m3.3 0h.1m3.3 0h.1m3.28 0h.1" stroke="var(--copper)" stroke-width="1.12" stroke-linecap="round"/>
+      <path d="M0 24v-7.5" stroke="var(--pine)" stroke-width=".8"/>
+      <g transform="translate(0 17.1)">
+        <path class="pennant" d="M0 0Q3.5-1.4 8 .1L5.5 1.8l2.2 1.8Q3.8 2.2 0 3.8Z" fill="#ec5353"/>
+        <circle cy="-.62" r=".89" fill="var(--light)"/>
+      </g>
+      <path d="M-10.3 31Q-9.7 25.5 0 22q9.7 3.5 10.3 9Z" fill="url(#hall-dome)"/>
+      <path d="M-8 30.5Q-7 26.4 0 22q-5 5.2-4.25 8.5Zm12.25 0Q5 27 0 22q7 4.4 8 8.5Z" class="branch"/>
+      <path d="M-9.9 29.7Q-8.8 25.3 0 21.87q8.8 3.43 9.9 7.83l-4.76-3-1.8-.22L0 24.9l-3.1 1.14-2.16.04Z" class="snow"/>
+      <path d="M-10 30.7h20" stroke="var(--pine)" stroke-width="2.4"/>
+      <path d="M-10 30.3h20" stroke="var(--cream)" stroke-width=".88"/>
+      <path d="M-10 30.72h20V31q-2 3.5-4 0-2 3.5-4 0-2 3.5-4 0-2 3.5-4 0-2 3.5-4 0Z" class="copper"/>
+      <path d="M-6 30.73h4V31q-2 3.5-4 0Zm8 0h4V31q-2 3.5-4 0Z" class="cream"/>
+      <g transform="translate(0 28.3) rotate(-8)">
+        <path d="M-4-2.1h8v1.24a.87.87 0 0 0 0 1.74V2.1h-8V.88a.87.87 0 0 0 0-1.74Z" fill="url(#wheel-brass)" stroke="var(--pine)" stroke-width=".6"/>
+        <path d="M1.73-1.72V1.7" stroke="var(--brown)" stroke-width=".43" stroke-dasharray=".65 .4"/>
+        <use href="#star" transform="translate(-.91) scale(.29)" style="--star:var(--brown)"/>
+      </g>
+      <use href="#porch-light" transform="translate(-7 35.5) scale(.76)"/>
+      <use href="#porch-light" transform="translate(7 35.5) scale(.76)"/>
+    </g>
+    <!-- Cast-iron market bays. -->
+    <g id="market-awning">
+      <path d="M-5.5 31h11v1.7h-11Z" class="shade"/>
+      <path d="M-4.55 29h9.1L5.5 31.25q-1.1 2.45-2.2 0-1.1 2.45-2.2 0-1.1 2.45-2.2 0-1.1 2.45-2.2 0-1.1 2.45-2.2 0Z" fill="currentColor"/>
+      <path d="M-2.73 29h1.82l-.19 2.25q-1.1 2.45-2.2 0Zm3.64 0h1.82l.57 2.25q-1.1 2.45-2.2 0Z" class="cream"/>
+      <path d="M-5.5 31.2h11" stroke="var(--brown)" stroke-width=".34"/>
+      <path d="M-4.65 29q2.2-.66 4.65-.07h4.65" stroke="var(--snow)" stroke-width=".96" stroke-linecap="round"/>
+    </g>
+    <linearGradient id="market-glass" x2="0" y2="1">
+      <stop stop-color="var(--pine)"/>
+      <stop offset=".46" stop-color="var(--teal)"/>
+      <stop offset="1" stop-color="var(--frost)"/>
+    </linearGradient>
+    <g id="market-bay">
+      <path d="M-5 41V29a5 5 0 0 1 10 0v12Z" class="pine"/>
+      <path d="M-4.1 40V29a4.1 4.1 0 0 1 8.2 0v11Z" class="lit"/>
+      <path d="M-4.2 29h8.4m-8.4 4.2h8.4M0 25v15M-3.1 26 0 29l3.1-3" stroke="var(--pine)" stroke-width=".66"/>
+      <path d="M-4 39.9v-1.5h8v1.5Z" fill="currentColor"/>
+      <path d="M-5.3 40.2H5.3" class="stone"/>
+    </g>
+    <g id="pavilion-wing">
+      <path d="M0 45V23h20v22Z" class="brick"/>
+      <path d="M0 23h20v3H0Zm0 16h20v6H0ZM18 26h2v13h-2Z" class="shade"/>
+      <path d="M0 23l7-7.5h14V23Z" class="roof"/>
+      <path d="M7.5 16 2 23m9-7-2 7m7.4-7v7" stroke="var(--wire)" stroke-width="1.05"/>
+      <path d="M1 22.6 7 15.5q2.44-.8 5-.16l9 .16" class="ledge"/>
+      <path d="M8 21.7v-2a4 4 0 0 1 8 0v2Z" class="brown"/>
+      <path d="M9.3 20.7a2.7 2.7 0 0 1 5.4 0Z" class="lit"/>
+      <path d="M10 19l2 1.8 2-1.8" class="joinery"/>
+      <path d="M7.5 19.8a4.53 4.53 0 0 1 9 0" class="ledge"/>
+      <path d="M0 24h19M0 40h20" stroke="var(--sand)" stroke-width="1.4"/>
+      <path d="M.6 25.3h1.56v14H.6Z" class="sand"/>
+      <path d="M.6 27.1h1.65M.6 31h1.65M.6 35h1.65" stroke="var(--brown)" stroke-width=".58"/>
+      <path d="M5.05 26h2.08l-.35 1.98H5.4Zm8.12 0h2.08l-.35 1.98h-1.38Z" class="cream"/>
+      <path d="M-.2 22.95q2.5-.97 6-.39l5.2-.13q3.5.61 8.5.06" class="ledge"/>
+      <path d="M1 24.7h17" stroke="var(--cream)" stroke-width=".95" stroke-dasharray="1.2 1.12"/>
+    </g>
+    <g id="pavilion-column">
+      <path d="M-1.43 25h2.86v15.3h-2.86Z" class="cream"/>
+      <path d="M-.4 26.4h1v13h-1Z" class="sand"/>
+      <path d="M-1.9 26.1h3.8M-1.89 39h3.78" stroke="var(--brown)" stroke-width=".75"/>
+      <path d="M-2 25.32h4M-2 40h4" stroke="var(--sand)" stroke-width="1.4"/>
+    </g>
+    <linearGradient id="gold-dome">
+      <stop stop-color="var(--brown)"/>
+      <stop offset=".22" stop-color="#df964c"/>
+      <stop offset=".43" stop-color="var(--light)"/>
+      <stop offset=".74" stop-color="#cf8047"/>
+      <stop offset="1" stop-color="var(--brown)"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Thin clouds and scattered points in the gap between the street and the falling snow. -->
+  <g fill="url(#afterglow)">
+    <ellipse cx="156" cy="17" rx="145" ry="28"/>
+    <ellipse cx="376" cy="19" rx="133" ry="31" opacity=".76"/>
+    <ellipse cx="637" cy="12" rx="119" ry="25"/>
+    <ellipse cx="888" cy="17" rx="103" ry="29" opacity=".75"/>
+    <ellipse cx="1136" cy="13" rx="128" ry="26"/>
+    <ellipse cx="1136" cy="12" rx="42" ry="15" opacity=".53"/>
+    <ellipse cx="1396" cy="18" rx="128" ry="31"/>
+  </g>
+  <g fill="var(--mist)" opacity=".16">
+    <path d="M5 6q14-3 23-2 12-4 54 1H45ZM92 3q18-4 58-1ZM221 0q11-3 20-2 10-2 27 0ZM303 2q17-3 32-2l34 2Z"/>
+    <path d="M378 6q26-6 51-3 9-1 35 1ZM468-1q23-4 43-2l31 2ZM538 6q18-4 52-3ZM587 0q14-3 27-2 10-4 29-.3ZM664 3q22-2 43 0Z"/>
+    <path d="M789 3q22-4 33-3l29 2ZM855 7q21-5 40-3l48 2ZM907 1q30-4 44-1ZM995 2q15-4 50-2ZM1068 6q16-4 58-3ZM1147 1q22-6 53-2Z"/>
+    <path d="M1250 4q16-6 51-2l35 2ZM1351 2q34-4 61-1ZM1431 6q25-4 42-3 10-2 38 1Z"/>
+  </g>
+  <g fill="var(--spark)" stroke="var(--spark)" opacity=".63">
+    <path d="M17-3h.1M52-9h.1M91-2h.1M104-6h.1M141-8h.1M173 3h.1M228 3h.1M244-9h.1M289 2h.1M340-6h.1M377-2h.1M403-11h.1M443-7h.1M458 1h.1M514 1h.1M569-5h.1M592 2h.1M630-8h.1M658 1h.1M695-10h.1M716 0h.1M740-6h.1M802-8h.1M828-2h.1M855 4h.1M879 1h.1M918-8h.1M949-4h.1M1001-8h.1M1022 3h.1M1052-4h.1M1101-11h.1M1159-8h.1M1204 1h.1M1240-6h.1M1292 1h.1M1304-9h.1M1347-2h.1M1376 2h.1M1418-4h.1M1463-9h.1M1514-4h.1" stroke-width="1.1" stroke-linecap="round"/>
+    <g stroke="none">
+      <use href="#ice-star" x="158" y="-2"/>
+      <use href="#ice-star" x="357" y="-6"/>
+      <use href="#ice-star" x="552" y="-2.5"/>
+      <use href="#ice-star" x="688" y="-5"/>
+      <use href="#ice-star" x="888" y="-4"/>
+      <use href="#ice-star" x="1088" y="-3"/>
+      <use href="#ice-star" x="1278" y="-6"/>
+      <use href="#ice-star" x="1490" y="-1"/>
+    </g>
+  </g>
+  <g id="town-distance">
+    <!-- Distant ridge. Both ends meet at the same height and slope when the scene tiles. -->
+    <g id="distant-hill" fill="var(--ridge)" opacity=".68">
+      <path d="M0 13C38 13 40 6 84 7S173 21 216 12 280 9 302 7 344 3 388 9 422 19 471 12 543 1 591 10 669 12 706 7 749 9 803 12 867 6 916 10 1002 1 1044 4C1088 6 1098 17 1136 17S1205 9 1289 7 1393 15 1450 10Q1498 13 1536 13V46H0Z"/>
+      <use href="#roofline" transform="translate(2 6) scale(.8)"/>
+      <use href="#roofline" transform="translate(171 1) scale(-.91 .8)"/>
+      <use href="#roofline" transform="translate(190 7) scale(1.02)"/>
+      <use href="#roofline" transform="translate(293 1) scale(.8)"/>
+      <use href="#roofline" transform="translate(477 0) scale(-1 .86)"/>
+      <use href="#roofline" transform="translate(492 0) scale(.88 .8)"/>
+      <use href="#roofline" transform="translate(671 7) scale(-.94 .92)"/>
+      <use href="#roofline" transform="translate(680 1) scale(.7)"/>
+      <use href="#roofline" transform="translate(790 1) scale(.9)"/>
+      <use href="#roofline" transform="translate(971 2) scale(-.95 .9)"/>
+      <use href="#roofline" transform="translate(972 1) scale(.87 .83)"/>
+      <use href="#roofline" transform="translate(1206 0) scale(.52 .78)"/>
+      <use href="#roofline" transform="translate(1333 1) scale(-.76 .85)"/>
+      <use href="#roofline" transform="translate(1337 0) scale(.78 .8)"/>
+      <use href="#roofline" transform="translate(1492 2) scale(-.82 .76)"/>
+    </g>
+    <path d="M1073 8Q1097 6 1118 14t36-.1Q1170 5 1195 8v17H1073Z" fill="var(--ridge)" opacity=".34"/>
+    <!-- One row of separate lots. Only plain wall extends into the common bank at y=22. -->
+    <g id="back-street" fill="var(--haze)">
+      <path d="M0 22H1536V46H0Z"/>
+      <use href="#back-gable" x="9" y="16"/>
+      <use href="#back-inn" x="35" y="13"/>
+      <use href="#back-mill" x="72" y="12"/>
+      <use href="#back-gable" x="104" y="11"/>
+      <use href="#back-row" x="126" y="13"/>
+      <use href="#back-mill" x="162" y="15"/>
+      <use href="#back-gable" x="190" y="14"/>
+      <use href="#lantern-tower" transform="translate(212 1) scale(.74 .87)"/>
+      <use href="#back-gable" x="232" y="13"/>
+      <use href="#back-gable" x="253" y="13"/>
+      <use href="#back-inn" x="273" y="16"/>
+      <use href="#back-row" x="301" y="13"/>
+      <use href="#back-mill" x="338" y="12"/>
+      <use href="#back-inn" x="358" y="16"/>
+      <use href="#steeple" transform="translate(387 -2)"/>
+      <use href="#back-gable" x="401" y="15"/>
+      <use href="#back-mill" x="427" y="14"/>
+      <use href="#back-gable" x="455" y="11"/>
+      <use href="#back-row" x="471" y="13"/>
+      <use href="#back-mill" x="506" y="12"/>
+      <use href="#back-row" x="526" y="11"/>
+      <use href="#back-gable" x="562" y="13"/>
+      <use href="#back-inn" x="578" y="15"/>
+      <use href="#back-mill" x="603" y="12"/>
+      <use href="#back-gable" x="627" y="11"/>
+      <use href="#lantern-tower" transform="translate(656 -2.2) scale(.94 .86)"/>
+      <use href="#back-gable" x="666" y="9"/>
+      <use href="#back-row" x="683" y="12"/>
+      <use href="#back-inn" x="721" y="14"/>
+      <use href="#back-mill" x="752" y="11"/>
+      <use href="#back-row" x="783" y="15"/>
+      <use href="#back-gable" x="829" y="13"/>
+      <use href="#back-mill" x="846" y="15"/>
+      <use href="#steeple" transform="translate(871 1.5) scale(.85 .82)"/>
+      <use href="#distant-firs" transform="translate(878 21) scale(.78 .68)"/>
+      <use href="#back-gable" x="901" y="12"/>
+      <use href="#back-mill" x="920" y="10"/>
+      <use href="#back-inn" x="952" y="9"/>
+      <use href="#back-row" x="977" y="14"/>
+      <use href="#back-mill" x="1015" y="12"/>
+      <use href="#back-gable" x="1040" y="9"/>
+      <use href="#steeple" transform="translate(1073 -2) scale(.89 1.03)"/>
+
+      <!-- Leave the valley open between the outermost cars. -->
+      <use href="#back-gable" x="1096" y="10"/>
+      <use href="#distant-firs" transform="translate(1110.5 18) scale(.83 .76)"/>
+      <use href="#distant-firs" transform="translate(1162 19) scale(-.98 .54)"/>
+      <use href="#back-inn" x="1165" y="6.4"/>
+      <use href="#lantern-tower" transform="translate(1195 -2.35) scale(.91 1.1)"/>
+      <use href="#back-gable" x="1204" y="13"/>
+      <use href="#back-row" x="1223" y="12"/>
+      <use href="#back-mill" x="1263" y="13"/>
+      <use href="#back-inn" x="1293" y="12"/>
+      <use href="#back-gable" x="1332" y="11"/>
+      <use href="#steeple" transform="translate(1355 .6) scale(.85 .78)"/>
+      <use href="#back-mill" x="1363" y="11"/>
+      <use href="#back-inn" x="1386" y="11"/>
+      <use href="#lantern-tower" transform="translate(1420 5) scale(1.2 .78)"/>
+      <use href="#back-gable" x="1431" y="12"/>
+      <use href="#back-row" x="1451" y="13"/>
+      <use href="#back-gable" x="1489" y="11"/>
+      <use href="#back-inn" x="1508" y="14"/>
+    </g>
+    <path d="M0 12H1536V45H0Z" fill="url(#mist)"/>
+  </g>
+  <!-- West end. A timber house, a florist, a walk-up and a conservatory. -->
+  <use href="#pines" transform="translate(34 45)"/>
+  <g transform="translate(52)">
+    <path d="M0 45V25h43v20Z" class="teal"/>
+    <path d="M0 25h43v3H0Zm0 13h43v6H0ZM41 28h2v11h-2Z" class="shade"/>
+    <path d="M1 30h41M1 33h41M1 36h41" stroke="var(--frost)" opacity=".32" stroke-width=".58"/>
+    <use href="#chimney" x="7" y="7.5"/>
+    <path d="M-2 26l4-9 9-5h22l8 5 4 9Z" class="roof"/>
+    <path d="M2 17l9-5h22l8 5ZM-2 26l4-9h3l-2 9Z" class="blue"/>
+    <path d="M-2 24l4-7 9-5q7-.9 11 0h11l8 5 3 6M0 26h43" class="cap"/>
+    <use href="#hall-dormer" transform="translate(10 5)" class="pane"/>
+    <use href="#hall-dormer" transform="translate(32 5)" class="lit room" style="--period:28s;--phase:-21s"/>
+    <path d="M4 29h2v8H4Zm8 0h2v8h-2Zm15 0h2v8h-2Zm8 0h2v8h-2Z" class="pine"/>
+    <use href="#sash" x="9" y="36.5" class="pane"/>
+    <use href="#sash" x="32" y="36.5" class="lit"/>
+    <path d="M15.5 42V27l6-4 6 4v15Z" class="roof"/>
+    <path d="M15.5 28V42m12-14v14" class="stone"/>
+    <path d="M14 28l7.5-6 7.5 6" class="ledge"/>
+    <use href="#stoop" transform="translate(21.5 41.4) scale(.92)" color="var(--berry)"/>
+    <use href="#wreath" transform="translate(21.5 27) scale(.64)"/>
+    <use href="#hall-planter" transform="translate(37.8 7.4) scale(.88)"/>
+  </g>
+  <g transform="translate(95)">
+    <path d="M0 45V19h29v26Z" class="sand"/>
+    <path d="M-1 20v-4h7v-4h16v4h7v4Z" class="brown"/>
+    <path d="M0 18h28" stroke="var(--cream)" stroke-dasharray="1 2.2" stroke-width="1.5"/>
+    <path d="M-1 16h7v-4h16v4h6" class="ledge"/>
+    <use href="#wreath" x="14" y="16.5"/>
+    <g transform="translate(14.5 27.3) scale(.84 .82)">
+      <use href="#sash" x="-10" class="pane"/>
+      <use href="#sash" class="pane"/>
+      <use href="#sash" x="10" class="lit"/>
+    </g>
+    <path d="M1 44V32h27v12Z" class="pine"/>
+    <path d="M2.4 40V32H19v8Zm18.4 0v-8h5.7v8Z" class="lit"/>
+    <path d="M10.5 32v8m13-8v8" class="joinery"/>
+    <path d="M3 40v-2h6v2Zm9 0v-2h6v2Z" class="brown"/>
+    <path d="M3.3 38 3 35l2.5 2 1.8-3 .3 2.7 2-1.6L9 38Zm9 0-.8-3 2.8 1.6.7-2.8 1 3 2.2-2-.5 3.2Z" class="branch"/>
+    <path d="M4 36h.1m3-.7h.1m6.6.6h.1m3 .8h.1" stroke="var(--berry)" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M1 40.2h18m2 1h5" class="stone"/>
+    <use href="#awning" transform="translate(14.5 32) scale(1 .8)" color="var(--copper)"/>
+  </g>
+  <g transform="translate(124)">
+    <use href="#smoke" transform="translate(6.6 4.7) scale(.76)" style="--breeze:7s;--rise:4.3s;--phase:-1.3s"/>
+    <use href="#chimney" x="6.6" y="5"/>
+    <path d="M0 45V10h28v35Z" class="brick"/>
+    <path d="M-1 13V9h30v4ZM0 40h28v4H0Z" class="brown"/>
+    <path d="M0 12h28" stroke="var(--sand)" stroke-width="2.25" stroke-dasharray="2 2.35"/>
+    <path d="M-1 9q6-1 13 0t17 0" class="cap"/>
+    <path d="M0 14h28v.9H0Zm0 8h18v2H0Zm0 9h18v2H0ZM26 14h2v27h-2Z" class="shade"/>
+    <g transform="translate(14 21.3) scale(.82 .8)">
+      <use href="#sash" x="-10" class="pane"/>
+      <use href="#sash" class="lit room" style="--period:19s;--phase:-7.2s"/>
+      <use href="#sash" x="10" class="pane"/>
+      <use href="#sash" x="-10" y="11.4" class="lit"/>
+      <use href="#sash" y="11.4" class="pane"/>
+      <use href="#sash" x="10" y="11.4" class="lit"/>
+      <use href="#sash" x="-10" y="22.8" class="pane"/>
+      <use href="#sash" y="22.8" class="lit"/>
+    </g>
+    <use href="#door" transform="translate(22.5 42.8) scale(.79)"/>
+    <!-- Open iron fire escape with alternating flights and snowy railings. -->
+    <path d="M-.4 22h18M-.4 31h18M1 22l13 9L1 40h16" stroke="var(--deep)" stroke-width="1.02"/>
+    <path d="M0 18.8h17v3.3M1 18.8l13 9-13 9V40M0 27.8h17v3.3M1 37h16v3" class="joinery"/>
+    <path d="M1 20.5h15M1 29.5h15M1 38.5h15" stroke="var(--roof)" stroke-width="3" stroke-dasharray=".56 2.45"/>
+    <path d="M1 18.5h5.5m3 9h7M1 36.8h5" stroke="var(--snow)" stroke-width=".75"/>
+  </g>
+  <g transform="translate(152)">
+    <path d="M0 45V23h28l8 9v13Z" class="plum"/>
+    <path d="M0 29v-6h27l6 6Z" class="roof"/>
+    <path d="M3 29l3-6m3 6 2-6m4 6 1-6m5 6v-6" stroke="var(--wire)" stroke-width=".8"/>
+    <path d="M0 23h27l8 8M0 29h32" class="ledge"/>
+    <path d="M2 40v-9h25v9Z" class="pane"/>
+    <path d="M3 39v-7h5v7Zm12 0v-7h5v7Z" class="lit"/>
+    <path d="M2 34h25M8 31v9m6-9v9m6-9v9M2 40h24" class="stone"/>
+    <use href="#swag" transform="translate(10 30.7) scale(.96 .76)"/>
+  </g>
+  <use href="#rail" x="191" y="45"/>
+  <use href="#catenary" class="string"/>
+  <use href="#catenary" class="bulbs"/>
+  <use href="#spruce" transform="translate(174 45) scale(.57)"/>
+  <use href="#ribbon-fir" transform="translate(188 45) scale(.95)" style="--phase:-1.3s"/>
+
+  <!-- A corner bay, a clapboard gable, paired dormers and an arched reading room. -->
+  <g transform="translate(239)">
+    <path d="M0 45V17h32v28Z" class="plum"/>
+    <path d="M-1 18v-4h33v4Z" class="roof"/>
+    <path d="M0 16h32" stroke="var(--blue)" stroke-width="2.1" stroke-dasharray="2 2"/>
+    <path d="M0 14h32" class="ledge"/>
+    <path d="M0 18h32v2H0Zm17 2h5v24h-5Z" class="shade"/>
+    <use href="#bay" x="11" y="43.5" color="var(--rose)"/>
+    <path d="M.8 23.8 11 13l10.2 10.8Z" class="roof"/>
+    <path d="M.8 23.8 11 13l10.2 10.8" class="ledge"/>
+    <use href="#roundel" transform="translate(11 18.5) scale(.74)" class="lit"/>
+    <use href="#hall-window" x="26.5" y="28.4" class="pane"/>
+    <use href="#door" x="26.5" y="43.1"/>
+    <path d="M2 37.7h18M2 41h18" stroke="var(--pine)" stroke-width="1.25"/>
+    <path d="M3 39.3h16" stroke="var(--pine)" stroke-width="3.3" stroke-dasharray=".76 1.8"/>
+    <path d="M1.5 37.3q4-.8 9 0H19" class="stone"/>
+  </g>
+  <g transform="translate(271)">
+    <path d="M0 45V24l10-12 10 12v21Z" class="blue"/>
+    <path d="M0 26h20M0 29h20M0 32h20M0 35h20M0 38h20M0 41h20" stroke="var(--ice)" stroke-width=".7"/>
+    <path d="M0 29V24l10-12 10 12v5L10 17Z" class="shade"/>
+    <path d="M-1 26 10 13l11 13" stroke="var(--roof)" stroke-width="3"/>
+    <path d="M-1 25 10 12l11 13" class="cap"/>
+    <use href="#roundel" x="10" y="21.4" class="lit"/>
+    <use href="#sash" transform="translate(5.5 31.7) scale(.82 .8)" class="lit room" style="--period:34s;--phase:-11s"/>
+    <use href="#sash" transform="translate(14.5 31.7) scale(.82 .8)" class="pane"/>
+    <use href="#stoop" transform="translate(10 43) scale(.8)" color="var(--berry)"/>
+    <use href="#hall-planter" transform="translate(3 8.5) scale(.8)"/>
+  </g>
+  <g transform="translate(291)">
+    <path class="brown" d="M0 45V19h40v26Z"/>
+    <use href="#smoke" transform="translate(30 3.8) skewX(-38) scale(-.74 .69)" style="--breeze:9s;--rise:4.9s;--phase:-4.3s"/>
+    <use href="#chimney" x="30" y="4"/>
+    <path class="roof" d="M0 20 4 9h32l4 11Z"/>
+    <path d="M4 9 0 20h4l4-11Zm32 0 4 11h-4L32 9Z" class="blue"/>
+    <path d="M4 9q8-1 14 0h18M0 20h40" class="ledge"/>
+    <path d="M4 9q10-1 19-.4-2 2-6 1.8l-7 .5-3.1.1L3 12Z" class="snow"/>
+    <path d="M0 20.8h40V23H0Zm0 10h40v1.6H0ZM0 40h40v4H0Z" class="shade"/>
+    <g transform="translate(10 19)">
+      <use href="#sash" class="lit"/>
+      <use href="#sash" x="20" class="lit"/>
+      <path d="M-5-7 0-10l5 3ZM15-7l5-3 5 3Z" class="copper"/>
+      <path d="M-5-7 0-10l5 3m10 0 5-3 5 3" class="ledge"/>
+    </g>
+    <use href="#sash" x="7.5" y="30" class="lit"/>
+    <use href="#sash" x="32.5" y="30" class="pane"/>
+    <path d="M2 23h2v7H2Zm9 0h2v7h-2Zm16 0h2v7h-2Zm9 0h2v7h-2Z" class="pine"/>
+    <path d="M15 30v-7h10v7Z" class="pane"/>
+    <path d="M18.3 23v7m3.4-7v7M15 25.6h10M2 31h36" class="stone"/>
+    <use href="#hall-window" x="7.5" y="39.7" class="pane"/>
+    <use href="#hall-window" x="32.5" y="39.7" class="lit room" style="--period:27s;--phase:-15s"/>
+    <use href="#door" x="20" y="43"/>
+    <use href="#swag" transform="translate(20 29.6) scale(.79 .75)"/>
+    <use href="#porch-light" transform="translate(13.4 35) scale(.74)"/>
+    <use href="#porch-light" transform="translate(26.6 35) scale(.74)"/>
+  </g>
+  <g transform="translate(331)">
+    <path class="sand" d="M0 45V23h34v22Z"/>
+    <path d="M0 25V20l17-6 17 6v5Z" class="roof"/>
+    <path d="M2 21l15-4.8L32 21Z" class="teal"/>
+    <path d="M0 20l17-6 17 6" class="cap"/>
+    <path d="M1 22.8h32" stroke="var(--ice)" stroke-width="1.9" stroke-dasharray="1.7 2"/>
+    <use href="#star" transform="translate(17 19.5) scale(.56)"/>
+    <path d="M0 25h34v1.5H0Zm0 15h34v4H0Z" class="shade"/>
+    <path d="M2.5 40v-8.5a4.5 4.5 0 0 1 9 0V40Zm20 0v-8.5a4.5 4.5 0 0 1 9 0V40Z" class="lit" stroke="var(--brown)" stroke-width=".86"/>
+    <path d="M2.5 32h9m11 0h9M7 27v5m20-5v5" class="joinery"/>
+    <use href="#books" x="7" y="36.2"/>
+    <use href="#books" transform="translate(7 39.8) scale(-1 1)"/>
+    <use href="#books" x="27" y="39.8"/>
+    <path d="M12.5 43V31.5a4.5 4.5 0 0 1 9 0V43Z" class="brown"/>
+    <use href="#door" transform="translate(17 43.2) scale(.87 1.13)"/>
+    <path d="M1.5 40H12m10 0h10.5" class="ledge"/>
+  </g>
+  <use href="#elm" transform="translate(369 45) scale(-.93 .93)"/>
+  <use href="#silver-fir" transform="translate(383 45) scale(-.47 .58)"/>
+  <!-- A bandstand with a fluted copper roof and suspended lantern. -->
+  <g transform="translate(409 44)">
+    <path d="M-17 0h34m-32-3h30" stroke="var(--roof)" stroke-width="3"/>
+    <path d="M-13-4v-18M-5-4v-18M5-4v-18M13-4v-18" class="sill"/>
+    <circle cy="-12" r="13" fill="url(#glow)" opacity=".66"/>
+    <path d="M0-37v8M-15-9h30M-15-5h30" stroke="var(--copper)" stroke-width="1.6"/>
+    <path d="M-14-6l3-3 3 3 3-3 3 3 2-3 2 3 3-3 3 3 3-3 3 3" stroke="var(--branch)" stroke-width=".93"/>
+    <g class="pennant">
+      <path d="M0-36q6-3 10 0l-3 2 3 2Q5-34 0-32Z" class="berry"/>
+      <path d="M.6-36q2-1.3 4.2-.9l-.6 3.9-3.6.7Z" fill="#ffb16e" opacity=".29"/>
+    </g>
+    <path d="M-18-19Q-8-22 0-31 7-22 18-19v2h-36Z" fill="url(#hall-dome)"/>
+    <path d="M-9-18Q-1-26 0-31q1 6 9 13M0-31v20" stroke="var(--pine)" stroke-width=".9"/>
+    <path d="M-18-19Q-8-22 0-31 7-22 18-19M-16-3h32" class="cap"/>
+    <path d="M-18-17q3 4 6 0 3 4 6 0 3 4 6 0 3 4 6 0 3 4 6 0 3 4 6 0Z" class="pine"/>
+    <path d="M-15-17h30" class="bulbs" style="stroke-dasharray:.1 5.9"/>
+    <use href="#porch-light" y="-12.2"/>
+    <path d="M-15-9h14m5 0h11" class="stone"/>
+  </g>
+
+  <!-- The phone crop starts here, at the edge of a row of bay windows. -->
+  <use href="#pine" transform="translate(432 45) scale(-.83 .89)"/>
+  <g transform="translate(462)">
+    <path d="M0 45V19h34v26Z" class="brick"/>
+    <path d="M0 20h34v2H0Zm0 20h34v4H0Zm13-16 5-4v24h-5Z" class="shade"/>
+    <use href="#smoke" transform="translate(25 3.8) scale(.76)" style="--breeze:8s;--rise:5.5s;--phase:-2.4s"/>
+    <use href="#chimney" x="25" y="4"/>
+    <path d="M-1 20 4 9h26l5 11Z" class="roof"/>
+    <path d="M4 9h26l-4 3H3Z" class="blue"/>
+    <path d="M-1 19 4 9q6-.7 11 0h15M0 20h34" class="ledge"/>
+    <path d="M4 9.5q6-1 12-.4l3 1.4q-3 .8-5-.2L7 11l-2 .2-3 2.7Z" class="snow"/>
+    <use href="#hall-dormer" x="10" class="lit room" style="--period:23s;--phase:-10s"/>
+    <use href="#hall-dormer" x="23" class="pane"/>
+    <use href="#sash" x="7.5" y="30" class="lit"/>
+    <path d="M2.5 23h1.7v6H2.5Zm8.3 0h1.7v6h-1.7Z" class="pine"/>
+    <use href="#stoop" transform="translate(7.5 42) scale(.86)" color="var(--pine)"/>
+    <use href="#bay" x="23.5" y="43" color="var(--rose)"/>
+    <use href="#swag" transform="translate(23.5 33) scale(.94 .82)"/>
+  </g>
+  <!-- A polygonal turret with a copper cap, flanking a stone townhouse. -->
+  <g transform="translate(496)">
+    <path d="M0 45V15h34v30Z" class="sand"/>
+    <path d="M0 15h34v4H0Zm16 3 5 .4v25h-5Z" class="shade"/>
+    <path d="M4 17 7 11h22l5 6Z" class="roof"/>
+    <path d="M7 11h22l4 4M0 17h34" class="ledge"/>
+    <use href="#hall-window" x="26.5" y="28.4" class="lit room" style="--period:31s;--phase:-3s"/>
+    <use href="#door" transform="translate(26.5 42.8) scale(.94)"/>
+    <path d="M1 43V16h17v27Z" class="rose"/>
+    <path d="M1 17h5v26H1Zm12 0h5v26h-5ZM1 17h17v2H1Z" class="shade"/>
+    <path d="M2 26v-5l3-1v6.6Zm12 .6V20l3 1v5ZM7.2 37.5v-6h4.6v6Z" class="pane"/>
+    <path d="M7 26.6V20h5v6.6Zm-5 10v-5h3v6Zm12 1v-6h3v5Z" class="lit"/>
+    <path d="M2 23l4-.8h7l4 .8M2 34h15M9.5 20v6.6m0 4.9v6" class="joinery"/>
+    <path d="M0 27.5l6 1h7l6-1M0 38l6 1h7l6-1" class="sill"/>
+    <path d="M-1 16 9.5 2 20 16l-6 1H5Z" fill="url(#hall-dome)"/>
+    <path d="M5 17 9.5 2 14 17M9.5 2V-.7" stroke="var(--copper)" stroke-width=".92"/>
+    <path d="M-1 16 9.5 2l4.8 6.4-4.1-2.7-3.1 3-.1-1.4Z" class="snow"/>
+    <path d="M-1 16 9.5 2l10.5 14" stroke="var(--ice)" stroke-width=".57"/>
+    <path d="M-1 16l6 1h9l6-1" class="ledge"/>
+    <path d="M9.5 2V0" stroke="var(--star)" stroke-width=".92"/>
+    <circle cx="9.5" cy="-.6" r="1.3" fill="var(--star)"/>
+  </g>
+  <!-- A bookshop under a stepped gable. -->
+  <g transform="translate(530)">
+    <path d="M0 45V19h5v-4h5v-4h8v4h5v4h5v26Z" class="plum"/>
+    <path d="M0 21h7v-4h5v-4h4v4h5v4h7M2 28h24" stroke="var(--roof)" stroke-width="1.4"/>
+    <path d="M0 19h5v-4h5v-4h8v4h5v4h5" class="ledge"/>
+    <use href="#wreath" x="14" y="17.4"/>
+    <g transform="translate(14 26.9) scale(.8 .7)">
+      <use href="#sash" x="-10" class="lit room" style="--period:20s;--phase:-16s"/>
+      <use href="#sash" class="pane"/>
+      <use href="#sash" x="10" class="pane"/>
+    </g>
+    <path d="M1 44V31h26v13Z" class="roof"/>
+    <path d="M2.3 41v-8.5h8V41Zm15.4 0v-8.5h8V41ZM12 39v-6h4v6Z" class="lit"/>
+    <use href="#books" x="6.3" y="37.5"/>
+    <use href="#books" x="6.3" y="41"/>
+    <use href="#books" transform="translate(21.7 41) scale(-1 1)"/>
+    <path d="M21.7 33v2" class="joinery"/>
+    <use href="#star" stroke="var(--brown)" stroke-width="1.2" transform="translate(21.7 35.6) scale(.34)"/>
+    <path d="M14 34v5" class="joinery"/>
+    <path d="M12 40.6h4" class="stone"/>
+    <use href="#awning" transform="translate(14 32.2) scale(1 .82)" color="var(--berry)"/>
+  </g>
+  <g transform="translate(558)">
+    <path d="M0 45V26h33v19Z" class="teal"/>
+    <path d="M0 26v-4l6-4h21l6 8Z" class="roof"/>
+    <path d="M2 26l7-8m3 8 3-8m6 8-1-8" stroke="var(--wire)" stroke-width=".8"/>
+    <path d="M0 22l6-4q7 1 11 .1L27 18l6 7M0 26h33" class="ledge"/>
+    <path d="M0 27h31v2H0Zm2 14V30h12v11Z" class="shade"/>
+    <path d="M3 40V31h10v9Z" class="lit"/>
+    <path d="M3 34h10M6 31v9m4-9v9" class="joinery"/>
+    <path d="M1.7 40.3H14" class="sill"/>
+    <use href="#door" x="20" y="44"/>
+    <use href="#porch-light" transform="translate(15 31) scale(.72)"/>
+  </g>
+  <use href="#silver-fir" transform="translate(591 45) scale(.91 .94)"/>
+  <use href="#spruce" transform="translate(579 45) scale(-.55 .62)"/>
+
+  <!-- The openings match the river clip below. A recessed inner rim shades the water. -->
+  <path d="M596 43V29H688V43Z" fill="url(#river)"/>
+  <path d="M592 44V32Q642.5 11 693 32V44H687Q678 27 669 44H664Q642 15 621 44H616Q607 27 598 44Z" fill="url(#bridge-vault)"/>
+  <ellipse cx="642.5" cy="31" rx="21" ry="5" fill="url(#open-sky)" opacity=".6"/>
+  <g fill="url(#glow)" opacity=".81">
+    <ellipse cx="607" cy="36" rx="10" ry="6"/>
+    <ellipse cx="678" cy="36" rx="10" ry="6"/>
+  </g>
+  <path d="M592 43V32Q642.5 11 693 32V43H688.6Q678 21.6 667.4 43H665Q642.5 11.6 620 43H617.6Q607 21.6 596.4 43Z" fill="url(#bridge-stone)"/>
+  <path d="M592 36h6m-2 0v4m15-10h15m-12 4h11m-6 0v3m-4-7v4m45-4h14m-14 4h11m-5 0v3m4-7v4m17 2h6m-3 0v4"
+        stroke="var(--roof)" stroke-width=".7" opacity=".58"/>
+  <use href="#side-arch" x="607"/>
+  <use href="#side-arch" x="678"/>
+  <g transform="translate(642.5)">
+    <path d="M-24 42Q0 7.2 24 42L22.5 43Q0 11.6-22.5 43Z" fill="url(#bridge-rim)"/>
+    <path d="M-22.4 43Q0 12 22.4 43" stroke="var(--deep)" stroke-width=".95"/>
+    <path d="M-21 38l1.5 1.1M-17 33.4l1.6 1.3M-12 29l1.4 1.8M-6.4 25.8l1 2.4M6.4 25.8l-1 2.4M12 29l-1.4 1.8M17 33.4l-1.6 1.3M21 38l-1.5 1.1"
+          stroke="var(--roof)" stroke-width=".85" opacity=".8"/>
+    <use href="#keystone" y="23.7"/>
+  </g>
+  <g fill="url(#glow)" opacity=".38">
+    <ellipse cx="607" cy="27.6" rx="14" ry="9"/>
+    <ellipse cx="679" cy="27.6" rx="14" ry="9"/>
+  </g>
+  <use href="#bridge-rosette" x="620.5" y="30.3"/>
+  <use href="#bridge-rosette" x="664.5" y="30.3"/>
+  <!-- Two halves of the ironwork meet under the wreath at x = 643. -->
+  <path d="M594 32.7Q642.5 13.1 692 32.7" stroke="var(--roof)" stroke-width="2.4"/>
+  <use href="#bridge-rail"/>
+  <use href="#bridge-rail" transform="translate(1286) scale(-1 1)"/>
+  <path d="M594 31.8Q643 11.8 692 31.8" stroke="var(--ice)" stroke-width="2.4"/>
+  <path d="M594 30.9Q643 10.9 692 30.9" class="cap"/>
+  <path d="M611 13.4q7.4-3.5 14-3.2l3 .2-6.6 1.2ZM651 9.2Q660 7.6 673 13.5L660 11Z" class="snow"/>
+  <g transform="translate(643 15)">
+    <circle r="4.25" fill="var(--far)" stroke="var(--pine)" stroke-width="2.8"/>
+    <circle r="4.2" stroke="var(--branch)" stroke-width="2.1" stroke-dasharray="2.3 1.5"/>
+    <path d="M-4.2 0h.1M-2.9 3h.1M0 4.3h.1M2.9 3h.1M4.2 0h.1" stroke="var(--lit)" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M-.7-5Q-2-2-4.1-1.7l1.8.25L-2 .1 0-3.7l1.9 3.6.3-1.4 2 .3Q2-2.4.7-5Z" fill="#ac394b"/>
+    <path d="M0-5.8c-3-2.2-4.3-2.1-4.2.6.1 2.4 1.9 1.7 4.2.6 2.3 1.1 4.1 1.8 4.2-.6.1-2.7-1.2-2.8-4.2-.6Z" fill="#e24f50"/>
+    <path d="M-3-5.8l2.6.8-2.8.2ZM3-5.8l-2.6.8 2.8.2Z" fill="#b83545"/>
+    <circle cy="-5.1" r="1.1" fill="var(--light)"/>
+  </g>
+  <use href="#bridge-lantern" x="607" y="26.8"/>
+  <use href="#bridge-lantern" transform="translate(679 26.8) scale(-1 1)"/>
+  <use href="#silver-fir" transform="translate(694 45) scale(.6 .68)"/>
+
+  <!-- University. The clock layer in index.html centres its hands at (768, 6). -->
+  <g transform="translate(768)">
+    <use href="#hall-wing"/>
+    <use href="#hall-wing" transform="scale(-1 1)"/>
+    <use href="#hall-dormer" x="-39" class="lit room" style="--period:21s;--phase:-11s"/>
+    <use href="#hall-dormer" x="-26" class="pane"/>
+    <use href="#hall-dormer" x="26" class="lit"/>
+    <use href="#hall-dormer" x="39" class="lit"/>
+    <g transform="translate(0 30) scale(.9 .8)">
+      <use href="#hall-window" x="-53" class="lit"/>
+      <use href="#hall-window" x="-42" class="pane"/>
+      <use href="#hall-window" x="-31" class="lit"/>
+      <use href="#hall-window" x="31" class="lit"/>
+      <use href="#hall-window" x="42" class="lit room" style="--period:31s;--phase:-20.3s"/>
+      <use href="#hall-window" x="53" class="pane"/>
+    </g>
+    <g transform="translate(0 39.9)">
+      <use href="#hall-window" x="-47.7" class="pane"/>
+      <use href="#hall-window" x="-37.8" class="lit"/>
+      <use href="#hall-window" x="-27.9" class="lit"/>
+      <use href="#hall-window" x="27.9" class="pane"/>
+      <use href="#hall-window" x="37.8" class="lit"/>
+      <use href="#hall-window" x="47.7" class="lit"/>
+    </g>
+    <use href="#hall-garland"/>
+    <use href="#hall-garland" transform="scale(-1 1)"/>
+
+    <!-- Copper cupola and the stone surround of the clock. -->
+    <path d="M-17.5 20q4-3 4.5-9h26q.5 6 4.5 9Z" class="brick"/>
+    <path d="M-18 20q4.5-3 5.5-9m25 0q1 6 5.5 9" stroke="var(--cream)" stroke-width="1.3"/>
+    <path d="M-13 20V-3h26v23Z" class="brown"/>
+    <path d="M-12 17V-2.9h24V17Z" class="brick"/>
+    <path d="M-12-2.4h2.3v18.6H-12Zm21.7 0H12v18.6H9.7Z" fill="var(--cream)"/>
+    <path d="M-13-3h26v1.7h-26Zm0 17.4h26v2h-26Z" class="sand"/>
+    <path d="M-14 15.1h28" stroke="var(--snow)" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M-8.4-1.6l.82.9-.82.9-.82-.9ZM8.4-1.6l.82.9-.82.9-.82-.9ZM-8.4 11.8l.82.9-.82.9-.82-.9ZM8.4 11.8l.82.9-.82.9-.82-.9Z" class="cream"/>
+    <circle cy="6" r="9.8" fill="var(--reflection)" stroke="var(--brown)" stroke-width=".58"/>
+    <path d="M-13-3.1Q-11-9.2 0-10.4 11-9.2 13-3.1Z" fill="url(#hall-dome)"/>
+    <path d="M-7.5-3.4Q-6.3-8.2 0-10q6.3 1.8 7.5 6.6M0-10v7" stroke="var(--pine)" stroke-width=".75"/>
+    <path d="M-13.2-3.2Q-10-10.6 0-10.6q6.3.8 9.3 4.1L6.5-7l-4.1-1.6-.6.7L-1-8q-2.1 1.6-5.8 1.6l-3.1 2.5Z" class="snow"/>
+    <path d="M-13-3.6Q-10-10.6 0-10.6q8.4.7 12.6 6.7" stroke="var(--ice)" stroke-width=".58"/>
+    <path d="M0-12v3" stroke="var(--star)" stroke-width="1.2"/>
+    <circle cy="-12" r="1.45" fill="var(--star)"/>
+    <circle cx="-.38" cy="-12.46" r=".55" fill="var(--lit)"/>
+    <path d="M-14-3.55h28" stroke="var(--roof)" stroke-width="1.55"/>
+    <path d="M-14.4-4.1h28.8" stroke="var(--snow)" stroke-width="1.42" stroke-linecap="round"/>
+
+    <!-- A fanlight over the double doors, recessed between two pairs of columns. -->
+    <path d="M-21 41V24h42v17Z" fill="url(#hall-recess)"/>
+    <path d="M-5.6 40v-7.5a5.6 5.6 0 0 1 11.2 0V40Z" class="cream"/>
+    <path d="M-4.8 40v-7.5a4.8 4.8 0 0 1 9.6 0V40Z" class="pane"/>
+    <path d="M-4.35 32.2a4.35 4.35 0 0 1 8.7 0Z" class="lit"/>
+    <path d="M-3.2 29.2 0 32.2l3.2-3M0 28v4.2" stroke="var(--brown)" stroke-width=".6"/>
+    <path d="M-4 33.25h3.5v4H-4Zm4.5 0H4v4H.5Z" class="lit"/>
+    <path d="M-4 38.6h3.5m1 0H4" stroke="var(--sand)" stroke-width="1"/>
+    <path d="M-1 36.2v.6m2-.6v.6" stroke="var(--brown)" stroke-width=".78" stroke-linecap="round"/>
+    <path d="M-1.2 26.4h2.4L.8 28h-1.6Z" class="cream"/>
+    <use href="#hall-pillar" x="-18"/>
+    <use href="#hall-pillar" x="-8"/>
+    <use href="#hall-pillar" x="8"/>
+    <use href="#hall-pillar" x="18"/>
+    <use href="#hall-sconce" x="-13"/>
+    <use href="#hall-sconce" x="13"/>
+
+    <!-- An open book in the tympanum. -->
+    <path d="M-22 25.3v-3L0 15.9l22 6.4v3Z" class="cream"/>
+    <path d="M-22.9 23.2 0 16l22.9 7.2" stroke="var(--brown)" stroke-width="1.5"/>
+    <path d="M-23 22.6 0 15.7l23 6.9" stroke="var(--snow)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M-15.5 23 0 18.1 15.5 23Z" class="pine"/>
+    <path d="M-4.9 20.1q2.6-.8 4.9.9 2.3-1.7 4.9-.9v2.7q-2.3-.6-4.9.8-2.6-1.4-4.9-.8Z" fill="var(--reflection)"/>
+    <path d="M-3.9 19.5q2-.3 3.6.9V23q-1.6-1.3-3.6-1Zm7.8 0q-2-.3-3.6.9V23q1.6-1.3 3.6-1Z" fill="var(--lit)"/>
+    <path d="M-21.6 24.9h43.2" stroke="var(--sand)" stroke-width=".85"/>
+    <!-- The front steps and their two planters overlap the bank below. -->
+  </g>
+  <use href="#pine" transform="translate(705 46) scale(.9)"/>
+  <!-- The festive tree stands in the square, in the centre of the phone crop. -->
+  <use href="#rail" x="837" y="45"/>
+  <use href="#spruce" transform="translate(826 45) scale(.79)"/>
+  <use href="#evergreen" transform="translate(845 45) scale(1.17)"/>
+
+  <!-- Beacon Hill. Brick row house with iron balcony, then a slate mansard. -->
+  <g transform="translate(894)">
+    <path d="M0 45V16h27v29Z" class="brick"/>
+    <path d="M0 18h27v2.3H0Zm0 22h27v4H0ZM25 20h2v20h-2Z" class="shade"/>
+    <use href="#smoke" transform="translate(6 8.2) skewX(-14) scale(.79 .94)" style="--breeze:10s;--rise:4.8s;--phase:-1.25s"/>
+    <use href="#chimney" x="6" y="8.5"/>
+    <path d="M-1 18 2 13h22l4 5Z" class="brown"/>
+    <path d="M0 17h27" stroke="var(--sand)" stroke-width="2.7" stroke-dasharray="1.8 2.4"/>
+    <path d="M2 13q5-1 9 0h13M0 18h27" class="ledge"/>
+    <use href="#sash" x="5.6" y="28.4" class="lit room" style="--period:24s;--phase:-7.9s"/>
+    <use href="#sash" x="13.5" y="28.4" class="pane"/>
+    <use href="#sash" x="21.4" y="28.4" class="pane"/>
+    <path d="M2 28.5h23M2 25h23" stroke="var(--pine)" stroke-width="1.05"/>
+    <path d="M3 26.8h21" stroke="var(--pine)" stroke-width="3.3" stroke-dasharray=".77 1.8"/>
+    <path d="M1.3 29h24.4" class="stone"/>
+    <use href="#hall-window" x="13.5" y="39.2" class="lit"/>
+    <use href="#hall-window" x="21.4" y="39.2" class="lit"/>
+    <use href="#door" x="5.6" y="44"/>
+  </g>
+  <g transform="translate(921)">
+    <path d="M0 45V15h33v30Z" class="blue"/>
+    <path d="M0 16h33v3H0Zm16 4h7v24h-7Z" class="shade"/>
+    <path d="M0 17 4 6h25l4 11Z" class="roof"/>
+    <path d="M4 6H29L25 9H3ZM7 9h3v1H7Zm17 2h3v1h-3ZM4 13h3v1H4Z" class="blue"/>
+    <path d="M4 6h25M0 17h33" class="ledge"/>
+    <path d="M3.3 6.6q2.3-2.1 6.1-.4l5-.4 3.1 1.5-8.5.2-2.9 1.4-1.3-.6L2 10Zm18.2-.5q6-1.7 8.3.8l1 3.2-4-2.7-5 .3Z" class="snow"/>
+    <path d="M10 16v-6a6.5 6.5 0 0 1 13 0v6Z" class="plum"/>
+    <path d="M9.6 10a6.9 6.9 0 0 1 13.8 0" class="ledge"/>
+    <use href="#hall-window" transform="translate(16.5 15.6) scale(1.13 1.22)" class="lit room" style="--period:29s;--phase:-17s"/>
+    <use href="#bay" transform="translate(11.9 43) scale(1.08 1.07)" color="var(--plum)"/>
+    <use href="#sash" x="27.5" y="27.8" class="lit"/>
+    <use href="#door" x="27.5" y="42"/>
+    <use href="#wreath" transform="translate(11.9 30.8) scale(.8)"/>
+  </g>
+  <!-- Bakery. A pretzel above the canopy and loaves cooling in the windows. -->
+  <g transform="translate(954)">
+    <path d="M0 45V22h30v23Z" class="rose"/>
+    <use href="#smoke" transform="translate(23.5 13.6) skewX(-37) scale(-1 1.1)" style="--breeze:8.5s;--rise:5.8s;--phase:-4.7s"/>
+    <use href="#chimney" x="23.5" y="14"/>
+    <path d="M0 27v-6h30v6Z" class="roof"/>
+    <path d="M0 21q9-2 14 0t16 0" class="ledge"/>
+    <path d="M1 43V31h28v12Z" class="pine"/>
+    <path d="M2.3 40.2V32h9v8.2Zm16.4 0V32h9v8.2ZM13 39v-7h4v7Z" class="lit"/>
+    <path d="M2 36h9m8 0h9M15 32v7" class="joinery"/>
+    <path d="M3 40q0-3.1 3.8-3.1t3.8 3.1Zm16.6 0q0-2.8 1.9-2.8t1.9 2.8Zm4.1 0q0-3.6 1.7-3.6t1.7 3.6Z" class="brown"/>
+    <path d="M6 37.2 4.7 39m3.7-1.6-1.2 1.8" stroke="var(--cream)" stroke-width=".76"/>
+    <path d="M1 40.5h10m8 0h10" class="stone"/>
+    <use href="#awning" transform="translate(15 31.7) scale(1.07 1)" color="var(--copper)"/>
+    <path d="M8.6 26v-4.3q0-4 6.4-4t6.4 4V26Z" class="pine" stroke="var(--sand)"/>
+    <path d="M12.9 24.4c3.4-2.1 3.5-5.3 5.4-4.1 3.8 2.6-2.4 4.1-3.3 4.1s-7.1-1.5-3.3-4.1c1.9-1.2 2 2 5.4 4.1" stroke="var(--light)" stroke-width="1.03" stroke-linecap="round"/>
+  </g>
+  <!-- A winter garden behind a tall, radial fanlight. -->
+  <g transform="translate(984)">
+    <path d="M0 45V18L13 7l13 11v27Z" class="brown"/>
+    <path d="M0 22V18L13 7l13 11v4L13 11Z" class="shade"/>
+    <path d="M0 21 13 10l13 11M1 41h24" class="sill"/>
+    <path d="M-1 19 13 7l14 12" class="cap"/>
+    <circle cx="13" cy="14" r="2.3" fill="var(--roof)"/>
+    <use href="#star" transform="translate(13 14) scale(.34)"/>
+    <path d="M4 41V26a9 9 0 0 1 18 0v15Z" class="cream"/>
+    <path d="M5 41V26a8 8 0 0 1 16 0v15Z" class="lit"/>
+    <path d="M7.4 40Q9 39 11 35.2l-2 .4 3.1-4.3-1.5.4L13 27l2.8 4.7-1.7-.5 3.2 4.3-2.4-.5q1 2.3 3.8 5Z" class="pine"/>
+    <path d="M8.2 39.5 12 35l-1.8.4 3-6.4 1 4-1-.5 2.7 3.3-2.3-.9 2.7 4.1-4-1Z" class="branch"/>
+    <use href="#star" transform="translate(13 28.5) scale(.39)" stroke="var(--brown)" stroke-width="1.45"/>
+    <path d="M10.8 34q2.2 1.6 4.4-.4M9.6 37.2q3.5 1.9 6.9-.5" stroke="var(--light)" stroke-width=".68"/>
+    <path d="M11.5 36.3h.1m2.8-.4h.1m-.8 3.3h.1" stroke="#fb594d" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M5 26h16M5 32h16M9.5 26v15m7-15v15M13 18v8l-5.8-5.6M13 26l5.8-5.6M9.6 26a3.4 3.4 0 0 1 6.8 0" stroke="var(--brown)" stroke-width=".97"/>
+    <path d="M3.3 41h19.4" class="ledge"/>
+  </g>
+  <g transform="translate(1010)">
+    <path d="M0 45V19h29v26Z" class="sand"/>
+    <path d="M0 20V16h29v4Z" class="roof"/>
+    <path d="M0 16h29" class="ledge"/>
+    <use href="#sash" transform="translate(4 28.7) scale(.78 1)" class="pane"/>
+    <use href="#sash" transform="translate(10.4 28.7) scale(.78 1)" class="lit room" style="--period:26s;--phase:-12.6s"/>
+    <use href="#stoop" transform="translate(7.5 42) scale(.9)" color="var(--copper)"/>
+    <path d="M14 44V20h17v24Z" class="teal"/>
+    <path d="M14 21h17v2H14Zm0 10h17v2H14ZM14 39h17v4H14Z" class="shade"/>
+    <path d="M13 21l3-9h13l3 9Z" fill="url(#hall-dome)"/>
+    <path d="M18 21l2-9m7 9-2-9" stroke="var(--pine)"/>
+    <path d="M13 21h19m-16-9q5-1 8 0h5" class="ledge"/>
+    <use href="#roundel" transform="translate(22.5 16.4) scale(.9)" class="pane"/>
+    <g transform="translate(22.5 30) scale(.84 .89)">
+      <use href="#sash" x="-4.2" class="lit"/>
+      <use href="#sash" x="4.2" class="lit"/>
+      <use href="#sash" x="-4.2" y="10.6" class="pane"/>
+      <use href="#sash" x="4.2" y="10.6" class="lit"/>
+    </g>
+    <path d="M14 31.3h17m-17 9h17" class="stone"/>
+  </g>
+  <!-- A brick lodge with a timbered cross gable facing the fair. -->
+  <g transform="translate(1041)">
+    <use href="#chimney" transform="translate(6.7 9) scale(.8 1)"/>
+    <path d="M0 45V23h31v22Z" class="brick"/>
+    <path d="M0 23h31v4.4H0Zm0 16h31v6H0ZM8.1 26h15V42h-15Z" class="shade"/>
+    <path d="M-.6 25.3 4 14h23l4.6 11.3Z" class="roof"/>
+    <path d="M1 22.8h29M2 20.7h27M3.3 18h24.4" stroke="var(--wire)" stroke-width=".66"/>
+    <path d="M-.5 24.9 4 14q3.7-1.6 8-.5l9 .16 6 .34 4.65 10.77-3.86-4.1-1.42-.11-2.8-2.02-7.7.91-7.57-1.2-2.4 2.24-2.44-.17Z" class="snow"/>
+    <path d="M-.5 25H31.6M0 40h31" class="stone"/>
+    <path d="M.8 28h1.7m4 .9h1.15m15.6 8.86h1.4m3.9-10.06h1.8M.3 38h1.9" stroke="var(--brown)" stroke-width=".97"/>
+    <g transform="translate(0 37)">
+      <use href="#sash" x="4.9" class="lit room" style="--period:32s;--phase:-28s"/>
+      <use href="#sash" x="26.1" class="lit"/>
+      <path d="M1.32-7.3v7.5m7-7.5v7.5m14.28-7.5v7.5m7-7.5v7.5" stroke="var(--pine)" stroke-width="1.1"/>
+      <path d="M1.3.8h7.1m14 0h7.2" stroke="var(--branch)" stroke-width="1.52"/>
+      <path d="M1.3.25q2.2-.8 4 0h3m14 0h3q2-.68 4 0" stroke="var(--snow)" stroke-width=".88"/>
+    </g>
+    <g transform="translate(15.5)">
+      <path d="M-6.75 42V20L0 12l6.75 8v22Z" class="brown"/>
+      <path d="M-5.8 25.2v-5L0 13.8l5.8 6.4v5Z" class="sand"/>
+      <path d="M-5.7 19.6 0 25l5.7-5.4M-5.65 25v-6m11.3 0v6M-7 25h14" stroke="var(--brown)" stroke-width="1.03"/>
+      <use href="#roundel" y="19.3" class="lit"/>
+      <path d="M-8.7 22.7 0 12l8.7 10.7" stroke="var(--brown)" stroke-width="2.85"/>
+      <path d="M-9.2 22.5-.85 12Q0 10.78.85 12l8.35 10.5" class="cap"/>
+      <path d="M-5.8 29h11.6v13H-5.8Z" fill="url(#hall-recess)"/>
+      <use href="#stoop" y="42" color="var(--copper)"/>
+      <path d="M-5.9 30v11m11.8-11v11" stroke="var(--cream)" stroke-width="1.15"/>
+      <path d="M-7.6 30l1.7-4h11.8l1.7 4Z" class="roof"/>
+      <path d="M-7.6 29.5q2.45-1.2 5.2-.3l5.35-.01q2-.59 4.65.31" class="ledge"/>
+      <use href="#wreath" transform="translate(0 26.65) scale(.9)"/>
+      <use href="#porch-light" transform="translate(-5.84 32.7) scale(.65)"/>
+      <use href="#porch-light" transform="translate(5.84 32.7) scale(.65)"/>
+    </g>
+  </g>
+  <!-- The winter fair sits between the bakery and the old market. -->
+  <use href="#pine" transform="translate(1091 45) scale(-.93 .95)"/>
+  <use href="#spruce" transform="translate(1077 45) scale(.61 .7)"/>
+  <!-- The wheel silhouettes against the open valley. -->
+  <g transform="translate(1136 11.1)">
+    <path d="M-9 24H9M-6 15.5l9 8.5m3-8.5-9 8.5" stroke="var(--roof)" stroke-width="1.08"/>
+    <use href="#wheel-leg"/>
+    <use href="#wheel-leg" transform="scale(-1 1)"/>
+    <g class="rotor">
+      <circle r="17.8" stroke="var(--wire)" stroke-width="1.14"/>
+      <circle r="21.1" stroke="var(--roof)" stroke-width="3.12"/>
+      <circle r="21.1" stroke="var(--wire)" stroke-width="2.15"/>
+      <circle r="22.28" stroke="var(--ice)" stroke-width=".83"/>
+      <circle r="19.98" stroke="var(--cream)" stroke-width=".66"/>
+      <use href="#wheel-spoke"/>
+      <use href="#wheel-spoke" transform="rotate(45)"/>
+      <use href="#wheel-spoke" transform="rotate(90)"/>
+      <use href="#wheel-spoke" transform="rotate(135)"/>
+      <use href="#wheel-spoke" transform="rotate(180)"/>
+      <use href="#wheel-spoke" transform="rotate(225)"/>
+      <use href="#wheel-spoke" transform="rotate(270)"/>
+      <use href="#wheel-spoke" transform="rotate(315)"/>
+      <g color="var(--berry)">
+        <g transform="translate(0 -22)"><use class="cabin" href="#gondola"/></g>
+        <g transform="translate(22 0)"><use class="cabin" href="#gondola"/></g>
+        <g transform="translate(0 22)"><use class="cabin" href="#gondola"/></g>
+        <g transform="translate(-22 0)"><use class="cabin" href="#gondola"/></g>
+      </g>
+      <g color="var(--copper)">
+        <g transform="translate(-15.556 -15.556)"><use class="cabin" href="#gondola"/></g>
+        <g transform="translate(15.556 -15.556)"><use class="cabin" href="#gondola"/></g>
+        <g transform="translate(15.556 15.556)"><use class="cabin" href="#gondola"/></g>
+        <g transform="translate(-15.556 15.556)"><use class="cabin" href="#gondola"/></g>
+      </g>
+    </g>
+    <use href="#wheel-hub"/>
+  </g>
+
+  <!-- At the far side of the fair, a lantern crowns the ribbed dome. -->
+  <g transform="translate(1222)">
+    <use href="#pavilion-wing" x="-31"/>
+    <use href="#pavilion-wing" transform="translate(31) scale(-1 1)"/>
+    <g transform="translate(0 38.3) scale(1.09 1.51)">
+      <use href="#hall-window" x="-22.84" class="pane"/>
+      <use href="#hall-window" x="-15.4" class="lit"/>
+      <use href="#hall-window" x="15.4" class="lit room" style="--period:25s;--phase:-9.2s"/>
+      <use href="#hall-window" x="22.84" class="pane"/>
+    </g>
+    <path d="M-28 38.26q2-1 6.2 0m3.45 0h4.93M13.42 38.26h5.38m3 0q1.7-.98 6.2 0" stroke="var(--snow)" stroke-width=".85"/>
+    <path d="M-11.9 42V14h23.8v28Z" class="brown"/>
+    <!-- A little glazed lantern above the snow cap. -->
+    <path d="M0-5.3V1" stroke="var(--brown)" stroke-width=".92"/>
+    <circle cy="-5.5" r="5" fill="url(#glow)" opacity=".55"/>
+    <use href="#star" transform="translate(0 -5.5) scale(.5)"/>
+    <path d="M-2.75 3.8V.5L0-1.75 2.75.5v3.3Z" class="pine"/>
+    <path d="M-3.1.25 0-1.85 3.1.25" class="ledge"/>
+    <path d="M-1.9.9H1.9V4h-3.8Z" class="lit"/>
+    <path d="M0 .7v3.5" stroke="var(--pine)" stroke-width=".72"/>
+    <path d="M-12 15Q-11 5.5-2.6 3.5h5.2Q11 5.5 12 15Z" fill="url(#gold-dome)"/>
+    <g stroke="var(--brown)" stroke-width="1.18" opacity=".8">
+      <path id="dome-ribs" d="M-10.45 14Q-9.4 7-2.1 3.7M-6.5 14Q-5.7 6.9-1 3.7M10.45 14Q9.4 7 2.1 3.7M6.5 14Q5.7 6.9 1 3.7M0 3.5V14"/>
+    </g>
+    <use href="#dome-ribs" x="-.35" stroke="var(--cream)" stroke-width=".66"/>
+    <path d="M-11.72 12.35Q-10.66 6.24-4.1 3.66l2.2-.89q3.47-.66 6.36.97 5.04 1.8 7.07 8.14L8.57 8.3q-2.3-.35-3.9-2.05L2 6.29 0 4.88Q-2.92 7.6-5.35 7.1l-2.71 2.42-1.36-.04Z" class="snow"/>
+    <path d="M-12 13.35h24v3.1h-24Z" class="sand"/>
+    <path d="M-12 14.7h24M-11 16.3h22" stroke="var(--brown)" stroke-width=".65"/>
+    <path d="M-12.5 13.65q3.2-.83 5.5 0l11.5-.24q3.83-.64 8 .24" class="ledge"/>
+    <path d="M-10.9 17h21.8v5.3h-21.8Z" class="brick"/>
+    <path d="M-9.5 21.75v-2.22a1.5 1.5 0 0 1 3 0v2.22Zm4 0v-2.22a1.5 1.5 0 0 1 3 0v2.22Zm8 0v-2.22a1.5 1.5 0 0 1 3 0v2.22Zm4 0v-2.22a1.5 1.5 0 0 1 3 0v2.22Z" class="lit"/>
+    <path d="M-12.54 22.8h25.08v2.47h-25.08Z" class="cream"/>
+    <path d="M-12.65 22.6H12.65" class="ledge"/>
+    <path d="M-9.5 25.3h19v16h-19Z" fill="url(#hall-recess)"/>
+    <path d="M-5.78 41v-8.67a5.78 5.78 0 0 1 11.56 0V41Z" class="cream"/>
+    <path d="M-4.94 32.3a4.94 4.94 0 0 1 9.88 0Z" class="lit"/>
+    <path d="M-4.4 30.1 0 32.45l-1.78-4.7m3.56 0L0 32.45l4.4-2.35" stroke="var(--brown)" stroke-width=".63"/>
+    <path d="M-1.8 32.45a1.8 1.8 0 0 1 3.6 0Z" class="brown"/>
+    <path d="M-5 41v-8.5H5V41Z" class="pine"/>
+    <path d="M-4.29 33.2h3.72v4h-3.72Zm4.86 0h3.72v4H.57Z" class="lit"/>
+    <path d="M-4.1 39h3.46m1.28 0H4.1" stroke="var(--branch)" stroke-width="1.7"/>
+    <path d="M-1.18 37v1.53M1.18 37v1.53" stroke="var(--reflection)" stroke-width=".64"/>
+    <use href="#pavilion-column" x="-10.3"/>
+    <use href="#pavilion-column" x="10.3"/>
+    <use href="#porch-light" transform="translate(-7.12 32.4) scale(.76)"/>
+    <use href="#porch-light" transform="translate(7.12 32.4) scale(.76)"/>
+    <use href="#swag" transform="translate(-5.96 24.4) scale(.62 .72)"/>
+    <use href="#swag" transform="translate(5.96 24.4) scale(.62 .72)"/>
+    <use href="#wreath" transform="translate(0 22) scale(.92)"/>
+    <path d="M-11.7 40.55h23.4v4h-23.4Z" class="blue"/>
+    <path d="M-11.7 40.65h23.4M-13 42.64h26" class="ledge"/>
+  </g>
+  <!-- A glazed market roof and striped canvas over the two outside stalls. -->
+  <g transform="translate(1254)">
+    <path d="M-1 45V21h58v24Z" class="teal"/>
+    <path d="M0 22h54v2H0Zm0 18h54v4H0Z" class="shade"/>
+    <path d="M-1.6 22 3 13h47l7.2 9Z" class="roof"/>
+    <path d="M1.25 21 5 13h43l5.35 8Z" fill="url(#market-glass)"/>
+    <path d="M3.3 20.7 12.5 14h3.8l-9 6.7Zm9 0 8.6-6.7h1.8l-8.6 6.7Zm22.5-.07 8.4-6.73h4.2l-8.44 6.73Z" fill="var(--spark)" opacity=".37"/>
+    <path d="M3 17.45h48M11 13l-3.4 8.2M17 13l-2.1 8.2M23 13l-.9 8.2M32 13l.9 8.2M38 13l2.1 8.2M44 13l3.4 8.2" stroke="var(--roof)" stroke-width=".94"/>
+    <path d="M8.2 13.5V9h36v4.5Z" class="pine"/>
+    <path d="M10.45 11.6h32" stroke="var(--light)" stroke-dasharray="2.6 1.65" stroke-width="2.12"/>
+    <path d="M7.4 9q5.5-1.16 13-.45h14q3.4-.8 10.64.45M-1.7 21l4.7-8h47l6 7" class="ledge"/>
+    <g transform="translate(27.5 19.8)">
+      <path d="M-8.4 2.25v-4.7a8.4 8.4 0 0 1 16.8 0v4.7Z" class="pine"/>
+      <path d="M-6.77.1v-1.93a6.77 6.77 0 0 1 13.54 0V.1Z" class="lit"/>
+      <path d="M-6.5-4.52 0 0l6.5-4.52M-3.5-7.5 0 0l3.5-7.5M0-8.62V0m-6.8-1.88H6.8" stroke="var(--pine)" stroke-width=".72"/>
+      <path d="M-2.84 0a2.84 2.84 0 0 1 5.68 0Z" class="pine"/>
+      <path d="M-8.51-2A8.51 8.51 0 0 1 8.51-2" class="ledge"/>
+    </g>
+    <path d="M-1 22q4-1.26 9-.55L21 21l9-.14 11.5.66q8-.97 14.5.48" class="ledge"/>
+    <use href="#market-bay" x="8" color="var(--brown)"/>
+    <use href="#market-bay" x="21" color="var(--branch)"/>
+    <use href="#market-bay" x="34" color="var(--berry)"/>
+    <use href="#market-bay" x="47" color="var(--brown)"/>
+    <use href="#market-awning" x="8" color="var(--berry)"/>
+    <use href="#market-awning" x="47" color="var(--berry)"/>
+    <!-- Preserves, a small fir, parcels and a loaf. -->
+    <path d="M4.6 38.5v-2.8h2.52v2.8Zm3.68 0v-3.85h2.76v3.85Z" class="brick"/>
+    <path d="M4.5 35.66h2.7m.94-1H11.2" stroke="var(--brown)" stroke-width=".8"/>
+    <path d="M5 37.14h1.68m2-.62h2M4.6 40.1h6.8" class="stone"/>
+    <path d="M17.5 38.5 20 35.4l-1.84.2 2.02-2.55-1.14.07 1.96-3.32 1.96 3.32-1.14-.07 2.02 2.55-1.84-.2 2.5 3.1Z" class="branch"/>
+    <path d="M19.64 36.3 22 35m-1.66-1.47h1.52" stroke="var(--lit)" stroke-width=".68"/>
+    <use href="#star" transform="translate(21 30) scale(.26)"/>
+    <use href="#parcel" transform="translate(35.13 38.46) scale(.59 .82)" color="var(--branch)"/>
+    <use href="#parcel" transform="translate(32.17 38.5) scale(.58 .61)" color="var(--berry)"/>
+    <path d="M43.5 38.7q0-2.7 3.2-2.7t3.2 2.7Z" class="brown"/>
+    <path d="M45.6 36.36 45 37.7m2.8-1.5-.6 1.4" stroke="var(--cream)" stroke-width=".6"/>
+    <path d="M1.5 23v18m13-18v18m13-18v18m13-18v18m13-18v18" stroke="var(--frost)" stroke-width="1.2"/>
+    <path d="M0 24h3m10 0h3m10 0h3m10 0h3m10 0h3M0 40h3m10 0h3m10 0h3m10 0h3m10 0h3" stroke="var(--cream)" stroke-width="1.5"/>
+  </g>
+  <use href="#rail" x="1324" y="45"/>
+  <path d="M1250 21q35 7 75 0 23 17 44-5l11 5" class="string"/>
+  <path d="M1250 21q35 7 75 0 23 17 44-5l11 5" class="bulbs"/>
+  <use href="#spruce" transform="translate(1310 45) scale(-.71 .75)"/>
+  <use href="#ice-fir" transform="translate(1326 45) scale(.84)" style="--phase:-2.55s"/>
+  <use href="#wreath" transform="translate(1281.5 24.7) scale(.97)"/>
+
+  <!-- The old wharf: hoist, carriage doors and a saltbox house. -->
+  <g transform="translate(1380)">
+    <path d="M0 45V21h5v-6h6v-5h12v5h6v6h6v24Z" class="brick"/>
+    <path d="M0 23h7v-6h6v-5h8v5h6v6h8" stroke="var(--brown)" stroke-width="2.1"/>
+    <path d="M0 21h5v-6h6v-5h12v5h6v6h6" class="ledge"/>
+    <path d="M1 31.7H34M1 40h33" class="stone"/>
+    <use href="#sash" x="6" y="30" class="lit"/>
+    <use href="#sash" x="28" y="30" class="pane"/>
+    <use href="#sash" x="6" y="39.7" class="pane"/>
+    <use href="#sash" x="28" y="39.7" class="lit room" style="--period:23s;--phase:-2.8s"/>
+    <path d="M10.5 44V20a6.5 6.5 0 0 1 13 0v24Z" class="brown"/>
+    <path d="M12.5 23v-3a4.5 4.5 0 0 1 9 0v3Z" class="lit"/>
+    <path d="M13 20h8M17 15v8m-3-6 3 3 3-3" class="joinery"/>
+    <path d="M11.5 43V26h11v17Z" class="pane"/>
+    <path d="M12.5 42V27h9v15Z" class="brick"/>
+    <path d="M12.5 27l9 15m0-15-9 15M12 28h10m-10 12h10" stroke="var(--sand)" stroke-width=".92"/>
+    <path d="M17 27v15" stroke="var(--brown)"/>
+    <path d="M9.5 25h15" stroke="var(--roof)" stroke-width="2.1"/>
+    <path d="M9.5 24.3h15" class="ledge"/>
+    <use href="#wreath" transform="translate(17 28.5) scale(.8)"/>
+    <path d="M14 12.8h6m-3-.2v1.9" stroke="var(--roof)" stroke-width="1.5"/>
+  </g>
+  <g transform="translate(1415)">
+    <use href="#smoke" transform="translate(21.5 9.5) scale(.96)" style="--breeze:11s;--rise:5.2s;--phase:-6.8s"/>
+    <use href="#chimney" x="21.5" y="10"/>
+    <path d="M0 45V18h28v27Z" class="blue"/>
+    <path d="M0 20v-4h28v4ZM0 32h28v2H0Z" class="roof"/>
+    <path d="M1 18.3h26" stroke="var(--ice)" stroke-width="2.1" stroke-dasharray="2 2"/>
+    <path d="M1 16h26" class="ledge"/>
+    <use href="#sash" x="5.6" y="29.5" class="lit"/>
+    <use href="#sash" x="14" y="29.5" class="lit room" style="--period:31s;--phase:-23.2s"/>
+    <use href="#sash" x="22.4" y="29.5" class="pane"/>
+    <path d="M2 44V34h11v10Zm13 0V34h11v10Z" class="pane"/>
+    <path d="M3 42V35h9v7Zm13 0V35h9v7Z" class="teal"/>
+    <path d="M4 36h7v2H4Zm13 0h7v2h-7Z" class="lit"/>
+    <path d="M7.5 35v8m13-8v8M4 39h7m6 0h7" class="joinery"/>
+    <path d="M0 32.5h28" class="ledge"/>
+    <use href="#swag" transform="translate(14 31.5) scale(1.34 .72)"/>
+  </g>
+  <g transform="translate(1443)">
+    <path d="M0 45V27L15 14l28 13v18Z" class="sand"/>
+    <path d="M0 27h43v2.5H0Zm0 13h43v4H0Z" class="shade"/>
+    <path d="M0 31h43M0 34h43M0 37h43" stroke="var(--brown)" opacity=".42" stroke-width=".76"/>
+    <use href="#chimney" x="34" y="18"/>
+    <path d="M0 28 15 14l30 14Z" class="brown"/>
+    <path d="M5 26l10-9 19 9Z" class="rose"/>
+    <path d="M15 16v11m6-7-2 7m9-4-1.6 4m9-2-1 2" stroke="var(--brown)" stroke-width="1.1"/>
+    <path d="M0 27 15 14l30 13M0 28h43" class="ledge"/>
+    <use href="#roundel" x="15" y="23" class="lit"/>
+    <use href="#sash" x="7" y="38.7" class="lit"/>
+    <path d="M2 32h1.7v6H2Zm8.3 0H12v6h-1.7Z" class="pine"/>
+    <use href="#door" transform="translate(18.5 42.6) scale(.94)"/>
+    <path d="M26 39V31h13v8Z" class="pane"/>
+    <path d="M27 38v-6h11v6Z" class="lit"/>
+    <path d="M27 34h11m-7.5-2v6m4-6v6" class="joinery"/>
+    <path d="M25 39h15" class="stone"/>
+    <use href="#porch-light" transform="translate(24.4 33.6) scale(.8)"/>
+  </g>
+  <use href="#spruce" transform="translate(1490 45) scale(.64 .71)"/>
+  <use href="#silver-fir" transform="translate(1505 45) scale(-1.06 1.09)"/>
+  <use href="#pine" transform="translate(1520 45) scale(.56 .62)"/>
+
+  <!-- A low snowy bank and the gap under the bridge. -->
+  <path d="M0 42Q31 39 63 42T143 43Q175 40 191 42T256 43Q314 40 334 43T395 42Q411 44 435 41T495 43Q522 40 571 42T626 43H666Q687 39 727 43T807 42Q828 40 849 43T910 42Q968 40 1019 43T1103 42Q1116 41 1147 43T1200 42Q1234 44 1277 42T1342 43Q1362 41 1426 43T1486 42C1502 39 1520 43.55 1536 42V50H0Z" class="ice"/>
+  <!-- The backs of the drifts are behind the steps and street furniture.
+       Only the near edge of the snow covers their feet. -->
+  <g transform="translate(768)">
+    <path d="M-21 39.8h42v1.5h1v1.6h1v1.6h2V47h-50v-2.5h2v-1.6h1v-1.6h1Z" class="blue"/>
+    <path d="M-20 40h40v1.3h-40Zm-1 1.7h42v1.4h-42Zm0 1.7h42v1.4h-42Zm1 1.7h40v1.75h-40Z" class="ice"/>
+    <path d="M-21 40h42m-43 1.7h44m-44 1.7h44m-44 1.7h44" stroke="var(--snow)" stroke-linecap="round" stroke-width="1.03"/>
+    <use href="#stair-planter" transform="translate(-23.2) scale(-1 1)"/>
+    <use href="#stair-planter" x="23.2"/>
+    <ellipse cy="41.4" rx="8.5" ry="3" fill="url(#glow)" opacity=".55"/>
+  </g>
+  <use href="#lamp" x="227" y="45"/>
+  <use href="#bench" transform="translate(212 44.7) scale(.93 1)"/>
+  <use href="#tabby" transform="translate(214.6 40.1) scale(.91)"/>
+  <use href="#lamp" x="449" y="44.1"/>
+  <use href="#lamp" x="888" y="45"/>
+  <use href="#bullfinch" transform="translate(888 14.94) scale(.93)"/>
+  <use href="#snowman" transform="translate(873.6 44.6) scale(.96)"/>
+  <use href="#parcel" transform="translate(831 43.8) scale(.87)" color="var(--berry)"/>
+  <use href="#parcel" transform="translate(857 43.8) scale(1.02)" color="var(--berry)"/>
+  <use href="#parcel" transform="translate(848 44.2) scale(.82 .61)" color="var(--copper)"/>
+  <use href="#cocoa-hut" x="1102.1"/>
+  <use href="#ticket-office" x="1169.6"/>
+  <!-- The platform bridges the snowbank, with an open centre below the cars. -->
+  <g transform="translate(1136 42)">
+    <use href="#wheel-rail"/>
+    <use href="#wheel-rail" transform="scale(-1 1)"/>
+    <path d="M-18.8 0h37.6v3.5h-37.6Z" class="roof"/>
+    <path d="M-18.8 0h37.6" stroke="var(--snow)" stroke-width="1.06" stroke-linecap="round"/>
+    <path d="M-7 .5H7V3H-7Z" class="blue"/>
+    <path d="M-7.5 1.65h15" stroke="var(--ice)" stroke-width="1.14" stroke-linecap="round"/>
+  </g>
+  <use href="#lamp" x="1183.7" y="45"/>
+  <use href="#bench" x="1350" y="44.7"/>
+  <use href="#lamp" transform="translate(1369 45) scale(1.2)"/>
+  <path d="M0 44.8Q28 42 56 44T122 45Q143 42 160 44T224 45Q270 42 346 45T427 44Q454 41 483 44T545 45Q578 42 594 45T709 44Q726 43 750 46T810 44Q852 42 881 45T963 44Q988 42 1036 45T1099 44Q1135 42 1158 45T1220 44Q1275 42 1320 45T1383 44Q1425 42 1452 45T1496 44C1510 41 1521 46.3 1536 44.8V50H0Z" class="snow"/>
+  <use href="#bridge-pier" x="618.5"/>
+  <use href="#bridge-pier" x="666.5"/>
+  <g clip-path="url(#riverbanks)">
+    <rect x="572" y="29" width="140" height="21" fill="url(#river)"/>
+    <!-- A strip of winter sky between the distant banks, mirrored in the middle span. -->
+    <ellipse cx="643" cy="36" rx="13" ry="7" fill="url(#open-sky)"/>
+    <path d="M625 36v-4c8-1 12 3.2 18 2s10-3.8 18-1.6v3.8Z" fill="var(--water)" opacity=".42"/>
+    <path d="M624 36v-5l7 2 1.4-2.4 1.5 3.1 1-1.2 1.4 2.1 6 1.4Zm20 0 4.5-1.4 1.4-2.1.9 1 1.7-3 1.8 2.6L661 31v5Z" fill="var(--water)"/>
+    <path d="M624 36q5-1.9 16.8 0l-8.8.7Zm21 0q8.6-1.7 16-.5l-3.5 1Z" class="ice"/>
+    <path d="M621 36h12l6 1-4 .2 3.7.6-9 .5 5 .4-11 1Zm24 0h18v3.5l-12-.7 2.7-.5-6.1-.6 4-.7Z" fill="var(--water)" opacity=".82"/>
+    <!-- Deep shade beside the piers, then the inverted stonework broken by the current. -->
+    <g fill="url(#pier-shadow)">
+      <ellipse cx="618" cy="39" rx="19" ry="10"/>
+      <ellipse cx="666" cy="39" rx="19" ry="10"/>
+      <ellipse cx="592" cy="39" rx="18" ry="11"/>
+      <ellipse cx="693" cy="39" rx="18" ry="11"/>
+    </g>
+    <path d="M614 44q5-.9 11 0l-3.4.6 5.5.7-6.9.4 3.4 1.1-9.1-.5 2-.7-5-.8 5-.3Zm45-.1 10-1 4 1.5-5.3.6 3 1-5.7-.1-5 1 2.7-1.1-6-.6 7-.6Z" fill="var(--deep)" opacity=".72"/>
+    <path d="M591 46.5Q598 45 608 45l-6 2 4 .3-15 2Zm86 .2 9-2.3 15 3-12 1.3-8-1.2 4-.3Z" fill="var(--water)" opacity=".66"/>
+    <use href="#pier-wake" transform="translate(618.5 44.1)" style="--lag:-.45s"/>
+    <use href="#pier-wake" transform="translate(666.5 44.2) scale(-.91 1)" style="--lag:-2.8s"/>
+    <use href="#lamp-trail" x="607"/>
+    <use href="#lamp-trail" transform="translate(679 4.6) scale(-1 .9)" style="--lag:-3.3s"/>
+    <ellipse cx="641" cy="43" rx="16" ry="8" fill="url(#open-sky)" opacity=".34"/>
+    <!-- Narrow ripples in the distance fan out into long, low swells at the water's edge. -->
+    <path fill="var(--shallows)" opacity=".62" d="M620 42.2c9-2.3 12-.5 20-1-8 2.3-12-.5-20 1Zm21 2.1q7-2.1 13-.9t9 .3q-3 .8-8 .4t-14 .2Z
+         M609 49.5q7-2.6 14-1.2t16 .5q-5 1.4-17 .3t-13 .4Zm32-2.7q9-1.3 17 .6l-6-.2 5 1.3Z"/>
+    <path fill="var(--deep)" opacity=".46" d="M626 39q6 .6 11 2l-5-.2-3-1Zm12 5.2q-4 1.4-10 .3l-5-.1 5-.7q6 1.2 10 .5Zm11-4.1q6-1.2 11 .1l-5-.2-6 1.3Zm6 6.8 5-.9 6 .7-5 .3Z"/>
+    <g fill="var(--glint)">
+      <path d="M636 36.2q6-.8 13 0l-7 .4Zm3 1.2q6-1 9-.1l-6.3.4ZM633 39q6-1.2 11-.1l-6-.1 1 .4Z"/>
+      <path class="light-band" style="--lag:-3.8s" d="M637 41.3q5-1.5 10-.8t7 .3q-2 .7-5 .3t-8 .4ZM633 44.6q6-1.4 12-.6l-4 .2-4 .7Z"/>
+      <path opacity=".6" d="M616 46.9q6 .1 10-.7t12-.4l-7 .3-4 .8Zm28 1.9q8-1.4 16 .3l-9-.4-5 .6Zm22-1.5q4-1 9-.7l-4 .7Z"/>
+      <path class="ripple" d="M637 38.2q4-.7 8-.1l4.4-.2q-4 .9-7.5.5ZM632 40q5-.8 12-.5l-2 .6-4.2-.1-2 .3Zm3 3.1q7-1.4 13-.3l-5 .1-4 .6Z"/>
+      <path class="ripple near" style="--lag:-.4s" d="M627 44.9q4.5-1 8.5-.3l-4 .2-3 .5ZM635 47q7-1.5 15-.3l-5 .1-3.3.6-3.4-.4Zm-11 2.8q9-1.3 16-.4l-8 .5Z"/>
+      <path class="ripple" style="--lag:-3.4s" d="M644 39.5q4-1 9-.2l-6 .5Zm3 3q8-1.3 12-.4l-7 .1-3.4.6Zm3 3q5-1 11 0l-6-.1-2.7.5Z"/>
+      <path opacity=".5" d="M598 43.8q2-1 6-.6l-3.6.7ZM668 44.7l3.1-.6 4.7.3-3.8.6Zm12 2.1q4-1.2 8-.3l-5 .7Z"/>
+    </g>
+    <!-- A few pinpoints from the lights on the parapet catch the nearer crests. -->
+    <path fill="var(--lit)" opacity=".74" d="M624 46.7l2.4-.7 3.8-.1-3.1.7ZM634 43l2.8-.5 2 .3-2.7.5ZM652 45.3l2.7-.5 2.8.2-3.1.6Z"/>
+    <!-- Small shelves of blue ice below the snow. -->
+    <path class="ice" d="M572 43l29 1.5q-2.3 1.4-8 1.7l-1.3.6 5.9.9-4.1 1.1-20 1.9Zm110 1 20 1 11 6-21-2.2-4.7-1.3 5.5-1Z"/>
+    <path fill="var(--water)" d="m596 46.9 7.8-.5-.8.8-2.2.7-4-.4Zm85 1.9 6.3-.1-1.1.7-3 .1Z"/>
+    <path fill="var(--glint)" d="m596 46.9 3.7-.9 4.1.4-2.3.8-3.6.1ZM600 49l2-.5 2 .3-2.2.4Zm81-.2 3.7-.8 2.6.7-3.5.3Z"/>
+  </g>
+  <path d="M28 46h16m5 0h8m215 1h22m70-2h10m54 2h24m70 0h17m161-1h12m121 1h33m63-1h19m122 1h37m209 0h25m170-1h15" stroke="var(--ice)" stroke-width="1.3" stroke-linecap="round" opacity=".65"/>
+</svg>

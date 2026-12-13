@@ -143,6 +143,132 @@
         const strength = age < 0 ? Math.max(0, 1 + age / 22) : Math.max(0, 1 - age / 100);
         return strength * strength * (3 - 2 * strength);
     }
+    // The light follows the same flakes as the existing hover and click effects.
+    // Fade more slowly than a travelling glint, so nearby glints merge into a veil.
+    function auroraLight(previous, hover, wave, elapsed) {
+        const target = Math.max(.47 * Math.sqrt(hover), wave);
+        const tau = target < previous ? .27 : wave > 0 ? .07 : .18;
+        return previous + (target - previous) * (1 - Math.exp(-elapsed / tau));
+    }
+    function createAurora(doc) {
+        // Work at low resolution, independent of DPR. Only the area around
+        // illuminated flakes needs shading or copying to the main canvas.
+        const level = 276, spacing = 216;
+        let layer, surface, pixels, mask, green, violet;
+        // Project a gently folded sheet of light into the sky. Each ray has
+        // a soft lower edge, a longer plume and a cool, diffuse upper fringe.
+        function ribbon(left, right, top, bottom, step, band, time) {
+            const w = layer.width;
+            const phase = band * 2.37;
+            const base = level + band * spacing + 16 * Math.sin(phase + .23 * time);
+            const lean = (.09 + .055 * Math.sin(phase - .29 * time)) / step;
+            // Two samples per column keep compressed folds smooth as they drift.
+            const margin = Math.ceil(55 / step) + 2;
+            for (let u = left - margin; u < right + margin; u += .5) {
+                const x = u * step;
+                const bend = .012 * x + phase + .28 * time;
+                const ripple = .031 * x - .32 * time + .71 * phase;
+                const curl = Math.sin(ripple + .8 * Math.sin(bend));
+                const foot = base + 40 * Math.sin(bend + .27 * curl) + 19 * curl;
+                const offset = u + (14 * curl + 9 * Math.sin(bend * 1.7)) / step;
+                const grain = .057 * x + phase + .76 * Math.sin(ripple) - .59 * time;
+                const veil = Math.sin(grain + .46 * Math.sin(2.8 * grain + time));
+                const fine = Math.sin(5.2 * grain + .83 * Math.sin(1.7 * grain + time));
+                const length = 143 + 34 * veil + 22 * Math.cos(bend) + 16 * fine;
+                const glint = .91 + .2 * veil + .19 * fine + .09 * Math.sin(8.9 * grain);
+                const back = 43 + 29 * Math.sin(bend - .43 * time) - 16 * curl;
+                const lilac = .72 + .18 * Math.sin(bend) + .07 * veil;
+                const y0 = Math.max(top, Math.floor((foot - Math.max(length, back + 125)) / step));
+                const y1 = Math.min(bottom, Math.ceil((foot + 46) / step));
+                for (let j = y0; j < y1; j++) {
+                    const d = foot - j * step;
+                    const pos = offset - lean * d;
+                    const i = Math.floor(pos + .5);
+                    if (i < left - 1 || i > right) continue;
+                    const k = j * w + i;
+                    if (i > 0 && i < w - 1 && !(mask[k] || mask[k - 1] || mask[k + 1])) continue;
+                    const tail = Math.max(0, 1 - (d / (d > 0 ? length : 25)) ** 2);
+                    const rim = Math.max(0, 1 - (d / (d > 0 ? 21 : 12)) ** 2);
+                    const mist = Math.max(0, 1 - ((d - back) / (d > back ? 125 : 40)) ** 2);
+                    const a = glint * (.55 * tail * tail * tail + .45 * rim * rim);
+                    const v = lilac * mist * mist * mist;
+                    // Quadratic weights suppress shimmer as a tilted ray crosses a pixel.
+                    const t = pos - i, lo = .5 * (.5 - t) ** 2, hi = .5 * (.5 + t) ** 2;
+                    if (i > 0) { green[k - 1] += a * lo; violet[k - 1] += v * lo; }
+                    if (i >= 0 && i < w) {
+                        green[k] += a * (1 - lo - hi);
+                        violet[k] += v * (1 - lo - hi);
+                    }
+                    if (i + 1 < w) { green[k + 1] += a * hi; violet[k + 1] += v * hi; }
+                }
+            }
+        }
+        return function drawAurora(ctx, points, width, height, time, coarse, strength) {
+            if (!points.some(p => p.light > .012)) return;
+            const step = Math.max(3, Math.ceil(Math.max(width, height) / 720));
+            const w = Math.ceil(width / step), h = Math.ceil(height / step);
+            if (!layer || layer.width !== w || layer.height !== h) {
+                layer = doc.createElement('canvas');
+                layer.width = w; layer.height = h;
+                surface = layer.getContext('2d');
+                if (!surface) return;
+                pixels = surface.createImageData(w, h);
+                mask = new Float32Array(w * h);
+                green = new Float32Array(w * h);
+                violet = new Float32Array(w * h);
+            }
+            if (!surface) return;
+            const r = (coarse ? 108 : 144) / step;
+            let left = w, top = h, right = 0, bottom = 0;
+            mask.fill(0);
+            for (const p of points) {
+                if (p.light <= .012) continue;
+                const x = p.x / step, y = p.y / step;
+                const x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(w, Math.ceil(x + r));
+                const y0 = Math.max(0, Math.floor(y - r)), y1 = Math.min(h, Math.ceil(y + r));
+                left = Math.min(left, x0); right = Math.max(right, x1);
+                top = Math.min(top, y0); bottom = Math.max(bottom, y1);
+                for (let j = y0; j < y1; j++) {
+                    const row = 1 - ((j - y) / r) ** 2;
+                    for (let i = x0; i < x1; i++) {
+                        const t = row - ((i - x) / r) ** 2;
+                        if (t <= 0) continue;
+                        const k = j * w + i;
+                        mask[k] += p.light * t * t;
+                    }
+                }
+            }
+            const dark = doc.body.matches('.exp-dark, .dark-theme, .midnight-theme');
+            if (doc.body.matches('.exp-graphite, .exp-sepia')) strength *= .55;
+            const data = pixels.data;
+            green.fill(0); violet.fill(0);
+            // Include the full sweep of each fold, even at the edge of the mask.
+            const first = Math.ceil((top * step - level - 125) / spacing);
+            const last = Math.floor((bottom * step - level + 290) / spacing);
+            for (let band = first; band <= last; band++) {
+                ribbon(left, right, top, bottom, step, band, time);
+            }
+            for (let j = top; j < bottom; j++) {
+                for (let i = left; i < right; i++) {
+                    const k = j * w + i, a = mask[k] / (.84 + mask[k]);
+                    const n = 4 * k;
+                    if (a < .008) { data[n + 3] = 0; continue; }
+                    // Compress bright overlaps, then grade from mint through blue to lilac.
+                    const glow = green[k] / (1.36 + .42 * green[k]);
+                    const haze = violet[k] / (1.36 + .42 * violet[k]);
+                    const tint = (haze + .05) / (glow + haze + .1);
+                    data[n] = (dark ? 43 : 30) + 129 * tint * tint;
+                    data[n + 1] = (dark ? 248 : 191) - 121 * tint;
+                    data[n + 2] = (dark ? 195 : 196) + 60 * tint * (2 - tint);
+                    data[n + 3] = strength * a * (5 + 81 * glow + 49 * haze);
+                }
+            }
+            const dw = right - left, dh = bottom - top;
+            if (dw <= 0 || dh <= 0) return;
+            surface.putImageData(pixels, 0, 0, left, top, dw, dh);
+            ctx.drawImage(layer, left, top, dw, dh, left * step, top * step, dw * step, dh * step);
+        };
+    }
     function snowShapes(win) {
         const grain = new win.Path2D();
         grain.ellipse(0, 0, .79, 1, 0, 0, 2 * Math.PI);
@@ -168,6 +294,7 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) { canvas.remove(); return; }
         const shapes = snowShapes(win);
+        const drawAurora = createAurora(doc);
         const garlandBand = doc.querySelector('.home-garland-band');
         let width = 0, height = 0, flakes = [], points = [], frame = 0, last = 0, color = '', paused = false;
         let mode = 'full', time = 0, touchUntil = 0, edges = [], edgeFade = 0, visibleEdges = 0;
@@ -214,7 +341,7 @@
                         x += x < 0 ? width + 48 : -(width + 48);
                     }
                     // Sever links at the edge before the flake re-enters elsewhere.
-                    flake.dx = 0; flake.dy = 0;
+                    flake.dx = 0; flake.dy = 0; flake.light = 0;
                     for (const wave of travelling) wave.distances[i] = Infinity;
                     linksAt = -Infinity;
                 }
@@ -227,8 +354,11 @@
                 }
                 const waveGlow = Math.min(1, travelling.reduce((sum, wave) => sum + waveIntensity(wave.distances[i], wave.travelled), 0));
                 const glow = target.glow * touchFade;
-                return { x: x + flake.dx, y: y + flake.dy, alpha: flake.alpha + glow * .22 + waveGlow * .24, glow, waveGlow, flutter };
+                flake.light = moving ? auroraLight(flake.light || 0, touchUntil ? 0 : glow, waveGlow, elapsed) : 0;
+                return { x: x + flake.dx, y: y + flake.dy, light: flake.light,
+                    alpha: flake.alpha + glow * .22 + waveGlow * .24, glow, waveGlow, flutter };
             });
+            if (moving) drawAurora(ctx, points, width, height, time, coarse.matches, mode === 'medium' ? .6 : 1);
             edgeFade = moving ? edgeFade + ((pointer.active ? touchFade : 0) - edgeFade) * .14 : 0;
             visibleEdges = 0;
             if (edgeFade > .005) {
@@ -340,10 +470,10 @@
         doc.addEventListener('pointermove', event => {
             if (press && event.pointerId === press.id && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) press = null;
             if (event.pointerType === 'touch' || mode === 'off') return;
-            pointer.x = event.clientX; pointer.y = event.clientY; pointer.active = event.target !== garlandBand;
+            pointer.x = event.clientX; pointer.y = event.clientY; pointer.active = !garlandBand?.contains(event.target);
         }, { passive: true });
         doc.addEventListener('pointerdown', event => {
-            if (event.target === garlandBand) { press = null; pointer.active = false; touchUntil = 0; return; }
+            if (garlandBand?.contains(event.target)) { press = null; pointer.active = false; touchUntil = 0; return; }
             if (mode !== 'off' && wavesEnabled && !doc.body.classList.contains('modal-open') && event.isPrimary !== false && event.button === 0 &&
                 !event.target.closest('a, button, input, textarea, select, label, summary, [role="dialog"], [contenteditable="true"]')) {
                 press = { id: event.pointerId, x: event.clientX, y: event.clientY, start: win.performance.now() };

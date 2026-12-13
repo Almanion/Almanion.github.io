@@ -22,9 +22,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
     <link rel="stylesheet" href="styles/home-motion.css?v=20261206-2">
-    <link rel="stylesheet" href="styles/home-dashboard.css?v=20261211-1">
-    <script defer src="home-stars.js?v=20261210-static"></script>
-    <script defer src="home-garland.js?v=20261211-67"></script>
+    <link rel="stylesheet" href="styles/home-dashboard.css?v=20261214-5">
+    <script defer src="home-stars.js?v=20261214-67"></script>
+    <script defer src="home-garland.js?v=20261214-67"></script>
     <script defer src="home-art.js?v=20261126-4"></script>
 </head>
 <body class="home-page">
@@ -96,14 +96,22 @@
     </svg>
     <!-- Кнопка настроек создается автоматически через settings.js -->
 
-    <div class="home-garland-band" aria-hidden="true">
-        <svg class="home-garland" viewBox="0 0 1200 68" focusable="false">
+    <div class="home-garland-band">
+        <svg class="home-garland" viewBox="0 0 1200 68" focusable="false" aria-hidden="true">
             <defs>
                 <radialGradient id="garland-halo">
                     <stop stop-color="var(--garland-glow)" stop-opacity=".66"/>
                     <stop offset=".32" stop-color="var(--garland-glow)" stop-opacity=".26"/>
                     <stop offset="1" stop-color="var(--garland-glow)" stop-opacity="0"/>
                 </radialGradient>
+                <linearGradient id="garland-gold-wave" gradientUnits="userSpaceOnUse" x1="-.13" x2="1">
+                    <stop stop-color="#ffac28" stop-opacity="0"/>
+                    <stop offset=".09" stop-color="#ffc13c"/>
+                    <stop offset=".115" stop-color="#fffad6"/>
+                    <stop offset=".22" stop-color="#ffd151"/>
+                    <stop offset=".5" stop-color="#ffac25" stop-opacity=".85"/>
+                    <stop offset="1" stop-color="#ff9c16" stop-opacity="0"/>
+                </linearGradient>
                 <g id="garland-star">
                     <path fill="var(--garland-gold)" d="m0-10 1.9 6.9 4.5-2.7-2.8 4.4L10 0 3.6 1.4l2.8 4.4-4.5-2.7L0 10l-1.9-6.9-4.5 2.7 2.8-4.4L-10 0l6.4-1.4-2.8-4.4 4.5 2.7Z"/>
                     <path fill="var(--garland-shine)" d="M0-8.5 1.1-1.2 8 0 1.1 1.2 0 8.5-1.1 1.2-8 0l6.9-1.2Z"/>
@@ -143,6 +151,10 @@
             </defs>
             <g class="home-garland-strands"></g>
         </svg>
+        <div class="home-garland-code" hidden>
+            <button type="button" aria-label="Цифра 6 на гирлянде" data-digit="6"></button>
+            <button type="button" aria-label="Цифра 7 на гирлянде" data-digit="7"></button>
+        </div>
     </div>
     <main class="home-container" id="homeMain">
         <header class="home-header">
@@ -437,6 +449,20 @@
 
         </div>
 
+        <div class="home-skyline" aria-hidden="true">
+            <svg class="home-town-clock" viewBox="0 -14 1536 64" focusable="false">
+                <g id="homeClock" transform="translate(768 6)" stroke="#21334d">
+                    <circle r="8.3" fill="#ffefc0" stroke-width="1.5"/>
+                    <path d="M3.55-6.15 3.2-5.54M6.15-3.55 5.54-3.2M6.15 3.55 5.54 3.2M3.55 6.15 3.2 5.54M-3.55 6.15-3.2 5.54M-6.15 3.55-5.54 3.2M-6.15-3.55-5.54-3.2M-3.55-6.15-3.2-5.54" fill="none" stroke-width=".58"/>
+                    <path d="M0-7.3V-6.5M7.3 0H6.5M0 7.3V6.5M-7.3 0H-6.5" fill="none" stroke-width="1.1"/>
+                    <path id="homeClockHour" d="M0 0V-3.8" stroke-linecap="round" stroke-width="2.1"/>
+                    <path id="homeClockMinute" d="M0 0V-5.65" stroke="#a3402d" stroke-linecap="round" stroke-width="1.45"/>
+                    <circle r=".95" fill="#d68337" stroke-width=".45"/>
+                </g>
+                <use href="#homeClock" x="-1536"/>
+                <use href="#homeClock" x="1536"/>
+            </svg>
+        </div>
     </main>
     <img class="home-art-background home-art-background-photo" id="homeArtBackgroundPhoto" alt="" decoding="async" draggable="false" hidden>
     <canvas class="home-art-background" id="homeArtBackground" aria-hidden="true" hidden></canvas>
