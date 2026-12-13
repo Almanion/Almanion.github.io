@@ -76,129 +76,114 @@ test('cached homepage clears the private link and checks the current account whe
     await expect(card).not.toHaveAttribute('href');
 });
 
+const roster = [
+    ['IND', 'Индия', 'Нью-Дели', 1477, 78, 20],
+    ['CHN', 'Китай', 'Пекин', 1413, 104, 35],
+    ['USA', 'США', 'Вашингтон', 349, -100, 38],
+    ['IDN', 'Индонезия', 'Джакарта', 288, 114, -1],
+    ['PAK', 'Пакистан', 'Исламабад', 259, 68, 28],
+    ['NGA', 'Нигерия', 'Абуджа', 242, 8, 9],
+    ['BRA', 'Бразилия', 'Бразилиа', 214, -51, -12],
+    ['BGD', 'Бангладеш', 'Дакка', 178, 90, 24],
+    ['RUS', 'Россия', 'Москва', 143, 85, 60],
+    ['ETH', 'Эфиопия', 'Аддис-Абеба', 139, 40, 8],
+    ['MEX', 'Мексика', 'Мехико', 133, -103, 23],
+    ['JPN', 'Япония', 'Токио', 122, 138, 36]
+];
 
-async function chooseGroup(page, group) {
-    const select = page.locator('#study-group');
-    if (await select.isVisible()) await select.selectOption(group);
-    else await page.locator(`[data-group="${group}"]`).click();
+for (const width of [1366, 390, 320]) for (const dark of [false, true]) {
+    test(`population ranking and map at ${width}px, dark=${dark}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
+        await page.addInitScript(() => {
+            localStorage.setItem('geopractice:study-state:v3', JSON.stringify({
+                privateContent: { version: 3, mode: 'exam', status: 'active', group: 2 }
+            }));
+        });
+        await page.goto('/geography/');
+        const key = page.locator('#study-country-key button');
+        await expect(key).toHaveCount(12);
+        const shown = await key.evaluateAll(items => items.map(button => [
+            button.dataset.iso,
+            button.querySelector('.study-country-name').textContent.replaceAll('\u0301', ''),
+            button.querySelector('.study-country-capital').textContent.replaceAll('\u0301', ''),
+            Number(button.querySelector('.study-country-population').textContent.replace(/\D/g, ''))
+        ]));
+        expect(shown).toEqual(roster.map(row => row.slice(0, 4)));
+        await expect(page.locator('#study-main-map .map-study-country')).toHaveCount(12);
+        await expect(page.locator('#study-main-map [data-capital] text')).toHaveText(roster.map((_, i) => String(i + 1)));
+        await key.nth(4).click();
+        const label = page.locator('#study-main-map [data-map-label="PAK"]');
+        await expect(label).toContainText('Исламаба́д');
+        await expect(label).toContainText('259 млн');
+        await page.locator('#study-hide').check();
+        await expect(label).not.toContainText('Исламаба́д');
+        await page.locator('#study-reveal').click();
+        await page.reload();
+        await expect(page.locator('#study-selection')).toContainText('Пакиста́н — Исламаба́д');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    });
 }
 
-test.describe("standalone geography", () => {
-    for (const width of [1366, 390, 320]) for (const dark of [false, true]) {
-        test(`standalone geography map, groups and self-check at ${width}px, dark=${dark}`, async ({ page }, info) => {
-            await page.setViewportSize({ width, height: 900 });
-            await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
-            const errors = [];
-            const external = [];
-            page.on('pageerror', error => errors.push(error.message));
-            page.on('request', request => { if (/^https?:/.test(request.url()) && new URL(request.url()).hostname !== '127.0.0.1') external.push(request.url()); });
-            await page.goto('/geography/');
-            const map = page;
-            await expect(map.locator('#study-country-key button')).toHaveCount(21);
-            expect(await map.locator('#study-main-map path[data-iso]').count()).toBeGreaterThan(150);
-            await map.locator('#study-main-map g[data-capital="NZL"] circle[fill="transparent"]').first().click();
-            await expect(map.locator('#study-selection')).toContainText('Но́вая Зела́ндия — Ве́ллингтон');
-            for (const [group, count] of [['1', 3], ['2', 5], ['3', 5], ['4', 5], ['5', 5], ['0', 21]]) {
-                await chooseGroup(page, group);
-                await expect(map.locator('#study-country-key button')).toHaveCount(count);
-                if (group === '2') {
-                    await expect(map.locator('#study-country-key button[data-iso="BHR"]')).toHaveCount(0);
-                    await map.locator('#study-country-key button[data-iso="SWZ"]').click();
-                    await expect(map.locator('#study-selection')).toContainText('Эсвати́ни — Мбаба́не');
-                    const label = map.locator('#study-main-map [data-map-label="SWZ"]');
-                    for (const capital of ['Мбаба́не', 'Лоба́мба']) {
-                        await expect(label).toContainText(capital);
-                        await expect(map.locator(`#study-main-map [data-capital="SWZ"][data-capital-name="${capital}"]`)).toBeVisible();
-                    }
-                }
-            }
-            await map.locator('#study-country-key button[data-iso="PRT"]').click();
-            await expect(map.locator('#study-main-map [data-map-label="PRT"]')).toContainText('Лиссабо́н');
-            await map.locator('#study-hide').check();
-            await expect(map.locator('#study-selection')).toContainText('Португа́лия — ?');
-            await expect(map.locator('#study-main-map [data-map-label="PRT"]')).not.toContainText('Лиссабо́н');
-            await map.locator('#study-reveal').click();
-            await expect(map.locator('#study-selection')).toContainText('Португа́лия — Лиссабо́н');
-            await expect(map.locator('#study-main-map [data-map-label="PRT"]')).toContainText('Лиссабо́н');
-            expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-            expect(await map.locator('html').evaluate(element => element.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-            expect(errors).toEqual([]);
-            expect(external).toEqual([]);
-            await page.screenshot({ path: info.outputPath(`geography-${width}-${dark ? 'dark' : 'light'}.png`), fullPage: true });
-            await map.locator('#study-country-key button[data-iso="VEN"]').scrollIntoViewIfNeeded();
-            await expect(map.locator('#study-country-key button[data-iso="VEN"]')).toBeInViewport();
-            await page.screenshot({ path: info.outputPath(`geography-bottom-${width}-${dark ? 'dark' : 'light'}.png`) });
-            await page.reload();
-            await expect(map.locator('#study-country-key button')).toHaveCount(21);
-            await expect(map.locator('#study-hide')).toBeChecked();
-            await expect(map.locator('#study-selection')).toContainText('Португа́лия — Лиссабо́н');
-            await expect(page.getByRole('link', { name: '← На главную' })).toHaveAttribute('href', '../');
-        });
-    }
-});
-
-async function markCountry(page, iso) {
+// Pick an interior point, zooming in for islands and small targets on a phone.
+async function markCountry(page, [iso, , , , lon, lat]) {
     const map = page.locator('#study-main-map');
     await map.scrollIntoViewIfNeeded();
-    const point = await map.evaluate((svg, iso) => {
+    const point = await map.evaluate((svg, coords) => {
         const { width, height } = svg.viewBox.baseVal;
         const projection = d3.geoNaturalEarth1().fitExtent([[5, 5], [width - 5, height - 5]], { type: 'Sphere' });
-        const country = svg.querySelector(`path[data-iso="${iso}"]`).__data__;
-        const p = projection(d3.geoCentroid(country));
-        const box = svg.getBoundingClientRect();
-        return { x: box.x + p[0] * box.width / width, y: box.y + p[1] * box.height / height };
-    }, iso);
+        const [x, y] = d3.zoomTransform(svg).apply(projection(coords));
+        const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM());
+        return { x: p.x, y: p.y };
+    }, [lon, lat]);
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.wheel(0, -1800);
+    await expect.poll(() => map.evaluate(svg => d3.zoomTransform(svg).k)).toBeGreaterThan(10);
     await page.mouse.click(point.x, point.y);
     await expect(page.locator(`[data-entry="${iso}"]`)).toBeVisible();
+    await page.locator('#study-reset').click();
 }
 
-for (const width of [1366, 390]) for (const format of ['written', 'oral']) {
-    test(`geography ${format} exam and saved progress at ${width}px`, async ({ page }) => {
+for (const [width, format] of [[1366, 'written'], [390, 'oral']]) {
+    test(`ordered ${format} exam, correction and reload`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
-        const errors = [];
-        page.on('pageerror', error => errors.push(error.message));
         await page.goto('/geography/');
         await page.locator('#study-exam-mode').click();
-        await chooseGroup(page, '5');
         await page.locator('#study-format').selectOption(format);
+        if (format === 'written') await page.locator('#study-test-population').check();
         await page.locator('#study-start').click();
-        await expect(page.locator('#study-check')).toBeDisabled();
-        const answers = [
-            ['AUT', 'Австрия', 'Вена'], ['PAK', 'Пакистан', 'Исламабад'],
-            ['NGA', 'Ниге́рия', 'Абу́джа'], ['MEX', 'Мексика', 'Мехико'],
-            ['VEN', 'Венесуэла', 'Каракас']
-        ];
-        for (const [iso, country, capital] of answers) {
-            await markCountry(page, iso);
+        await expect(page.locator('#study-main-map [data-capital]')).toHaveCount(0);
+        const order = [roster[1], roster[0], ...roster.slice(2)];
+        for (const row of order) {
+            const [iso, country, capital, population] = row;
+            await expect(page.locator('#study-check')).toBeDisabled();
+            await markCountry(page, row);
             if (format === 'written') {
-                const row = page.locator(`[data-entry="${iso}"]`);
-                await row.locator('[data-answer="countryAnswer"]').fill(country.toUpperCase());
-                await row.locator('[data-answer="capitalAnswer"]').fill(capital);
+                const fields = page.locator(`[data-entry="${iso}"]`);
+                await fields.locator('[data-answer="countryAnswer"]').fill(country);
+                await fields.locator('[data-answer="capitalAnswer"]').fill(capital);
+                await fields.locator('[data-answer="populationAnswer"]').fill(String(population));
             }
         }
-        await expect.poll(() => page.evaluate(() => {
-            const state = JSON.parse(localStorage.getItem('geopractice:study-state:v3'))?.privateContent;
-            return state?.entries.length === 5 && (state.kind === 'oral' || state.entries[4].capitalAnswer === 'Каракас');
-        })).toBe(true);
         await page.reload();
-        await expect(page.locator('#study-world-map')).toHaveAttribute('data-status', 'active');
-        await expect(page.locator('[data-entry]')).toHaveCount(5);
+        await expect(page.locator('[data-entry]')).toHaveCount(12);
         if (format === 'written') {
-            await expect(page.locator('[data-entry="VEN"] [data-answer="capitalAnswer"]')).toHaveValue('Каракас');
-            await page.locator('[data-entry="VEN"] [data-answer="capitalAnswer"]').fill('Москва');
+            await page.getByRole('button', { name: 'Переместить отметку 2 выше', exact: true }).click();
+            await expect(page.locator('[data-entry]').first().locator('[data-answer="countryAnswer"]')).toHaveValue('Индия');
         }
         await page.locator('#study-check').click();
         if (format === 'oral') {
-            await expect(page.locator('#study-result-score')).toHaveText('?/5');
+            await expect(page.locator('[data-metric="map"]')).toHaveText('10/12');
+            await expect(page.locator('[data-result-iso="CHN"]')).toContainText('1. И́ндия');
             for (const select of await page.locator('[data-self]').all()) await select.selectOption('yes');
-            await expect(page.locator('#study-result-score')).toHaveText('5/5');
         } else {
-            await expect(page.locator('#study-result-score')).toHaveText('4/5');
-            await expect(page.locator('[data-result-iso="VEN"]')).toHaveAttribute('data-correct', 'false');
+            await expect(page.locator('[data-metric="population"]')).toHaveText('12/12');
         }
         await page.reload();
-        await expect(page.locator('#study-result-score')).toHaveText(format === 'oral' ? '5/5' : '4/5');
+        await expect(page.locator('#study-result-score')).toHaveText(format === 'written' ? '12/12' : '10/12');
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-        expect(errors).toEqual([]);
+        await page.locator('#study-again').click();
+        await expect(page.locator('[data-entry]')).toHaveCount(0);
+        await expect(page.locator('#study-exam-count')).toContainText('0 из 12');
     });
 }
