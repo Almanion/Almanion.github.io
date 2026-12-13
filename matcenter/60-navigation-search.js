@@ -127,7 +127,10 @@ function rebuildNavMenu(grade) {
     const listEl = navSection.querySelector('ul');
     if (!listEl) return;
 
-    const items = [{ id: 'all-tasks', title: 'Все задачи' }];
+    const items = [
+        { id: 'all-tasks', title: 'Все задачи' },
+        { id: 'to-solve', title: 'Решать' }
+    ];
     if (isSummerGrade(grade)) {
         getSummerSectionsFor(grade).forEach(s => {
             items.push({ id: s.id, title: s.title });
@@ -324,7 +327,7 @@ function showEmptyGradeMessage(container) {
 
 function updateStatistics(tasks, { statusOnly = false } = {}) {
     if (typeof matcenterTasksState !== 'undefined' && matcenterTasksState !== 'ready' && !allTasks.length) {
-        ['totalTasks', 'unsolvedTasks', 'currentSeries', 'postponedTasks'].forEach(id => {
+        ['totalTasks', 'toSolveTasks', 'unsolvedTasks', 'currentSeries', 'postponedTasks'].forEach(id => {
             document.getElementById(id).textContent = '—';
         });
         return;
@@ -341,6 +344,7 @@ function updateStatistics(tasks, { statusOnly = false } = {}) {
     const postponed = realTasks.filter(t => t.status === 'От' || t.status === 'П').length; // Откладыши: "От" + "П"
     const unsolved = current + postponed;
 
+    updateToSolveCount(realTasks);
     document.getElementById('totalTasks').textContent = total;
     document.getElementById('unsolvedTasks').textContent = unsolved;
     document.getElementById('currentSeries').textContent = current;
@@ -358,6 +362,16 @@ function updateStatistics(tasks, { statusOnly = false } = {}) {
 
     // Обновляем полосу личного прогресса под выбранный раздел
     updatePersonalSolvedProgress();
+}
+
+function isTaskToSolve(task) {
+    return Number.isInteger(task.number) && task.status !== 'Р' && !isTaskPersonallySolved(task);
+}
+
+function updateToSolveCount(tasks) {
+    const count = tasks.filter(isTaskToSolve).length;
+    document.getElementById('toSolveTasks').textContent = count;
+    updateSectionTitle('toSolveTitle', `${getGradeTitle(currentGrade)} — решать (${count})`);
 }
 
 function updateSectionTitle(elementId, title) {
@@ -506,6 +520,8 @@ function getTasksForCurrentFilter() {
     switch (currentFilter) {
         case 'all-tasks':
             return gradeTasks;
+        case 'to-solve':
+            return gradeTasks.filter(isTaskToSolve);
         case 'current-series':
             return gradeTasks.filter(t => t.status === 'Н');
         case 'postponed':
@@ -611,7 +627,7 @@ function initStatusFilter() {
 }
 
 function getContainerIdForFilter() {
-    const map = { 'all-tasks': 'tasksContainer', 'current-series': 'currentSeriesContainer', 'postponed': 'postponedContainer', 'unsolved': 'unsolvedContainer' };
+    const map = { 'all-tasks': 'tasksContainer', 'to-solve': 'toSolveContainer', 'current-series': 'currentSeriesContainer', 'postponed': 'postponedContainer', 'unsolved': 'unsolvedContainer' };
     return map[currentFilter] || 'tasksContainer';
 }
 
@@ -731,7 +747,9 @@ function runSearch({ statusChange } = {}) {
 
     let currentTasks = getTasksForCurrentFilter();
     const wholeArchive = document.getElementById('mcSearchScope')?.value === 'archive' && !!normalizedTerm;
-    if (wholeArchive) currentTasks = allTasks.filter(task => Number.isInteger(task.number));
+    if (wholeArchive) {
+        currentTasks = allTasks.filter(currentFilter === 'to-solve' ? isTaskToSolve : task => Number.isInteger(task.number));
+    }
     document.body.classList.toggle('mc-global-search', wholeArchive);
     const subject = document.getElementById('mcSubject').value;
     if (subject) currentTasks = currentTasks.filter(t => MatcenterWorkspaceModel.subject(t) === subject);

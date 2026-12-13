@@ -762,9 +762,6 @@ body.new-year-mode .ny-toggle {
     #settingsModal .prefs-choices::before { display: none; }
     #settingsModal .prefs-choices button[aria-pressed="true"] { border-color: Highlight; }
 }
-.prefs-marker { width: 22px; font: 600 12px/20px sans-serif; }
-.prefs-marker.ring { border-radius: 50%; border: 1px solid currentColor; }
-.prefs-marker.strike { text-decoration: line-through; }
 .prefs-tools { padding-top: 8px; }
 #settingsModal .prefs-tool {
     display: flex; align-items: center; gap: 10px; width: 100%;

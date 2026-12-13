@@ -60,6 +60,7 @@
                 <h3 id="gradeNavTitle">10 класс</h3>
                 <ul>
                     <li><a href="#all-tasks" class="nav-link active">Все задачи</a></li>
+                    <li><a href="#to-solve" class="nav-link">Решать</a></li>
                     <li><a href="#current-series" class="nav-link">Серия</a></li>
                     <li><a href="#postponed" class="nav-link">Откладыши</a></li>
                     <li><a href="#unsolved" class="nav-link">Неразобранные</a></li>
@@ -193,6 +194,7 @@
         <section class="content-section matcenter-stats-section">
             <nav class="mc-filters" id="statsContainer" aria-label="Категория задач">
                 <button type="button" class="stat-card clickable" data-filter="all-tasks" aria-pressed="true">Все задачи <span id="totalTasks">—</span></button>
+                <button type="button" class="stat-card clickable" data-filter="to-solve" aria-pressed="false" title="Ещё не решены вами и не разобраны">Решать <span id="toSolveTasks">—</span></button>
                 <button type="button" class="stat-card clickable" data-filter="current-series" aria-pressed="false">Серия <span id="currentSeries">—</span></button>
                 <button type="button" class="stat-card clickable" data-filter="postponed" aria-pressed="false">Отложенные <span id="postponedTasks">—</span></button>
                 <button type="button" class="stat-card clickable" data-filter="unsolved" aria-pressed="false">Неразобранные <span id="unsolvedTasks">—</span></button>
@@ -215,6 +217,13 @@
                 <h2 class="part-title" id="allTasksTitle">10 класс — все задачи</h2>
             </div>
             <div id="tasksContainer" class="tasks-container"></div>
+        </section>
+
+        <section class="content-section matcenter-task-view" id="to-solve" style="display: none;">
+            <div class="part-title-row">
+                <h2 class="part-title" id="toSolveTitle">Решать</h2>
+            </div>
+            <div id="toSolveContainer" class="tasks-container"></div>
         </section>
 
         <!-- Серия -->
@@ -260,19 +269,19 @@
     <script defer src="kc-storage.js?v=20260911-1"></script>
 
     <script defer src="script.js?v=20260905-2"></script>
-    <script defer src="matcenter/00-core.js?v=20261114-password"></script>
+    <script defer src="matcenter/00-core.js?v=20261214-2"></script>
     <script defer src="matcenter/05-math.js?v=20261009-repairs1"></script>
     <script defer src="matcenter/10-security.js?v=20260902-2"></script>
-    <script defer src="matcenter/20-auth.js?v=20261214-1"></script>
+    <script defer src="matcenter/20-auth.js?v=20261214-2"></script>
     <script defer src="matcenter/25-cache.js?v=20260911-1"></script>
-    <script defer src="matcenter/35-workspace-model.js?v=20261214-1"></script>
+    <script defer src="matcenter/35-workspace-model.js?v=20261214-2"></script>
     <script defer src="matcenter/30-data.js?v=20261214-1"></script>
-    <script defer src="matcenter/40-personal-progress.js?v=20261213-3"></script>
-    <script defer src="matcenter/50-render.js?v=20261214-1"></script>
-    <script defer src="matcenter/60-navigation-search.js?v=20261213-3"></script>
+    <script defer src="matcenter/40-personal-progress.js?v=20261214-2"></script>
+    <script defer src="matcenter/50-render.js?v=20261214-2"></script>
+    <script defer src="matcenter/60-navigation-search.js?v=20261214-2"></script>
     <script defer src="matcenter/65-workspace.js?v=20261213-3"></script>
     <script defer src="matcenter/66-sheets.js?v=20261214-1"></script>
-    <script defer src="matcenter/runtime.js?v=20261206-2"></script>
+    <script defer src="matcenter/runtime.js?v=20261214-2"></script>
     <script defer src="account.js?v=20261114-guest"></script>
 </body>
 </html>

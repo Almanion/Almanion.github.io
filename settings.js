@@ -35,7 +35,6 @@ const defaultSettings = {
     expTheme: 'system',    // 'system' | 'light' | 'dark'
     expDark: systemPrefersDark(), // resolved value kept for early page rendering
     noteScale: 1,
-    matcenterSolvedAnimation: 'circle', // 'circle' | 'strike'
     visualDefaultsVersion: VISUAL_DEFAULTS_VERSION
 };
 
@@ -141,7 +140,6 @@ function applyAllSettings() {
     applyAnimationLevel(siteSettings.animationLevel);
     applyHoverEffects(siteSettings.hoverEffects);
     applyNoteScale(siteSettings.noteScale);
-    applyMatcenterSolvedAnimation();
 }
 
 // Применяем экспериментальный режим (новый дизайн).
@@ -215,26 +213,6 @@ function applyAnimationLevel(level) {
     
     // Добавляем нужный класс
     document.body.classList.add(`animations-${level}`);
-}
-
-function isMatcenterPage() {
-    return document.body.classList.contains('matcenter-page') ||
-        /(^|\/)matcenter\.html(?:$|[?#])/.test(window.location.pathname);
-}
-
-function normalizeMatcenterSolvedAnimation(mode) {
-    return mode === 'strike' ? 'strike' : 'circle';
-}
-
-function applyMatcenterSolvedAnimation() {
-    const mode = normalizeMatcenterSolvedAnimation(siteSettings.matcenterSolvedAnimation);
-    siteSettings.matcenterSolvedAnimation = mode;
-    if (isMatcenterPage()) {
-        document.body.dataset.matcenterSolvedAnimation = mode;
-    } else {
-        delete document.body.dataset.matcenterSolvedAnimation;
-    }
-    window.dispatchEvent(new CustomEvent('matcenter-solved-animation-changed', { detail: { mode } }));
 }
 
 // ============================================
@@ -393,10 +371,6 @@ function renderSettingsContents() {
                             <small id="quietBlocksHint">В конспектах по физике. Цветная полоса у текста, копирование и пометки в меню «···».</small></span>
                         <input id="quietBlocksToggle" type="checkbox" role="switch" aria-labelledby="quietBlocksLabel" aria-describedby="quietBlocksHint">
                     </label>` : ''}
-                    ${isMatcenterPage() ? row('prefsSolved', 'Отметка решённых задач', 'data-solved-animation', [
-                        ['circle', 'Кольцо', '<i aria-hidden="true" class="prefs-marker ring">17</i>'],
-                        ['strike', 'Зачёркивание', '<i aria-hidden="true" class="prefs-marker strike">17</i>']
-                    ]) : ''}
                 </div>
                 <div class="prefs-tools">
                     <button type="button" id="settingsOfflineButton" class="prefs-tool">${icon('<path d="M12 3v11m-4-4 4 4 4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>')}<span>Конспекты на устройстве</span>${icon('<path d="m9 5 7 7-7 7"/>')}</button>
@@ -437,8 +411,7 @@ function refreshSettingsControls() {
         expTheme: siteSettings.expTheme,
         expMode: siteSettings.expMode,
         readerLayout: siteSettings.readerLayout,
-        level: siteSettings.animationLevel,
-        solvedAnimation: siteSettings.matcenterSolvedAnimation
+        level: siteSettings.animationLevel
     };
     modal.querySelectorAll('.prefs-choices').forEach(group => {
         [...group.children].forEach((button, index) => {
@@ -488,7 +461,7 @@ function bindPreferenceChoices(modal) {
             if (button.dataset.level) playSettingsPreview(modal);
             return;
         }
-        const { expTheme, expMode, readerLayout, level, solvedAnimation } = button.dataset;
+        const { expTheme, expMode, readerLayout, level } = button.dataset;
         if (readerLayout) {
             siteSettings.readerLayout = readerLayout;
             applyReaderLayout();
@@ -496,16 +469,11 @@ function bindPreferenceChoices(modal) {
             saveSettings();
             return;
         }
-        if (level || solvedAnimation) {
-            if (level) {
-                siteSettings.animationLevel = level;
-                applyAnimationLevel(level);
-            } else {
-                siteSettings.matcenterSolvedAnimation = solvedAnimation;
-                applyMatcenterSolvedAnimation();
-            }
+        if (level) {
+            siteSettings.animationLevel = level;
+            applyAnimationLevel(level);
             refreshSettingsControls();
-            if (level) playSettingsPreview(modal);
+            playSettingsPreview(modal);
             saveSettings();
             return;
         }

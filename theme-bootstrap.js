@@ -25,7 +25,6 @@
             expMode: 'prism',
             expTheme: 'system',
             expDark: dark,
-            matcenterSolvedAnimation: 'circle',
             visualDefaultsVersion: VISUAL_DEFAULTS_VERSION
         };
     }

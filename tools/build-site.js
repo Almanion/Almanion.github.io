@@ -274,8 +274,8 @@ function build(options) {
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:script|experimental-reader|search|bookmarks|print-export)\.js|styles\/(?:bookmarks|site\/reader)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261204-1$2')
             .replace(/(src=["'](?:\.\.\/)?(?:account|settings|note-runtime)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261204-2$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:theme-bootstrap|settings|note-runtime|experimental-reader|personal-notes|script)\.js|styles\/site\/(?:index|features)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261204-4$2')
-            .replace(/(src=["'](?:\.\.\/)?(?:page-transitions|script|experimental-reader|settings|account|knowledge-check|bookmarks|note-runtime|matcenter\/runtime)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261204-10$2')
-            .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:settings|english-ui|note-runtime|matcenter\/runtime)\.js|styles\/site\/(?:index|features)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261206-2$2')
+            .replace(/(src=["'](?:\.\.\/)?(?:page-transitions|script|experimental-reader|settings|account|knowledge-check|bookmarks|note-runtime)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261204-10$2')
+            .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:settings|english-ui|note-runtime)\.js|styles\/site\/(?:index|features)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261206-2$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:page-transitions|home-dashboard)\.js|styles\/home-dashboard\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261206-3$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:note-runtime|experimental-reader|search|search-text)\.js|style-new\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261208-1$2');
         // The browser decides whether to take a navigation snapshot before

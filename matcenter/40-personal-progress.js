@@ -369,6 +369,26 @@ function applyPersonalSolvedMarks(root = document) {
         setPersonalSolvedCardState(card, isTaskPersonallySolved(task || key), false);
     });
     updatePersonalSolvedProgress(scope);
+    if (scope === document) scheduleToSolveRefresh();
+}
+
+// Several part writes can notify the store synchronously. Apply their final
+// state once, keeping the other cards in place on a local completion.
+let toSolveRefreshQueued = false;
+let toSolveChangedTask = null;
+function scheduleToSolveRefresh(task) {
+    if (matcenterTasksState !== 'ready') return;
+    if (task) toSolveChangedTask = task;
+    if (toSolveRefreshQueued) return;
+    toSolveRefreshQueued = true;
+    queueMicrotask(() => {
+        const changed = toSolveChangedTask;
+        toSolveRefreshQueued = false;
+        toSolveChangedTask = null;
+        if (matcenterTasksState !== 'ready') return;
+        updateToSolveCount(getSelectedMatcenterSeries()?.tasks || getTasksForCurrentGrade());
+        if (currentFilter === 'to-solve') runSearch({statusChange: changed});
+    });
 }
 
 // Считает, сколько реальных задач текущего раздела пользователь отметил решёнными,
@@ -474,6 +494,7 @@ async function savePersonalSolvedEntries(task, card, entries) {
     const buttons = card ? Array.from(card.querySelectorAll('.task-solved-check,.mc-task-part')) : [];
     buttons.forEach(button => button.disabled = true);
     entries.forEach(({key,payload}) => personalSolvedMap[key] = {...payload, _pending:true});
+    scheduleToSolveRefresh(task);
     if (personalSolvedStore) {
         entries.forEach(({key,payload}) => {
             const options = {updatedAt:payload.updatedAt};

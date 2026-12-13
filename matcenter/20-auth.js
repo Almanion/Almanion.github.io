@@ -406,10 +406,12 @@ function logout() {
     document.getElementById('currentSeriesContainer').innerHTML = '';
     document.getElementById('postponedContainer').innerHTML = '';
     document.getElementById('unsolvedContainer').innerHTML = '';
+    document.getElementById('toSolveContainer').innerHTML = '';
     
     // Сбрасываем статистику
     document.getElementById('totalTasks').textContent = '0';
     document.getElementById('unsolvedTasks').textContent = '0';
+    document.getElementById('toSolveTasks').textContent = '0';
     document.getElementById('currentSeries').textContent = '0';
     document.getElementById('postponedTasks').textContent = '0';
     const progressWrap = document.getElementById('matcenterProgress');

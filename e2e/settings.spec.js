@@ -222,7 +222,7 @@ test('shared settings remain usable on the home page, Matcenter and English', as
         });
         await expect(watch).toHaveAttribute('href', '/watch/');
         if (path === '/index.html') await expect(page.locator('#hoverToggle')).toHaveCount(0);
-        if (path === '/matcenter.html') await expect(page.locator('[data-solved-animation="strike"]')).toBeVisible();
+        await expect(page.locator('[data-solved-animation], #prefsSolved')).toHaveCount(0);
         if (path === '/english.html') {
             await expect(page.locator('#settingsDoneBtn')).toHaveText('Done');
             await expect(page.locator('#settingsResetBtn')).toContainText('Reset settings');

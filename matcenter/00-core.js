@@ -119,7 +119,7 @@ const GRADE_SECTIONS = [
     { id: 'grade-11', title: '11 класс' }
 ];
 
-const TASK_VIEW_IDS = ['all-tasks', 'current-series', 'postponed', 'unsolved'];
+const TASK_VIEW_IDS = ['all-tasks', 'to-solve', 'current-series', 'postponed', 'unsolved'];
 
 let allTasks = [];
 let matcenterTasksState = 'pending';

@@ -242,15 +242,17 @@ function displayTasks(tasks, containerId = 'tasksContainer') {
                         <circle cx="11" cy="11" r="8"/>
                         <path d="m21 21-4.3-4.3"/>
                     </svg>
-                    <p>${hasSearch ? 'По вашему запросу ничего не найдено' : 'В этой категории пока нет задач'}</p>
-                    <button type="button" class="empty-grade-reset" id="emptyGradeReset" style="margin-top:1rem;padding:0.5rem 1rem;background:var(--accent-color);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:0.9rem;">Сбросить фильтры</button>
+                    <p>${hasSearch ? 'По вашему запросу ничего не найдено' :
+                        containerId === 'toSolveContainer' ? 'Все задачи решены или разобраны' : 'В этой категории пока нет задач'}</p>
+                    <button type="button" class="empty-grade-reset" style="margin-top:1rem;padding:0.5rem 1rem;background:var(--accent-color);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:0.9rem;">Сбросить фильтры</button>
                 </div>
             `;
-            const resetBtn = document.getElementById('emptyGradeReset');
+            const resetBtn = container.querySelector('.empty-grade-reset');
             if (resetBtn) {
                 resetBtn.addEventListener('click', () => {
                     resetMatcenterTaskFilters();
                     refreshCurrentView();
+                    rememberMatcenterRoute();
                 });
             }
         }
@@ -440,7 +442,6 @@ function createTaskElement(task) {
                 </button>
                 <span class="task-number">
                     <span class="task-number-label"><span class="mc-num-prefix">Задача </span>${displayNumber}</span>
-                    <span class="task-solved-strike" aria-hidden="true"></span>
                 </span>
                 <span class="task-solved-caption" ${personallySolved ? '' : 'hidden'}>решено</span>
             </div>

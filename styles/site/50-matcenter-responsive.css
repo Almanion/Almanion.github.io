@@ -284,21 +284,6 @@ body.matcenter-page .task-card.user-solved .task-number-label {
     color: var(--text-secondary);
 }
 
-body.matcenter-page .task-solved-strike {
-    position: absolute;
-    left: -0.1rem;
-    right: -0.1rem;
-    top: 52%;
-    height: 2px;
-    border-radius: 999px;
-    background: var(--success-color);
-    opacity: 0;
-    transform: scaleX(0);
-    transform-origin: left center;
-    pointer-events: none;
-    z-index: 2;
-    transition: opacity 0.16s ease, transform 0.24s ease;
-}
 
 body.matcenter-page .task-solved-caption {
     align-items: center;
@@ -325,23 +310,11 @@ body.matcenter-page .task-card.user-solved {
     background: color-mix(in srgb, var(--success-color) 5%, var(--bg-secondary));
 }
 
-/* ---- Анимация: режим «Зачёркивание» (data-...="strike") ---- */
-body[data-matcenter-solved-animation="strike"] .task-card.user-solved .task-solved-strike {
-    opacity: 1;
-    transform: scaleX(1);
-}
-
-body[data-matcenter-solved-animation="strike"] .task-card.just-solved .task-solved-strike {
-    animation: mc-solved-strike 0.4s var(--ease-out, ease);
-}
-
-/* ---- Анимация: режим «Кружок» (по умолчанию) — всплеск-кольцо ---- */
-body.matcenter-page:not([data-matcenter-solved-animation]) .task-card.just-solved .task-solved-burst,
-body[data-matcenter-solved-animation="circle"] .task-card.just-solved .task-solved-burst {
+body.matcenter-page .task-card.just-solved .task-solved-burst {
     animation: mc-solved-burst 0.55s var(--ease-out, ease);
 }
 
-/* Галочка прорисовывается при отметке (оба режима) */
+/* Галочка прорисовывается при отметке */
 body.matcenter-page .task-card.just-solved .task-solved-check {
     animation: mc-check-pop 0.42s var(--ease-spring, ease);
 }
@@ -359,11 +332,6 @@ body.matcenter-page .task-card.just-unsolved .task-solved-check {
 @keyframes mc-solved-burst {
     0% { opacity: 0.7; transform: scale(0.6); }
     100% { opacity: 0; transform: scale(1.85); }
-}
-
-@keyframes mc-solved-strike {
-    0% { opacity: 0; transform: scaleX(0); }
-    100% { opacity: 1; transform: scaleX(1); }
 }
 
 @keyframes mc-check-draw {
@@ -385,7 +353,6 @@ body.matcenter-page .task-card.just-unsolved .task-solved-check {
 /* Анимации выключены — показываем сразу финальное состояние */
 body.animations-off.matcenter-page .task-card.just-solved .task-solved-check,
 body.animations-off.matcenter-page .task-card.just-solved .task-solved-burst,
-body.animations-off.matcenter-page .task-card.just-solved .task-solved-strike,
 body.animations-off.matcenter-page .task-card.just-unsolved .task-solved-check {
     animation: none;
 }
@@ -398,7 +365,6 @@ body.animations-off.matcenter-page .task-card.just-solved .task-solved-check-ico
 @media (prefers-reduced-motion: reduce) {
     body.matcenter-page .task-card.just-solved .task-solved-check,
     body.matcenter-page .task-card.just-solved .task-solved-burst,
-    body.matcenter-page .task-card.just-solved .task-solved-strike,
     body.matcenter-page .task-card.just-unsolved .task-solved-check {
         animation: none;
     }
@@ -429,110 +395,6 @@ body.animations-off.matcenter-page .task-card.just-solved .task-solved-check-ico
 .matcenter-solved-toast.show {
     opacity: 1;
     transform: translate(-50%, 0);
-}
-
-.matcenter-solved-settings {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-.matcenter-solved-settings-title {
-    color: var(--text-primary);
-    font-size: 0.95rem;
-    font-weight: 700;
-}
-
-.matcenter-solved-animation-selector {
-    display: grid;
-    gap: 0.75rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.matcenter-solved-animation-option {
-    align-items: flex-start;
-    background: var(--bg-secondary);
-    border: 2px solid var(--border-color);
-    border-radius: var(--border-radius);
-    color: var(--text-primary);
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 0.38rem;
-    min-height: 124px;
-    padding: 0.9rem;
-    text-align: left;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
-}
-
-.matcenter-solved-animation-option:hover {
-    border-color: var(--accent-color);
-    box-shadow: var(--shadow-sm);
-}
-
-.matcenter-solved-animation-option.active {
-    border-color: var(--success-color);
-    box-shadow: 0 0 0 3px rgba(var(--success-rgb), 0.12);
-}
-
-.mc-solved-preview {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-size: 1.05rem;
-    font-weight: 800;
-    line-height: 1;
-    margin-bottom: 0.18rem;
-}
-
-.mc-prev-check {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 999px;
-    background: var(--success-color);
-    color: #fff;
-    flex-shrink: 0;
-}
-
-.mc-prev-check svg {
-    width: 13px;
-    height: 13px;
-}
-
-.mc-prev-num {
-    position: relative;
-    color: var(--success-color);
-}
-
-/* «Кружок» — кольцо-всплеск вокруг галочки */
-.mc-solved-preview-circle .mc-prev-check::after {
-    content: '';
-    position: absolute;
-    inset: -4px;
-    border-radius: 999px;
-    border: 2px solid color-mix(in srgb, var(--success-color) 55%, transparent);
-}
-
-/* «Зачёркивание» — линия по номеру */
-.mc-solved-preview-strike .mc-prev-num::after {
-    content: '';
-    position: absolute;
-    left: -2px;
-    right: -2px;
-    top: 52%;
-    height: 2px;
-    border-radius: 999px;
-    background: var(--success-color);
-}
-
-@media (max-width: 520px) {
-    .matcenter-solved-animation-selector {
-        grid-template-columns: 1fr;
-    }
 }
 
 body.matcenter-page .part-title-row .part-title {

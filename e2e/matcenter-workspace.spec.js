@@ -141,10 +141,10 @@ test('guest password session keeps the real account sign-in available', async ({
 
 test('published HTML must not reuse the old cached Matcenter runtime for printing',async({page})=>{
     const errors=await setup(page);
-    await page.route('**/matcenter/runtime.js?v=20261204-10',route=>route.fulfill({contentType:'application/javascript',
+    await page.route('**/matcenter/runtime.js?v=20261206-2',route=>route.fulfill({contentType:'application/javascript',
         body:'window.MatcenterRuntime={ensure:()=>Promise.reject(new Error("Stale cached runtime"))};'}));
     await page.goto('/matcenter.html?grade=grade-10'); await ready(page);
-    await expect(page.locator('script[src^="matcenter/runtime.js"]')).toHaveAttribute('src','matcenter/runtime.js?v=20261206-2');
+    await expect(page.locator('script[src^="matcenter/runtime.js"]')).toHaveAttribute('src','matcenter/runtime.js?v=20261214-2');
     await page.locator('#mcPrintButton').click();
     await expect(page.locator('#mcPrintDialog')).toBeVisible();
     await expect(page.locator('script[data-matcenter-feature="print"]')).toHaveAttribute('src','matcenter/75-print.js?v=20261129-1');
@@ -1006,6 +1006,78 @@ async function pickStatus(page, number, label) {
     await expect(page.locator('.status-dropdown')).toHaveCount(0);
 }
 
+test('Решать combines classroom status with personal progress and keeps unfinished parts', async ({page}) => {
+    const yearTasks = ['Р','От','П','','Н','Н'].map((status,i) => ({
+        number:279+i, grade:'grade-10', academicYear:'2026/2027', status,
+        taskId:'g10-2026-t'+(279+i), seriesId:'g10-2026-s21', seriesTitle:'Серия 21',
+        description:'Условие ' + (279+i), parts:i === 5 ? ['a','b'] : []
+    }));
+    const errors = await setup(page, {admin:true, tasks:[], yearTasks});
+    const writes = await interceptStatuses(page);
+    await page.goto('/matcenter.html?grade=grade-10&view=reading');
+    await ready(page);
+    const counter = page.locator('#toSolveTasks');
+    await expect(counter).toHaveText('5');
+    await page.locator('#tasksContainer .task-card').filter({hasText:'Условие 280'}).locator('.task-solved-check').click();
+    await expect(counter).toHaveText('4');
+    await openMatcenterMenu(page);
+    await page.locator('#sidebar a[href="#to-solve"]').click();
+    await expect(page).toHaveURL(/filter=to-solve/);
+    const cards = page.locator('#toSolveContainer .task-card');
+    const numbers = cards.locator('.task-number-label');
+    await expect(numbers).toHaveText(['Задача 281','Задача 282','Задача 283','Задача 284']);
+    const parts = cards.filter({hasText:'Условие 284'});
+    await parts.locator('[data-part="a"]').click();
+    await expect(parts.locator('[data-part="a"]')).toHaveAttribute('aria-pressed','true');
+    await expect(counter).toHaveText('4');
+    await parts.locator('[data-part="b"]').click();
+    await expect(parts).toHaveCount(0);
+    await expect(counter).toHaveText('3');
+    await cards.first().locator('.task-solved-check').click();
+    await expect(numbers).toHaveText(['Задача 282','Задача 283']);
+    await expect(counter).toHaveText('2');
+    await page.reload();
+    await expect(numbers).toHaveText(['Задача 282','Задача 283']);
+    await pickStatus(page,283,'Разобрано');
+    await expect(counter).toHaveText('1');
+    await expect(numbers).toHaveText(['Задача 282']);
+    await expect.poll(() => writes.length).toBe(1);
+    writes[0].resolve(true);
+    await page.locator('[data-filter="all-tasks"]').click();
+    await page.locator('#tasksContainer .task-card').filter({hasText:'Условие 280'}).locator('.task-solved-check').click();
+    await page.locator('[data-filter="to-solve"]').click();
+    await expect(numbers).toHaveText(['Задача 280','Задача 282']);
+    await expect(counter).toHaveText('2');
+    expect(errors).toEqual([]);
+});
+
+test('Решать works on a phone for one series, remote marks and the last remaining task', async ({page}) => {
+    const yearTasks = [277,279,280].map(number => ({
+        number, grade:'grade-10', academicYear:'2026/2027', status:'Н',
+        taskId:'g10-2026-t'+number, seriesId:number === 277 ? 'g10-2026-s20' : 'g10-2026-s21',
+        seriesTitle:number === 277 ? 'Серия 20' : 'Серия 21', description:'Условие '+number
+    }));
+    const errors = await setup(page, {tasks:[], yearTasks});
+    await page.setViewportSize({width:320,height:740});
+    const series = model.seriesKey({...yearTasks[1],_endpointIdx:3});
+    await page.goto('/matcenter.html?grade=grade-10&view=reading&filter=to-solve&series='+encodeURIComponent(series));
+    const tasks = page.locator('#toSolveContainer .task-card');
+    await expect(tasks).toHaveCount(2);
+    await expect(page.locator('#toSolveTasks')).toHaveText('2');
+    await page.evaluate(async () => {
+        const key = getSolvedTaskKey(allTasks.find(t=>t.number===279));
+        await firebase.database().ref().update({[key]:{solved:true,updatedAt:Date.now()}});
+    });
+    await expect(tasks.locator('.task-number-label')).toHaveText(['Задача 280']);
+    await tasks.locator('.task-solved-check').click();
+    await expect(page.locator('#toSolveTasks')).toHaveText('0');
+    await expect(page.locator('#toSolveContainer')).toContainText('Все задачи решены или разобраны');
+    await page.locator('#toSolveContainer .empty-grade-reset').click();
+    await expect(page).toHaveURL(/filter=all-tasks/);
+    await expect(page.locator('#tasksContainer .task-card.user-solved')).toHaveCount(2);
+    expect(errors).toEqual([]);
+});
+
 test('admin status buttons stay visible for every status and the menu fits a phone', async ({ page }, info) => {
     const tasks = ['Р','От','Н','','П'].map((status,i) => ({...legacy[i], number: 264+i, status}));
     const errors = await setup(page, {admin:true, tasks});
@@ -1443,13 +1515,13 @@ test('sidebar exposes categories, compact grade selection and search on desktop 
         await ready(page);
         await openMatcenterMenu(page);
         await expect(page.locator('#mcSidebarGrade')).toHaveValue('grade-10');
-        await expect(page.locator('#sidebar .nav-link')).toHaveCount(4);
+        await expect(page.locator('#sidebar .nav-link')).toHaveCount(5);
         await page.locator('#sidebar a[href="#current-series"]').click();
         await expect(page.locator('#current-series')).toBeVisible();
         await expect(page.locator('#sidebar a[href="#current-series"]')).toHaveAttribute('aria-current', 'page');
         await openMatcenterMenu(page);
         await page.locator('#mcSidebarGrade').selectOption('grade-summer-9-10');
-        await expect(page.locator('#sidebar .nav-link')).toHaveCount(9);
+        await expect(page.locator('#sidebar .nav-link')).toHaveCount(10);
         await expect(page.locator('#mcSidebarGrade')).toBeFocused();
         await page.screenshot({ path: info.outputPath(`sidebar-${width}.png`) });
         const bounds = await page.locator('#mcSidebarGrade').boundingBox();
