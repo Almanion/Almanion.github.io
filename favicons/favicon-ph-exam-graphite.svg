@@ -1,8 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 34 34">
   <title>Билеты по физике</title>
-  <rect width="28" height="28" rx="6" fill="#fafafa"/>
-  <g transform="translate(2 2)" color="#505050" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M5 5.3h14a1.5 1.5 0 0 1 1.5 1.5v2.6a2.6 2.6 0 0 0 0 5.2v2.6a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-2.6a2.6 2.6 0 0 0 0-5.2V6.8A1.5 1.5 0 0 1 5 5.3Z"/>
-    <path d="m8.8 12 2.2 2.2 4.2-4.4"/>
+  <rect x="-1" y="-1" width="34" height="34" rx="7" fill="#fafafa"/>
+  <g color="#505050" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4.5 7h23q1.5 0 1.5 1.5V13a3.3 3.3 0 0 0 0 6.6v4Q29 25 27.5 25h-23Q3 25 3 23.5v-4a3.3 3.3 0 0 0 0-6.6V8.5Q3 7 4.5 7Z"/>
+    <path d="M21.4 8.4v2m0 4.5v2m0 4.5v2" stroke-width="1.6"/>
+    <g transform="translate(13.45 16) scale(1.25)"><path fill="#a2a2a2" stroke="none" d="M0-5 1.5-1.6 5-1.4 2.3 1 3.1 4.5 0 2.7-3.1 4.5-2.3 1-5-1.4-1.5-1.6Z"/></g>
+    <g transform="translate(23 6.7) rotate(9)"><g stroke="none">
+    <path fill="#757575" d="M0 0Q-5 .3-6.8-4.8-1-5 0 0M0 0Q1-5 6.8-4.8 5 .3 0 0"/>
+    <circle cx="-1.4" r="1.7" fill="#666666"/>
+    <circle cx="1.4" r="1.7" fill="#575757"/>
+    <circle cy="2" r="1.6" fill="#838383"/>
+    </g></g>
   </g>
 </svg>

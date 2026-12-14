@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 34 34">
   <title>Дежурство</title>
-  <rect width="28" height="28" rx="6" fill="#191922"/>
-  <g transform="translate(2 2)" color="#a0c8c4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3.75" y="5.25" width="16.5" height="15" rx="2.25"/>
-    <path d="M7.75 3.25v4M16.25 3.25v4M3.75 9.5h16.5m-11.1 5.15 2.05 2.05 3.85-4.25"/>
+  <rect x="-1" y="-1" width="34" height="34" rx="7" fill="#191922"/>
+  <g color="#a0c8c4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="6.8" width="24" height="21.5" rx="3"/>
+    <path d="M4 13h24M9 4v5m14-5v5M11.5 20.5l3 3 6.2-6.5"/>
+    <g transform="translate(16 7.3)"><path fill="#ffc257" stroke="none" d="M0-5 1.5-1.6 5-1.4 2.3 1 3.1 4.5 0 2.7-3.1 4.5-2.3 1-5-1.4-1.5-1.6Z"/></g>
+    <circle cx="24.4" cy="24.8" r="1.35" fill="#ff6575" stroke="none"/>
   </g>
 </svg>

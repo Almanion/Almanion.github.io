@@ -503,6 +503,11 @@ body.home-page .home-container .subjects-grid > .subject-card {
 body.home-page .subject-card::before { content: none; }
 body.home-page .card-header { display: grid; place-items: center; padding: 0; border: 0; }
 body.home-page .subject-icon {
+    --subject-gold: #ed991c;
+    --subject-red: #ed4055;
+    --subject-bulb: #a53c29;
+    --subject-ice: #419fe0;
+    --subject-fir: #099763;
     display: grid;
     place-items: center;
     flex: 0 0 auto;
@@ -515,6 +520,15 @@ body.home-page .subject-icon {
     background: color-mix(in srgb, var(--subject-color) 9%, var(--bg-secondary));
 }
 body.home-page .subject-icon svg { display: block; width: 30px; height: 30px; }
+body.home-page:is(.exp-dark, .dark-theme, .midnight-theme) .subject-icon {
+    --subject-gold: #ffc257;
+    --subject-red: #ff6575;
+    --subject-bulb: #d34b3c;
+    --subject-ice: #abe5ff;
+    --subject-fir: #63dba4;
+}
+body.home-page.exp-graphite .subject-icon svg { filter: grayscale(1); }
+body.home-page.exp-sepia .subject-icon svg { filter: sepia(.35); }
 body.home-page .card-body { display: flex; flex-direction: column; min-width: 0; padding: 0; }
 body.home-page .subject-card h2 {
     margin: 0;

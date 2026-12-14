@@ -18,6 +18,12 @@ const logo = 'images/almanion-wordmark.svg';
 const { buildFavicons } = require('../tools/build-favicons');
 for (const [name, expected] of Object.entries(buildFavicons())) {
     assert.equal(read('favicons/' + name).replace(/\r\n/g, '\n'), expected, name + ': regenerate from the current artwork');
+    assert.doesNotMatch(expected, /<use\b|var\(/, name + ': a tab icon must work without the homepage sprite and CSS');
+    if (name.includes('graphite')) {
+        for (const [, r, g, b] of expected.matchAll(/#([\da-f]{2})([\da-f]{2})([\da-f]{2})\b/gi)) {
+            assert.ok(r === g && g === b, name + ': keep all accents monochrome');
+        }
+    }
 }
 assert.match(read('forecast.html'), /<link rel="icon" href="favicons\/favicon-forecast\.svg\?v=/);
 const pages = JSON.parse(read('content/subjects.json')).map(subject => subject.page);

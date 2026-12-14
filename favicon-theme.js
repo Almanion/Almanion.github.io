@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    var ASSET_VERSION = '20261210-winter';
+    var ASSET_VERSION = '20261214-stories';
     var iconSelector = 'link[rel~="icon"][type="image/svg+xml"]';
     var systemTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
 
