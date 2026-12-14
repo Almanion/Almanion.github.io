@@ -129,24 +129,27 @@ test('crossing or clicking the cord leaves its strands and pendants still', asyn
     expect(moving).toBe(0);
 });
 
-test('the street spans the page below the directory and leaves the header actions free', async ({ page }) => {
+test('the street spans the desktop only and leaves the header actions free', async ({ page }) => {
     await page.goto('/');
     const street = page.locator('.home-skyline');
     await expect(street).toHaveAttribute('aria-hidden', 'true');
     await expect(street).toHaveCSS('background-size', 'auto 100%');
     await expect(street).toHaveCSS('pointer-events', 'none');
-    for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 720], [960, 600], [768, 1024], [601, 800], [390, 844], [320, 568], [568, 320]]) {
+    for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 720], [960, 600], [768, 1024], [600, 800], [390, 844], [320, 568], [568, 320], [601, 800]]) {
         await page.setViewportSize({ width, height });
+        if (width <= 600) await expect(street).toBeHidden();
+        else await expect(street).toBeVisible();
         await expect.poll(() => street.evaluate(el => {
             const box = s => document.querySelector(s).getBoundingClientRect();
             const image = el.getBoundingClientRect(), content = box('.home-content-grid');
             const phone = !document.querySelector('#homePhoneNav').hidden;
-            const bottom = phone ? box('#homePhoneNav').top : box('#homeMain').bottom;
+            const fits = phone
+                ? image.height === 0 && Math.abs(content.bottom - box('#homePhoneNav').top) < 1
+                : image.height > 0 && image.height <= 76 && image.left === 0 &&
+                  Math.abs(image.right - document.documentElement.clientWidth) < 1 &&
+                  content.bottom <= image.top + 1 && Math.abs(image.bottom - box('#homeMain').bottom) < 1;
             const actions = document.querySelectorAll('#homeControls > button, #homeSearchOpen');
-            return image.height > 0 && image.height <= (phone ? 42 : 76) &&
-                image.left === 0 && Math.abs(image.right - document.documentElement.clientWidth) < 1 &&
-                content.bottom <= image.top + 1 && Math.abs(image.bottom - bottom) < 1 &&
-                box('.home-header').bottom <= content.top + 1 &&
+            return fits && box('.home-header').bottom <= content.top + 1 &&
                 [...actions].every(button => {
                     const { x, y, width, height } = button.getBoundingClientRect();
                     const hit = document.elementFromPoint(x + width / 2, y + height / 2);
@@ -182,10 +185,8 @@ test.describe('phone garland', () => {
             const paths = page.locator('.garland-core');
             await expect(paths).toHaveCount(width <= 600 ? 2 : 3);
             await expectDecorFits(page);
-            const street = await page.locator('.home-skyline').boundingBox();
-            expect(street.x).toBe(0);
-            expect(street.width).toBe(width);
-            expect(street.height).toBeLessThanOrEqual(42);
+            await expect(page.locator('.home-skyline')).toBeHidden();
+            expect(await page.locator('#homeMain').evaluate(el => getComputedStyle(el, '::before').display)).toBe('none');
             const drawing = page.locator('.home-garland-strands');
             const rest = await drawing.innerHTML(), p = await wirePoint(paths.first(), .6);
             await page.touchscreen.tap(p.x, p.y);
@@ -194,16 +195,22 @@ test.describe('phone garland', () => {
             expect(await page.evaluate(() => AlmanionHomeStars.getState().waves)).toBe(0);
             const bar = await nav.boundingBox();
             expect(bar.y + bar.height).toBeCloseTo(height, 0);
-            expect(street.y + street.height).toBeCloseTo(bar.y, 0);
             const grid = page.locator('.home-content-grid');
             await grid.evaluate(el => { el.scrollTop = el.scrollHeight; });
-            expect((await page.locator('.home-skyline').boundingBox()).y).toBeCloseTo(street.y, 0);
             const directory = await grid.boundingBox();
-            expect(directory.y + directory.height).toBeLessThanOrEqual(street.y + 1);
+            expect(directory.y + directory.height).toBeCloseTo(bar.y, 0);
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
         }
         await page.locator('#homeSearchOpen').tap();
         await expect(page.locator('#homeSearchDialog')).toBeVisible();
+    });
+    test('a wide landscape phone keeps the street hidden until resized to a tablet', async ({ page }) => {
+        await page.setViewportSize({ width: 956, height: 440 });
+        await page.goto('/');
+        const street = page.locator('.home-skyline');
+        await expect(street).toBeHidden();
+        await page.setViewportSize({ width: 1024, height: 768 });
+        await expect(street).toBeVisible();
     });
 });
 
@@ -315,7 +322,11 @@ test('header and waterfront follow motion settings, system theme and viewport ch
         await page.evaluate(level => window.AlmanionSettings.update({ animationLevel: level }), level);
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         await expect(lights.first()).toHaveCSS('animation-name', level === 'max' ? 'garland-glow' : 'none');
+        await expect(street).toBeHidden();
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await expect(street).toBeVisible();
         await expect(street).toHaveCSS('background-image', level === 'max' ? /#day-live/ : /winter-skyline\.svg[^#]*$/);
+        await page.setViewportSize({ width: 320, height: 740 });
     }
     await page.locator('#homeSearchOpen').click();
     await expect(page.locator('#homeSearchDialog')).toBeVisible();
