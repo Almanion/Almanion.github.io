@@ -14,14 +14,14 @@ let MatcenterNavigator = null;
 async function initMatcenterNavigator() {
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = 'styles/matcenter-navigator.css?v=20261214-9';
+    style.href = 'styles/matcenter-navigator.css?v=20261214-11';
     const ready = new Promise((resolve, reject) => {
         style.onload = resolve;
         style.onerror = reject;
     });
     document.head.append(style);
     try {
-        const [module] = await Promise.all([import('./68-navigator.js?v=20261214-10'), ready]);
+        const [module] = await Promise.all([import('./68-navigator.js?v=20261214-11'), ready]);
         MatcenterNavigator = module.default;
         MatcenterNavigator.init();
     } catch (error) {

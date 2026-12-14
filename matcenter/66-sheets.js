@@ -332,6 +332,7 @@ const MatcenterSheets = (() => {
             });
             b.disabled = !tasks[i];
             b.setAttribute('aria-label', name);
+            if (tasks[i] && label===String(tasks[i].number)) MatcenterNavigator?.numberPreview(b,tasks[i]);
             if (i === index) b.setAttribute('aria-current','page');
             nav.append(b);
         };

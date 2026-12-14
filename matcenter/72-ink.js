@@ -1,3 +1,6 @@
+import {bounds,render,straighten} from './74-paper.js?v=20261214-1';
+import {onHold} from './70-hold.js?v=20261214-1';
+
 // Each completed stroke is [colour, width, x0, y0, x1, y1, ...].
 // Keep the original proportions when the board is resized or rotated.
 const icons = {
@@ -18,7 +21,7 @@ function nearby(line,x,y,distance) {
     return false;
 }
 
-export function ink(canvas,tools,initial,change) {
+export function ink(canvas,tools,initial,change,options) {
     const ctx = canvas.getContext('2d');
     const before = [], after = [], choices = [];
     let lines = initial, pen = 0, pointer, stroke, saved, frame, scale, palette, eraser;
@@ -36,16 +39,21 @@ export function ink(canvas,tools,initial,change) {
         return b;
     }
     function choose(i) {
+        hand(false);
+        options.select(i);
         pen=i;
         choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===pen)));
         canvas.classList.toggle('mc-erasing',i===3);
     }
     ['Перо','Синее перо','Красное перо','Ластик'].forEach((label,i)=>{
         const b = tool(label,i===3?'eraser':'colour',()=>choose(i));
-        if (i<3) b.style.setProperty('--swatch','var('+colours[i]+')');
+        if (i<3) {
+            b.style.setProperty('--swatch','var('+colours[i]+')');
+            b.title=label+' · Удерживайте для выбора толщины';
+            onHold(b,()=>{ choose(i); options.pickWidth(i); });
+        }
         choices.push(b);
     });
-    choose(0);
     const undo = tool('Отменить','undo',()=>history(before,after));
     const redo = tool('Повторить','redo',()=>history(after,before));
     const clear = tool('Очистить доску','clear',()=>{
@@ -74,44 +82,94 @@ export function ink(canvas,tools,initial,change) {
         update();
         change(lines);
     }
-    function render(line) {
-        ctx.strokeStyle=palette[line[0]];
-        ctx.lineWidth=line[1];
-        ctx.beginPath();
-        ctx.moveTo(line[2],line[3]);
-        for (let i=4;i<line.length-2;i+=2) {
-            ctx.quadraticCurveTo(line[i],line[i+1],(line[i]+line[i+2])/2,(line[i+1]+line[i+3])/2);
-        }
-        ctx.lineTo(line.at(-2)+0.01,line.at(-1));
-        ctx.stroke();
-    }
+    let ratio=1, base, left=0, top=0, zoom=1, pan=false, grab;
+    let snapTimer, snapAt, snapped, pointerType;
+    const contacts=new Map();
     function paint() {
         cancelAnimationFrame(frame);
         frame=0;
-        ctx.clearRect(0,0,canvas.width/scale,canvas.height/scale);
-        for (const line of lines) render(line);
-        if (stroke) render(stroke);
+        ctx.resetTransform();
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.setTransform(scale*ratio,0,0,scale*ratio,left*ratio,top*ratio);
+        for (const line of lines) render(ctx,line,palette);
+        if (stroke) render(ctx,snapped || stroke,palette);
+    }
+    function dirty() {
+        if (!frame) frame=requestAnimationFrame(paint);
+    }
+    function viewMoved() {
+        // Keep the grid attached to the paper while zooming and panning.
+        const step=64*scale*2**Math.ceil(Math.log2(14/(64*scale)));
+        canvas.style.setProperty('--step',step+'px');
+        canvas.style.backgroundPosition=(left-step/2)+'px '+(top-step/2)+'px';
+        options.onZoom(Math.round(100*zoom),zoom!==1 || !!grab || left!==base.left || top!==base.top);
+        dirty();
+    }
+    function fit() {
+        if (pointer!=null) return;
+        const {width,height}=canvas.getBoundingClientRect();
+        if (!width || !height) return;
+        const box=bounds(lines);
+        scale=width/1024;
+        left=top=0;
+        // Fit off-screen ink without including empty space between a
+        // distant pan position and the original paper origin.
+        if (box.left<0 || box.top<0 || box.right>1024 || box.bottom*scale>height) {
+            scale=Math.min(scale,width/(box.right-box.left+24),height/(box.bottom-box.top+24));
+            left=(width-(box.left+box.right)*scale)/2;
+            top=(height-(box.top+box.bottom)*scale)/2;
+        }
+        base={scale,left,top};
+        zoom=1;
+        grab=null;
+        viewMoved();
     }
     function resize() {
         const {width,height}=canvas.getBoundingClientRect();
         if (!width || !height) return;
-        const ratio=Math.min(window.devicePixelRatio || 1,3);
-        canvas.width=Math.round(width*ratio);
-        canvas.height=Math.round(height*ratio);
         const style=getComputedStyle(canvas);
         palette=colours.map(v=>style.getPropertyValue(v).trim());
-        let bottom=1,right=1024;
-        for (const line of lines) {
-            for (let i=3;i<line.length;i+=2) {
-                right=Math.max(right,line[i-1]);
-                bottom=Math.max(bottom,line[i]);
-            }
+        ratio=Math.min(window.devicePixelRatio || 1,3);
+        const w=Math.round(width*ratio), h=Math.round(height*ratio);
+        if (!base || canvas.width!==w || canvas.height!==h) {
+            finish();
+            canvas.width=w;
+            canvas.height=h;
+            fit();
         }
-        scale=Math.min(width/right,height/bottom);
-        ctx.setTransform(scale*ratio,0,0,scale*ratio,0,0);
-        ctx.lineCap=ctx.lineJoin='round';
         paint();
     }
+    function transform(x,y,fromX,fromY,newZoom) {
+        const old=scale;
+        zoom=Math.min(8,Math.max(.25,newZoom));
+        scale=base.scale*zoom;
+        left=x-(fromX-left)*scale/old;
+        top=y-(fromY-top)*scale/old;
+        viewMoved();
+    }
+    function magnify(factor,x=canvas.clientWidth/2,y=canvas.clientHeight/2) {
+        if (pointer==null && base) transform(x,y,x,y,zoom*factor);
+    }
+    function hand(value) {
+        pan=value;
+        canvas.classList.toggle('mc-panning',pan);
+        options.onPan(pan);
+    }
+    function position(event,rect=canvas.getBoundingClientRect()) {
+        return {x:event.clientX-rect.left,y:event.clientY-rect.top};
+    }
+    function gesture() {
+        const [a,b]=contacts.values();
+        if (!a) return null;
+        if (!b) return a;
+        return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(5,Math.hypot(a.x-b.x,a.y-b.y))};
+    }
+    canvas.onwheel=e=>{
+        if (!base || pointer!=null || !(options.expanded() || e.ctrlKey || e.metaKey)) return;
+        e.preventDefault();
+        const {x,y}=position(e);
+        magnify(Math.exp(-Math.max(-180,Math.min(180,e.deltaY*(e.deltaMode===1?16:1)))*.0025),x,y);
+    };
     function erase(x,y) {
         // Interpolate quick passes so the eraser can't jump over a thin line.
         const [u,v]=eraser || [x,y];
@@ -125,46 +183,116 @@ export function ink(canvas,tools,initial,change) {
         if (remaining.length!==lines.length) lines=remaining;
         eraser=[x,y];
     }
+    function scheduleShape(x,y) {
+        if (snapAt && Math.hypot(x-snapAt.x,y-snapAt.y)*scale<5) return;
+        clearTimeout(snapTimer);
+        snapAt={x,y};
+        snapped=null;
+        snapTimer=setTimeout(()=>{
+            if (!stroke) return;
+            snapped=straighten(stroke,scale);
+            if (snapped) dirty();
+        },480);
+    }
+    // At high zoom a single paper unit may cover several screen pixels.
+    function coordinate(value) {
+        return scale<=1 ? Math.round(value) : Math.round(value*100)/100;
+    }
     function add(event) {
         const rect=canvas.getBoundingClientRect();
-        if (!scale) return;
         const samples=event.getCoalescedEvents?.();
         for (const e of samples?.length ? samples : [event]) {
-            const x=Math.round(Math.max(0,Math.min(rect.width,e.clientX-rect.left))/scale);
-            const y=Math.round(Math.max(0,Math.min(rect.height,e.clientY-rect.top))/scale);
+            const point=position(e,rect);
+            const x=coordinate((Math.max(0,Math.min(rect.width,point.x))-left)/scale);
+            const y=coordinate((Math.max(0,Math.min(rect.height,point.y))-top)/scale);
             if (stroke) {
                 if (stroke.length>2 && Math.hypot(stroke.at(-2)-x,stroke.at(-1)-y)*scale<1) continue;
                 stroke.push(x,y);
+                scheduleShape(x,y);
             } else erase(x,y);
         }
-        if (!frame) frame=requestAnimationFrame(paint);
+        dirty();
     }
-    function finish() {
+    function finish(cancel=false) {
         if (pointer==null) return;
-        pointer=null;
-        const next=stroke ? [...lines,stroke] : lines;
-        stroke=null;
-        commit(saved,next);
-        saved=null;
+        clearTimeout(snapTimer);
+        pointer=pointerType=null;
+        const old=saved;
+        const next=stroke ? [...lines,snapped || stroke] : lines;
+        stroke=snapAt=snapped=saved=null;
+        if (cancel) {
+            lines=old;
+            dirty();
+        } else commit(old,next);
     }
+    function detect(e) {
+        if (e.pointerType!=='pen') return;
+        options.detectPen();
+        if (pointerType==='touch' && options.ignoreFinger()) finish(true);
+    }
+    canvas.onpointerenter=detect;
     canvas.onpointerdown=e=>{
-        if (pointer!=null || !scale || (e.button!==0 && e.button!==5)) return;
+        if (!base || ![0,1,5].includes(e.button)) return;
+        const touch=e.pointerType==='touch';
+        detect(e);
+        // A pen takes priority over an unfinished palm contact.
+        if (e.pointerType==='pen' && options.ignoreFinger()) {
+            contacts.clear();
+            grab=null;
+        }
+        if (pointer!=null && (!touch || pointerType!=='touch')) return;
         e.preventDefault();
         canvas.focus({preventScroll:true});
-        canvas.setPointerCapture(e.pointerId);
+        if (canvas.hasPointerCapture(e.pointerId) || e.isTrusted) canvas.setPointerCapture(e.pointerId);
+        if (touch || pan || e.button===1) {
+            contacts.set(e.pointerId,position(e));
+            if (contacts.size>=2 || pan || e.button===1) {
+                finish(true);
+                grab=gesture();
+                return;
+            }
+            if (options.ignoreFinger()) return;
+        }
+        if (grab || options.penOnly() && e.pointerType!=='pen') return;
         pointer=e.pointerId;
+        pointerType=e.pointerType;
         eraser=null;
         saved=lines;
-        stroke=pen===3 || e.button===5 ? null : [pen,Math.max(1,Math.round(2.2/scale))];
+        stroke=pen===3 || e.button===5 ? null : [pen,Math.max(.01,Math.round(100*options.width(pen)/scale)/100)];
         add(e);
     };
-    canvas.onpointermove=e=>{ if (e.pointerId===pointer) add(e); };
-    canvas.onpointerup=e=>{ if (e.pointerId===pointer) { add(e); finish(); } };
-    canvas.onpointercancel=canvas.onlostpointercapture=e=>{ if (e.pointerId===pointer) finish(); };
+    canvas.onpointermove=e=>{
+        if (e.pointerType==='pen') detect(e);
+        if (contacts.has(e.pointerId)) {
+            contacts.set(e.pointerId,position(e));
+            if (grab) {
+                const next=gesture();
+                transform(next.x,next.y,grab.x,grab.y,zoom*(next.d || 1)/(grab.d || 1));
+                grab=next;
+                return;
+            }
+        }
+        if (e.pointerId===pointer) add(e);
+    };
+    function release(e) {
+        if (contacts.delete(e.pointerId) && grab) {
+            grab=gesture();
+            if (!grab) viewMoved();
+        }
+        if (e.pointerId!==pointer) return;
+        if (e.type==='pointerup') add(e);
+        finish(e.type==='pointercancel');
+    }
+    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release;
+    canvas.oncontextmenu=e=>e.preventDefault();
     canvas.onkeydown=e=>{
         if ((e.ctrlKey || e.metaKey) && (e.code==='KeyZ' || e.code==='KeyY')) {
             e.preventDefault();
             (e.shiftKey || e.code==='KeyY' ? redo : undo).click();
+        } else if (['+','=','-','0'].includes(e.key) && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            if (e.key==='0') fit();
+            else magnify(e.key==='-' ? .8 : 1.25);
         }
     };
     const observer=new ResizeObserver(resize);
@@ -173,10 +301,20 @@ export function ink(canvas,tools,initial,change) {
     for (const node of [document.documentElement,document.body]) {
         theme.observe(node,{attributeFilter:['class','data-theme','style']});
     }
+    choose(0);
     resize();
     update();
     return {
-        reset() { pointer=null; stroke=saved=null; before.length=after.length=0; lines=[]; update(); },
+        fit, magnify, resize,
+        togglePan() { hand(!pan); },
+        reset() {
+            finish(true);
+            contacts.clear();
+            before.length=after.length=0;
+            lines=[];
+            fit();
+            update();
+        },
         destroy() { finish(); observer.disconnect(); theme.disconnect(); cancelAnimationFrame(frame); }
     };
 }

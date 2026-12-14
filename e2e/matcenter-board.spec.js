@@ -368,3 +368,277 @@ test('a drawing can use the entire profile budget and concurrent writes cannot o
     const MB=1024**2;
     expect(stats).toEqual({big:3*MB,blocked:'owner-limit',smaller:2*MB,errors:['owner-limit'],used:3*MB,restored:MB,total:2*MB+2});
 });
+
+const full=p=>p.getByRole('button',{name:'Развернуть доску'}).click();
+const holdOn=async(p,target)=>{
+    const box=await target.boundingBox();
+    await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await p.mouse.down();
+    await p.waitForTimeout(540);
+    await p.mouse.up();
+};
+const strokes=p=>p.evaluate(async()=>{
+    const db=await import('/matcenter/73-drawing-store.js');
+    const [row]=await db.list('user-mc-test');
+    return row?db.load('user-mc-test',row.key):[];
+});
+
+for (const width of [320,1280]) {
+    test('map previews, favorite flags and mixed numeric queries at '+width,async({page:p})=>{
+        const errors=await open(p,width);
+        await mark(p,279).click();
+        if (width===320) await p.locator('#mcChooseNumber').click();
+        const grid=p.locator('#mcNumbers');
+        await expect(grid.locator('.mc-starred')).toHaveText('279');
+        const n=grid.locator('button').filter({hasText:'281'});
+        await holdOn(p,n);
+        const preview=p.locator('.mc-preview');
+        await expect(preview).toBeVisible();
+        await expect(preview.locator('strong')).toContainText('281');
+        await expect(preview.locator('.katex').first()).toBeVisible();
+        await p.keyboard.press('Escape');
+        await expect(n).toBeVisible();
+        await n.press('Shift+Enter');
+        await preview.getByText('Открыть задачу').click();
+        await expect(preview).toHaveCount(0);
+        await expect(card(p,281)).toBeInViewport();
+        if (width===320) await p.locator('#mcOpenSearch').click();
+        const input=p.locator('#searchInput');
+        await input.fill('Г 267–268, 281');
+        await expect(p.locator('#totalTasks')).toHaveText('3');
+        await expect(card(p,279)).toHaveCount(0);
+        await expect(card(p,267)).toBeVisible();
+        await input.fill('279,280, 281,279');
+        await expect(p.locator('#totalTasks')).toHaveText('3');
+        await expect(card(p,267)).toHaveCount(0);
+        await expect(card(p,279)).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test('full board preserves task, strokes, dialog order and history at '+width,async({page:p})=>{
+        const errors=await open(p,width);
+        await focus(p,281);
+        await p.locator('.mc-consent-actions button').last().click();
+        await draw(p);
+        await full(p);
+        const studio=p.locator('.mc-studio');
+        await expect(studio.locator('.katex').first()).toBeVisible();
+        const text=studio.locator('.mc-question-text');
+        const gap=await text.boundingBox();
+        let board=await canvas(p).boundingBox();
+        if (width>768) {
+            expect(gap.x+gap.width).toBeLessThan(board.x);
+            await studio.locator('.mc-board-split').click();
+            board=await canvas(p).boundingBox();
+            expect((await text.boundingBox()).y).toBeLessThan(board.y);
+        }
+        expect(await hasInk(p)).toBe(true);
+        await studio.locator('.mc-topic').click();
+        await expect(text).toBeHidden();
+        expect((await canvas(p).boundingBox()).height).toBeGreaterThan(board.height);
+        expect(await studio.evaluate(e=>e.scrollWidth-e.clientWidth)).toBe(0);
+        await studio.locator('.mc-board-label').click();
+        await expect(p.locator('#mcBoardManager')).toBeVisible();
+        await p.keyboard.press('Escape');
+        await p.keyboard.press('ArrowRight');
+        await expect(studio).toBeVisible();
+        await p.locator('.mc-ink-undo').click();
+        expect(await hasInk(p)).toBe(false);
+        await p.keyboard.press('Escape');
+        await expect(studio).toHaveCount(0);
+        await expect(card(p,281)).toHaveClass(/mc-focused/);
+        await p.locator('.mc-ink-redo').click();
+        expect(await hasInk(p)).toBe(true);
+        await holdOn(p,p.locator('.mc-focus-pages button').filter({hasText:'280'}));
+        await expect(p.locator('.mc-preview strong')).toContainText('280');
+        await p.keyboard.press('Escape');
+        await expect(card(p,281)).toHaveClass(/mc-focused/);
+        expect(errors).toEqual([]);
+    });
+}
+
+test('drawing tools recognize only held lines and circles and remember paper and per-colour width',async({page:p})=>{
+    const errors=await open(p,390);
+    await focus(p);
+    await p.locator('.mc-consent-actions button').first().click();
+    await full(p);
+    const blue=p.locator('.mc-ink-colour').nth(1);
+    await holdOn(p,blue);
+    const menu=p.locator('.mc-pen-menu');
+    await menu.getByRole('button',{name:'9 пкс'}).click();
+    await menu.getByText('Клетка').click();
+    await menu.getByText('Клетка').press('Escape');
+    await expect(canvas(p)).toHaveAttribute('data-paper','grid');
+    const b=await canvas(p).boundingBox();
+    async function shape(points,hold=true) {
+        for (const [i,[x,y]] of points.entries()) {
+            await p.mouse.move(b.x+x,b.y+y);
+            if (!i) await p.mouse.down();
+        }
+        if (hold) await p.waitForTimeout(580);
+        await p.mouse.up();
+        await saved(p);
+    }
+    const line=[[48,35],[96,41],[130,43],[225,36]];
+    await shape(line);
+    await p.locator('.mc-ink-colour').first().click();
+    await shape(line,false);
+    await shape(Array.from({length:41},(_,i)=>[162+70*Math.cos(i*Math.PI/20),220+72*Math.sin(i*Math.PI/20)]));
+    await shape([[40,120],[100,130],[82,90],[52,94],[45,101]]);
+    const [straight,free,circle,scribble]=await strokes(p);
+    expect(straight[0]).toBe(1);
+    expect(straight[1]).toBeGreaterThan(3*free[1]);
+    expect(straight).toHaveLength(6);
+    expect(free.length).toBeGreaterThan(6);
+    expect(circle.length).toBeGreaterThan(100);
+    expect(circle.slice(2,4)).toEqual(circle.slice(-2));
+    expect(scribble).toHaveLength(12);
+    await p.reload();
+    await focus(p);
+    await expect(canvas(p)).toHaveAttribute('data-paper','grid');
+    await blue.press('Shift+Enter');
+    await expect(menu.getByRole('button',{name:'9 пкс'})).toHaveAttribute('aria-pressed','true');
+    await menu.getByText('Чистый').click();
+    await expect(canvas(p)).toHaveAttribute('data-paper','blank');
+    expect(errors).toEqual([]);
+});
+
+test('pinching cancels ink, real touch panning works, a pen preempts the palm and manual input can override it',async({browser})=>{
+    const p=await browser.newPage({hasTouch:true,isMobile:true,serviceWorkers:'block',baseURL:test.info().project.use.baseURL});
+    try {
+        const errors=await open(p,390);
+        const cdp=await p.context().newCDPSession(p);
+        async function touchHold(target) {
+            const r=await target.boundingBox();
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2}]});
+            await p.waitForTimeout(570);
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        }
+        await p.locator('#mcChooseNumber').tap();
+        await touchHold(p.locator('#mcNumbers button').last());
+        await expect(p.locator('.mc-preview strong')).toContainText('281');
+        await p.locator('.mc-preview [aria-label="Закрыть"]').tap({timeout:3000});
+        await p.locator('#mcNumbersPanel form button').tap();
+        await focus(p);
+        await p.locator('.mc-consent-actions button').first().tap();
+        await full(p);
+        await touchHold(p.locator('.mc-ink-colour').last());
+        await p.locator('.mc-pen-menu [aria-label="Готово"]').tap({timeout:3000});
+        await expect(p.locator('.mc-ink-colour').last()).toHaveAttribute('aria-pressed','true');
+        const box=await canvas(p).boundingBox();
+        const gesture=(type,points)=>cdp.send('Input.dispatchTouchEvent',{
+            type,touchPoints:points.map(([x,y],id)=>({x:box.x+x,y:box.y+y,id}))
+        });
+        await gesture('touchStart',[[130,200],[230,200]]);
+        await gesture('touchMove',[[80,200],[280,200]]);
+        await gesture('touchMove',[[90,260],[290,260]]);
+        await gesture('touchEnd',[]);
+        const fit=p.locator('[title="Показать весь рисунок"]');
+        await expect(fit).toHaveText('200%');
+        expect(await hasInk(p)).toBe(false);
+        await fit.tap();
+        await expect(fit).toHaveText('100%');
+        await p.locator('[title="Приблизить"]').tap();
+        await expect(fit).toHaveText('125%');
+        await p.locator('[title="Отдалить"]').tap();
+        await expect(fit).toHaveText('100%');
+        await canvas(p).evaluate(el=>{
+            const {left,top}=el.getBoundingClientRect();
+            const point=(type,id,x)=>el.dispatchEvent(new PointerEvent('pointer'+type,{
+                pointerId:id,pointerType:id===2?'pen':'touch',button:0,clientX:left+x,clientY:top+102
+            }));
+            point('down',1,23);
+            point('move',1,61);
+            point('down',2,80);
+            point('down',3,89);
+            point('up',3,110);
+            point('move',2,120);
+            point('up',2,140);
+            point('up',1,61);
+        });
+        await saved(p);
+        await canvas(p).tap();
+        await expect(p.locator('.mc-pen-on')).toBeVisible();
+        const lines=await strokes(p);
+        expect(lines.length).toBe(1);
+        expect(lines[0][2]).toBeGreaterThan(180);
+        const changeInput=async input=>{
+            await p.locator('.mc-board-head [aria-label="Настроить доску"]').tap();
+            await p.locator('.mc-pen-menu').getByRole('button',{name:input,exact:true}).tap();
+            await p.locator('.mc-pen-menu [aria-label="Готово"]').tap();
+        };
+        await changeInput('Все');
+        await canvas(p).tap();
+        await saved(p);
+        await expect.poll(async()=>(await strokes(p)).length).toBe(2);
+        await changeInput('Стилус');
+        await canvas(p).tap();
+        await draw(p);
+        expect(await strokes(p)).toHaveLength(2);
+        await p.setViewportSize({width:800,height:360});
+        await expect.poll(async()=>(await canvas(p).boundingBox()).height).toBeGreaterThan(210);
+        expect(await hasInk(p)).toBe(true);
+        expect(errors).toEqual([]);
+    } finally { await p.close(); }
+});
+
+test('PNG includes off-screen ink and the ZIP contains both permanent and temporary drawings',async({page:p})=>{
+    const errors=await open(p);
+    const fs=require('node:fs/promises');
+    const {PNG}=require('pngjs');
+    const file=async(control,extension)=>{
+        const [item]=await Promise.all([p.waitForEvent('download'),control.click()]);
+        expect(item.suggestedFilename()).toMatch(extension);
+        return fs.readFile(await item.path());
+    };
+    const before=await readRemote(p);
+    await focus(p);
+    await p.locator('.mc-consent-actions button').first().click();
+    await draw(p);
+    await saved(p);
+    await full(p);
+    const photo=p.locator('.mc-board-head [title="Скачать рисунок в PNG"]');
+    const original=await file(photo,/279\.png$/);
+    const image=PNG.sync.read(original);
+    expect(image.width).toBeGreaterThan(500);
+    expect([...image.data.subarray(0,4)]).toEqual([255,255,255,255]);
+    expect(image.data.some(value=>value<60)).toBe(true);
+    await p.locator('[title="Приблизить"]').click();
+    await p.locator('[title="Перемещать холст"]').click();
+    await draw(p);
+    expect((await file(photo,/279\.png$/)).equals(original)).toBe(true);
+    await p.keyboard.press('Escape');
+    await p.locator('.mc-board-label').click();
+    await p.locator('#mcBoardManager input[type=checkbox]').uncheck();
+    await p.keyboard.press('Escape');
+    await p.keyboard.press('ArrowRight');
+    await expect(card(p,280).locator('.mc-board-tools button').first()).toBeVisible();
+    await p.locator('.mc-ink-colour').last().click();
+    await draw(p);
+    const second=await file(photo,/280\.png$/);
+    await p.locator('.mc-board-label').click();
+    const manager=p.locator('#mcBoardManager');
+    const copy=await file(manager.getByRole('button',{name:'Скачать рисунок № 279 в PNG'}),/279\.png$/);
+    expect(copy.equals(original)).toBe(true);
+    const zip=await file(manager.locator('.mc-zip'),/\.zip$/);
+    const end=zip.length-22;
+    expect(zip.readUInt32LE(end)).toBe(0x06054b50);
+    expect(zip.readUInt16LE(end+10)).toBe(2);
+    let at=zip.readUInt32LE(end+16);
+    const names=[];
+    for (let i=0;i<2;i++) {
+        expect(zip.readUInt32LE(at)).toBe(0x02014b50);
+        const len=zip.readUInt16LE(at+28);
+        const name=zip.toString('utf8',at+46,at+46+len);
+        const offset=zip.readUInt32LE(at+42);
+        expect(zip.readUInt32LE(offset)).toBe(0x04034b50);
+        const start=offset+30+len;
+        const data=zip.subarray(start,start+zip.readUInt32LE(at+20));
+        expect(data.equals(name.endsWith('279.png')?original:second)).toBe(true);
+        names.push(name.slice(-7));
+        at+=46+len;
+    }
+    expect(names.sort()).toEqual(['279.png','280.png']);
+    expect(await readRemote(p)).toEqual(before);
+    expect(errors).toEqual([]);
+});

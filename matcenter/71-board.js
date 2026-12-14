@@ -1,4 +1,6 @@
-import {ink} from './72-ink.js?v=20261214-2';
+import {ink} from './72-ink.js?v=20261214-3';
+import {studio,action} from './76-studio.js?v=20261214-1';
+import {download,png,fileName} from './74-paper.js?v=20261214-1';
 import * as db from './73-drawing-store.js?v=20261214-2';
 
 const storageInfo=`
@@ -43,6 +45,7 @@ function button(name,action) {
 
 function status(board) {
     if (board!==active) return;
+    board.studio?.sync();
     board.consent.hidden=['device','memory','paused'].includes(mode);
     board.label.textContent = board.error || (board.busy ? 'Сохранение…' :
         mode==='device' ? 'На устройстве · '+size(board.bytes) :
@@ -181,6 +184,7 @@ export async function open(card,task) {
     status(board);
     const header=card.parentElement.querySelector('.mc-sheet-head.mc-focused');
     function fit() {
+        if (board.studio?.expanded()) return;
         const top=header?.getBoundingClientRect().top || 0;
         const inset=parseFloat(getComputedStyle(header || card).scrollMarginTop) || 0;
         const offset=Math.max(inset,Math.min(top+window.scrollY,210));
@@ -215,13 +219,16 @@ export async function open(card,task) {
     if (active!==board) return;
     board.lines=lines;
     board.bytes=lines.length ? db.bytes(JSON.stringify(lines)) : 0;
-    board.ink=ink(canvas,tools,lines,next=>store(board,next));
+    board.studio=studio(board,task,user);
+    board.ink=ink(canvas,tools,lines,next=>store(board,next),board.studio);
+    fit();
     status(board);
 }
 
 export function close() {
     if (!active) return;
     active.ink?.destroy();
+    active.studio?.destroy();
     active.observer.disconnect();
     window.removeEventListener('resize',active.fit);
     active.root.remove();
@@ -253,6 +260,35 @@ export function manage() {
     const info=dialog.querySelector('.mc-board-info');
     const usage=dialog.querySelector('strong');
     const list=dialog.querySelector('.mc-board-list');
+    const all=button('Скачать все в ZIP');
+    all.hidden=true;
+    all.className='mc-zip';
+    list.before(all);
+    async function encode(row) {
+        if (manager!==dialog || user!==owner || !dialog.open) throw Error('cancelled');
+        const lines=row.lines?.length ? row.lines : await db.load(user,row.key);
+        return {name:fileName(row),blob:await png(lines)};
+    }
+    async function exportRows(rows,target) {
+        target.disabled=true;
+        const batch=target===all;
+        try {
+            let result;
+            if (batch) {
+                const {archive}=await import('./77-drawing-zip.js?v=20261214-1');
+                result={name:'Матцентр — рисунки.zip',blob:await archive(rows,(row,i)=>{
+                    all.textContent='Подготовка '+(i+1)+' из '+rows.length;
+                    return encode(row);
+                })};
+            } else result=await encode(rows[0]);
+            if (dialog.open && manager===dialog && user===owner) download(result.blob,result.name);
+        } catch (_) {
+            info.textContent='Не удалось скачать рисунки. Повторите попытку.';
+        } finally {
+            target.disabled=false;
+            if (batch) all.textContent='Скачать все в ZIP';
+        }
+    }
     dialog.querySelector('button').onclick=()=>dialog.close();
     toggle.checked=mode==='device';
     toggle.onchange=()=>{
@@ -285,6 +321,8 @@ export function manage() {
         for (const [key,draft] of drafts) {
             if (draft.size || items.has(key)) items.set(key,{...draft,temporary:true});
         }
+        all.hidden=items.size<2;
+        all.onclick=()=>exportRows([...items.values()],all);
         list.replaceChildren();
         if (!items.size) list.textContent='Рисунков пока нет';
         for (const row of items.values()) {
@@ -294,8 +332,9 @@ export function manage() {
             const subtitle=document.createElement('small');
             subtitle.textContent=[row.series,size(row.size),row.temporary?'Есть несохранённые изменения':''].filter(Boolean).join(' · ');
             title.append(subtitle);
+            const output=action('Скачать рисунок № '+row.number+' в PNG','download',()=>exportRows([row],output));
             const remove=button('Удалить',()=>{
-                const cancel=button('Отмена',()=>{ item.replaceChildren(title,remove); remove.focus(); });
+                const cancel=button('Отмена',()=>{ item.replaceChildren(title,output,remove); remove.focus(); });
                 const yes=button('Удалить навсегда',async()=>{
                     if (manager!==dialog || user!==owner) return;
                     yes.disabled=cancel.disabled=true;
@@ -324,7 +363,7 @@ export function manage() {
                 cancel.focus();
             });
             remove.setAttribute('aria-label','Удалить рисунок № '+row.number);
-            item.append(title,remove);
+            item.append(title,output,remove);
             list.append(item);
         }
     }

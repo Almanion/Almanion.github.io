@@ -1,5 +1,6 @@
 // Optional navigation layer. Reuse the active render session and the original
 // task identities, including when two series share a task number.
+import {onHold} from './70-hold.js?v=20261214-1';
 import {createFavorites} from './69-favorites.js?v=20261214-1';
 const $ = id => document.getElementById(id);
 const model = MatcenterWorkspaceModel;
@@ -10,6 +11,7 @@ const phone = () => MatcenterPhone?.enabled();
 const storage = name => 'matcenter_' + name + '_v1_' + (personalSolvedUser?.uid || 'guest');
 const favorites = createFavorites(key => {
     paintFavorites();
+    if (mapTasks.length) draw(true);
     if (!authToken || !allTasks.length) return;
     if (currentFilter === 'favorites') runSearch({statusChange:byKey.get(key)});
     else countFavorites(matcenterSearchPool().tasks);
@@ -34,7 +36,7 @@ function read(name) {
 let board, boardRequest=0, boardOwner;
 async function useBoard(action) {
     try {
-        board ??= await import('./71-board.js?v=20261214-5');
+        board ??= await import('./71-board.js?v=20261214-6');
         await action(board);
     } catch (error) {
         console.warn('Не загрузилась доска',error);
@@ -119,6 +121,9 @@ function searchActions(summary,{query,series,wholeArchive,acrossSeries}) {
 }
 
 function paintFavorites() {
+    for (const b of document.querySelectorAll('.mc-focus-pages [data-key]')) {
+        b.classList.toggle('mc-starred',favorites.has(b.dataset.key));
+    }
     for (const mark of document.querySelectorAll('.mc-save-task')) {
         const active = favorites.has(mark.closest('[data-task-key]').dataset.taskKey);
         mark.setAttribute('aria-pressed', String(active));
@@ -391,6 +396,47 @@ function schedule(refresh = true) {
     });
 }
 
+let preview;
+function numberPreview(b,task) {
+    b.dataset.key=model.identity(task);
+    b.classList.toggle('mc-starred',favorites.has(b.dataset.key));
+    b.title='Удерживайте или нажмите Shift + Enter для просмотра';
+    onHold(b,()=>previewTask(task));
+}
+
+function previewTask(task) {
+    if (!task || !authToken || preview?.open) return;
+    const dialog = preview = document.createElement('dialog');
+    dialog.className = 'mc-preview';
+    dialog.setAttribute('aria-labelledby','mcPreviewTitle');
+    const title = document.createElement('strong');
+    title.id = 'mcPreviewTitle';
+    title.textContent = ['№ '+(task.numberText || task.number),model.series(task)?.title].filter(Boolean).join(' · ');
+    const text = document.createElement('div');
+    text.className = 'mc-question-text';
+    text.textContent = task.description;
+    const close = button('×',()=>dialog.close());
+    close.setAttribute('aria-label','Закрыть');
+    const go = button('Открыть задачу',()=>{
+        dialog.close();
+        jump(task);
+    });
+    dialog.append(title,close,text,go);
+    dialog.onclick = e=>{
+        if (e.target === dialog) {
+            const r = dialog.getBoundingClientRect();
+            if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) dialog.close();
+        }
+    };
+    dialog.onclose = ()=>{
+        dialog.remove();
+        if (dialog===preview) preview = null;
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+    renderLatexInElement(text);
+}
+
 function draw(force = false) {
     if (!authToken || !$('mcNavigator') || $('mcNavigator').hidden) return;
     if (!force && $('mcNumbersPanel').open) return;
@@ -419,6 +465,7 @@ function draw(force = false) {
         grid.replaceChildren(...page.map((task,i)=>{
             const b = button(task.numberText || String(task.number),()=>jump(mapTasks[i]));
             b.dataset.key = model.identity(task);
+            onHold(b,()=>previewTask(mapTasks[i]));
             return b;
         }));
     }
@@ -438,8 +485,11 @@ function draw(force = false) {
         else b.style.removeProperty('--mc-part');
         b.classList.toggle('mc-reviewed',!fraction && task.status==='Р');
         b.setAttribute('aria-current',String(active===b.dataset.key));
-        b.setAttribute('aria-label','№ '+task.number+' · '+label);
-        b.title = label;
+        const starred = favorites.has(b.dataset.key);
+        const info = label + (starred ? ' · В избранном' : '');
+        b.classList.toggle('mc-starred',starred);
+        b.setAttribute('aria-label','№ '+task.number+' · '+info);
+        b.title = info + ' · Удерживайте или нажмите Shift + Enter для просмотра';
     }
     const resume = byKey.get(lastPlace[currentGrade]);
     const target = $('mcContinue');
@@ -518,6 +568,7 @@ function highlightSoon() {
 }
 
 function reset() {
+    preview?.close();
     boardRequest++;
     board?.reset();
     favorites.disconnect();
@@ -536,4 +587,4 @@ function reset() {
     byKey.clear();
 }
 
-export default {init,layout,sync,schedule,reset,decorate,isFavorite,countFavorites,searchActions,changeUser,rememberChange,highlightSoon,submit,openBoard,closeBoard};
+export default {init,layout,sync,schedule,reset,decorate,isFavorite,countFavorites,searchActions,changeUser,rememberChange,highlightSoon,submit,openBoard,closeBoard,numberPreview};
