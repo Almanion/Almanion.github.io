@@ -1676,13 +1676,13 @@ async function openNavigator(page, width = 1440) {
     return errors;
 }
 
-test('navigator jumps within the series, skips reviewed tasks and preserves local favorites', async ({page}) => {
+test('navigator jumps by number within the series and preserves local favorites', async ({page}) => {
     const errors = await openNavigator(page);
     await expect(page.locator('#mcNumbers button')).toHaveCount(12);
-    await expect(page.locator('#mcNext')).toHaveText(/281/);
+    await expect(page.locator('#mcMap').getByText(/Дальше решать/)).toHaveCount(0);
     const first = page.locator('#tasksContainer .task-description').first();
     expect((await first.boundingBox()).y).toBeLessThan(220);
-    await page.locator('#mcNext').click();
+    await page.locator('#mcNumbers button').filter({hasText:'281'}).click();
     await expect(page.locator('.task-card[data-number="281"]')).toBeFocused();
     await page.locator('#mcNumbers button').last().click();
     await expect(page.locator('.task-card[data-number="290"]')).toBeFocused();
@@ -1776,6 +1776,7 @@ test('navigator phone map, type size and focus swipes work together', async ({pa
     const panel = page.locator('#mcNumbersPanel');
     await page.locator('#tasksContainer .mc-series-divider button').click();
     await expect(panel).toBeVisible();
+    await expect(panel.getByText(/Дальше решать/)).toHaveCount(0);
     await expect(panel.locator('#mcNumbers button').first()).toHaveCSS('justify-content','center');
     await page.keyboard.press('Escape');
     await page.locator('#mcChooseNumber').click();

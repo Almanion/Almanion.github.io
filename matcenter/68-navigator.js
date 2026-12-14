@@ -367,19 +367,11 @@ function draw(force = false) {
         b.setAttribute('aria-label','№ '+task.number+' · '+label);
         b.title = label;
     }
-    const position = numbered.indexOf(current);
-    const upcoming = numbered.slice(position+1).concat(numbered.slice(0,Math.max(0,position))).find(isTaskToSolve);
     const resume = byKey.get(lastPlace[currentGrade]);
-    const action = (id,task,text)=>{
-        const target = $(id);
-        target.hidden = !task || active===model.identity(task);
-        if (!target.hidden) {
-            target.textContent = text+' · № '+task.number;
-            target.onclick = ()=>jump(task);
-        }
-    };
-    action('mcNext',upcoming,'Дальше решать');
-    action('mcContinue',resume,'Продолжить');
+    const target = $('mcContinue');
+    target.hidden = !resume || active === model.identity(resume);
+    target.textContent = target.hidden ? '' : 'Продолжить · № ' + resume.number;
+    target.onclick = target.hidden ? null : () => jump(resume);
 }
 
 function clearQuery() {

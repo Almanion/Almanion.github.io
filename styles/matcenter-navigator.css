@@ -57,11 +57,11 @@ body.mc-nav-ready .tasks-container .task-card.mc-focused .task-description .task
 .mc-map-key { display:flex; flex-wrap:wrap; gap:6px 15px; color:var(--mc-muted); font-size:.76rem; margin:11px 3px 14px; }
 .mc-map-key span::before { content:""; display:inline-block; margin-right:6px; width:10px; height:10px; border-radius:50%; background:var(--mc-green); }
 .mc-map-key span+span::before { background:linear-gradient(90deg,var(--mc-green) 50%,var(--mc-line) 50%); }
-.mc-nav-ready #mcMap :is(#mcNext,#mcContinue) {
+.mc-nav-ready #mcMap #mcContinue {
     width:100%; justify-content:space-between; font-size:.82rem; padding:5px 9px;
     color:var(--mc-accent); font-weight:550;
 }
-#mcNext::after,#mcContinue::after { content:"→"; font-size:1.15rem; }
+#mcContinue::after { content:"→"; font-size:1.15rem; }
 #mcUndo {
     display:flex; align-items:center; gap:20px; position:fixed; z-index:1010; bottom:calc(24px + env(safe-area-inset-bottom));
     left:50%; transform:translateX(-50%); padding:7px 9px 7px 17px; color:var(--mc-ink); background:var(--mc-surface);
@@ -80,7 +80,7 @@ body.mc-nav-ready .tasks-container .task-card.mc-focused .task-description .task
 .mc-nav-ready .mc-type-scale { order:1; }
 .mc-nav-ready .mc-type-scale button { margin:0; }
 .mc-nav-ready #mcPhone:not([hidden]) ~ .matcenter-stats-section #mcDesktopModes { display:none; }
-.mc-nav-ready :is(#mcUndo,#mcNavigator,#mcContinue,#mcNext,#mcChooseNumber)[hidden] { display:none !important; }
+.mc-nav-ready :is(#mcUndo,#mcNavigator,#mcContinue,#mcChooseNumber)[hidden] { display:none !important; }
 .mc-nav-ready #mcGradeButton,.mc-nav-ready #mcChooseNumber { display:none; }
 body.mc-nav-ready #mcNavigator { display:none; }
 .mc-nav-ready .mc-filter-toggle.mc-filtered { color:var(--mc-accent); background:var(--mc-highlight); }
