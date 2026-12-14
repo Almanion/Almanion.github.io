@@ -219,7 +219,10 @@ body.mc-nav-ready #mcNavigator { display:none; }
 }
 @media screen and (max-width:420px) {
     body.mc-nav-ready #mcPhone #statsContainer:has(#mcFavoriteCount:not([hidden])) .stat-card {
-        padding-inline:5px !important; gap:4px;
+        /* Wide system fonts can leave too little room for three four-digit counts. */
+        flex:0 1 auto; min-width:0; flex-wrap:wrap;
+        justify-content:center; align-content:center; line-height:1.25;
+        padding-inline:5px !important; gap:0 4px;
     }
 }
 @media screen and (max-width:370px) {
@@ -228,7 +231,7 @@ body.mc-nav-ready #mcNavigator { display:none; }
         width:34px; flex-basis:34px;
     }
     body.mc-nav-ready #mcPhone #statsContainer:has(#mcFavoriteCount:not([hidden])) .stat-card {
-        padding-inline:3px !important; gap:3px; font-size:.78rem;
+        padding-inline:3px !important; gap:0 3px; font-size:.78rem;
     }
 }
 @media screen and (min-width:769px) and (max-width:970px) {

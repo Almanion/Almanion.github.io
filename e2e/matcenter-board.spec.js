@@ -71,6 +71,12 @@ for (const width of [320,1440]) {
                 return bar.scrollWidth-bar.clientWidth;
             });
             expect(overflow).toBeLessThanOrEqual(0);
+            // Exercise the fallback used on Linux even when Onest is installed locally.
+            await p.addStyleTag({content:'#mcPhone #statsContainer :is(.stat-card,.stat-card span) {font-family:Arial,sans-serif !important}'});
+            const clipped=await p.locator('#statsContainer').evaluate(bar=>
+                [bar,...bar.querySelectorAll('.stat-card')].some(el=>
+                    el.scrollWidth>el.clientWidth || el.scrollHeight>el.clientHeight));
+            expect(clipped).toBe(false);
         }
         expect(await p.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(width);
         expect(errors).toEqual([]);
