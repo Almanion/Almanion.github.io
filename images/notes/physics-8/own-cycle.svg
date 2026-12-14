@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 665" role="img" aria-labelledby="title description">
+<title id="title">Четыре такта двигателя внутреннего сгорания.</title>
+<desc id="description">При впуске открыт левый клапан, при выпуске правый. Во время сжатия и рабочего хода оба клапана закрыты. Стрелки внутри поршней показывают направление их движения.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#193754" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#193754" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#193754" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip5" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#193754" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip6" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<g transform="translate(0 0)"><text x="90" y="29" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">Впуск</text>
+<rect x="31" y="83" width="118" height="89" rx="0" fill="#e7f4ff" stroke="none" stroke-width="2"/>
+<path d="M27 229V88H15V71H63V82H117V71H165V88H153V229" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M51 54V99m-12 0h24" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M129 54V83m-12 0h24" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M89 62v20" stroke="#617c94" stroke-width="7" fill="none" />
+<circle cx="90" cy="278" r="34" fill="#f2f6fa" stroke="#617c94" stroke-width="2"/>
+<path d="M90 278l17 21" stroke="#193754" stroke-width="13" fill="none" />
+<path d="M90 200L107 299" stroke="#617c94" stroke-width="8" fill="none" />
+<circle cx="107" cy="299" r="6" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<rect x="32" y="172" width="116" height="43" rx="1" fill="#dde7ef" stroke="#193754" stroke-width="2"/>
+<path d="M34 178h112" stroke="#617c94" stroke-width="3" fill="none" />
+<path d="M90 180v28" stroke="#193754" stroke-width="3.8" fill="none" marker-end="url(#tip1)"/>
+<path d="M8 79H39Q41 113 74 119" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip2)"/>
+</g><g transform="translate(180 0)"><text x="90" y="29" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">Сжатие</text>
+<rect x="31" y="83" width="118" height="27" rx="0" fill="#e7f4ff" stroke="none" stroke-width="2"/>
+<path d="M27 229V88H15V71H63V82H117V71H165V88H153V229" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M51 54V83m-12 0h24" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M129 54V83m-12 0h24" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M89 62v20" stroke="#617c94" stroke-width="7" fill="none" />
+<circle cx="90" cy="278" r="34" fill="#f2f6fa" stroke="#617c94" stroke-width="2"/>
+<path d="M90 278l-17 -21" stroke="#193754" stroke-width="13" fill="none" />
+<path d="M90 138L73 257" stroke="#617c94" stroke-width="8" fill="none" />
+<circle cx="73" cy="257" r="6" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<rect x="32" y="110" width="116" height="43" rx="1" fill="#dde7ef" stroke="#193754" stroke-width="2"/>
+<path d="M34 116h112" stroke="#617c94" stroke-width="3" fill="none" />
+<path d="M90 147v-28" stroke="#193754" stroke-width="3.8" fill="none" marker-end="url(#tip3)"/>
+</g><g transform="translate(0 330)"><text x="90" y="29" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">Рабочий ход</text>
+<rect x="31" y="83" width="118" height="81" rx="0" fill="#ffe0b9" stroke="none" stroke-width="2"/>
+<path d="M27 229V88H15V71H63V82H117V71H165V88H153V229" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M51 54V83m-12 0h24" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M129 54V83m-12 0h24" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M89 62v20" stroke="#617c94" stroke-width="7" fill="none" />
+<circle cx="90" cy="278" r="34" fill="#f2f6fa" stroke="#617c94" stroke-width="2"/>
+<path d="M90 278l17 21" stroke="#193754" stroke-width="13" fill="none" />
+<path d="M90 192L107 299" stroke="#617c94" stroke-width="8" fill="none" />
+<circle cx="107" cy="299" r="6" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<rect x="32" y="164" width="116" height="43" rx="1" fill="#dde7ef" stroke="#193754" stroke-width="2"/>
+<path d="M34 170h112" stroke="#617c94" stroke-width="3" fill="none" />
+<path d="M90 172v28" stroke="#193754" stroke-width="3.8" fill="none" marker-end="url(#tip4)"/>
+<path d="M90 84L83 101L62 96L75 114L60 128L90 122L119 128L105 110L116 98L98 102Z" stroke="#b63542" stroke-width="1.8" fill="#ffbe53" />
+</g><g transform="translate(180 330)"><text x="90" y="29" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">Выпуск</text>
+<rect x="31" y="83" width="118" height="32" rx="0" fill="#dde7ef" stroke="none" stroke-width="2"/>
+<path d="M27 229V88H15V71H63V82H117V71H165V88H153V229" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M51 54V83m-12 0h24" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M129 54V99m-12 0h24" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M89 62v20" stroke="#617c94" stroke-width="7" fill="none" />
+<circle cx="90" cy="278" r="34" fill="#f2f6fa" stroke="#617c94" stroke-width="2"/>
+<path d="M90 278l-17 -21" stroke="#193754" stroke-width="13" fill="none" />
+<path d="M90 143L73 257" stroke="#617c94" stroke-width="8" fill="none" />
+<circle cx="73" cy="257" r="6" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<rect x="32" y="115" width="116" height="43" rx="1" fill="#dde7ef" stroke="#193754" stroke-width="2"/>
+<path d="M34 121h112" stroke="#617c94" stroke-width="3" fill="none" />
+<path d="M90 152v-28" stroke="#193754" stroke-width="3.8" fill="none" marker-end="url(#tip5)"/>
+<path d="M96 105Q137 105 141 79H171" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip6)"/>
+</g></g>
+</svg>

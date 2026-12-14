@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 552 313" role="img" aria-labelledby="title description">
+<title id="title">Предмет в фокусе собирающей линзы.</title>
+<desc id="description">Один луч идёт через оптический центр, второй после линзы проходит через правый фокус. За линзой лучи параллельны.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip5" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#087d74" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<path d="M12 142H537" stroke="#617c94" stroke-width="2" fill="none" />
+<path d="M266 25V281m-8 -13 8 13 8 -13M266 25l-8 13m8 -13 8 13" stroke="#1167ba" stroke-width="3" fill="none" />
+<path d="M148 87H266L508 199.8M148 87L508 254.8" stroke="#b63542" stroke-width="2.5" fill="none" />
+<path d="M186 87H221" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip1)"/>
+<path d="M177 100.5l30 14" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip2)"/>
+<path d="M422 159.7l30 14" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip3)"/>
+<path d="M422 214.7l30 14" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip4)"/>
+<path d="M148 142V87" stroke="#087d74" stroke-width="4" fill="none" marker-end="url(#tip5)"/>
+<circle cx="30" cy="142" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="30" y="171" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">2F</text>
+</g><circle cx="148" cy="142" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="148" y="171" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">F</text>
+</g><circle cx="266" cy="142" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="253" y="171" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">O</text>
+</g><circle cx="384" cy="142" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="384" y="126" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">F</text>
+</g><circle cx="502" cy="142" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="502" y="171" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">2F</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="132" y="78" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">A</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="131" y="132" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">B</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="240" y="76" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">C</text>
+</g></g>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 353" role="img" aria-labelledby="title description">
+<title id="title">Взаимодействие заряженных стержней.</title>
+<desc id="description">Эбонит после трения о мех заряжен отрицательно, стекло после трения о шёлк положительно. Стержни с одноимёнными зарядами отталкиваются, с разноимёнными притягиваются.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip5" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip6" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<text x="270" y="30" text-anchor="middle" font-size="22" font-weight="700" fill="#193754">Отталкивание</text>
+<text x="270" y="61" text-anchor="middle" font-size="20" font-weight="500" fill="#193754">Эбонит и эбонит</text>
+<rect x="86" y="75" width="154" height="32" rx="14" fill="#e7f4ff" stroke="#1167ba" stroke-width="2"/>
+<text x="107" y="98" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="135" y="98" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="163" y="98" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="191" y="98" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="219" y="98" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<rect x="300" y="75" width="154" height="32" rx="14" fill="#e7f4ff" stroke="#1167ba" stroke-width="2"/>
+<text x="321" y="98" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="349" y="98" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="377" y="98" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="405" y="98" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="433" y="98" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<path d="M76 91H20" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip1)"/>
+<path d="M464 91h56" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip2)"/>
+<text x="270" y="146" text-anchor="middle" font-size="20" font-weight="500" fill="#193754">Стекло и стекло</text>
+<rect x="86" y="160" width="154" height="32" rx="14" fill="#ffeaed" stroke="#b63542" stroke-width="2"/>
+<text x="107" y="183" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="135" y="183" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="163" y="183" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="191" y="183" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="219" y="183" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<rect x="300" y="160" width="154" height="32" rx="14" fill="#ffeaed" stroke="#b63542" stroke-width="2"/>
+<text x="321" y="183" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="349" y="183" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="377" y="183" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="405" y="183" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="433" y="183" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<path d="M76 176H20" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip3)"/>
+<path d="M464 176h56" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip4)"/>
+<path d="M18 219H522" stroke="#dde7ef" stroke-width="2" fill="none" />
+<text x="270" y="251" text-anchor="middle" font-size="22" font-weight="700" fill="#193754">Притяжение</text>
+<text x="270" y="279" text-anchor="middle" font-size="20" font-weight="500" fill="#193754">Эбонит и стекло</text>
+<rect x="20" y="295" width="154" height="32" rx="14" fill="#e7f4ff" stroke="#1167ba" stroke-width="2"/>
+<text x="41" y="318" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="69" y="318" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="97" y="318" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="125" y="318" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<text x="153" y="318" text-anchor="middle" font-size="21" font-weight="700" fill="#1167ba">−</text>
+<rect x="366" y="295" width="154" height="32" rx="14" fill="#ffeaed" stroke="#b63542" stroke-width="2"/>
+<text x="387" y="318" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="415" y="318" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="443" y="318" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="471" y="318" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<text x="499" y="318" text-anchor="middle" font-size="21" font-weight="700" fill="#b63542">+</text>
+<path d="M184 311H254" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip5)"/>
+<path d="M356 311H286" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip6)"/>
+</g>
+</svg>

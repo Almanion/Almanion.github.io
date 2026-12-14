@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 522 387" role="img" aria-labelledby="title description">
+<title id="title">Движение положительно заряженной частицы в однородном магнитном поле.</title>
+<desc id="description">Поле направлено за плоскость рисунка. В правой точке окружности скорость направлена вверх, а сила Лоренца — к центру. Радиус перпендикулярен скорости.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#193754" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#193754" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#087d74" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<path d="M37 39l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M37 99l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M37 159l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M37 219l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M37 279l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M37 339l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M99 39l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M99 99l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M99 159l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M99 219l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M99 279l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M99 339l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M161 39l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M161 99l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M161 159l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M161 219l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M161 279l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M161 339l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M285 39l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M285 99l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M285 219l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M285 279l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M285 339l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M347 39l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M347 99l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M347 159l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M347 219l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M347 279l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M347 339l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M409 39l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M409 99l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M409 159l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M409 279l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M409 339l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M471 39l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M471 99l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M471 159l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M471 219l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M471 279l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<path d="M471 339l10 10m0-10l-10 10" stroke="#99bada" stroke-width="2" fill="none" />
+<circle cx="232" cy="193" r="142" fill="none" stroke="#193754" stroke-width="2.4"/>
+<path d="M193 330Q223 339 260 332" stroke="#193754" stroke-width="2.8" fill="none" marker-end="url(#tip1)"/>
+<path d="M263 54Q232 47 200 55" stroke="#193754" stroke-width="2.8" fill="none" marker-end="url(#tip2)"/>
+<path d="M232 193V51" stroke="#617c94" stroke-width="2" fill="none" />
+<circle cx="232" cy="193" r="4" fill="#193754" stroke="#193754" stroke-width="2"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="213" y="120" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">R</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="217" y="215" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">O</text>
+</g><path d="M354 193v-20h20" stroke="#193754" stroke-width="1.6" fill="none" />
+<path d="M374 193V66" stroke="#087d74" stroke-width="4" fill="none" marker-end="url(#tip3)"/>
+<path d="M374 193H252" stroke="#b63542" stroke-width="4" fill="none" marker-end="url(#tip4)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="391" y="82" text-anchor="middle" font-size="28" font-weight="500" fill="#087d74">v</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="300" y="179" text-anchor="middle" font-size="24" font-weight="500" fill="#b63542">F<tspan font-size="16" dy="6">Л</tspan></text>
+</g><circle cx="374" cy="193" r="13" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M369 193h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<g font-family="Georgia, serif" font-style="italic"><text x="399" y="216" text-anchor="middle" font-size="24" font-weight="500" fill="#b63542">q</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="69" y="70" text-anchor="middle" font-size="28" font-weight="500" fill="#1167ba">B</text>
+</g><text x="261" y="373" text-anchor="middle" font-size="19" font-weight="700" fill="#1167ba">×   Поле направлено от нас</text>
+</g>
+</svg>

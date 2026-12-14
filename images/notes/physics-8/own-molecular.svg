@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 586 322" role="img" aria-labelledby="title description">
+<title id="title">Молекулярные токи в модели Ампера.</title>
+<desc id="description">У соседних витков токи на смежных участках направлены противоположно. По границе остаётся нескомпенсированный ток.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip5" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip6" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip7" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip8" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip9" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip10" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip11" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip12" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip13" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip14" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip15" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip16" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip17" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#087d74" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip18" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#087d74" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip19" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#087d74" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip20" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#087d74" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip21" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#087d74" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip22" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip23" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<text x="140" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">Молекулярные токи</text>
+<text x="439" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">Поверхностный ток</text>
+<circle cx="51" cy="85" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M42 61q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip1)"/>
+<circle cx="110" cy="85" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M101 61q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip2)"/>
+<circle cx="169" cy="85" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M160 61q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip3)"/>
+<circle cx="228" cy="85" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M219 61q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip4)"/>
+<circle cx="51" cy="144" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M42 120q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip5)"/>
+<circle cx="110" cy="144" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M101 120q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip6)"/>
+<circle cx="169" cy="144" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M160 120q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip7)"/>
+<circle cx="228" cy="144" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M219 120q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip8)"/>
+<circle cx="51" cy="203" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M42 179q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip9)"/>
+<circle cx="110" cy="203" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M101 179q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip10)"/>
+<circle cx="169" cy="203" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M160 179q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip11)"/>
+<circle cx="228" cy="203" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M219 179q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip12)"/>
+<circle cx="51" cy="262" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M42 238q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip13)"/>
+<circle cx="110" cy="262" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M101 238q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip14)"/>
+<circle cx="169" cy="262" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M160 238q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip15)"/>
+<circle cx="228" cy="262" r="26" fill="none" stroke="#617c94" stroke-width="1.8"/>
+<path d="M219 238q9 -4 18 0" stroke="#617c94" stroke-width="2" fill="none" marker-end="url(#tip16)"/>
+<path d="M274 174h36" stroke="#087d74" stroke-width="2.8" fill="none" marker-end="url(#tip17)"/>
+<rect x="326" y="58" width="230" height="230" rx="29" fill="#ddf7ef" stroke="#087d74" stroke-width="3"/>
+<path d="M407 58h60" stroke="#087d74" stroke-width="2.8" fill="none" marker-end="url(#tip18)"/>
+<path d="M557 140v50" stroke="#087d74" stroke-width="2.8" fill="none" marker-end="url(#tip19)"/>
+<path d="M474 288h-56" stroke="#087d74" stroke-width="2.8" fill="none" marker-end="url(#tip20)"/>
+<path d="M326 210v-56" stroke="#087d74" stroke-width="2.8" fill="none" marker-end="url(#tip21)"/>
+<circle cx="139" cy="174" r="45" fill="#ffffff" stroke="#193754" stroke-width="3"/>
+<path d="M172 206l37 37" stroke="#193754" stroke-width="8" fill="none" />
+<path d="M123 143Q141 172 123 204" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip22)"/>
+<path d="M155 204Q137 172 155 143" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip23)"/>
+<text x="441" y="148" text-anchor="middle" font-size="20" font-weight="500" fill="#087d74">Внутри магнита</text>
+<text x="441" y="176" text-anchor="middle" font-size="20" font-weight="500" fill="#087d74">токи компенсируют</text>
+<text x="441" y="204" text-anchor="middle" font-size="20" font-weight="500" fill="#087d74">друг друга</text>
+</g>
+</svg>

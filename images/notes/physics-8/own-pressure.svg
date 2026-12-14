@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 425" role="img" aria-labelledby="title description">
+<title id="title">Давление насыщенного водяного пара в зависимости от температуры.</title>
+<desc id="description">График по рисунку из билета. По горизонтали температура от 0 до 100 °C. По вертикали давление в паскалях в логарифмическом масштабе.</desc>
+<defs>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<text x="28" y="32" text-anchor="start" font-size="21" font-weight="700" fill="#193754">Давление насыщенного пара, Па</text>
+<path d="M127 348H519" stroke="#dde7ef" stroke-width="1.5" fill="none" />
+<text x="110" y="355" text-anchor="end" font-size="18" font-weight="500" fill="#193754">100</text>
+<path d="M127 321.2h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 305.5h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 294.4h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 285.8h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 278.7h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 272.8h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 267.6h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 263.1h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 259H519" stroke="#dde7ef" stroke-width="1.5" fill="none" />
+<text x="110" y="266" text-anchor="end" font-size="18" font-weight="500" fill="#193754">1 000</text>
+<path d="M127 232.2h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 216.5h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 205.4h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 196.8h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 189.7h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 183.8h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 178.6h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 174.1h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 170H519" stroke="#dde7ef" stroke-width="1.5" fill="none" />
+<text x="110" y="177" text-anchor="end" font-size="18" font-weight="500" fill="#193754">10 000</text>
+<path d="M127 143.2h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 127.5h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 116.4h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 107.8h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 100.7h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 94.8h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 89.6h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 85.1h6" stroke="#617c94" stroke-width="1.2" fill="none" />
+<path d="M127 81H519" stroke="#dde7ef" stroke-width="1.5" fill="none" />
+<text x="110" y="88" text-anchor="end" font-size="18" font-weight="500" fill="#193754">100 000</text>
+<path d="M139 348V60" stroke="#dde7ef" stroke-width="1.3" fill="none" />
+<text x="139" y="373" text-anchor="middle" font-size="18" font-weight="500" fill="#193754">0</text>
+<path d="M212 348V60" stroke="#dde7ef" stroke-width="1.3" fill="none" />
+<text x="212" y="373" text-anchor="middle" font-size="18" font-weight="500" fill="#193754">20</text>
+<path d="M285 348V60" stroke="#dde7ef" stroke-width="1.3" fill="none" />
+<text x="285" y="373" text-anchor="middle" font-size="18" font-weight="500" fill="#193754">40</text>
+<path d="M358 348V60" stroke="#dde7ef" stroke-width="1.3" fill="none" />
+<text x="358" y="373" text-anchor="middle" font-size="18" font-weight="500" fill="#193754">60</text>
+<path d="M431 348V60" stroke="#dde7ef" stroke-width="1.3" fill="none" />
+<text x="431" y="373" text-anchor="middle" font-size="18" font-weight="500" fill="#193754">80</text>
+<path d="M504 348V60" stroke="#dde7ef" stroke-width="1.3" fill="none" />
+<text x="504" y="373" text-anchor="middle" font-size="18" font-weight="500" fill="#193754">100</text>
+<path d="M127 58V348H523" stroke="#193754" stroke-width="2" fill="none" />
+<path d="M139 278L212 226L285 182L358 143L431 109L504 80" stroke="#1167ba" stroke-width="3" fill="none" />
+<circle cx="139" cy="278" r="5" fill="#1167ba" stroke="#1167ba" stroke-width="2"/>
+<circle cx="212" cy="226" r="5" fill="#1167ba" stroke="#1167ba" stroke-width="2"/>
+<circle cx="285" cy="182" r="5" fill="#1167ba" stroke="#1167ba" stroke-width="2"/>
+<circle cx="358" cy="143" r="5" fill="#1167ba" stroke="#1167ba" stroke-width="2"/>
+<circle cx="431" cy="109" r="5" fill="#1167ba" stroke="#1167ba" stroke-width="2"/>
+<circle cx="504" cy="80" r="5" fill="#1167ba" stroke="#1167ba" stroke-width="2"/>
+<text x="521" y="407" text-anchor="end" font-size="20" font-weight="500" fill="#193754">Температура, °C</text>
+</g>
+</svg>

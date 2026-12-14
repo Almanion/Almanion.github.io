@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 302" role="img" aria-labelledby="title description">
+<title id="title">Нейтральный атом и два иона одного элемента.</title>
+<desc id="description">В каждом ядре четыре протона. В нейтральном атоме четыре электрона, в отрицательном ионе пять, в положительном три.</desc>
+<defs>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<text x="115" y="30" text-anchor="middle" font-size="19" font-weight="700" fill="#193754">Атом</text>
+<circle cx="115" cy="145" r="86" fill="none" stroke="#617c94" stroke-width="1.5"/>
+<circle cx="115" cy="145" r="56" fill="none" stroke="#617c94" stroke-width="1.5"/>
+<circle cx="99" cy="127" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M94 127h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="122" cy="131" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M117 131h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="139" cy="149" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M134 149h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="107" cy="165" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M102 165h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="89" cy="148" r="10" fill="#dde7ef" stroke="#617c94" stroke-width="1"/>
+<circle cx="112" cy="146" r="10" fill="#dde7ef" stroke="#617c94" stroke-width="1"/>
+<circle cx="129" cy="168" r="10" fill="#dde7ef" stroke="#617c94" stroke-width="1"/>
+<circle cx="72" cy="109" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M67 109h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="158" cy="181" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M153 181h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="115" cy="59" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M110 59h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="39" cy="185" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M34 185h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<text x="115" y="267" text-anchor="middle" font-size="22" font-weight="700" fill="#193754">4 p⁺     4 e⁻</text>
+<text x="115" y="292" text-anchor="middle" font-size="18" font-weight="700" fill="#087d74">Заряд 0</text>
+<text x="345" y="30" text-anchor="middle" font-size="19" font-weight="700" fill="#193754">Отрицательный ион</text>
+<circle cx="345" cy="145" r="86" fill="none" stroke="#617c94" stroke-width="1.5"/>
+<circle cx="345" cy="145" r="56" fill="none" stroke="#617c94" stroke-width="1.5"/>
+<circle cx="329" cy="127" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M324 127h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="352" cy="131" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M347 131h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="369" cy="149" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M364 149h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="337" cy="165" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M332 165h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="319" cy="148" r="10" fill="#dde7ef" stroke="#617c94" stroke-width="1"/>
+<circle cx="342" cy="146" r="10" fill="#dde7ef" stroke="#617c94" stroke-width="1"/>
+<circle cx="359" cy="168" r="10" fill="#dde7ef" stroke="#617c94" stroke-width="1"/>
+<circle cx="302" cy="109" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M297 109h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="388" cy="181" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M383 181h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="345" cy="59" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M340 59h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="269" cy="185" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M264 185h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="419" cy="101" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M414 101h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<text x="345" y="267" text-anchor="middle" font-size="22" font-weight="700" fill="#193754">4 p⁺     5 e⁻</text>
+<text x="345" y="292" text-anchor="middle" font-size="18" font-weight="700" fill="#1167ba">Заряд −e</text>
+<text x="575" y="30" text-anchor="middle" font-size="19" font-weight="700" fill="#193754">Положительный ион</text>
+<circle cx="575" cy="145" r="86" fill="none" stroke="#617c94" stroke-width="1.5"/>
+<circle cx="575" cy="145" r="56" fill="none" stroke="#617c94" stroke-width="1.5"/>
+<circle cx="559" cy="127" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M554 127h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="582" cy="131" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M577 131h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="599" cy="149" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M594 149h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="567" cy="165" r="11" fill="#b63542" stroke="none" stroke-width="2"/>
+<path d="M562 165h10m-5 -5v10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="549" cy="148" r="10" fill="#dde7ef" stroke="#617c94" stroke-width="1"/>
+<circle cx="572" cy="146" r="10" fill="#dde7ef" stroke="#617c94" stroke-width="1"/>
+<circle cx="589" cy="168" r="10" fill="#dde7ef" stroke="#617c94" stroke-width="1"/>
+<circle cx="532" cy="109" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M527 109h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="618" cy="181" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M613 181h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<circle cx="575" cy="59" r="11" fill="#1167ba" stroke="none" stroke-width="2"/>
+<path d="M570 59h10" stroke="#ffffff" stroke-width="2.4" fill="none" />
+<text x="575" y="267" text-anchor="middle" font-size="22" font-weight="700" fill="#193754">4 p⁺     3 e⁻</text>
+<text x="575" y="292" text-anchor="middle" font-size="18" font-weight="700" fill="#b63542">Заряд +e</text>
+</g>
+</svg>

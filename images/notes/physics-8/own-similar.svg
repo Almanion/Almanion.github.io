@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 688 405" role="img" aria-labelledby="title description">
+<title id="title">К выводу формулы тонкой линзы.</title>
+<desc id="description">Из точки A идут три луча. Они пересекаются в точке A′. C и C′ — фокусы линзы. Подобные треугольники позволяют связать высоты предмета и изображения с расстояниями на оси.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip5" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip6" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip7" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#087d74" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip8" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#087d74" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip9" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip10" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip11" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip12" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip13" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip14" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#617c94" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<path d="M15 151H670" stroke="#617c94" stroke-width="2" fill="none" />
+<path d="M260 30V313m-8 -13 8 13 8 -13M260 30l-8 13m8 -13 8 13" stroke="#1167ba" stroke-width="3" fill="none" />
+<path d="M68 87H260L644 279M68 87L644 279M68 87L260 279H644" stroke="#b63542" stroke-width="2.4" fill="none" />
+<path d="M147 87h30" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip1)"/>
+<path d="M89 108l16 16" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip2)"/>
+<path d="M134 109l27 9" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip3)"/>
+<path d="M460 187l34 17" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip4)"/>
+<path d="M460 217.667l33 11" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip5)"/>
+<path d="M460 279h33" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip6)"/>
+<path d="M68 151V87" stroke="#087d74" stroke-width="4" fill="none" marker-end="url(#tip7)"/>
+<path d="M644 151V279" stroke="#087d74" stroke-width="4" fill="none" marker-end="url(#tip8)"/>
+<circle cx="68" cy="151" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<circle cx="132" cy="151" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<circle cx="260" cy="151" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<circle cx="388" cy="151" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<circle cx="644" cy="151" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<path d="M68 160V381M132 160V334M260 314V381M388 142V34M644 143V34M644 285V381M388 161V334" stroke="#617c94" stroke-width="1.6" fill="none" stroke-dasharray="6 6"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="49" y="83" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">A</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="48" y="175" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">B</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="42" y="128" text-anchor="middle" font-size="24" font-weight="500" fill="#087d74">h</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="128" y="179" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">C</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="279" y="176" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">O</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="398" y="142" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">C′</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="660" y="304" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">A′</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="658" y="138" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">B′</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="667" y="219" text-anchor="middle" font-size="24" font-weight="500" fill="#087d74">h′</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="244" y="77" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">K</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="240" y="302" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">L</text>
+</g><path d="M68 325H132" stroke="#617c94" stroke-width="1.7" fill="none" marker-end="url(#tip9)" marker-start="url(#tip9)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="100" y="317" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">α</text>
+</g><path d="M132 325H260" stroke="#617c94" stroke-width="1.7" fill="none" marker-end="url(#tip10)" marker-start="url(#tip10)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="196" y="317" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">F</text>
+</g><path d="M260 325H388" stroke="#617c94" stroke-width="1.7" fill="none" marker-end="url(#tip11)" marker-start="url(#tip11)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="324" y="317" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">F</text>
+</g><path d="M388 40H644" stroke="#617c94" stroke-width="1.7" fill="none" marker-end="url(#tip12)" marker-start="url(#tip12)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="516" y="30" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">α′</text>
+</g><path d="M68 375H260" stroke="#617c94" stroke-width="1.7" fill="none" marker-end="url(#tip13)" marker-start="url(#tip13)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="164" y="367" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">d</text>
+</g><path d="M260 375H644" stroke="#617c94" stroke-width="1.7" fill="none" marker-end="url(#tip14)" marker-start="url(#tip14)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="452" y="367" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">f</text>
+</g></g>
+</svg>

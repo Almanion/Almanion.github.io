@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 454 492" role="img" aria-labelledby="title description">
+<title id="title">Электрический звонок с прерывателем.</title>
+<desc id="description">ЭМ — электромагнит, Я — якорь, К — контактная пружина, С — винт. Когда якорь притягивается, молоточек М ударяет по чаше З, а пружина отходит от винта.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<rect x="65" y="20" width="325" height="286" rx="27" fill="#f1f7fb" stroke="#617c94" stroke-width="2"/>
+<path d="M102 57V263H188V215M196 128V84H274M345 56V200H307" stroke="#1167ba" stroke-width="3" fill="none" />
+<circle cx="102" cy="54" r="12" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<path d="M97 49l10 10" stroke="#193754" stroke-width="2.4" fill="none" />
+<circle cx="345" cy="54" r="12" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<path d="M340 49l10 10" stroke="#193754" stroke-width="2.4" fill="none" />
+<circle cx="274" cy="84" r="12" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<path d="M269 79l10 10" stroke="#193754" stroke-width="2.4" fill="none" />
+<path d="M102 107v50" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip1)"/>
+<path d="M345 165v-45" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip2)"/>
+<text x="135" y="61" text-anchor="middle" font-size="24" font-weight="700" fill="#b63542">+</text>
+<text x="316" y="61" text-anchor="middle" font-size="25" font-weight="700" fill="#1167ba">−</text>
+<path d="M240 132H140V216H240" stroke="#193754" stroke-width="19" fill="none" />
+<path d="M240 132H140V216H240" stroke="#617c94" stroke-width="14" fill="none" />
+<path d="M220 148Q225 180 173 190" stroke="#985817" stroke-width="3" fill="none" />
+<rect x="153" y="108" width="79" height="48" rx="4" fill="#fff0ce" stroke="#985817" stroke-width="2"/>
+<path d="M158 110l-4 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M167 110l-4 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M176 110l-4 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M185 110l-4 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M194 110l-4 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M203 110l-4 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M212 110l-4 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M221 110l-4 44" stroke="#985817" stroke-width="4" fill="none" />
+<rect x="153" y="192" width="79" height="48" rx="4" fill="#fff0ce" stroke="#985817" stroke-width="2"/>
+<path d="M158 194l6 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M167 194l6 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M176 194l6 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M185 194l6 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M194 194l6 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M203 194l6 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M212 194l6 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M221 194l6 44" stroke="#985817" stroke-width="4" fill="none" />
+<path d="M275 97V218L317 329" stroke="#193754" stroke-width="7" fill="none" />
+<rect x="252" y="111" width="19" height="136" rx="2" fill="#dde7ef" stroke="#193754" stroke-width="2"/>
+<path d="M277 121Q299 145 294 208" stroke="#b63542" stroke-width="5" fill="none" />
+<path d="M295 200H352" stroke="#617c94" stroke-width="7" fill="none" />
+<path d="M351 188v25" stroke="#193754" stroke-width="5" fill="none" />
+<circle cx="315" cy="330" r="16" fill="#617c94" stroke="#193754" stroke-width="2"/>
+<circle cx="209" cy="384" r="92" fill="#e7f4ff" stroke="#193754" stroke-width="2"/>
+<circle cx="209" cy="384" r="72" fill="none" stroke="#617c94" stroke-width="1.3"/>
+<circle cx="209" cy="384" r="14" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<text x="36" y="182" text-anchor="middle" font-size="21" font-weight="700" fill="#193754">ЭМ</text>
+<path d="M57 176H137" stroke="#617c94" stroke-width="1.6" fill="none" />
+<text x="247" y="286" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">Я</text>
+<path d="M247 265L261 243" stroke="#617c94" stroke-width="1.4" fill="none" />
+<text x="416" y="105" text-anchor="middle" font-size="20" font-weight="700" fill="#b63542">К</text>
+<path d="M398 102L292 170" stroke="#b63542" stroke-width="1.4" fill="none" />
+<text x="415" y="208" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">С</text>
+<path d="M393 202H355" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="379" y="357" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">М</text>
+<path d="M330 335L359 347" stroke="#617c94" stroke-width="1.7" fill="none" />
+<text x="350" y="431" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">З</text>
+<path d="M299 413L330 424" stroke="#617c94" stroke-width="1.6" fill="none" />
+</g>
+</svg>

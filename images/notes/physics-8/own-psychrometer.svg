@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 463" role="img" aria-labelledby="title description">
+<title id="title">Психрометр с сухим и влажным термометрами.</title>
+<desc id="description">Резервуар влажного термометра обёрнут фитилём. Конец фитиля опущен в воду в питателе. Справа от шкал находится психрометрическая таблица.</desc>
+<defs>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<rect x="177" y="29" width="235" height="391" rx="15" fill="#f5f8fc" stroke="#193754" stroke-width="2"/>
+<circle cx="294" cy="43" r="5" fill="#ffffff" stroke="#617c94" stroke-width="2"/>
+<rect x="192" y="61" width="97" height="278" rx="3" fill="#ffffff" stroke="#617c94" stroke-width="2"/>
+<rect x="301" y="77" width="96" height="238" rx="2" fill="#ffffff" stroke="#617c94" stroke-width="2"/>
+<path d="M301 89h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 99h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 109h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 119h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 129h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 139h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 149h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 159h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 169h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 179h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 189h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 199h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 209h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 219h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 229h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 239h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 249h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 259h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 269h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 279h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 289h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M301 299h96" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M313 77v238" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M323 77v238" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M333 77v238" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M343 77v238" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M353 77v238" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M363 77v238" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M373 77v238" stroke="#617c94" stroke-width="0.85" fill="none" />
+<path d="M383 77v238" stroke="#617c94" stroke-width="0.85" fill="none" />
+<rect x="207" y="83" width="8" height="282" rx="3" fill="#ffffff" stroke="#617c94" stroke-width="2"/>
+<rect x="206" y="68" width="10" height="19" rx="4" fill="#ffffff" stroke="#617c94" stroke-width="2"/>
+<rect x="209" y="133" width="4" height="236" rx="1" fill="#b63542" stroke="none" stroke-width="2"/>
+<circle cx="211" cy="367" r="8" fill="#b63542" stroke="#617c94" stroke-width="1.5"/>
+<path d="M218 107h10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 113.6h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 120.2h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 126.8h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 133.4h10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 140h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 146.6h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 153.2h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 159.8h10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 166.4h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 173h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 179.6h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 186.2h10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 192.8h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 199.39999999999998h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 206h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 212.6h10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 219.2h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 225.8h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 232.39999999999998h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 239h10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 245.6h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 252.2h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 258.79999999999995h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 265.4h10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 272h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 278.6h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 285.2h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 291.79999999999995h10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 298.4h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 305h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 311.6h5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M218 318.2h10" stroke="#193754" stroke-width="1.3" fill="none" />
+<rect x="265" y="83" width="8" height="282" rx="3" fill="#ffffff" stroke="#617c94" stroke-width="2"/>
+<rect x="264" y="68" width="10" height="19" rx="4" fill="#ffffff" stroke="#617c94" stroke-width="2"/>
+<rect x="267" y="164" width="4" height="205" rx="1" fill="#b63542" stroke="none" stroke-width="2"/>
+<circle cx="269" cy="367" r="8" fill="#b63542" stroke="#617c94" stroke-width="1.5"/>
+<path d="M262 107h-10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 113.6h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 120.2h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 126.8h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 133.4h-10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 140h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 146.6h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 153.2h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 159.8h-10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 166.4h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 173h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 179.6h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 186.2h-10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 192.8h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 199.39999999999998h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 206h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 212.6h-10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 219.2h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 225.8h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 232.39999999999998h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 239h-10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 245.6h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 252.2h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 258.79999999999995h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 265.4h-10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 272h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 278.6h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 285.2h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 291.79999999999995h-10" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 298.4h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 305h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 311.6h-5" stroke="#193754" stroke-width="1.3" fill="none" />
+<path d="M262 318.2h-10" stroke="#193754" stroke-width="1.3" fill="none" />
+<text x="240" y="111" text-anchor="middle" font-size="13" font-weight="500" fill="#193754">24</text>
+<text x="240" y="137.4" text-anchor="middle" font-size="13" font-weight="500" fill="#193754">22</text>
+<text x="240" y="163.8" text-anchor="middle" font-size="13" font-weight="500" fill="#193754">20</text>
+<text x="240" y="190.2" text-anchor="middle" font-size="13" font-weight="500" fill="#193754">18</text>
+<text x="240" y="216.6" text-anchor="middle" font-size="13" font-weight="500" fill="#193754">16</text>
+<text x="240" y="243" text-anchor="middle" font-size="13" font-weight="500" fill="#193754">14</text>
+<text x="240" y="269.4" text-anchor="middle" font-size="13" font-weight="500" fill="#193754">12</text>
+<text x="240" y="295.79999999999995" text-anchor="middle" font-size="13" font-weight="500" fill="#193754">10</text>
+<text x="240" y="322.2" text-anchor="middle" font-size="13" font-weight="500" fill="#193754">8</text>
+<text x="240" y="91" text-anchor="middle" font-size="15" font-weight="500" fill="#193754">°C</text>
+<path d="M315 324V384H276V410H350V324" stroke="#617c94" stroke-width="2" fill="#e7f4ff" />
+<path d="M315 353V384H276V410H350V353Z" stroke="#1167ba" stroke-width="1.5" fill="#b3dcfe" />
+<path d="M269 348V377Q268 400 305 397" stroke="#087d74" stroke-width="7" fill="none" />
+<path d="M260 351l18 3" stroke="#087d74" stroke-width="2.8" fill="none" />
+<path d="M260 355l18 3" stroke="#087d74" stroke-width="2.8" fill="none" />
+<path d="M260 359l18 3" stroke="#087d74" stroke-width="2.8" fill="none" />
+<path d="M260 363l18 3" stroke="#087d74" stroke-width="2.8" fill="none" />
+<path d="M260 367l18 3" stroke="#087d74" stroke-width="2.8" fill="none" />
+<path d="M260 371l18 3" stroke="#087d74" stroke-width="2.8" fill="none" />
+<path d="M260 375l18 3" stroke="#087d74" stroke-width="2.8" fill="none" />
+<path d="M205 73L157 43H21" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="19" y="34" text-anchor="start" font-size="18" font-weight="550" fill="#193754">Резервуар</text>
+<path d="M210 155L141 116H20" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="18" y="106" text-anchor="start" font-size="18" font-weight="550" fill="#193754">Сухой</text>
+<text x="18" y="142" text-anchor="start" font-size="18" font-weight="500" fill="#193754">термометр</text>
+<path d="M218 245L143 238H20" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="18" y="226" text-anchor="start" font-size="18" font-weight="550" fill="#193754">Шкалы</text>
+<path d="M201 368L153 341H18" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="18" y="331" text-anchor="start" font-size="18" font-weight="550" fill="#193754">Резервуар</text>
+<path d="M376 115L436 90H590" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="427" y="58" text-anchor="start" font-size="18" font-weight="550" fill="#193754">Психрометри-</text>
+<text x="427" y="80" text-anchor="start" font-size="18" font-weight="500" fill="#193754">ческая таблица</text>
+<path d="M271 186L430 171H590" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="429" y="161" text-anchor="start" font-size="18" font-weight="550" fill="#193754">Влажный</text>
+<text x="429" y="195" text-anchor="start" font-size="18" font-weight="500" fill="#193754">термометр</text>
+<path d="M278 368L430 270H590" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="432" y="260" text-anchor="start" font-size="18" font-weight="550" fill="#193754">Фитиль</text>
+<path d="M348 331L430 331H590" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="432" y="321" text-anchor="start" font-size="18" font-weight="550" fill="#193754">Питатель</text>
+<path d="M335 396H590" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="440" y="385" text-anchor="start" font-size="18" font-weight="550" fill="#193754">Вода</text>
+</g>
+</svg>

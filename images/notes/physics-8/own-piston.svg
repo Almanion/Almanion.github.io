@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 458 490" role="img" aria-labelledby="title description">
+<title id="title">Двигатель внутреннего сгорания в разрезе.</title>
+<desc id="description">1 — впускной клапан, 2 — выпускной клапан, 3 — поршень, 4 — шатун, 5 — коленчатый вал, 6 — свеча зажигания.</desc>
+<defs>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<path d="M134 303V126H82V76H146Q179 76 179 112H279Q279 76 312 76H376V126H324V303H311V128H147V303Z" stroke="#193754" stroke-width="2" fill="#dde7ef" />
+<rect x="148" y="130" width="162" height="94" rx="0" fill="#fff0ce" stroke="none" stroke-width="2"/>
+<rect x="161" y="34" width="8" height="90" rx="2" fill="#fff0ce" stroke="#193754" stroke-width="2"/>
+<path d="M153 35h24m-25 7l26 4 -26 4l26 4 -26 4l26 4 -26 4l26 4 -26 4l26 4 -26 4" stroke="#193754" stroke-width="2.5" fill="none" />
+<path d="M146 128l14 -9h10l14 9Z" stroke="#193754" stroke-width="2" fill="#fff0ce" />
+<rect x="289" y="34" width="8" height="90" rx="2" fill="#fff0ce" stroke="#193754" stroke-width="2"/>
+<path d="M281 35h24m-25 7l26 4 -26 4l26 4 -26 4l26 4 -26 4l26 4 -26 4l26 4 -26 4" stroke="#193754" stroke-width="2.5" fill="none" />
+<path d="M274 128l14 -9h10l14 9Z" stroke="#193754" stroke-width="2" fill="#fff0ce" />
+<rect x="218" y="65" width="22" height="65" rx="4" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<rect x="214" y="86" width="30" height="18" rx="3" fill="#617c94" stroke="#193754" stroke-width="2"/>
+<path d="M229 65V51M219 128v13h9M232 129v8" stroke="#193754" stroke-width="3" fill="none" />
+<circle cx="224" cy="402" r="69" fill="#dde7ef" stroke="#193754" stroke-width="2"/>
+<circle cx="224" cy="402" r="22" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<path d="M207 391L265 340L297 374L239 418Z" stroke="#193754" stroke-width="2.3" fill="#acc4d7" />
+<path d="M217 219L269 362L294 353L242 214Z" stroke="#193754" stroke-width="2" fill="#e7f4ff" />
+<rect x="148" y="164" width="162" height="96" rx="2" fill="#dde7ef" stroke="#193754" stroke-width="2"/>
+<path d="M150 174H308" stroke="#617c94" stroke-width="4" fill="none" />
+<path d="M150 183H308" stroke="#617c94" stroke-width="4" fill="none" />
+<path d="M150 192H308" stroke="#617c94" stroke-width="4" fill="none" />
+<circle cx="229" cy="219" r="16" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<circle cx="281" cy="357" r="16" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<path d="M82 34H145" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="82" cy="34" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="82" y="40" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">1</text>
+<path d="M377 34H308" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="377" cy="34" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="377" y="40" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">2</text>
+<path d="M385 221H308" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="385" cy="221" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="385" y="227" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">3</text>
+<path d="M90 305L252 295" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="90" cy="305" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="90" y="311" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">4</text>
+<path d="M90 421L208 403" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="90" cy="421" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="90" y="427" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">5</text>
+<path d="M355 65L240 81" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="355" cy="65" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="355" y="71" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">6</text>
+</g>
+</svg>

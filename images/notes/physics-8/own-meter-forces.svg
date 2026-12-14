@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 526 318" role="img" aria-labelledby="title description">
+<title id="title">Силы Ампера на противоположных сторонах рамки.</title>
+<desc id="description">Вид со стороны оси прибора. Поле направлено от N к S. Слева ток идёт от нас и сила направлена вверх. Справа ток идёт к нам и сила направлена вниз.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip5" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip6" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#087d74" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<rect x="21" y="101" width="83" height="115" rx="8" fill="#ffeaed" stroke="#b63542" stroke-width="2"/>
+<rect x="422" y="101" width="83" height="115" rx="8" fill="#e7f4ff" stroke="#1167ba" stroke-width="2"/>
+<text x="62" y="168" text-anchor="middle" font-size="30" font-weight="700" fill="#b63542">S</text>
+<text x="463" y="168" text-anchor="middle" font-size="30" font-weight="700" fill="#1167ba">N</text>
+<path d="M416 113H111" stroke="#1167ba" stroke-width="2" fill="none" marker-end="url(#tip1)"/>
+<path d="M416 159H111" stroke="#1167ba" stroke-width="2" fill="none" marker-end="url(#tip2)"/>
+<path d="M416 205H111" stroke="#1167ba" stroke-width="2" fill="none" marker-end="url(#tip3)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="263" y="99" text-anchor="middle" font-size="24" font-weight="500" fill="#1167ba">B</text>
+</g><path d="M165 159H361" stroke="#193754" stroke-width="5" fill="none" />
+<circle cx="263" cy="159" r="9" fill="#dde7ef" stroke="#193754" stroke-width="2"/>
+<circle cx="165" cy="159" r="18" fill="#ffffff" stroke="#193754" stroke-width="2.5"/>
+<path d="M157 151l16 16M157 167l16 -16" stroke="#193754" stroke-width="3" fill="none" />
+<circle cx="361" cy="159" r="18" fill="#ffffff" stroke="#193754" stroke-width="2.5"/>
+<circle cx="361" cy="159" r="5" fill="#193754" stroke="#193754" stroke-width="2"/>
+<path d="M165 139V30" stroke="#b63542" stroke-width="4" fill="none" marker-end="url(#tip4)"/>
+<path d="M361 179V280" stroke="#b63542" stroke-width="4" fill="none" marker-end="url(#tip5)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="195" y="53" text-anchor="middle" font-size="26" font-weight="500" fill="#b63542">F₁</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="394" y="264" text-anchor="middle" font-size="26" font-weight="500" fill="#b63542">F₂</text>
+</g><text x="116" y="286" text-anchor="middle" font-size="20" font-weight="500" fill="#193754">×   Ток от нас</text>
+<text x="394" y="49" text-anchor="middle" font-size="20" font-weight="500" fill="#193754">⊙   Ток к нам</text>
+<path d="M304 219Q260 252 226 219" stroke="#087d74" stroke-width="3" fill="none" marker-end="url(#tip6)"/>
+</g>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 464 387" role="img" aria-labelledby="title description">
+<title id="title">Отражение света в зеркальном перископе.</title>
+<desc id="description">Два параллельных плоских зеркала под углом 45° поворачивают световой пучок дважды на 90°. Свет от предмета попадает в глаз.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#985817" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#985817" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#985817" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#985817" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip5" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#985817" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip6" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#985817" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip7" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#985817" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip8" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#985817" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip9" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#985817" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<path d="M103 35H245L268 58V258H305M103 141H158V339L184 365H305" stroke="#617c94" stroke-width="5" fill="none" />
+<path d="M23 62H182L242 122V277H394V337H242L182 277V122H23Z" stroke="none" stroke-width="0" fill="#fff0ce" />
+<path d="M154 34l116 116M154 249l116 116" stroke="#193754" stroke-width="7" fill="none" />
+<path d="M21 62H182V277H394" stroke="#985817" stroke-width="2" fill="none" />
+<path d="M82 62h37" stroke="#985817" stroke-width="2.8" fill="none" marker-end="url(#tip1)"/>
+<path d="M182 184v42" stroke="#985817" stroke-width="2.8" fill="none" marker-end="url(#tip2)"/>
+<path d="M307 277h36" stroke="#985817" stroke-width="2.8" fill="none" marker-end="url(#tip3)"/>
+<path d="M21 92H212V307H394" stroke="#985817" stroke-width="2" fill="none" />
+<path d="M82 92h37" stroke="#985817" stroke-width="2.8" fill="none" marker-end="url(#tip4)"/>
+<path d="M212 184v42" stroke="#985817" stroke-width="2.8" fill="none" marker-end="url(#tip5)"/>
+<path d="M307 307h36" stroke="#985817" stroke-width="2.8" fill="none" marker-end="url(#tip6)"/>
+<path d="M21 122H242V337H394" stroke="#985817" stroke-width="2" fill="none" />
+<path d="M82 122h37" stroke="#985817" stroke-width="2.8" fill="none" marker-end="url(#tip7)"/>
+<path d="M242 184v42" stroke="#985817" stroke-width="2.8" fill="none" marker-end="url(#tip8)"/>
+<path d="M307 337h36" stroke="#985817" stroke-width="2.8" fill="none" marker-end="url(#tip9)"/>
+<path d="M438 269Q371 307 438 345M421 281Q456 305 421 333" stroke="#193754" stroke-width="3" fill="none" />
+<path d="M411 292Q426 307 411 322" stroke="#1167ba" stroke-width="4" fill="none" />
+<text x="66" y="43" text-anchor="middle" font-size="19" font-weight="500" fill="#193754">Свет</text>
+<path d="M248 120L300 74H422" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="306" y="62" text-anchor="start" font-size="18" font-weight="550" fill="#193754">Зеркало</text>
+<path d="M172 289L132 321H16" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="16" y="311" text-anchor="start" font-size="18" font-weight="550" fill="#193754">Зеркало</text>
+<text x="422" y="369" text-anchor="middle" font-size="18" font-weight="500" fill="#193754">Глаз</text>
+</g>
+</svg>

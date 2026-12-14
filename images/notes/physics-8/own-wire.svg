@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 283" role="img" aria-labelledby="title description">
+<title id="title">Магнитные линии прямого тока. Вид вдоль проводника.</title>
+<desc id="description">Слева ток направлен к наблюдателю, линии поля идут против часовой стрелки. Справа ток направлен от наблюдателя, линии идут по часовой стрелке.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip5" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip6" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip7" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip8" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip9" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip10" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip11" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip12" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<text x="133" y="31" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">Ток к нам</text>
+<circle cx="133" cy="155" r="22" fill="#ffeaed" stroke="#b63542" stroke-width="2"/>
+<circle cx="133" cy="155" r="6" fill="#b63542" stroke="none" stroke-width="2"/>
+<circle cx="133" cy="155" r="48" fill="none" stroke="#1167ba" stroke-width="2"/>
+<path d="M142 107.5h-18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip1)"/>
+<path d="M124 202.5h18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip2)"/>
+<circle cx="133" cy="155" r="75" fill="none" stroke="#1167ba" stroke-width="2"/>
+<path d="M142 80.5h-18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip3)"/>
+<path d="M124 229.5h18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip4)"/>
+<circle cx="133" cy="155" r="102" fill="none" stroke="#1167ba" stroke-width="2"/>
+<path d="M142 53.5h-18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip5)"/>
+<path d="M124 256.5h18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip6)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="165" y="162" text-anchor="middle" font-size="24" font-weight="500" fill="#b63542">I</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="220" y="81" text-anchor="middle" font-size="24" font-weight="500" fill="#1167ba">B</text>
+</g><text x="407" y="31" text-anchor="middle" font-size="20" font-weight="700" fill="#193754">Ток от нас</text>
+<circle cx="407" cy="155" r="22" fill="#ffeaed" stroke="#b63542" stroke-width="2"/>
+<path d="M394 142l26 26m0-26l-26 26" stroke="#b63542" stroke-width="4" fill="none" />
+<circle cx="407" cy="155" r="48" fill="none" stroke="#1167ba" stroke-width="2"/>
+<path d="M398 107.5h18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip7)"/>
+<path d="M416 202.5h-18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip8)"/>
+<circle cx="407" cy="155" r="75" fill="none" stroke="#1167ba" stroke-width="2"/>
+<path d="M398 80.5h18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip9)"/>
+<path d="M416 229.5h-18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip10)"/>
+<circle cx="407" cy="155" r="102" fill="none" stroke="#1167ba" stroke-width="2"/>
+<path d="M398 53.5h18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip11)"/>
+<path d="M416 256.5h-18" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip12)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="439" y="162" text-anchor="middle" font-size="24" font-weight="500" fill="#b63542">I</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="494" y="81" text-anchor="middle" font-size="24" font-weight="500" fill="#1167ba">B</text>
+</g></g>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 365" role="img" aria-labelledby="title description">
+<title id="title">Ход лучей в лупе.</title>
+<desc id="description">Предмет между фокусом и линзой. Продолжения лучей пересекаются слева от предмета. Изображение свечи прямое, мнимое и увеличенное.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<path d="M15 263H584" stroke="#617c94" stroke-width="2" fill="none" />
+<path d="M362 23Q321 180 362 338Q403 180 362 23Z" stroke="#1167ba" stroke-width="2.4" fill="#e7f4ff" />
+<path d="M362 23V338" stroke="#617c94" stroke-width="1.6" fill="none" stroke-dasharray="6 6"/>
+<path d="M74 95L266 207M74 95L362 207" stroke="#b63542" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+<path d="M266 207H362L563 285.17M266 207L494 340" stroke="#b63542" stroke-width="2.6" fill="none" />
+<path d="M290 207H326" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip1)"/>
+<path d="M300 226.83l30 17.5" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip2)"/>
+<path d="M414 227.22l36 14" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip3)"/>
+<path d="M402 286.33l36 21" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip4)"/>
+<g transform="translate(74 95) scale(3)"><rect x="-6" y="18" width="12" height="38" rx="1" fill="#fff0ce" stroke="#985817" stroke-width="1"/>
+<path d="M0 0Q-11 17 0 17Q10 16 0 0" stroke="#985817" stroke-width="0.9" fill="#ffb428" />
+</g><g transform="translate(266 207) scale(1)"><rect x="-6" y="18" width="12" height="38" rx="1" fill="#fff0ce" stroke="#985817" stroke-width="1"/>
+<path d="M0 0Q-11 17 0 17Q10 16 0 0" stroke="#985817" stroke-width="0.9" fill="#ffb428" />
+</g><circle cx="218" cy="263" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="218" y="291" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">F</text>
+</g><circle cx="362" cy="263" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="342" y="291" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">O</text>
+</g><circle cx="506" cy="263" r="3" fill="#193754" stroke="#193754" stroke-width="2"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="506" y="246" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">F</text>
+</g><text x="105" y="60" text-anchor="middle" font-size="18" font-weight="700" fill="#193754">Изображение</text>
+<text x="267" y="130" text-anchor="middle" font-size="18" font-weight="700" fill="#193754">Предмет</text>
+<path d="M266 140V163" stroke="#617c94" stroke-width="1.5" fill="none" />
+<text x="445" y="61" text-anchor="middle" font-size="18" font-weight="700" fill="#1167ba">Лупа</text>
+<path d="M383 72L413 57" stroke="#1167ba" stroke-width="1.5" fill="none" />
+</g>
+</svg>

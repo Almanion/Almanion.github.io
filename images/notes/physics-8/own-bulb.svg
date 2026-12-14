@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 474 455" role="img" aria-labelledby="title description">
+<title id="title">Лампа накаливания в патроне.</title>
+<desc id="description">Нить накала находится в стеклянном баллоне. Один провод соединён с резьбовой частью цоколя, другой — с изолированным контактом.</desc>
+<defs>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<rect x="147" y="19" width="174" height="113" rx="13" fill="#dde7ef" stroke="#193754" stroke-width="2"/>
+<rect x="163" y="34" width="142" height="99" rx="3" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<path d="M184 121V60L208 60L227 80L272 54V35" stroke="#193754" stroke-width="4" fill="none" />
+<path d="M285 35V150" stroke="#193754" stroke-width="5" fill="none" />
+<path d="M192 116L216 78H252L276 116Z" stroke="#193754" stroke-width="2" fill="#617c94" />
+<rect x="217" y="73" width="34" height="12" rx="4" fill="#fff0ce" stroke="#193754" stroke-width="2"/>
+<path d="M192 166V229Q192 247 160 273A103 103 0 1 0 308 273Q276 247 276 229V166Z" stroke="#1167ba" stroke-width="2.4" fill="#fffae9" />
+<rect x="188" y="108" width="92" height="76" rx="6" fill="#dde7ef" stroke="#193754" stroke-width="2"/>
+<path d="M187 119l96 -6" stroke="#617c94" stroke-width="5" fill="none" />
+<path d="M187 132l96 -6" stroke="#617c94" stroke-width="5" fill="none" />
+<path d="M187 145l96 -6" stroke="#617c94" stroke-width="5" fill="none" />
+<path d="M187 158l96 -6" stroke="#617c94" stroke-width="5" fill="none" />
+<path d="M187 171l96 -6" stroke="#617c94" stroke-width="5" fill="none" />
+<path d="M233 86V110M215 184V253L183 338M255 184V253L287 338" stroke="#193754" stroke-width="2.8" fill="none" />
+<path d="M223 185V261H245V185" stroke="#617c94" stroke-width="2" fill="none" />
+<path d="M183 338l4 7 4 -7l4 7 4 -7l4 7 4 -7l4 7 4 -7l4 7 4 -7l4 7 4 -7l4 7 4 -7l4 7 4 -7l4 7 4 -7l4 7 4 -7l4 7 4 -7l4 7 4 -7l4 7 4 -7" stroke="#b63542" stroke-width="3" fill="none" />
+<path d="M368 56L269 56" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="368" cy="56" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="368" y="62" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">5</text>
+<path d="M99 95H201" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="99" cy="95" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="99" y="101" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">4</text>
+<path d="M365 160H279" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="365" cy="160" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="365" y="166" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">3</text>
+<path d="M99 274H159" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="99" cy="274" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="99" y="280" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">2</text>
+<path d="M365 362L273 343" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="365" cy="362" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="365" y="368" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">1</text>
+</g>
+</svg>

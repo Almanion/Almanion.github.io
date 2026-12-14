@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 365" role="img" aria-labelledby="title description">
+<title id="title">Отклонение подвешенного проводника с током в поле магнита.</title>
+<desc id="description">Через ключ и реостат к источнику подключён проводник ab. Пунктиром отмечено положение без тока. При замыкании цепи он отклоняется на угол α.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#193754" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#087d74" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<path d="M302 323H441M345 322V29H563M345 66L482 89" stroke="#617c94" stroke-width="7" fill="none" />
+<path d="M52 218V135H124m105 0H268Q301 135 306 86T345 29H563L602 224" stroke="#193754" stroke-width="3" fill="none" />
+<path d="M52 262V313H151M202 313H291Q323 313 317 189T345 66L482 89L521 284" stroke="#193754" stroke-width="3" fill="none" />
+<path d="M35 218H69M23 236H81M52 236V262" stroke="#193754" stroke-width="4" fill="none" />
+<text x="91" y="224" text-anchor="middle" font-size="20" font-weight="700" fill="#1167ba">−</text>
+<text x="91" y="243" text-anchor="middle" font-size="20" font-weight="700" fill="#b63542">+</text>
+<rect x="124" y="118" width="105" height="34" rx="2" fill="#e7f4ff" stroke="#193754" stroke-width="2"/>
+<path d="M127 166L224 98" stroke="#193754" stroke-width="2.8" fill="none" marker-end="url(#tip1)"/>
+<text x="172" y="77" text-anchor="middle" font-size="20" font-weight="500" fill="#193754">Реостат</text>
+<circle cx="151" cy="313" r="5" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<circle cx="202" cy="313" r="5" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<path d="M156 311L198 287" stroke="#193754" stroke-width="3" fill="none" />
+<text x="176" y="348" text-anchor="middle" font-size="20" font-weight="500" fill="#193754">Ключ</text>
+<path d="M482 89V288L563 228V29" stroke="#617c94" stroke-width="1.6" fill="none" stroke-dasharray="6 6"/>
+<path d="M506 202H425Q395 202 395 230T425 258H506" stroke="#617c94" stroke-width="18" fill="none" />
+<rect x="432" y="245" width="74" height="26" rx="3" fill="#ffeaed" stroke="#b63542" stroke-width="2"/>
+<rect x="432" y="189" width="74" height="26" rx="3" fill="#e7f4ff" stroke="#1167ba" stroke-width="2"/>
+<text x="466" y="210" text-anchor="middle" font-size="20" font-weight="700" fill="#1167ba">S</text>
+<text x="466" y="265" text-anchor="middle" font-size="20" font-weight="700" fill="#b63542">N</text>
+<path d="M521 284L602 224" stroke="#193754" stroke-width="6" fill="none" />
+<path d="M549 263L588 234" stroke="#b63542" stroke-width="2.8" fill="none" marker-end="url(#tip2)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="594" y="235" text-anchor="middle" font-size="24" font-weight="500" fill="#b63542">I</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="525" y="310" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">a</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="611" y="217" text-anchor="middle" font-size="24" font-weight="500" fill="#193754">b</text>
+</g><path d="M562 254H624" stroke="#087d74" stroke-width="3.8" fill="none" marker-end="url(#tip3)"/>
+<g font-family="Georgia, serif" font-style="italic"><text x="609" y="282" text-anchor="middle" font-size="26" font-weight="500" fill="#087d74">F</text>
+</g><path d="M482 153Q489 153 494.5 152M563 96Q571 96 576 95" stroke="#1167ba" stroke-width="2" fill="none" />
+<g font-family="Georgia, serif" font-style="italic"><text x="492" y="180" text-anchor="middle" font-size="24" font-weight="500" fill="#1167ba">α</text>
+</g><g font-family="Georgia, serif" font-style="italic"><text x="572" y="125" text-anchor="middle" font-size="24" font-weight="500" fill="#1167ba">α</text>
+</g><text x="158" y="255" text-anchor="middle" font-size="18" font-weight="500" fill="#193754">Источник тока</text>
+</g>
+</svg>

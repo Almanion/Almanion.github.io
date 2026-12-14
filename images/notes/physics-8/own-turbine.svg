@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 528 453" role="img" aria-labelledby="title description">
+<title id="title">Паровая турбина. Сопла, лопатки, диск и вал.</title>
+<desc id="description">Пар поступает из котла через сопла к лопаткам. Диск соединён с валом. Стрелка показывает вращение.</desc>
+<defs>
+<marker id="tip1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#1167ba" d="M0 0 10 5 0 10 2 5Z"/></marker>
+<marker id="tip4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="11" orient="auto-start-reverse"><path fill="#b63542" d="M0 0 10 5 0 10 2 5Z"/></marker>
+</defs>
+<rect width="100%" height="100%" rx="14" fill="#fff"/>
+<g stroke-linecap="round" stroke-linejoin="round" font-family="Arial, sans-serif">
+<circle cx="258" cy="195" r="112" fill="#fff0ce" stroke="#985817" stroke-width="2.8"/>
+<g transform="rotate(0 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(22.5 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(45 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(67.5 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(90 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(112.5 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(135 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(157.5 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(180 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(202.5 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(225 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(247.5 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(270 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(292.5 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(315 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(337.5 258 195)"><path d="M245 85Q266 70 245 45L263 41Q290 70 266 85Z" stroke="#985817" stroke-width="2" fill="#ffd385" />
+</g><g transform="rotate(0 258 195)"><path d="M67 28L124 28L151 38V57L124 65H67Z" stroke="#193754" stroke-width="2" fill="#dde7ef" />
+<path d="M150 40L217 55M150 55L210 72" stroke="#1167ba" stroke-width="2" fill="none" />
+<path d="M154 47L225 64" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip1)"/>
+</g><g transform="rotate(120 258 195)"><path d="M67 28L124 28L151 38V57L124 65H67Z" stroke="#193754" stroke-width="2" fill="#dde7ef" />
+<path d="M150 40L217 55M150 55L210 72" stroke="#1167ba" stroke-width="2" fill="none" />
+<path d="M154 47L225 64" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip2)"/>
+</g><g transform="rotate(240 258 195)"><path d="M67 28L124 28L151 38V57L124 65H67Z" stroke="#193754" stroke-width="2" fill="#dde7ef" />
+<path d="M150 40L217 55M150 55L210 72" stroke="#1167ba" stroke-width="2" fill="none" />
+<path d="M154 47L225 64" stroke="#1167ba" stroke-width="2.8" fill="none" marker-end="url(#tip3)"/>
+</g><circle cx="258" cy="195" r="27" fill="#ffffff" stroke="#193754" stroke-width="2"/>
+<circle cx="258" cy="195" r="16" fill="#617c94" stroke="#193754" stroke-width="2"/>
+<path d="M302 131Q351 181 322 235" stroke="#b63542" stroke-width="4" fill="none" marker-end="url(#tip4)"/>
+<path d="M34 84L92 48" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="34" cy="84" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="34" y="90" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">1</text>
+<path d="M357 31L302 62" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="357" cy="31" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="357" y="37" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">2</text>
+<path d="M189 22V54" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="189" cy="22" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="189" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">3</text>
+<path d="M80 270L183 242" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="80" cy="270" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="80" y="276" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">4</text>
+<path d="M246 378L258 196" stroke="#617c94" stroke-width="1.8" fill="none" />
+<circle cx="246" cy="378" r="15" fill="#e7f4ff" stroke="#1167ba" stroke-width="1.6"/>
+<text x="246" y="384" text-anchor="middle" font-size="17" font-weight="700" fill="#1167ba">5</text>
+</g>
+</svg>
