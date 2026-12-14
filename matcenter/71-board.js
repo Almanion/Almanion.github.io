@@ -4,12 +4,12 @@ import * as db from './73-drawing-store.js?v=20261214-2';
 const storageInfo=`
     <p class="mc-privacy">Рисунки хранятся только в этом браузере. Очистка данных сайта удалит их.</p>
     <div class="mc-board-limit">
-        <span>Лимит профиля</span>
+        <span>Лимит памяти</span>
         <div class="mc-limit-control">
             <button type="button" aria-label="Уменьшить на 10 МБ">−10</button>
             <label class="mc-limit-entry">
                 <input type="number" inputmode="numeric" enterkeyhint="done" min="1" step="1" required
-                    autocomplete="off" aria-label="Лимит профиля в МБ">
+                    autocomplete="off" aria-label="Лимит памяти в МБ">
                 <span aria-hidden="true">МБ</span>
             </label>
             <button type="button" aria-label="Увеличить на 10 МБ">+10</button>
