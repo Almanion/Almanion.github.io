@@ -384,6 +384,42 @@ const strokes=p=>p.evaluate(async()=>{
 });
 
 for (const width of [320,1280]) {
+    test('a list bookmark is a separate toggle and removing the last favorite can be undone at '+width,async({page:p})=>{
+        const errors=await open(p,width);
+        if (width===320) {
+            await p.locator('#mcPhoneView').click();
+            await p.locator('#mcViewPanel [data-mode=compact]').click();
+        } else await p.locator('#mcDesktopModes [data-mode=compact]').click();
+        const star=mark(p,279);
+        await expect(star).toHaveAttribute('title','Добавить в избранное');
+        await expect(star.locator('.mc-bookmark-check')).toBeHidden();
+        const box=await star.boundingBox();
+        if (width===320) {
+            // Tap the extended target on the right, outside the visible tile.
+            await p.mouse.click(box.x+box.width+4,box.y+box.height/2);
+        } else await star.press('Space');
+        await expect(star).toHaveAttribute('aria-pressed','true');
+        await expect(star).toHaveAttribute('title','Убрать из избранного');
+        await expect(star.locator('.mc-bookmark-check')).toBeVisible();
+        await expect(star).not.toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+        await expect(card(p,279)).not.toHaveClass(/\bopen\b|mc-focused|user-solved/);
+        await expect(p.locator('#mcFavoriteCount')).toHaveText('1');
+        await p.locator('#mcFavorites').click();
+        await star.click();
+        await expect(star).toHaveCount(0);
+        const undo=p.locator('#mcUndo');
+        await expect(undo).toContainText('Закладка № 279 снята');
+        const note=await undo.boundingBox();
+        expect(note.x).toBeGreaterThanOrEqual(0);
+        expect(note.x+note.width).toBeLessThanOrEqual(width);
+        await undo.getByText('Отменить').click();
+        await expect(undo).toBeHidden();
+        await expect(star).toHaveAttribute('aria-pressed','true');
+        await p.reload();
+        await expect(star).toHaveAttribute('aria-pressed','true');
+        expect(errors).toEqual([]);
+    });
+
     test('map previews, favorite flags and mixed numeric queries at '+width,async({page:p})=>{
         const errors=await open(p,width);
         await mark(p,279).click();
@@ -420,8 +456,18 @@ for (const width of [320,1280]) {
         await focus(p,281);
         await p.locator('.mc-consent-actions button').last().click();
         await draw(p);
+        const row=p.locator('.mc-board-tools');
+        const expand=row.locator('.mc-ink-clear + .mc-ink-full');
+        await expect(expand).toHaveAccessibleName('Развернуть доску');
+        await expect(p.locator('.mc-board-head .mc-ink-full')).toHaveCount(0);
+        expect(await row.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
+        const trashBox=await row.locator('.mc-ink-clear').boundingBox();
+        const expandBox=await expand.boundingBox();
+        expect(expandBox.y).toBe(trashBox.y);
+        expect(expandBox.x-trashBox.x-trashBox.width).toBeGreaterThanOrEqual(6);
         await full(p);
         const studio=p.locator('.mc-studio');
+        await expect(expand).toHaveAccessibleName('Свернуть доску');
         await expect(studio.locator('.katex').first()).toBeVisible();
         const text=studio.locator('.mc-question-text');
         const gap=await text.boundingBox();
@@ -448,6 +494,12 @@ for (const width of [320,1280]) {
         await expect(studio).toHaveCount(0);
         await expect(card(p,281)).toHaveClass(/mc-focused/);
         await p.locator('.mc-ink-redo').click();
+        expect(await hasInk(p)).toBe(true);
+        await expand.click();
+        await expect(expand).toHaveAccessibleName('Свернуть доску');
+        await expand.click();
+        await expect(expand).toHaveAccessibleName('Развернуть доску');
+        await expect(expand).toBeFocused();
         expect(await hasInk(p)).toBe(true);
         await holdOn(p,p.locator('.mc-focus-pages button').filter({hasText:'280'}));
         await expect(p.locator('.mc-preview strong')).toContainText('280');

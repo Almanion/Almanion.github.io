@@ -1,5 +1,5 @@
 import {ink} from './72-ink.js?v=20261214-3';
-import {studio,action} from './76-studio.js?v=20261214-1';
+import {studio,action} from './76-studio.js?v=20261214-2';
 import {download,png,fileName} from './74-paper.js?v=20261214-1';
 import * as db from './73-drawing-store.js?v=20261214-2';
 
@@ -221,6 +221,7 @@ export async function open(card,task) {
     board.bytes=lines.length ? db.bytes(JSON.stringify(lines)) : 0;
     board.studio=studio(board,task,user);
     board.ink=ink(canvas,tools,lines,next=>store(board,next),board.studio);
+    tools.append(board.studio.fullscreenButton);
     fit();
     status(board);
 }

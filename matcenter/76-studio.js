@@ -130,7 +130,8 @@ export function studio(board,task,user) {
         } finally { output.disabled=!board.lines.length; }
     });
     const settings=action('Настроить доску','adjust',()=>configure(current));
-    head.append(output,settings,full);
+    head.append(output,settings);
+    full.classList.add('mc-ink-full');
     const notice=document.createElement('small');
     notice.className='mc-ink-note';
     notice.setAttribute('role','status');
@@ -238,6 +239,7 @@ export function studio(board,task,user) {
     }
 
     return {
+        fullscreenButton:full,
         expanded:()=>panel.open,
         detectPen() {
             if (detected) return;

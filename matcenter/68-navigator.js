@@ -36,7 +36,7 @@ function read(name) {
 let board, boardRequest=0, boardOwner;
 async function useBoard(action) {
     try {
-        board ??= await import('./71-board.js?v=20261214-6');
+        board ??= await import('./71-board.js?v=20261214-7');
         await action(board);
     } catch (error) {
         console.warn('Не загрузилась доска',error);
@@ -120,25 +120,46 @@ function searchActions(summary,{query,series,wholeArchive,acrossSeries}) {
     summary.append(action);
 }
 
+function paintBookmark(mark,key) {
+    const active = favorites.has(key);
+    if (mark.getAttribute('aria-pressed') === String(active)) return;
+    mark.setAttribute('aria-pressed',String(active));
+    mark.title = active ? 'Убрать из избранного' : 'Добавить в избранное';
+}
+
 function paintFavorites() {
     for (const b of document.querySelectorAll('.mc-focus-pages [data-key]')) {
         b.classList.toggle('mc-starred',favorites.has(b.dataset.key));
     }
     for (const mark of document.querySelectorAll('.mc-save-task')) {
-        const active = favorites.has(mark.closest('[data-task-key]').dataset.taskKey);
-        mark.setAttribute('aria-pressed', String(active));
+        paintBookmark(mark,mark.closest('[data-task-key]').dataset.taskKey);
     }
 }
 
 function decorate(card) {
     if (!card.dataset.taskKey || card.querySelector('.mc-save-task')) return;
     const key = card.dataset.taskKey;
-    const mark = button('', () => favorites.toggle(key));
+    const mark = button('', () => {
+        const removedFromList = currentFilter === 'favorites' && favorites.has(key);
+        const user = personalSolvedUser;
+        favorites.toggle(key);
+        if (removedFromList && !favorites.has(key)) {
+            offerUndo('Закладка № '+card.dataset.number+' снята',()=>{
+                if (user === personalSolvedUser && authToken && byKey.has(key) && !favorites.has(key)) {
+                    favorites.toggle(key);
+                }
+            });
+        }
+    });
     mark.className = 'mc-save-task';
-    mark.title = 'Добавить в избранное или убрать из него';
     mark.setAttribute('aria-label','Задача № ' + card.dataset.number + ' в избранном');
-    mark.setAttribute('aria-pressed',String(favorites.has(key)));
-    mark.append($('mcFavorites').querySelector('svg').cloneNode(true));
+    paintBookmark(mark,key);
+    const icon = $('mcFavorites').querySelector('svg').cloneNode(true);
+    const check = document.createElementNS(icon.namespaceURI,'path');
+    check.setAttribute('d','m8.6 9.9 2.3 2.3 4.5-4.6');
+    check.setAttribute('class','mc-bookmark-check');
+    icon.append(check);
+    mark.append(icon);
     card.querySelector('.mc-task-tools').append(mark);
 }
 
@@ -146,6 +167,18 @@ function clearUndo() {
     clearTimeout(undoTimer);
     $('mcUndo').hidden = true;
     $('mcUndo').querySelector('button').onclick = null;
+}
+
+function offerUndo(message,restore) {
+    clearUndo();
+    const note = $('mcUndo');
+    note.querySelector('span').textContent = message;
+    note.hidden = false;
+    note.querySelector('button').onclick = () => {
+        clearUndo();
+        restore();
+    };
+    undoTimer = setTimeout(clearUndo,9000);
 }
 
 function rememberChange(task, entries) {
@@ -158,13 +191,8 @@ function rememberChange(task, entries) {
     const key = model.identity(task);
     queueMicrotask(() => {
         if (user !== personalSolvedUser || !authToken || !isTaskPersonallySolved(task)) return;
-        clearUndo();
-        const note = $('mcUndo');
         const version = entries.map(item => getPersonalSolvedEntryTime(personalSolvedMap[item.key]));
-        note.querySelector('span').textContent = '№ ' + task.number + ' решена';
-        note.hidden = false;
-        note.querySelector('button').onclick = () => {
-            clearUndo();
+        offerUndo('№ ' + task.number + ' решена', () => {
             const latest = byKey.get(key);
             if (!latest || user !== personalSolvedUser || !authToken || !isTaskPersonallySolved(latest) ||
                 before.some(({key},i) => getPersonalSolvedEntryTime(personalSolvedMap[key]) !== version[i])) {
@@ -181,8 +209,7 @@ function rememberChange(task, entries) {
             if (currentFilter === 'to-solve' && currentGrade === latest.grade) {
                 queueMicrotask(() => { if (session()?.tasks.includes(latest)) reveal(latest); });
             }
-        };
-        undoTimer = setTimeout(clearUndo,9000);
+        });
     });
 }
 
