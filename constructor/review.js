@@ -3,7 +3,7 @@
 
     const inboxPath = 'noteReviewInbox';
     const versionPath = 'noteReviewVersions';
-    const subjects = new Set(['physics', 'math', 'geometry', 'chemistry', 'likbez', 'physics-10', 'chemistry-10', 'literature-10']);
+    const subjects = new Set(['physics', 'math', 'geometry', 'chemistry', 'likbez', 'physics-8', 'physics-10', 'chemistry-10', 'literature-10']);
     const validId = /^[a-z0-9][a-z0-9-]{1,63}$/;
     const validHash = /^(none|[a-f0-9]{64})$/;
     const maxBundleBytes = 9.5 * 1024 * 1024;

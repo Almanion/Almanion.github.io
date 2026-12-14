@@ -103,7 +103,7 @@
 
     // Only public reading pages are eligible for speculative requests.
     const publicPages = new Set([
-        'index.html', 'physics.html', 'physics-10.html', 'physics-exam.html',
+        'index.html', 'physics-8.html', 'physics.html', 'physics-10.html', 'physics-exam.html',
         'chemistry.html', 'chemistry-10.html', 'math.html', 'geometry.html',
         'geometry-formulas.html', 'likbez.html', 'literature-10.html', 'russian-ege.html'
     ]);

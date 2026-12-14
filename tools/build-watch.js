@@ -124,7 +124,7 @@ function build({ root, site }) {
         const content = JSON.stringify({ schemaVersion: 1, id, page: page.path, title: page.label, topics: summary });
         const file = id + '-' + hash(content) + '.json'; fs.writeFileSync(path.join(directory, file), content + '\n');
         subjects.push({ id, title: page.label, page: page.path, path: 'data/' + file, topics: topics.length,
-            grades: id === 'russian-ege' ? [10, 11] : /-10$/.test(id) ? [10] : id === 'physics-exam' ? [11] : [9],
+            grades: id === 'russian-ege' ? [10, 11] : id === 'physics-exam' ? [11] : [Number(id.match(/-(8|10)$/)?.[1] || 9)],
             extra: ['likbez', 'geometry-formulas'].includes(id) });
     }
     const schedule = require(path.resolve(root, 'duty.js'));

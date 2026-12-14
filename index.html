@@ -21,8 +21,8 @@
     <link rel="stylesheet" href="style-new.css?v=20260929-2">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
-    <link rel="stylesheet" href="styles/home-motion.css?v=20261206-2">
-    <link rel="stylesheet" href="styles/home-dashboard.css?v=20261214-5">
+    <link rel="stylesheet" href="styles/home-motion.css?v=20261214-1">
+    <link rel="stylesheet" href="styles/home-dashboard.css?v=20261214-6">
     <script defer src="home-stars.js?v=20261214-67"></script>
     <script defer src="home-garland.js?v=20261214-67"></script>
     <script defer src="home-art.js?v=20261126-4"></script>
@@ -362,9 +362,28 @@
                 <h2 class="section-title" id="homeSubjectsTitle">Предметы</h2>
                 <div class="grade-tabs" role="tablist" aria-label="Выбор класса">
                     <button class="grade-tab" id="gradeTabArchive" data-grade="archive" role="tab" aria-controls="gradePanelArchive" aria-selected="false" tabindex="-1" aria-label="Архив" title="Архив">Архив</button>
+                    <button class="grade-tab" id="gradeTab8" data-grade="8" role="tab" aria-label="8 класс" aria-controls="gradePanel8" aria-selected="false" tabindex="-1">8<span class="grade-word"> класс</span></button>
                     <button class="grade-tab" id="gradeTab9" data-grade="9" role="tab" aria-label="9 класс" aria-controls="gradePanel9" aria-selected="false" tabindex="-1">9<span class="grade-word"> класс</span></button>
                     <button class="grade-tab active" id="gradeTab10" data-grade="10" role="tab" aria-label="10 класс" aria-controls="gradePanel10" aria-selected="true">10<span class="grade-word"> класс</span></button>
                     <button class="grade-tab" id="gradeTab11" data-grade="11" role="tab" aria-label="11 класс" aria-controls="gradePanel11" aria-selected="false" tabindex="-1">11<span class="grade-word"> класс</span></button>
+                </div>
+            </div>
+
+            <div class="grade-panel" id="gradePanel8" data-grade-panel="8" role="tabpanel" aria-labelledby="gradeTab8" hidden>
+                <div class="subjects-grid">
+                    <a title="Физика" href="physics-8.html" class="subject-card" data-subject="physics" tabindex="0">
+                        <div class="card-header">
+                            <div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-physics"/></svg></div>
+                        </div>
+                        <div class="card-body">
+                            <h2>Физика</h2>
+                            <div class="card-info">
+                                <div style="text-align: center;">
+                                    <span class="status-badge status-active"><span class="eic eic-check" aria-hidden="true"></span> Активно</span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
                 </div>
             </div>
 
@@ -620,7 +639,7 @@
             function loadHomeDashboard() {
                 if (document.querySelector('script[data-home-dashboard]')) return;
                 var script = document.createElement('script');
-                script.src = 'home-dashboard.js?v=20261207-1';
+                script.src = 'home-dashboard.js?v=20261214-1';
                 script.dataset.homeDashboard = 'true';
                 document.head.appendChild(script);
             }

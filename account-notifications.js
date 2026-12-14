@@ -8,7 +8,7 @@
         forecast: { label: 'Прогнозы', page: 'forecast.html', section: '', icon: 'forecast' }
     };
     const subjects = {
-        physics: 'Физика · 9 класс', 'physics-10': 'Физика · 10 класс',
+        'physics-8': 'Физика · 8 класс', physics: 'Физика · 9 класс', 'physics-10': 'Физика · 10 класс',
         math: 'Алгебра', geometry: 'Геометрия', chemistry: 'Химия · 9 класс',
         'chemistry-10': 'Химия · 10 класс', 'literature-10': 'Литература · 10 класс', likbez: 'Ликбезы'
     };

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 505 375" role="img" aria-labelledby="title description">
+<title id="title">Измерение сопротивления проводника.</title>
+<desc id="description">Амперметр включён последовательно. Вольтметр подключён к концам резистора R. Цепь разомкнута.</desc>
+<style>
+.line{stroke:#223850;stroke-width:2.6}
+.body{stroke:#194d79;stroke-width:2.8;fill:#e2f1ff}
+.math{font:italic 25px Georgia,'Times New Roman',serif;fill:#152e46}
+</style>
+<defs>
+<marker id="lineTip" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse" viewBox="0 0 12 12" refX="11" refY="6"><path d="M1 1L11 6 1 11 3 6Z" fill="#223850"/></marker>
+</defs>
+<rect width="505" height="375" fill="white"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path class="line" d="M197 55H45V242H90V216H163V268H90V242M163 242H238"/>
+<path class="line" d="M292 242H346V216H420V268H346V242"/>
+<path class="line" d="M265 55H314M360 55H450V160H383"/>
+<path class="line" d="M90 242V327H99.5M153.5 327H163V242"/>
+<path class="line" d="M383 160V215" marker-end="url(#lineTip)"/>
+<path class="line" d="M197 55H207M207 43V67M219 30V80M219 55H239M239 43V67M251 30V80M251 55H265"/>
+<circle cx="314" cy="55" r="3.8" fill="#24374d"/>
+<circle cx="360" cy="55" r="3.8" fill="#24374d"/>
+<path class="line" d="M314 55L354 31"/>
+<circle class="body" cx="265" cy="242" r="27"/><text class="math" x="265" y="251" text-anchor="middle">A</text>
+<circle class="body" cx="126.5" cy="327" r="27"/><text class="math" x="126.5" y="336" text-anchor="middle">V</text>
+<text class="math" x="126.5" y="202" text-anchor="middle">R</text>
+
+<circle cx="90" cy="242" r="3.8" fill="#24374d"/>
+<circle cx="163" cy="242" r="3.8" fill="#24374d"/>
+</g>
+</svg>

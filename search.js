@@ -14,6 +14,7 @@
         { path: 'geometry-formulas.html', label: 'Формулы по геометрии' },
         { path: 'likbez.html', label: 'Ликбезы' },
         { path: 'physics-exam.html', label: 'Билеты по физике' },
+        { path: 'physics-8.html', label: 'Физика · 8 класс' },
         { path: 'physics-10.html', label: 'Физика · 10 класс' },
         { path: 'chemistry-10.html', label: 'Химия · 10 класс' },
         { path: 'literature-10.html', label: 'Литература · 10 класс' },

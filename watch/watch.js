@@ -7,7 +7,8 @@
     let preferences = {}, catalogue, active, media = [], returnTo = '#home', savedScroll = null, generation = 0, mathPromise, qrPromise, reader, swipe, connectionClient, favoriteSignature = '';
     try { preferences = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch (_) {}
     preferences.scale = Math.max(.8, Math.min(1.8, Number(preferences.scale) || 1));
-    preferences.grade = [9,10,11].includes(preferences.grade) ? preferences.grade : 10;
+    const gradesAvailable = [8,9,10,11];
+    preferences.grade = gradesAvailable.includes(preferences.grade) ? preferences.grade : 10;
     preferences.theme = preferences.theme === 'light' ? 'light' : 'dark';
     preferences.favoritesOnly = preferences.favoritesOnly === true;
     function save() { try { localStorage.setItem(storageKey, JSON.stringify(preferences)); } catch (_) {} }
@@ -146,7 +147,7 @@
         const last = preferences.last;
         if (last && catalogue.subjects.some(item => item.id === last.id)) main.append(link('Продолжить', readHash(last.id, last.topic, last.index), last.title));
         main.append(link('Избранное','#favorites'));
-        const order = ['physics-10','physics','math','geometry','chemistry','russian-ege','chemistry-10','literature-10'];
+        const order = ['physics-8','physics-10','physics','math','geometry','chemistry','russian-ege','chemistry-10','literature-10'];
         for (const item of catalogue.subjects.filter(item => !item.extra && item.grades.includes(preferences.grade)).sort((a,b) => order.indexOf(a.id) - order.indexOf(b.id))) main.append(link(item.title.replace(/\s*[·|]\s*.*/, ''), '#topics/' + item.id));
         main.append(element('p', 'Дополнительно', 'watch-heading'));
         for (const item of catalogue.subjects.filter(item => item.extra)) main.append(link(item.title, '#topics/' + item.id));
@@ -155,7 +156,7 @@
         main.append(link('Настройки', '#settings'));
         const full = element('a', 'Обычная версия', 'watch-home-link'); full.href = '../index.html'; main.append(full);
     }
-    function grades() { screen('Класс'); for (const grade of [9,10,11]) button(grade + ' класс', () => { preferences.grade = grade; save(); go('#home'); }, main).className = 'watch-link'; }
+    function grades() { screen('Класс'); for (const grade of gradesAvailable) button(grade + ' класс', () => { preferences.grade = grade; save(); go('#home'); }, main).className = 'watch-link'; }
     function topicList(data) {
         screen(data.title.replace(/\s*[·|]\s*.*/, ''));
         const input = element('input', undefined, 'watch-search'); input.type = 'search'; input.placeholder = 'Раздел или термин'; input.setAttribute('aria-label', 'Поиск раздела или термина');

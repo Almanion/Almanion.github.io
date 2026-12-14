@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 505 375" role="img" aria-labelledby="title description">
+<title id="title">Схема опыта с реостатом, амперметром и вольтметром.</title>
+<desc id="description">Амперметр включён последовательно. Вольтметр подключён к концам резистора R. Цепь разомкнута.</desc>
+<style>
+.line{stroke:#223850;stroke-width:2.6}
+.body{stroke:#194d79;stroke-width:2.8;fill:#e2f1ff}
+.math{font:italic 25px Georgia,'Times New Roman',serif;fill:#152e46}
+</style>
+<defs>
+<marker id="lineTip" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse" viewBox="0 0 12 12" refX="11" refY="6"><path d="M1 1L11 6 1 11 3 6Z" fill="#223850"/></marker>
+</defs>
+<rect width="505" height="375" fill="white"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path class="line" d="M47 55H197"/>
+<path class="line" d="M265 55H450V120"/>
+<path class="line" d="M450 174V242H372M326 242H244"/>
+<path class="line" d="M244 242H199V216H129V268H199V242M129 242H103"/>
+<path class="line" d="M129 242V327H137M191 327H199V242"/>
+<path class="line" d="M28 125H66V198H28ZM47 55V125"/><path class="line" d="M103 242V160H66" marker-end="url(#lineTip)"/>
+<path class="line" d="M197 55H207M207 43V67M219 30V80M219 55H239M239 43V67M251 30V80M251 55H265"/>
+<circle cx="326" cy="242" r="3.8" fill="#24374d"/>
+<circle cx="372" cy="242" r="3.8" fill="#24374d"/>
+<path class="line" d="M326 242L366 218"/>
+<circle class="body" cx="450" cy="147" r="27"/><text class="math" x="450" y="156" text-anchor="middle">A</text>
+<circle class="body" cx="164" cy="327" r="27"/><text class="math" x="164" y="336" text-anchor="middle">V</text>
+<text class="math" x="164" y="202" text-anchor="middle">R</text>
+<text class="math" x="184" y="36" text-anchor="middle">−</text><text class="math" x="273" y="36" text-anchor="middle">+</text>
+<circle cx="129" cy="242" r="3.8" fill="#24374d"/>
+<circle cx="199" cy="242" r="3.8" fill="#24374d"/>
+</g>
+</svg>

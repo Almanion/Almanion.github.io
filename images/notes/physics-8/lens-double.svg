@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 568 303" role="img" aria-labelledby="title description">
+<title id="title">Собирающая линза, d = 2F.</title>
+<desc id="description">На расстоянии 2F по другую сторону линзы изображение перевёрнуто и равно предмету по размеру.</desc>
+<style>
+.line{stroke:#223850;stroke-width:2.6}
+.thin{stroke:#445c72;stroke-width:1.7}
+.math{font:italic 25px Georgia,'Times New Roman',serif;fill:#152e46}
+.light{stroke:#2163a4;stroke-width:2.8}
+.warm{stroke:#c34533;stroke-width:2.8}
+.object{stroke:#00736b;stroke-width:4}
+.image{stroke:#8c4a0f;stroke-width:4}
+</style>
+<defs>
+<marker id="lightTip" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse" viewBox="0 0 12 12" refX="11" refY="6"><path d="M1 1L11 6 1 11 3 6Z" fill="#2163a4"/></marker>
+<marker id="warmTip" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse" viewBox="0 0 12 12" refX="11" refY="6"><path d="M1 1L11 6 1 11 3 6Z" fill="#c34533"/></marker>
+<marker id="objectTip" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse" viewBox="0 0 12 12" refX="11" refY="6"><path d="M1 1L11 6 1 11 3 6Z" fill="#00736b"/></marker>
+<marker id="imageTip" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse" viewBox="0 0 12 12" refX="11" refY="6"><path d="M1 1L11 6 1 11 3 6Z" fill="#8c4a0f"/></marker>
+</defs>
+<rect width="568" height="303" fill="white"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path class="thin" d="M16 153H550"/>
+<path class="line" d="M280 22L280 279"/>
+<path class="line" d="M270 33L280 22L290 33M270 268L280 279L290 268"/>
+<path class="light" d="M80 77L280 77"/><path class="light" d="M80 77L190 77" marker-end="url(#lightTip)"/>
+<path class="light" d="M280 77L530 267"/><path class="light" d="M280 77L417.5 181.5" marker-end="url(#lightTip)"/>
+<path class="warm" d="M80 77L280 153"/><path class="warm" d="M80 77L184 116.52" marker-end="url(#warmTip)"/>
+<path class="warm" d="M280 153L530 248"/><path class="warm" d="M280 153L450 217.6" marker-end="url(#warmTip)"/>
+<circle cx="80" cy="153" r="3.8" fill="#24374d"/>
+<text class="math" x="80" y="186" text-anchor="middle">2F</text>
+<circle cx="180" cy="153" r="3.8" fill="#24374d"/>
+<text class="math" x="180" y="186" text-anchor="middle">F</text>
+<circle cx="380" cy="153" r="3.8" fill="#24374d"/>
+<text class="math" x="380" y="138" text-anchor="middle">F</text>
+<circle cx="480" cy="153" r="3.8" fill="#24374d"/>
+<text class="math" x="480" y="138" text-anchor="middle">2F</text>
+<path class="object" d="M80 153L80 77" marker-end="url(#objectTip)"/>
+<path class="image" d="M480 153L480 229" marker-end="url(#imageTip)"/>
+<circle cx="280" cy="153" r="3.8" fill="#24374d"/>
+</g>
+</svg>

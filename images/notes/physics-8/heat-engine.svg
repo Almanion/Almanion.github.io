@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 428 408" role="img" aria-labelledby="title description">
+<title id="title">Принципиальная схема теплового двигателя.</title>
+<desc id="description">Рабочее тело получает теплоту Q₁ от нагревателя, совершает работу A′ и передаёт теплоту Q₂ холодильнику.</desc>
+<style>
+.line{stroke:#223850;stroke-width:2.6}
+.body{stroke:#194d79;stroke-width:2.8;fill:#e2f1ff}
+.label{font:22px Arial,sans-serif;fill:#1e344a}
+.light{stroke:#2163a4;stroke-width:2.8}
+.warm{stroke:#c34533;stroke-width:2.8}
+</style>
+<defs>
+<marker id="lightTip" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse" viewBox="0 0 12 12" refX="11" refY="6"><path d="M1 1L11 6 1 11 3 6Z" fill="#2163a4"/></marker>
+<marker id="warmTip" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse" viewBox="0 0 12 12" refX="11" refY="6"><path d="M1 1L11 6 1 11 3 6Z" fill="#c34533"/></marker>
+<marker id="lineTip" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse" viewBox="0 0 12 12" refX="11" refY="6"><path d="M1 1L11 6 1 11 3 6Z" fill="#223850"/></marker>
+</defs>
+<rect width="428" height="408" fill="white"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path class="warm" d="M23 18H300V92H23Z" style="fill:#fff0eb"/>
+<text class="label" x="161" y="47" text-anchor="middle">Нагреватель</text>
+<text class="label" x="161" y="77" text-anchor="middle">температуры T₁</text>
+<path class="body" d="M23 316H300V390H23Z"/>
+<text class="label" x="161" y="345" text-anchor="middle">Холодильник</text>
+<text class="label" x="161" y="375" text-anchor="middle">температуры T₂</text>
+<ellipse class="line" cx="161" cy="204" rx="100" ry="58"/>
+<text class="label" x="161" y="199" text-anchor="middle">Рабочее</text>
+<text class="label" x="161" y="228" text-anchor="middle">тело</text>
+<path class="warm" d="M161 92V145" marker-end="url(#warmTip)"/>
+<path class="light" d="M161 263V315" marker-end="url(#lightTip)"/>
+<path class="line" d="M261 204H375" marker-end="url(#lineTip)"/>
+<text class="label" x="250" y="128" text-anchor="middle">Теплота Q₁</text>
+<text class="label" x="250" y="297" text-anchor="middle">Теплота Q₂</text>
+<text class="label" x="343" y="187" text-anchor="middle">Работа A′</text>
+</g>
+</svg>

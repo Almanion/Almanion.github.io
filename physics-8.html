@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <script src="theme-bootstrap.js?v=20261123-palettes"></script>
+    <script defer src="page-transitions.js?v=20261206-3" data-recent-page="physics-8"></script>
+    <link rel="icon" href="favicons/favicon-ph.svg?v=20261214-stories" type="image/svg+xml">
+    <script defer src="favicon-theme.js?v=20261214-stories"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <title>Физика · 8 класс | Конспекты</title>
+    <link rel="stylesheet" href="styles/page-transitions.css?v=20261120-navigation">
+    <link rel="stylesheet" href="styles/site/reader.css?v=20260929-2">
+    <link rel="stylesheet" href="styles/tokens.css?v=20260929-2">
+    <link rel="stylesheet" href="styles/buttons.css?v=20260929-2">
+    <link rel="stylesheet" href="styles/mobile-overrides.css">
+    <link rel="stylesheet" href="styles/copy-blocks.css">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <link rel="stylesheet" href="style-new.css?v=20260929-2">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
+    <style>
+        .p8-ticket { padding: .8rem 0; border-top: 1px solid var(--border-color); }
+        .p8-ticket summary { cursor: pointer; line-height: 1.55; }
+        .p8-ticket strong { display: inline-block; margin-right: .4em; }
+        .p8-ticket[open] summary { margin-bottom: .65rem; }
+        .p8-ticket li { padding: .18rem 0; }
+        .p8-ticket a, .subtitle a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+        .p8-ticket a:hover, .subtitle a:hover { color: var(--accent-color); }
+        .constructor-note-image img { background: white; }
+    </style>
+</head>
+<body data-note-subject="physics-8" data-quiet-blocks-stylesheet="styles/quiet-blocks.css?v=20261210-2">
+    <script>window.AlmanionThemeBootstrap.applyBody();</script>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2><a href="index.html" style="color: white; text-decoration: none;"><img class="almanion-wordmark" src="images/almanion-wordmark.svg?v=20261210-winter" width="96" height="20" alt="Almanion"></a></h2>
+            <button class="close-sidebar" id="closeSidebar" aria-label="Закрыть меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></button>
+        </div>
+        <div class="search-box"><svg class="sidebar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-3.6-3.6"/></svg><input type="text" id="searchInput" placeholder="Поиск..." aria-label="Поиск"></div>
+        <div class="sidebar-actions"></div>
+        <nav class="nav-menu">
+            <div class="nav-section"><h3>Физика · 8 класс</h3><ul>
+                <!-- NOTE_CONSTRUCTOR_NAV_START -->
+                <li class="nav-group"><button class="nav-group-toggle" type="button"><span class="toggle-icon">▼</span>Тепловые явления</button><ul class="nav-submenu"><li><a href="#p8-temperatura" class="nav-link">Температура и внутренняя энергия</a></li><li><a href="#p8-termometr" class="nav-link">Термометр и температурные шкалы</a></li><li><a href="#p8-teplovoy-balans" class="nav-link">Количество теплоты. Уравнение теплового баланса</a></li><li><a href="#p8-kalorimetr" class="nav-link">Измерения в калориметре</a></li><li><a href="#p8-teploprovodnost" class="nav-link">Теплопроводность</a></li><li><a href="#p8-konvektsiya" class="nav-link">Конвекция</a></li><li><a href="#p8-izluchenie" class="nav-link">Излучение</a></li><li><a href="#p8-opyty-teploperedachi" class="nav-link">Опыты по видам теплопередачи</a></li><li><a href="#p8-teplovoy-dvigatel" class="nav-link">Тепловой двигатель и его КПД</a></li><li><a href="#p8-dvs" class="nav-link">Двигатель внутреннего сгорания</a></li><li><a href="#p8-turbina" class="nav-link">Паровая машина и паровая турбина</a></li><li><a href="#p8-stirling" class="nav-link">Двигатель Стирлинга</a></li><li><a href="#p8-par" class="nav-link">Парообразование и конденсация</a></li><li><a href="#p8-vlazhnost" class="nav-link">Влажность воздуха и точка росы</a></li><li><a href="#p8-psikhrometr" class="nav-link">Измерение влажности психрометром</a></li></ul></li>
+                <li class="nav-group"><button class="nav-group-toggle" type="button"><span class="toggle-icon">▼</span>Электрические явления</button><ul class="nav-submenu"><li><a href="#p8-zaryad" class="nav-link">Электрический заряд и строение атома</a></li><li><a href="#p8-elektrizatsiya" class="nav-link">Электризация и электрическое поле</a></li><li><a href="#p8-elektroskop" class="nav-link">Электроскоп и электрометр</a></li><li><a href="#p8-tok" class="nav-link">Электрический ток и сила тока</a></li><li><a href="#p8-tsep" class="nav-link">Электрическая цепь. Закон Ома</a></li><li><a href="#p8-soedineniya" class="nav-link">Последовательное и параллельное соединения</a></li><li><a href="#p8-pribory" class="nav-link">Стрелочные электроизмерительные приборы</a></li><li><a href="#p8-ampermetr" class="nav-link">Амперметр и вольтметр</a></li><li><a href="#p8-reostat" class="nav-link">Реостат и потенциометр</a></li><li><a href="#p8-izmerenie-soprotivleniya" class="nav-link">Опыты с реостатом. Измерение сопротивления</a></li><li><a href="#p8-rabota-toka" class="nav-link">Работа и мощность тока. Закон Джоуля-Ленца</a></li><li><a href="#p8-lampa" class="nav-link">Действия тока и лампа накаливания</a></li><li><a href="#p8-predokhranitel" class="nav-link">Электронагревательные приборы и предохранитель</a></li></ul></li>
+                <li class="nav-group"><button class="nav-group-toggle" type="button"><span class="toggle-icon">▼</span>Магнитные явления</button><ul class="nav-submenu"><li><a href="#p8-magnity" class="nav-link">Постоянные магниты. Гипотеза Ампера</a></li><li><a href="#p8-pole" class="nav-link">Магнитное поле и магнитная индукция</a></li><li><a href="#p8-linii" class="nav-link">Магнитные линии тока и постоянного магнита</a></li><li><a href="#p8-ersted" class="nav-link">Опыт Эрстеда и обратный опыт</a></li><li><a href="#p8-amper" class="nav-link">Сила Ампера. Правило левой руки</a></li><li><a href="#p8-lorents" class="nav-link">Сила Лоренца. Движение заряженной частицы</a></li><li><a href="#p8-elektrodvigatel" class="nav-link">Электродвигатель постоянного тока</a></li><li><a href="#p8-zvonok" class="nav-link">Электрический звонок</a></li></ul></li>
+                <li class="nav-group"><button class="nav-group-toggle" type="button"><span class="toggle-icon">▼</span>Геометрическая оптика</button><ul class="nav-submenu"><li><a href="#p8-svet" class="nav-link">Свет. Законы отражения и преломления</a></li><li><a href="#p8-linza" class="nav-link">Тонкая линза. Оптические оси и фокусы</a></li><li><a href="#p8-izobrazhenie" class="nav-link">Построение и характеристики изображения</a></li><li><a href="#p8-formula-linzy" class="nav-link">Формула тонкой линзы и знаки величин</a></li><li><a href="#p8-fokus" class="nav-link">Определение фокусного расстояния собирающей линзы</a></li><li><a href="#p8-sobirayushchaya" class="nav-link">Собирающая линза. Пять случаев построения</a></li><li><a href="#p8-rasseivayushchaya" class="nav-link">Рассеивающая линза</a></li><li><a href="#p8-zerkalo" class="nav-link">Принцип Ферма. Отражение в плоском зеркале</a></li><li><a href="#p8-periskop" class="nav-link">Перископ и лупа</a></li><li><a href="#p8-glaz" class="nav-link">Глаз. Близорукость, дальнозоркость и аккомодация</a></li></ul></li>
+                <li class="constructor-nav-item"><a href="#p8-bilety" class="nav-link">Указатель по билетам</a></li>
+                <!-- NOTE_CONSTRUCTOR_NAV_END -->
+            </ul></div>
+            <div class="nav-section other-subjects"><h3>Физика</h3><ul><li><a href="physics-8.html" class="current-subject">8 класс</a></li><li><a href="physics.html">9 класс</a></li><li><a href="physics-10.html">10 класс</a></li></ul></div>
+        </nav>
+    </aside>
+    <button class="menu-toggle" id="menuToggle" aria-label="Открыть меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+    <main class="main-content">
+        <header class="page-header"><h1>Физика</h1><p class="subtitle">8 класс · <a href="#p8-bilety">15 билетов</a></p></header>
+        <!-- NOTE_CONSTRUCTOR_CONTENT_START -->
+        <section class="content-section constructor-content-section" data-constructor-section="p8-teplo">
+            <h2 class="part-title">1. Тепловые явления</h2>
+
+            <article id="p8-temperatura" class="topic constructor-topic" data-note-block="p8-temperatura" data-kc-id="p8-temperatura">
+                <h3 class="topic-title">1.1 Температура и внутренняя энергия</h3>
+
+        <div class="definition-box" data-note-block="p8-temperatura-1" data-kc-id="p8-temperatura-1"><strong>Тепловое равновесие</strong> — такое состояние, при котором все макроскопические параметры сколь угодно долго остаются неизменными</div>
+        <div class="definition-box" data-note-block="p8-temperatura-2" data-kc-id="p8-temperatura-2"><strong>Температура (определение через тепловое равновесие и/или направление передачи тепла)</strong> — характеристика состояния теплового равновесия внутри системы и направления обмена с другими ТДС</div>
+        <div class="definition-box" data-note-block="p8-temperatura-3" data-kc-id="p8-temperatura-3"><strong>Тепловое движение</strong> — непрерывное хаотическое движение частиц, образующих вещество</div>
+        <div class="definition-box" data-note-block="p8-temperatura-4" data-kc-id="p8-temperatura-4"><strong>Температура (определение через тепловое движение)</strong> — мера хаотичности движения молекул и средней кинетической энергии теплового движения частиц</div>
+        <div class="definition-box" data-note-block="p8-temperatura-5" data-kc-id="p8-temperatura-5"><strong>Внутренняя энергия</strong> — сумма кинетической энергии хаотического теплового движения частиц, составляющих тело, и потенциальной энергии их взаимодействия</div>
+        <div class="properties-box" data-note-block="p8-temperatura-9" data-kc-id="p8-temperatura-9"><strong>Способы изменения внутренней энергии –</strong><p data-note-block="p8-temperatura-6" data-kc-id="p8-temperatura-6"><strong>1) изменение мех работы</strong> – трение, удар, давление, деформация</p>
+        <p data-note-block="p8-temperatura-7" data-kc-id="p8-temperatura-7"><strong>2) теплопередача</strong> – теплопроводность, конвекция, излучение</p>
+        <p data-note-block="p8-temperatura-8" data-kc-id="p8-temperatura-8"><strong>3) химическая реакция</strong> – эндотермическая, экзотермическая</p></div>
+        <div class="definition-box" data-note-block="p8-temperatura-10" data-kc-id="p8-temperatura-10"><strong>Теплопередача</strong> — процесс изменения внутренней энергии без совершения мех. работы</div>
+        <div class="definition-box" data-note-block="p8-temperatura-11" data-kc-id="p8-temperatura-11"><strong>Первое начало термодинамики</strong> — изменение внутренней энергии ТДС (тела) может быть осуществлено путём совершения механической работы и путём теплопередачи</div>
+            </article>
+            <article id="p8-termometr" class="topic constructor-topic" data-note-block="p8-termometr" data-kc-id="p8-termometr">
+                <h3 class="topic-title">1.2 Термометр и температурные шкалы</h3>
+
+        <div class="properties-box" data-note-block="p8-termometr-2" data-kc-id="p8-termometr-2"><strong>Алгоритм построения эмпирической шкалы температур и применение к шкале Цельсия и Кельвина –</strong><ul class="constructor-note-list" data-note-block="p8-termometr-1" data-kc-id="p8-termometr-1"><li>тело (либо вещество) одно из свойств которого зависит от температуры назовем термометрическим телом с термометрическим параметром</li><li>установим зависимость параметра от температуры. Объем линейно зависит от температуры</li><li>установим реперные точки (такое значение термометрического параметра, которое считается точно) и произведем градуировку шкалы</li></ul></div>
+        <div class="properties-box" data-note-block="p8-termometr-4" data-kc-id="p8-termometr-4"><strong>Для шкалы Цельсия:</strong><ul class="constructor-note-list" data-note-block="p8-termometr-3" data-kc-id="p8-termometr-3"><li><strong>0 градусов</strong> – вода и лед находятся в термодинамическом равновесии</li><li><strong>100 градусов</strong> – вода и пар находятся в термодинамическом равновесии</li><li>интервал делится на 100 равных частей</li></ul></div>
+        <div class="properties-box" data-note-block="p8-termometr-6" data-kc-id="p8-termometr-6"><strong>Для шкалы Кельвина</strong><ul class="constructor-note-list" data-note-block="p8-termometr-5" data-kc-id="p8-termometr-5"><li><strong>тройная точка воды</strong> - температура 273,16 К (0,01 °C) и давление 611,7 Па</li><li>верхней границы нет</li><li>интервал делится на 1 К = 1 С</li></ul></div>
+        <p data-note-block="p8-termometr-7" data-kc-id="p8-termometr-7"><strong>На каком явлении основан принцип работы спиртового термометра?</strong> – объем прямо пропорционален температуре</p>
+        <p data-note-block="p8-termometr-8" data-kc-id="p8-termometr-8"><strong>Что показывает термометр и как с учетом этого проводить измерения?</strong> – термометр показывает собственную температуру в точке контакта, то есть сколько ему сообщили тепла</p>
+        <p data-note-block="p8-termometr-9" data-kc-id="p8-termometr-9"><strong>Какие изменения вносит в систему измерение с помощью термометра?</strong> – у термометра ненулевая теплоемкость</p>
+            </article>
+            <article id="p8-teplovoy-balans" class="topic constructor-topic" data-note-block="p8-teplovoy-balans" data-kc-id="p8-teplovoy-balans">
+                <h3 class="topic-title">1.3 Количество теплоты. Уравнение теплового баланса</h3>
+
+        <div class="definition-box" data-note-block="p8-teplovoy-balans-1" data-kc-id="p8-teplovoy-balans-1"><strong>Количество теплоты (определение, единицы измерения)</strong> — количество энергии которое тело теряет или приобретает при теплопередаче. Дж или кал.</div>
+        <div class="definition-box" data-note-block="p8-teplovoy-balans-2" data-kc-id="p8-teplovoy-balans-2"><strong>Теплоемкость (определение, единицы измерения)</strong> — количество теплоты, которое принимает данное тело при его нагревании на 1 °С</div>
+        <p data-note-block="p8-teplovoy-balans-3" data-kc-id="p8-teplovoy-balans-3"><strong>Устройство калориметра</strong> – 2 металлических сосуда, один в другом расположен так что между сосудами располагается воздух</p>
+        <div class="definition-box" data-note-block="p8-teplovoy-balans-4" data-kc-id="p8-teplovoy-balans-4"><strong>ТДС</strong> — совокупность макротел (макроскопических систем), способных обмениваться друг с другом и другими ТДС энергией и веществом</div>
+        <div class="properties-box" data-note-block="p8-teplovoy-balans-6" data-kc-id="p8-teplovoy-balans-6"><strong>Виды ТДС –</strong><ul class="constructor-note-list" data-note-block="p8-teplovoy-balans-5" data-kc-id="p8-teplovoy-balans-5"><li><strong>открытые</strong> – обмениваются веществом и энергией с другими ТДС</li><li><strong>закрытые</strong> – не обмениваются веществом</li><li><strong>адиабатные</strong> – не обмениваются энергией</li><li><strong>изолированные</strong> – не обмениваются ни веществом, ни энергией</li></ul></div>
+        <div class="statement-box" data-note-block="p8-teplovoy-balans-8" data-kc-id="p8-teplovoy-balans-8">Формула для расчёта количества полученной или отданной теплоты при отсутствии фазовых переходов –<div class="formula-box" data-note-block="p8-teplovoy-balans-7" data-kc-id="p8-teplovoy-balans-7">\[Q=cm\,\Delta t\]</div></div>
+        <div class="definition-box" data-note-block="p8-teplovoy-balans-9" data-kc-id="p8-teplovoy-balans-9"><strong>Удельная теплоёмкость (определение, единицы измерения)</strong> — количество теплоты, которое принимает (отдает) 1 кг данного вещества при его нагревании (охлаждении) на 1 °С</div>
+        <div class="definition-box" data-note-block="p8-teplovoy-balans-11" data-kc-id="p8-teplovoy-balans-11"><strong>Уравнение теплового баланса (словесная формулировка и две формы записи)</strong> — количество тепла, полученное в замкнутой ТДС, равно количеству тепла, отданному в этой системе.<div class="formula-box" data-note-block="p8-teplovoy-balans-10" data-kc-id="p8-teplovoy-balans-10">\[\begin{aligned}
+        \sum Q_i&amp;=0.\\[5pt]
+        \sum Q_{\text{полученное}}&amp;=\left|\sum Q_{\text{отданное}}\right|
+        \end{aligned}\]</div></div>
+        <p data-note-block="p8-teplovoy-balans-12" data-kc-id="p8-teplovoy-balans-12"><strong>Три условия, выполнение которых необходимо для того, чтобы выполнялось УТБ</strong> – замкнутая термодинамическая система, отсутствие механической работы и отсутствие химических реакций</p>
+        <p data-note-block="p8-teplovoy-balans-13" data-kc-id="p8-teplovoy-balans-13"><strong>Правило расстановки знаков у слагаемых в УТБ</strong> – если тело получает энергию, то « + », если отдает, то « - »</p>
+            </article>
+            <article id="p8-kalorimetr" class="topic constructor-topic" data-note-block="p8-kalorimetr" data-kc-id="p8-kalorimetr">
+                <h3 class="topic-title">1.4 Измерения в калориметре</h3>
+
+        <div class="experiment-box" data-note-block="p8-kalorimetr-5" data-kc-id="p8-kalorimetr-5"><strong>Сравнение количеств теплоты при смешивании воды</strong><p data-note-block="p8-kalorimetr-1" data-kc-id="p8-kalorimetr-1"><strong>Цель</strong> – определить количество теплоты, отданное горячей водой и полученное холодной в результате теплопередачи</p>
+        <p data-note-block="p8-kalorimetr-2" data-kc-id="p8-kalorimetr-2"><strong>Оборудование</strong> – калориметр, горячая и холодная вода, мерный стакан, термометр</p>
+        <p data-note-block="p8-kalorimetr-3" data-kc-id="p8-kalorimetr-3">Ход работы<br>Когда начинать измерение температуры? – после того, как вода тщательно перемешалась</p>
+        <p data-note-block="p8-kalorimetr-4" data-kc-id="p8-kalorimetr-4"><strong>Экспериментальные данные, вычисления, результат, вывод</strong> – вычисление количеств теплоты, отданное горячей водой и полученное холодной</p></div>
+        <div class="experiment-box" data-note-block="p8-kalorimetr-12" data-kc-id="p8-kalorimetr-12"><strong>Определение удельной теплоёмкости цилиндра</strong><p data-note-block="p8-kalorimetr-6" data-kc-id="p8-kalorimetr-6"><strong>Цель</strong> – определить теплоемкость цилиндра</p>
+        <p data-note-block="p8-kalorimetr-7" data-kc-id="p8-kalorimetr-7"><strong>Оборудование</strong> – калориметр, термометр, металлический цилиндр на нити, стакан, электронные весы</p>
+        <p data-note-block="p8-kalorimetr-8" data-kc-id="p8-kalorimetr-8">Ход работы<br>Сколько какой воды нужно взять, когда начинать измерение температуры? – воду комнатной температуры, чтобы она могла не менять свою температуру, чтобы цилиндр полностью помещался в калориметр, наполненный водой, не касаясь его стенок и дна</p>
+        <p data-note-block="p8-kalorimetr-9" data-kc-id="p8-kalorimetr-9"><strong>Экспериментальные данные, вычисления, результат, вывод</strong> – нагреть цилиндр в кипящей воде, приняв его температуру за температуру кипящей воды. Количество воды, полученное водой примерно равно количеству теплоты, которое выделил цилиндр</p>
+        <p data-note-block="p8-kalorimetr-10" data-kc-id="p8-kalorimetr-10"><strong>Используя справочные данные, сделайте обоснованное предположение о том, из какого материала изготовлен цилиндр</strong> – зная теплоемкость и массу узнаем удельную теплоемкость – табличную величину</p>
+        <p data-note-block="p8-kalorimetr-11" data-kc-id="p8-kalorimetr-11"><strong>Как можно было бы увеличить точность эксперимента?</strong> – повторив опыт несколько раз, использовать один и тот же цилиндр, нагретый до разных температур</p></div>
+        <div class="remark-box" data-note-block="p8-kalorimetr-13" data-kc-id="p8-kalorimetr-13"><strong>Почему экспериментальный результат мог не совпасть с теорией?</strong> – часть отданной теплоты была получена окружающей средой</div>
+            </article>
+            <article id="p8-teploprovodnost" class="topic constructor-topic" data-note-block="p8-teploprovodnost" data-kc-id="p8-teploprovodnost">
+                <h3 class="topic-title">1.5 Теплопроводность</h3>
+
+        <div class="definition-box" data-note-block="p8-teploprovodnost-1" data-kc-id="p8-teploprovodnost-1"><strong>теплопроводность</strong> — вид теплопередачи, при котором энергия передается от более нагретого участка тела к менее нагретому, благодаря взаимодействию частиц и без переноса вещества</div>
+        <p data-note-block="p8-teploprovodnost-2" data-kc-id="p8-teploprovodnost-2"><strong>Примеры</strong> – лед, тающий в руке, горячий песок на пляже</p>
+        <p data-note-block="p8-teploprovodnost-3" data-kc-id="p8-teploprovodnost-3"><strong>Механизм теплопроводности на молекулярном уровне</strong> – атомы и частицы колеблются и взаимодействуют друг с другом, передавая тепло</p>
+        <p data-note-block="p8-teploprovodnost-4" data-kc-id="p8-teploprovodnost-4"><strong>Характерные свойства материалов с плохой теплопроводностью, примеры</strong> - Аморфная или пористая структура (много воздуха внутри), нет свободных электронов (неметаллы), слабые связи между молекулами</p>
+        <p data-note-block="p8-teploprovodnost-5" data-kc-id="p8-teploprovodnost-5"><strong>Примеры материалов с хорошей теплопроводностью</strong> – Металлическая кристаллическая решетка со свободными электронами. Плотная упаковка атомов. Примеры – металлы: алюминий, золото, серебро.</p>
+        <div class="definition-box" data-note-block="p8-teploprovodnost-7" data-kc-id="p8-teploprovodnost-7"><strong>Закон теплопроводности Фурье</strong> — тепловой поток равен коэффициенту теплопроводности \(*\) площадь поверхности \(*\) изменение температуры к изменению расстояния<div class="formula-box" data-note-block="p8-teploprovodnost-6" data-kc-id="p8-teploprovodnost-6">\[P=\chi * S * \Delta t\,/\,\Delta x\]</div></div>
+        <div class="definition-box" data-note-block="p8-teploprovodnost-9" data-kc-id="p8-teploprovodnost-9"><strong>Закон Ньютона</strong> — Рихмана – тепловой поток (мощность теплоотдачи) между телом и средой пропорционален разности температур тела и окружающей среды, площади поверхности, через которую осуществляется теплоотдача<div class="formula-box" data-note-block="p8-teploprovodnost-8" data-kc-id="p8-teploprovodnost-8">\[P=\alpha\,\Delta S\,\Delta t=\alpha\,\Delta S\,(t-t_0)\]</div></div>
+        <div class="example-box" data-note-block="p8-teploprovodnost-11" data-kc-id="p8-teploprovodnost-11"><strong>Примеры учёта разной теплопроводности:</strong><ul class="constructor-note-list" data-note-block="p8-teploprovodnost-10" data-kc-id="p8-teploprovodnost-10"><li><strong>Природа</strong>: Жировые прослойки у животных (низкая теплопроводность жира защищает от холода).</li><li><strong>Быт</strong>: Ручки кастрюль делают из пластмассы (низкая теплопроводность), а радиаторы – из металла (высокая).</li></ul></div>
+        <div class="properties-box" data-note-block="p8-teploprovodnost-13" data-kc-id="p8-teploprovodnost-13"><strong>От чего ещё зависит мощность теплопередачи:</strong><ul class="constructor-note-list" data-note-block="p8-teploprovodnost-12" data-kc-id="p8-teploprovodnost-12"><li>Разница температур (чем больше, тем быстрее передача).</li><li><strong>Площадь контакта</strong> (больше площадь – больше тепла передаётся).</li><li>Толщина материала (чем толще, тем хуже теплопередача).</li></ul></div>
+        <div class="example-box" data-note-block="p8-teploprovodnost-15" data-kc-id="p8-teploprovodnost-15"><strong>Учёт в быту:</strong><ul class="constructor-note-list" data-note-block="p8-teploprovodnost-14" data-kc-id="p8-teploprovodnost-14"><li><strong>Утепление домов</strong> (пенопласт, минвата – низкая теплопроводность).</li><li>Термосы (вакуум или воздушная прослойка уменьшают теплопередачу).</li></ul></div>
+            </article>
+            <article id="p8-konvektsiya" class="topic constructor-topic" data-note-block="p8-konvektsiya" data-kc-id="p8-konvektsiya">
+                <h3 class="topic-title">1.6 Конвекция</h3>
+
+        <div class="definition-box" data-note-block="p8-konvektsiya-1" data-kc-id="p8-konvektsiya-1"><strong>конвекция</strong> — вид теплопередачи, при котором энергия передается потоками вещества. Характерна для жидкостей и газов</div>
+        <div class="properties-box" data-note-block="p8-konvektsiya-3" data-kc-id="p8-konvektsiya-3"><strong>Причины возникновения:</strong><ul class="constructor-note-list" data-note-block="p8-konvektsiya-2" data-kc-id="p8-konvektsiya-2"><li>Естественная – из-за разницы плотностей (тёплый воздух поднимается, холодный опускается).</li><li>Вынужденная – за счёт внешнего воздействия (вентилятор, насос).</li></ul></div>
+        <div class="example-box" data-note-block="p8-konvektsiya-5" data-kc-id="p8-konvektsiya-5"><strong>Примеры в природе и быту:</strong><ul class="constructor-note-list" data-note-block="p8-konvektsiya-4" data-kc-id="p8-konvektsiya-4"><li><strong>Природа</strong>: Ветер, морские течения. Бриз: теплый воздух под действием силы Архимеда поднимается, давление в исходной области понижается и туда стремится воздух</li><li><strong>Быт</strong>: Отопление (батареи греют воздух, создавая конвекционные потоки), вентиляторы, кипячение воды, тяга печной трубы.</li></ul></div>
+            </article>
+            <article id="p8-izluchenie" class="topic constructor-topic" data-note-block="p8-izluchenie" data-kc-id="p8-izluchenie">
+                <h3 class="topic-title">1.7 Излучение</h3>
+
+        <div class="definition-box" data-note-block="p8-izluchenie-1" data-kc-id="p8-izluchenie-1"><strong>излучение</strong> — вид теплопередачи, при котором энергия передается с помощью электромагнитных волн преимущественно инфракрасного диапазона</div>
+        <div class="properties-box" data-note-block="p8-izluchenie-3" data-kc-id="p8-izluchenie-3"><strong>Отличие от других видов теплопередачи:</strong><ul class="constructor-note-list" data-note-block="p8-izluchenie-2" data-kc-id="p8-izluchenie-2"><li>Не требует среды (работает даже в вакууме).</li><li>Переносит энергию в виде электромагнитных волн (инфракрасное излучение).</li></ul></div>
+        <div class="example-box" data-note-block="p8-izluchenie-5" data-kc-id="p8-izluchenie-5"><strong>Примеры в природе и быту:</strong><ul class="constructor-note-list" data-note-block="p8-izluchenie-4" data-kc-id="p8-izluchenie-4"><li><strong>Природа</strong>: Солнечное тепло, тепло от костра.</li><li><strong>Быт</strong>: Инфракрасные обогреватели, микроволновки, термос (зеркальные стенки отражают излучение).</li></ul></div>
+        <div class="properties-box" data-note-block="p8-izluchenie-7" data-kc-id="p8-izluchenie-7"><strong>От чего зависит мощность излучения:</strong><ul class="constructor-note-list" data-note-block="p8-izluchenie-6" data-kc-id="p8-izluchenie-6"><li>Температура тела (чем выше, тем больше излучение).</li><li>Цвет и поверхность (чёрные матовые тела лучше поглощают и излучают).</li><li>Площадь излучающей поверхности.</li></ul></div>
+            </article>
+            <article id="p8-opyty-teploperedachi" class="topic constructor-topic" data-note-block="p8-opyty-teploperedachi" data-kc-id="p8-opyty-teploperedachi">
+                <h3 class="topic-title">1.8 Опыты по видам теплопередачи</h3>
+
+        <div class="experiment-box" data-note-block="p8-opyty-teploperedachi-3" data-kc-id="p8-opyty-teploperedachi-3"><strong>Теплопроводность</strong><p data-note-block="p8-opyty-teploperedachi-1" data-kc-id="p8-opyty-teploperedachi-1">закрепим металлический стержень над спиртовкой. Прикрепим к стержню скрепки на пластилин. Тепло от спиртовки передается стержню, потом пластилину, он начинает плавиться и перестает держать скрепки.</p>
+        <p data-note-block="p8-opyty-teploperedachi-2" data-kc-id="p8-opyty-teploperedachi-2">приложим руку к дереву и к металлу. Металл кажется холоднее дерева. Т.к. это одно тело(парта), температура у них одинаковая. Разность восприятия можно объяснить тем, что металл поглощает больше нашей энергии, т.к. имеет большую теплоемкость.</p></div>
+        <div class="experiment-box" data-note-block="p8-opyty-teploperedachi-5" data-kc-id="p8-opyty-teploperedachi-5"><strong>Конвекция</strong><p data-note-block="p8-opyty-teploperedachi-4" data-kc-id="p8-opyty-teploperedachi-4"><strong>закрепим u</strong> – образную трубку с водой над спиртовкой. Бросим кристаллики марганцовки в воду. Наблюдаем явление диффузии. Зажжем спиртовку. Конвекционный поток движется наверх, т.е. появляется направленное движение. Когда горячая вода поднимается наверх, она отдает энергию холодной жидкости, охлаждается и опускается. Происходит постоянное перемешивание жидкости. В результате кристаллики марганцовки растворяются по всему объему жидкости.</p></div>
+        <div class="experiment-box" data-note-block="p8-opyty-teploperedachi-10" data-kc-id="p8-opyty-teploperedachi-10"><strong>Излучение</strong><p data-note-block="p8-opyty-teploperedachi-6" data-kc-id="p8-opyty-teploperedachi-6">соединим с помощью резиновой трубки жидкостный манометр (прибор для измерения давления жидкости или газа) с теплоприемником (металлическим цилиндром). Далее поднесем к нему раскаленный металл. Увидим, что уровень жидкости в том колене, что соединено с теплоприемником - понизится. Очевидно, это произошло из-за того, что воздух над этой жидкостью расширился из-за нагревания. При этом мы не касаемся металлом теплоприемника - а между ними воздух с плохой теплопроводностью - то есть энергия в данном случае передается не теплопроводностью. Конвекции так же нет - так как источник тепла находится рядом с нагретым телом, а не под или над ним. Соответственно, мы наблюдаем излучение.</p>
+        <figure class="constructor-note-image" data-note-block="p8-opyty-teploperedachi-7" data-kc-id="p8-opyty-teploperedachi-7"><img src="images/notes/physics-8/radiation-black.png" alt="Теплоприёмник обращён к нагретому телу чёрной стороной." loading="lazy" decoding="async"><figcaption>Теплоприёмник обращён к нагретому телу чёрной стороной.</figcaption></figure>
+        <figure class="constructor-note-image" data-note-block="p8-opyty-teploperedachi-8" data-kc-id="p8-opyty-teploperedachi-8"><img src="images/notes/physics-8/radiation-light.png" alt="Теплоприёмник обращён к нагретому телу светлой стороной." loading="lazy" decoding="async"><figcaption>Теплоприёмник обращён к нагретому телу светлой стороной.</figcaption></figure>
+        <p data-note-block="p8-opyty-teploperedachi-9" data-kc-id="p8-opyty-teploperedachi-9"><strong>При этом теплоприемник имеет две стороны</strong> - светлую и темную. Если мы после того, как поднесем нагретый металл к темной стороне, перевернем его и поднесем к светлой стороне - то столбик жидкости немного поднимется. Это свидетельствует о том, что тела с темной поверхностью лучше принимают излучение, то есть поглощают энергию, чем тела со светлой поверхностью.</p></div>
+            </article>
+            <article id="p8-teplovoy-dvigatel" class="topic constructor-topic" data-note-block="p8-teplovoy-dvigatel" data-kc-id="p8-teplovoy-dvigatel">
+                <h3 class="topic-title">1.9 Тепловой двигатель и его КПД</h3>
+
+        <div class="definition-box" data-note-block="p8-teplovoy-dvigatel-1" data-kc-id="p8-teplovoy-dvigatel-1"><strong>Тепловой двигатель (определение, примеры)</strong> — машина, которая преобразует внутреннюю энергию в механическую</div>
+        <div class="properties-box" data-note-block="p8-teplovoy-dvigatel-4" data-kc-id="p8-teplovoy-dvigatel-4"><strong>Принципиальное устройство любого теплового двигателя (нагреватель, рабочее тело, холодильник — схема)</strong><figure class="constructor-note-image" data-note-block="p8-teplovoy-dvigatel-2" data-kc-id="p8-teplovoy-dvigatel-2"><img src="images/notes/physics-8/heat-engine.svg" alt="Рабочее тело получает теплоту Q₁ от нагревателя, совершает работу A′ и передаёт теплоту Q₂ холодильнику." loading="lazy" decoding="async"><figcaption>Принципиальная схема теплового двигателя.</figcaption></figure>
+        <ul class="constructor-note-list" data-note-block="p8-teplovoy-dvigatel-3" data-kc-id="p8-teplovoy-dvigatel-3"><li><strong>нагреватель</strong> – устройство, сообщающее энергию</li><li><strong>рабочее тело</strong> – условно неизменяемое физическое тело (идеальный газ), расширяющееся при нагревании и сжимающееся при охлаждении, которое выполняет механическую работу</li><li><strong>холодильник</strong> – устройство, получающее энергию</li></ul></div>
+        <div class="statement-box" data-note-block="p8-teplovoy-dvigatel-6" data-kc-id="p8-teplovoy-dvigatel-6">КПД теплового двигателя (формула) –<div class="formula-box" data-note-block="p8-teplovoy-dvigatel-5" data-kc-id="p8-teplovoy-dvigatel-5">\[\eta=\frac{A}{Q}*100\%\]</div></div>
+        <p data-note-block="p8-teplovoy-dvigatel-7" data-kc-id="p8-teplovoy-dvigatel-7"><strong>Описание процесса горения на молекулярном уровне на примере углеродного топлива</strong> – возьмем в качестве топлива углерод, а в качестве окислителя кислород. Начальный нагрев сообщает энергию, необходимую для разрыва связей. В молекулах кислорода ослабляется связь, а углерод выходит из кристаллической решетки, т.к. увеличивается внутренняя энергия. Молекулы кислорода распадаются на атомы кислорода, а углерод переходит в свободные атомы. Атомы углерода соединяются с атомами кислорода, формируя молекулы углекислого газа. При этом энергия, выделяемая при образовании связей в углекислом газе, превышает энергию, затраченную на разрыв связей углерода и кислорода, вследствие избыточная энергия выделяется в виде тепла и света</p>
+        <div class="definition-box" data-note-block="p8-teplovoy-dvigatel-8" data-kc-id="p8-teplovoy-dvigatel-8"><strong>Удельная теплота сгорания топлива (определение)</strong> — количество теплоты, которое выделяется при полном сгорании 1кг данного топлива</div>
+        <div class="example-box" data-note-block="p8-teplovoy-dvigatel-10" data-kc-id="p8-teplovoy-dvigatel-10"><strong>Примеры веществ с высокой удельной теплотой сгорания и с низкой –</strong><ul class="constructor-note-list" data-note-block="p8-teplovoy-dvigatel-9" data-kc-id="p8-teplovoy-dvigatel-9"><li>Высокая удельная теплота сгорания:<br>Водород, метан, ацетилен, пропан, бензин, дизель, этанол</li><li>Низкая удельная теплота сгорания:<br>Древесина, уголь бурый, торф, метанол, сероуглерод, аммиак, опилки</li></ul></div>
+            </article>
+            <article id="p8-dvs" class="topic constructor-topic" data-note-block="p8-dvs" data-kc-id="p8-dvs">
+                <h3 class="topic-title">1.10 Двигатель внутреннего сгорания</h3>
+
+        <div class="definition-box" data-note-block="p8-dvs-1" data-kc-id="p8-dvs-1"><strong>Двигатель внутреннего сгорания (определение, применение)</strong> — тепловая машина, в которой внутренняя энергия(химическая) жидкого или нагретого газообразного углеводородного топлива, сгорающего в рабочей зоне преобразуется в механическую энергию вращательного движения поршня</div>
+        <div class="properties-box" data-note-block="p8-dvs-5" data-kc-id="p8-dvs-5"><strong>Внутреннее устройство ДВС (свеча, поршень, шатун, коленчатый вал, система клапанов) –</strong><figure class="constructor-note-image" data-note-block="p8-dvs-2" data-kc-id="p8-dvs-2"><img src="images/notes/physics-8/engine-section.png" alt="Двигатель внутреннего сгорания в разрезе." loading="lazy" decoding="async"><figcaption>Двигатель внутреннего сгорания в разрезе.</figcaption></figure>
+        <p data-note-block="p8-dvs-3" data-kc-id="p8-dvs-3">Простейший механизм состоит из цилиндра, в котором перемещается поршень (3), в свою очередь соединенный с коленчатым валом (5) при помощи шатуна (4). На коленчатом валу так же закреплен тяжелый маховик, предназначенный для уменьшения неравномерности вращения вала. Так же в верхней части цилиндра расположены два клапана - через первый клапан (1) в цилиндр поступает горючая смесь, которая затем воспламеняется с помощью свечи (6), а через второй клапан (2) выпускаются отработанные газы.</p>
+        <figure class="constructor-note-image" data-note-block="p8-dvs-4" data-kc-id="p8-dvs-4"><img src="images/notes/physics-8/piston.png" alt="Механизм двигателя внутреннего сгорания." loading="lazy" decoding="async"><figcaption>Механизм двигателя внутреннего сгорания.</figcaption></figure></div>
+        <div class="definition-box" data-note-block="p8-dvs-6" data-kc-id="p8-dvs-6"><strong>Мёртвая точка</strong> — крайнее положение поршня в цилиндре</div>
+        <div class="definition-box" data-note-block="p8-dvs-7" data-kc-id="p8-dvs-7"><strong>Ход поршня</strong> — расстояние, проходимое поршнем от одной мертвой точки до другой</div>
+        <div class="definition-box" data-note-block="p8-dvs-8" data-kc-id="p8-dvs-8"><strong>Такт</strong> — один из этапов рабочего цикла двигателя внутреннего сгорания, в течение которого поршень совершает движение между крайними положениями, а в цилиндре происходят определённые термодинамические процессы (впуск, сжатие, сгорание, расширение, выпуск).</div>
+        <div class="properties-box" data-note-block="p8-dvs-11" data-kc-id="p8-dvs-11"><strong>Цикл работы ДВС (впуск, сжатие, рабочий ход, выпуск) –</strong><ul class="constructor-note-list" data-note-block="p8-dvs-10" data-kc-id="p8-dvs-10"><li><strong>Впуск</strong> - Поршень идёт вниз. Открыт впускной клапан, в цилиндр поступает воздух или топливовоздушная смесь.</li><li><strong>Сжатие</strong> - Поршень идёт вверх. Оба клапана закрыты – смесь/воздух сжимается. В конце такта – воспламенение (искра или впрыск топлива).</li><li><strong>Рабочий ход (единственный полезный такт)</strong> - Газы толкают поршень вниз. Клапаны закрыты – энергия сгорания преобразуется в движение.</li><li><strong>Выпуск</strong> – Поршень идёт вверх. Открыт выпускной клапан – отработавшие газы удаляются.</li></ul>
+        <figure class="constructor-note-image" data-note-block="p8-dvs-9" data-kc-id="p8-dvs-9"><img src="images/notes/physics-8/engine-cycle.png" alt="Впуск, сжатие, рабочий ход, выпуск." loading="lazy" decoding="async"><figcaption>Впуск, сжатие, рабочий ход, выпуск.</figcaption></figure></div>
+        <p data-note-block="p8-dvs-12" data-kc-id="p8-dvs-12"><strong>Карбюратор (устройство)</strong> – узел системы питания двигателя внутреннего сгорания, предназначенный для приготовления горючей смеси наилучшего состава путем смешивания жидкого топлива с воздухом и регулирования количества ее подачи в цилиндр двигателя</p>
+        <figure class="constructor-note-image" data-note-block="p8-dvs-13" data-kc-id="p8-dvs-13"><img src="images/notes/physics-8/carburettor.png" alt="Схема простейшего карбюратора." loading="lazy" decoding="async"><figcaption>Схема простейшего карбюратора.</figcaption></figure>
+        <p data-note-block="p8-dvs-14" data-kc-id="p8-dvs-14"><strong>Чем отличается дизельный и бензиновый ДВС?</strong> – при сжатии горючей смеси в дизельном ДВС она самовоспламеняется, в отличие от бензиновой горючей смеси, которая поджигается свечой. (У дизельного меньше тепловых потерь, лучше сгорает топливо, нет насосных потерь и потерь на зажигание, вследствие КПД больше)</p>
+            </article>
+            <article id="p8-turbina" class="topic constructor-topic" data-note-block="p8-turbina" data-kc-id="p8-turbina">
+                <h3 class="topic-title">1.11 Паровая машина и паровая турбина</h3>
+
+        <div class="definition-box" data-note-block="p8-turbina-1" data-kc-id="p8-turbina-1"><strong>Паровая машина</strong> — тепловой двигатель внешнего сгорания, преобразующий энергию водяного пара в механическую работу возвратно – поступательного движения поршня, а затем во вращательное движение вала</div>
+        <div class="definition-box" data-note-block="p8-turbina-2" data-kc-id="p8-turbina-2"><strong>Паровая турбина (определение, применение)</strong> — тепловой двигатель непрерывного действия в лопаточном аппарате которого внутренняя энергия сжатого и нагретого водяного пара преобразуется в механическую энергию вращения вала</div>
+        <div class="properties-box" data-note-block="p8-turbina-6" data-kc-id="p8-turbina-6"><strong>Устройство паровой турбины (сопла, лопатки, вал, диск) и принцип её действия –</strong><figure class="constructor-note-image" data-note-block="p8-turbina-3" data-kc-id="p8-turbina-3"><img src="images/notes/physics-8/turbine.png" alt="Паровая турбина." loading="lazy" decoding="async"><figcaption>Паровая турбина.</figcaption></figure>
+        <p data-note-block="p8-turbina-4" data-kc-id="p8-turbina-4"><strong>На вал (5) насажен диск (4), по ободу которого закреплены лопатки (2). Около лопаток расположены сопла (1)</strong> - трубы, по которым пар поступает из котла (3).</p>
+        <figure class="constructor-note-image" data-note-block="p8-turbina-5" data-kc-id="p8-turbina-5"><img src="images/notes/physics-8/turbine-parts.png" alt="Детали паровой турбины." loading="lazy" decoding="async"><figcaption>Детали паровой турбины.</figcaption></figure></div>
+        <div class="properties-box" data-note-block="p8-turbina-10" data-kc-id="p8-turbina-10"><strong>Принцип работы:</strong><p data-note-block="p8-turbina-7" data-kc-id="p8-turbina-7">Из сопел вырываются струи пара, который образуется в паровом котле, и под высоким давлением давят на лопатки. Таким образом, диск турбины приводится в быстрое вращательное движение. В более современных турбинах, на один вал насажено несколько дисков - соответственно, пар проходит через лопатки всех дисков, отдавая каждому часть своей энергии.</p>
+        <p data-note-block="p8-turbina-8" data-kc-id="p8-turbina-8"><strong>На электростанциях с турбинами соединен генератор тока</strong> - вал турбины вращается со скоростью около 3000 оборотов в минуту, поэтому вырабатывать ток очень удобно.</p>
+        <p data-note-block="p8-turbina-9" data-kc-id="p8-turbina-9">Применяются турбины на тепловых электростанциях и на кораблях.</p></div>
+            </article>
+            <article id="p8-stirling" class="topic constructor-topic" data-note-block="p8-stirling" data-kc-id="p8-stirling">
+                <h3 class="topic-title">1.12 Двигатель Стирлинга</h3>
+
+        <div class="definition-box" data-note-block="p8-stirling-1" data-kc-id="p8-stirling-1"><strong>Двигатель Стирлинга</strong> — тепловая машина, в которой рабочее тело в виде газа или жидкости движется в замкнутом объеме (разновидность двигателя внешнего сгорания)</div>
+        <figure class="constructor-note-image" data-note-block="p8-stirling-2" data-kc-id="p8-stirling-2"><img src="images/notes/physics-8/stirling.png" alt="Схема двигателя Стирлинга." loading="lazy" decoding="async"><figcaption>Схема двигателя Стирлинга.</figcaption></figure>
+        <h4 class="subsection-title" data-note-block="p8-stirling-3" data-kc-id="p8-stirling-3">Принцип работы:</h4>
+        <div class="properties-box" data-note-block="p8-stirling-5" data-kc-id="p8-stirling-5"><strong>Основные части:</strong><ul class="constructor-note-list" data-note-block="p8-stirling-4" data-kc-id="p8-stirling-4"><li>Два цилиндра (или один с вытеснителем):</li><li>Горячая зона</li><li>Холодная зона</li><li>Рабочий поршень</li><li>Вытеснительный поршень (перемещает газ между зонами).</li></ul></div>
+        <div class="properties-box" data-note-block="p8-stirling-7" data-kc-id="p8-stirling-7"><strong>Цикл работы (4 фазы):</strong><ul class="constructor-note-list" data-note-block="p8-stirling-6" data-kc-id="p8-stirling-6"><li>Нагрев – газ расширяется в горячей зоне, толкая рабочий поршень.</li><li>Перемещение – вытеснитель перемещает газ в холодную зону.</li><li>Охлаждение – газ сжимается, возвращая поршень.</li><li>Обратное перемещение – вытеснитель возвращает газ в горячую зону.</li></ul></div>
+        <div class="properties-box" data-note-block="p8-stirling-9" data-kc-id="p8-stirling-9"><strong>Преимущества:</strong><ul class="constructor-note-list" data-note-block="p8-stirling-8" data-kc-id="p8-stirling-8"><li>Может работать от любого источника тепла (солнце, уголь, ядерное топливо).</li><li>Тихий и долговечный (нет взрывов, как в ДВС).</li><li>Высокий КПД (до 40%).</li></ul></div>
+        <div class="properties-box" data-note-block="p8-stirling-11" data-kc-id="p8-stirling-11"><strong>Недостатки:</strong><ul class="constructor-note-list" data-note-block="p8-stirling-10" data-kc-id="p8-stirling-10"><li>Медленный запуск.</li><li>Большие размеры при высокой мощности.</li><li>Сложность в регулировке.</li></ul></div>
+            </article>
+            <article id="p8-par" class="topic constructor-topic" data-note-block="p8-par" data-kc-id="p8-par">
+                <h3 class="topic-title">1.13 Парообразование и конденсация</h3>
+
+        <div class="definition-box" data-note-block="p8-par-1" data-kc-id="p8-par-1"><strong>Агрегатное состояние</strong> — состояние вещества, характеризующаяся способность сохранять форму и объем, наличие дальнего/ближнего порядка</div>
+        <div class="definition-box" data-note-block="p8-par-2" data-kc-id="p8-par-2"><strong>Порядок</strong> — упорядоченное расположение атомов</div>
+        <div class="definition-box" data-note-block="p8-par-3" data-kc-id="p8-par-3"><strong>Парообразование</strong> — процесс перехода вещества из жидкого агрегатного состояния в газообразное</div>
+        <div class="definition-box" data-note-block="p8-par-4" data-kc-id="p8-par-4"><strong>Испарение</strong> — (происходит при любой температуре) процесс парообразования, происходящий с поверхности жидкости</div>
+        <div class="definition-box" data-note-block="p8-par-5" data-kc-id="p8-par-5"><strong>Кипение</strong> — (происходит при определенной температуре кипения) – процесс интенсивного парообразования, происходящий по всему объему жидкости</div>
+        <div class="definition-box" data-note-block="p8-par-6" data-kc-id="p8-par-6"><strong>Удельная теплота парообразования</strong> — количество теплоты, которое принимает 1 кг данной жидкости при его превращении в газ при конкретной температуре (чаще всего при температуре кипения)</div>
+        <p data-note-block="p8-par-7" data-kc-id="p8-par-7"><strong>От чего она зависит?</strong> – от температуры</p>
+        <p data-note-block="p8-par-8" data-kc-id="p8-par-8"><strong>Формула для вычисления количества теплоты и правило расстановки знаков</strong> – \(Q=Lm\), «+» если вещество получает энергию, «-» если вещество отдает энергию</p>
+        <p data-note-block="p8-par-9" data-kc-id="p8-par-9"><strong>На что расходуется или за счёт чего выделяется тепло?</strong> – энергия расходуется на выкипание вещества, тепло выделяется при конденсации вещества</p>
+        <div class="properties-box" data-note-block="p8-par-11" data-kc-id="p8-par-11"><strong>От чего зависит скорость испарения? –</strong><ul class="constructor-note-list" data-note-block="p8-par-10" data-kc-id="p8-par-10"><li>Температура</li><li><strong>Род вещества</strong> (определяет силы взаимодействия частиц – чем сильнее силы взаимодействия, тем дольше испарение)</li><li>Площадь поверхности (количество частиц на поверхности)</li><li>Плотность газа над поверхностью жидкости (чем плотнее газ, тем дольше испарение, т.к. меньше места для пара жидкости)</li><li>Скорость внешней диффузии (при ветре молекулы не могут вернуться обратно в жидкость и испарение происходит быстрее)</li></ul></div>
+        <div class="definition-box" data-note-block="p8-par-12" data-kc-id="p8-par-12"><strong>Конденсация</strong> — процесс перехода вещества из газообразного агрегатного состояния в жидкое</div>
+        <p data-note-block="p8-par-13" data-kc-id="p8-par-13"><strong>Молекулярная картина процессов испарения и конденсации</strong> – частицы, обладающие большой кинетической энергией, вырываются из воды, а частицы, обладающие меньшей кинетической энергией остаются в воде/конденсируются в воду</p>
+        <div class="definition-box" data-note-block="p8-par-14" data-kc-id="p8-par-14"><strong>Динамическое равновесие</strong> — количество молекул, покидающих жидкость равно количеству молекул, возвращающихся в жидкость</div>
+        <div class="definition-box" data-note-block="p8-par-15" data-kc-id="p8-par-15"><strong>Пар</strong> — газ, который может конденсироваться</div>
+        <div class="definition-box" data-note-block="p8-par-16" data-kc-id="p8-par-16"><strong>Насыщенный пар</strong> — пар, находящийся в динамическом равновесии со своей жидкостью</div>
+        <p data-note-block="p8-par-17" data-kc-id="p8-par-17"><strong>Зависимость плотности насыщенного пара от температуры (график)</strong> – exponent</p>
+        <p data-note-block="p8-par-18" data-kc-id="p8-par-18"><strong>Чем объясняется эта зависимость?</strong> – При повышении температуры увеличивается средняя кинетическая энергия молекул жидкости, что приводит к более интенсивному испарению.</p>
+            </article>
+            <article id="p8-vlazhnost" class="topic constructor-topic" data-note-block="p8-vlazhnost" data-kc-id="p8-vlazhnost">
+                <h3 class="topic-title">1.14 Влажность воздуха и точка росы</h3>
+
+        <div class="definition-box" data-note-block="p8-vlazhnost-1" data-kc-id="p8-vlazhnost-1"><strong>Абсолютная влажность</strong> — плотность водяного пара в воздухе (отношение массы водяного пара к объему воздуха)</div>
+        <div class="definition-box" data-note-block="p8-vlazhnost-2" data-kc-id="p8-vlazhnost-2"><strong>Относительная влажность</strong> — отношение абсолютной влажности к плотности насыщенного пара при той же температуре</div>
+        <div class="definition-box" data-note-block="p8-vlazhnost-3" data-kc-id="p8-vlazhnost-3"><strong>Точка росы</strong> — температура, до которой должен охладиться воздух, чтобы содержащийся в нем пар достиг состояния насыщения и начал конденсироваться в росу при неизменном атмосферном давлении</div>
+        <div class="properties-box" data-note-block="p8-vlazhnost-6" data-kc-id="p8-vlazhnost-6"><strong>Волосной гигрометр:</strong><figure class="constructor-note-image" data-note-block="p8-vlazhnost-4" data-kc-id="p8-vlazhnost-4"><img src="images/notes/physics-8/hair-hygrometer.png" alt="Волосной гигрометр." loading="lazy" decoding="async"><figcaption>Волосной гигрометр.</figcaption></figure>
+        <ul class="constructor-note-list" data-note-block="p8-vlazhnost-5" data-kc-id="p8-vlazhnost-5"><li>Обезжиренный волос.</li><li>Металлическая рама.</li><li>Стрелка.</li><li>Шкала.</li><li><strong>Наверху</strong> – регулировочный винт.</li><li><strong>В основании стрелки</strong> – пружина.</li></ul></div>
+        <p data-note-block="p8-vlazhnost-7" data-kc-id="p8-vlazhnost-7">Принцип действия основан на изменении длины волоса при изменении влажности.</p>
+        <div class="properties-box" data-note-block="p8-vlazhnost-10" data-kc-id="p8-vlazhnost-10"><strong>Конденсационный гигрометр:</strong><figure class="constructor-note-image" data-note-block="p8-vlazhnost-8" data-kc-id="p8-vlazhnost-8"><img src="images/notes/physics-8/condensation.png" alt="Конденсационный гигрометр." loading="lazy" decoding="async"><figcaption>Конденсационный гигрометр.</figcaption></figure>
+        <ul class="constructor-note-list" data-note-block="p8-vlazhnost-9" data-kc-id="p8-vlazhnost-9"><li>Отполированная поверхность.</li><li>Передняя стенка.</li><li>Кольцо.</li><li>Теплоизолирующая прокладка.</li><li>Груша для накачки.</li><li>Термометр.</li></ul></div>
+        <p data-note-block="p8-vlazhnost-11" data-kc-id="p8-vlazhnost-11">Внутрь наливается легко испаряемая жидкость (эфир). Накачивается воздух и ускоряется испарение, температура понижается, и на полированном диске образуются капли воды. По ним определяют точку росы, а затем и влажность воздуха.</p>
+            </article>
+            <article id="p8-psikhrometr" class="topic constructor-topic" data-note-block="p8-psikhrometr" data-kc-id="p8-psikhrometr">
+                <h3 class="topic-title">1.15 Измерение влажности психрометром</h3>
+
+        <div class="experiment-box" data-note-block="p8-psikhrometr-3" data-kc-id="p8-psikhrometr-3"><strong>Лабораторная работа<br>Определение влажности в помещении с помощью психрометра и психрометрической таблицы</strong><p data-note-block="p8-psikhrometr-1" data-kc-id="p8-psikhrometr-1">Измерим температуру воздуха в помещении с помощью «сухого» термометра. Обмотаем конец термометра марлей, смоченной водой комнатной температуры. По психрометрической таблице найдем относительную влажность, плотность насыщенного пара при такой же температуре, т.е. найдем плотность водяного пара.</p>
+        <p data-note-block="p8-psikhrometr-2" data-kc-id="p8-psikhrometr-2">Показания «мокрого» термометра меньше «сухого», т.к. в марле происходит процесс испарения, т.е. молекулы воды, обл. большей кинетической энергией, двигаясь хаотично, вырываются из поверхности воды в газовую среду. Молекулы, обл. меньшей кинетической энергией «остаются в воде». Кинетическая энергия системы уменьшается, следовательно температура уменьшается, т.к. другие параметры системы не меняются</p></div>
+            </article>
+        </section>
+
+        <section class="content-section constructor-content-section" data-constructor-section="p8-elektrichestvo">
+            <h2 class="part-title">2. Электрические явления</h2>
+
+            <article id="p8-zaryad" class="topic constructor-topic" data-note-block="p8-zaryad" data-kc-id="p8-zaryad">
+                <h3 class="topic-title">2.1 Электрический заряд и строение атома</h3>
+
+        <div class="definition-box" data-note-block="p8-zaryad-1" data-kc-id="p8-zaryad-1"><strong>Заряд</strong> — физическая скалярная величина, показывающая способность тел вступать в электромагнитные силовые взаимодействия</div>
+        <p data-note-block="p8-zaryad-2" data-kc-id="p8-zaryad-2">Свойства, связанные с зарядом (два вида, как взаимодействуют, дискретность, элементарный заряд, ЗСЗ, закон Кулона, взаимодействие неточечных тел (идея)) -</p>
+        <div class="definition-box" data-note-block="p8-zaryad-4" data-kc-id="p8-zaryad-4"><strong>Заряд элементарных частиц</strong> — элементарный заряд. Минимально возможный заряд. Все другие заряды представимы натуральным числом этих зарядов.<div class="formula-box" data-note-block="p8-zaryad-3" data-kc-id="p8-zaryad-3">\[e=1{,}6*10^{(-19)}\,\text{Кл}\]</div></div>
+        <p data-note-block="p8-zaryad-5" data-kc-id="p8-zaryad-5"><strong>Строение атома</strong> – атом состоит из протонов в ядре, электронов, двигающихся вокруг ядра и нейтронов</p>
+        <p data-note-block="p8-zaryad-6" data-kc-id="p8-zaryad-6">Заряд макроскопических тел обычно обусловлен подвижностью электронов (с объяснением)- валентные электроны могут переходить от одного тела к другому (например, при трении или контакте). Это приводит к избытку или недостатку электронов, создавая положительный или отрицательный заряд.</p>
+        <div class="definition-box" data-note-block="p8-zaryad-7" data-kc-id="p8-zaryad-7"><strong>Свободные носители заряда</strong> — частицы, способные перемещаться в веществе или вакууме и создавать электрический ток. Их наличие определяет электропроводность материала.</div>
+        <div class="definition-box" data-note-block="p8-zaryad-8" data-kc-id="p8-zaryad-8"><strong>Проводники (определение и примеры, свойства)</strong> — вещества, способные проводить электрический ток при сколь угодно малом электрическом поле</div>
+        <div class="definition-box" data-note-block="p8-zaryad-9" data-kc-id="p8-zaryad-9"><strong>Диэлектрики (определение и примеры)</strong> — вещества, не способные проводить электрический ток в нормальных условиях</div>
+            </article>
+            <article id="p8-elektrizatsiya" class="topic constructor-topic" data-note-block="p8-elektrizatsiya" data-kc-id="p8-elektrizatsiya">
+                <h3 class="topic-title">2.2 Электризация и электрическое поле</h3>
+
+        <div class="definition-box" data-note-block="p8-elektrizatsiya-1" data-kc-id="p8-elektrizatsiya-1"><strong>Электризация</strong> — сообщение телу электрического заряда</div>
+        <div class="definition-box" data-note-block="p8-elektrizatsiya-2" data-kc-id="p8-elektrizatsiya-2"><strong>Электризация трением (описание механизма)</strong> — электроны внешних оболочек атомов переходят с одного тела на другое. Одно тело приобретает отрицательный заряд, а другое – положительный. Сумма зарядов остается равной нулю по закону сохранения заряда</div>
+        <div class="definition-box" data-note-block="p8-elektrizatsiya-3" data-kc-id="p8-elektrizatsiya-3"><strong>Электризация касанием: проводники (до каких пор перераспределяется заряд)</strong> — заряд перераспределяется до тех пор, пока электрическое поле внутри проводника не станет равным нулю</div>
+        <div class="definition-box" data-note-block="p8-elektrizatsiya-4" data-kc-id="p8-elektrizatsiya-4"><strong>Электрическое поле</strong> — особая форма материи, с помощью которой осуществляется взаимодействие между заряженными частицами</div>
+        <div class="properties-box" data-note-block="p8-elektrizatsiya-6" data-kc-id="p8-elektrizatsiya-6"><strong>Свойства электрического поля –</strong><ul class="constructor-note-list" data-note-block="p8-elektrizatsiya-5" data-kc-id="p8-elektrizatsiya-5"><li>Материально</li><li>Объективно</li><li>Порождается электрическим зарядом</li><li>Обнаруживается по действию на эл. Заряд</li><li>Обладает энергией и совершает работу по перемещению заряженных частиц в пространстве</li><li>В вакууме распространяется со скоростью света</li></ul></div>
+        <div class="definition-box" data-note-block="p8-elektrizatsiya-7" data-kc-id="p8-elektrizatsiya-7"><strong>Электризация через влияние</strong> — процесс сообщения телу заряда под действием заряженных тел</div>
+        <div class="definition-box" data-note-block="p8-elektrizatsiya-8" data-kc-id="p8-elektrizatsiya-8"><strong>Явление электростатической индукции</strong> — перераспределение зарядов в проводнике под действием внешнего электрического поля (вызывающее разделение положительных и отрицательных зарядов) без передачи заряда от внешнего источника.</div>
+        <p data-note-block="p8-elektrizatsiya-9" data-kc-id="p8-elektrizatsiya-9"><strong>Механизм электризации через влияние для проводников</strong> – при воздействии внешнего электрического поля внутри проводника происходит перераспределения зарядов и он получает индуцированный электрический заряд</p>
+            </article>
+            <article id="p8-elektroskop" class="topic constructor-topic" data-note-block="p8-elektroskop" data-kc-id="p8-elektroskop">
+                <h3 class="topic-title">2.3 Электроскоп и электрометр</h3>
+
+        <div class="definition-box" data-note-block="p8-elektroskop-1" data-kc-id="p8-elektroskop-1"><strong>Электроскоп (определение и устройство)</strong> — прибор для обнаружения электрических зарядов. Состоит из металлического стержня, шара, корпуса, шкалы, двух металлических листочков и подставки.</div>
+        <figure class="constructor-note-image" data-note-block="p8-elektroskop-2" data-kc-id="p8-elektroskop-2"><img src="images/notes/physics-8/electroscope.png" alt="Электроскоп и заряженные палочки." loading="lazy" decoding="async"><figcaption>Электроскоп и заряженные палочки.</figcaption></figure>
+        <div class="definition-box" data-note-block="p8-elektroskop-3" data-kc-id="p8-elektroskop-3"><strong>Электрометр (определение и отличия от электроскопа в простейшем случае)</strong> — прибор для обнаружения и измерения электрических зарядов. Электрометр позволяет узнавать величину заряда</div>
+        <p data-note-block="p8-elektroskop-4" data-kc-id="p8-elektroskop-4"><strong>Как с помощью незаряженного электроскопа можно судить о наличии заряда на другом теле?</strong> – если при поднесении тела к шару электроскопа, лепесточки расходятся, то они получили заряд, следовательно тело было заряжено</p>
+        <p data-note-block="p8-elektroskop-5" data-kc-id="p8-elektroskop-5"><strong>Как с помощью заряженного электроскопа можно судить о знаке заряда на другом теле?</strong> – если при поднесении тела к шару электроскопа, лепесточки сильнее разойдутся, то тело было того же заряда что и электроскоп. Если лепесточки сойдутся, то тело имело противоположный заряд.</p>
+        <div class="experiment-box" data-note-block="p8-elektroskop-8" data-kc-id="p8-elektroskop-8"><strong>Демонстрация</strong><p data-note-block="p8-elektroskop-6" data-kc-id="p8-elektroskop-6"><strong>Как с помощью палочки, заряженной отрицательно, сообщить электроскопу положительный заряд?</strong> – поднесем палочку к шару электроскопа. На шаре образуется индуцированный отрицательный заряд. Электроны с шара перейдут на лепесточки. Шар становится положительно заряженным, а листочки — отрицательно заряженными и расходятся. Коснемся рукой шара с противоположной стороны. Шар с рукой образуют единый проводник, электроны с лепесточков перейдут на руку. Уберем руку. На шаре остался нескомпенсированный положительный заряд. Шар электроскопа зарядился положительно, а листочки – нейтрально. Уберем палочку. Электроскоп зарядился положительно</p>
+        <p data-note-block="p8-elektroskop-7" data-kc-id="p8-elektroskop-7"><strong>Как убедиться в том, что электроскоп заряжен именно положительно?</strong> – лепесточки будут разведены</p></div>
+            </article>
+            <article id="p8-tok" class="topic constructor-topic" data-note-block="p8-tok" data-kc-id="p8-tok">
+                <h3 class="topic-title">2.4 Электрический ток и сила тока</h3>
+
+        <div class="definition-box" data-note-block="p8-tok-1" data-kc-id="p8-tok-1"><strong>Электрический ток</strong> — направленное движение заряженных частиц</div>
+        <div class="definition-box" data-note-block="p8-tok-2" data-kc-id="p8-tok-2"><strong>Сила тока (определение и единицы измерения)</strong> — скалярная физическая величина, численно равная отношению заряда, проходящего через поперечное сечение проводника за промежуток времени к величине этого промежутка. Ампер</div>
+        <div class="properties-box" data-note-block="p8-tok-4" data-kc-id="p8-tok-4"><strong>Условия возникновения постоянного тока –</strong><ul class="constructor-note-list" data-note-block="p8-tok-3" data-kc-id="p8-tok-3"><li>наличие свободных заряженных частиц</li><li>наличие электрического поля</li><li>наличие замкнутой электрической цепи</li></ul></div>
+        <p data-note-block="p8-tok-5" data-kc-id="p8-tok-5"><strong>Электрический ток в металлах как композиция теплового движения и дрейфа</strong> – в металлах свободные электроны (электроны проводимости) движутся хаотично, но при приложении электрического поля они начинают дрейфовать в направлении, противоположном полю (т.к. их заряд отрицательный).</p>
+            </article>
+            <article id="p8-tsep" class="topic constructor-topic" data-note-block="p8-tsep" data-kc-id="p8-tsep">
+                <h3 class="topic-title">2.5 Электрическая цепь. Закон Ома</h3>
+
+        <div class="definition-box" data-note-block="p8-tsep-1" data-kc-id="p8-tsep-1"><strong>Электрическая цепь</strong> — совокупность источников и потребителей тока, а также устройств для преобразования, перераспределения и передачи электрической энергии</div>
+        <div class="properties-box" data-note-block="p8-tsep-3" data-kc-id="p8-tsep-3"><strong>Обязательные элементы цепи – источник тока, проводник, ключ</strong><ul class="constructor-note-list" data-note-block="p8-tsep-2" data-kc-id="p8-tsep-2"><li><strong>Источник тока</strong> – устройство, преобразующее любой вид энергии в электрическую</li><li><strong>Потребитель тока</strong> – устройство, преобразующее электрическую энергию в любой другой вид энергии</li><li><strong>Условный договор о направлении тока</strong> – ток идет от «+» к «-»</li></ul></div>
+        <div class="definition-box" data-note-block="p8-tsep-4" data-kc-id="p8-tsep-4"><strong>Напряжение (определение и единицы измерения)</strong> — скалярная физическая величина, численно равная отношению работы электрического поля при переносе пробного заряда из одной точки в другую к величине этого заряда. Вольт</div>
+        <div class="definition-box" data-note-block="p8-tsep-5" data-kc-id="p8-tsep-5"><strong>Закон Ома для участка цепи</strong> — на участке цепи сила тока прямо пропорциональна напряжению</div>
+        <div class="definition-box" data-note-block="p8-tsep-6" data-kc-id="p8-tsep-6"><strong>Сопротивление (определение и единицы измерения)</strong> — скалярная физическая величина, численно равная напряжению, которое нужно приложить к концам проводника, чтобы в нём возник ток силой 1А. Ом</div>
+        <p data-note-block="p8-tsep-7" data-kc-id="p8-tsep-7"><strong>Механизм возникновения сопротивления у проводников</strong> – электроны, движущиеся под действием электрического поля, постоянно сталкиваются с ионами решётки, примесями и другими электронами, теряя энергию. Это приводит к ограничению тока в проводнике, т.е. возникновению сопротивления.</p>
+        <div class="definition-box" data-note-block="p8-tsep-9" data-kc-id="p8-tsep-9"><strong>Удельное сопротивление (определение и единицы измерения: прикладные и в СИ; формула для перевода)</strong> — сопротивление проводника единичной длины и единичной площади поперечного сечения. \(\text{Ом}*\text{м}\).<div class="formula-box" data-note-block="p8-tsep-8" data-kc-id="p8-tsep-8">\[1\,\text{Ом}*\text{м}=10^6\,\text{Ом}*\text{мм}\;(\text{Ом}*(\text{мм}^2)/\text{м})\]</div></div>
+            </article>
+            <article id="p8-soedineniya" class="topic constructor-topic" data-note-block="p8-soedineniya" data-kc-id="p8-soedineniya">
+                <h3 class="topic-title">2.6 Последовательное и параллельное соединения</h3>
+
+        <h4 class="subsection-title" data-note-block="p8-soedineniya-1" data-kc-id="p8-soedineniya-1">Правила последовательного и параллельного соединения с выводом –</h4>
+        <div class="properties-box" data-note-block="p8-soedineniya-3" data-kc-id="p8-soedineniya-3"><strong>Последовательное</strong><div class="formula-box" data-note-block="p8-soedineniya-2" data-kc-id="p8-soedineniya-2">\[\begin{aligned}
+        I&amp;=I_1=I_2\\[5pt]
+        U&amp;=U_1+U_2\\[5pt]
+        R&amp;=R_1+R_2
+        \end{aligned}\]</div></div>
+        <div class="properties-box" data-note-block="p8-soedineniya-5" data-kc-id="p8-soedineniya-5"><strong>Параллельное</strong><div class="formula-box" data-note-block="p8-soedineniya-4" data-kc-id="p8-soedineniya-4">\[\begin{aligned}
+        1)\quad I&amp;=I_1+I_2\\[5pt]
+        2)\quad U&amp;=U_1=U_2\\[5pt]
+        3)\quad 1/R&amp;=1/R_1+1/R_2
+        \end{aligned}\]</div></div>
+            </article>
+            <article id="p8-pribory" class="topic constructor-topic" data-note-block="p8-pribory" data-kc-id="p8-pribory">
+                <h3 class="topic-title">2.7 Стрелочные электроизмерительные приборы</h3>
+
+        <p data-note-block="p8-pribory-1" data-kc-id="p8-pribory-1">Какое выражение магнитного действия тока заложено в основу стрелочных электроизмерительных приборов? –взаимодействие магнитного поля постоянного магнита и магнитного поля, создаваемого током в подвижной катушке (эффект электромагнитного вращения). Это явление описывается законом Ампера и лежит в основе магнитоэлектрической системы измерительных приборов.</p>
+        <div class="statement-box" data-note-block="p8-pribory-2" data-kc-id="p8-pribory-2">Стрелочный гальванометр – высокочувствительный прибор, позволяющий обнаруживать электрический ток в цепи</div>
+        <div class="properties-box" data-note-block="p8-pribory-4" data-kc-id="p8-pribory-4"><strong>Устройство</strong><ul class="constructor-note-list" data-note-block="p8-pribory-3" data-kc-id="p8-pribory-3"><li>Постоянный магнит – создает сильное однородное радиальное магнитное поле.</li><li>Подвижная катушка – рамка с обмоткой, через которую проходит измеряемый ток.</li><li><strong>Пружины (или растяжки)</strong> – создают противодействующий момент и подводят ток к катушке.</li><li>Стрелка – указывает величину отклонения на шкале.</li><li>Сердечник – цилиндр из мягкого железа для усиления магнитного поля и равномерности его распределения.</li></ul></div>
+        <div class="properties-box" data-note-block="p8-pribory-7" data-kc-id="p8-pribory-7"><strong>Устройство стрелочных электроизмерительных приборов</strong>: гальванометра, амперметра, вольтметра – за основу электроизмерительных приборов взята магнитоэлектрическая система.<figure class="constructor-note-image" data-note-block="p8-pribory-5" data-kc-id="p8-pribory-5"><img src="images/notes/physics-8/meter.svg" alt="Рамка 1 расположена между полюсами S и N. Спиральные пружины 3 соединены с клеммами 4. Стрелка 6 обращена к шкале 7." loading="lazy" decoding="async"><figcaption>Стрелочный электроизмерительный прибор.</figcaption></figure>
+        <p data-note-block="p8-pribory-6" data-kc-id="p8-pribory-6">1) Рамка с током<br>2) Постоянный магнит<br>3) Спиральные пружины<br>4) Клеммы<br>5) Подшипники и ось<br>6) Стрелка<br>7) Шкала</p></div>
+        <div class="properties-box" data-note-block="p8-pribory-14" data-kc-id="p8-pribory-14"><strong>Принцип действия</strong><p data-note-block="p8-pribory-8" data-kc-id="p8-pribory-8">При протекании тока через катушку возникает сила Ампера, действующая на её стороны в магнитном поле.</p>
+        <p data-note-block="p8-pribory-9" data-kc-id="p8-pribory-9">Под действием этих сил катушка поворачивается, преодолевая сопротивление пружин.</p>
+        <p data-note-block="p8-pribory-10" data-kc-id="p8-pribory-10">Угол поворота пропорционален силе тока:</p>
+        <div class="formula-box" data-note-block="p8-pribory-11" data-kc-id="p8-pribory-11">\[\alpha=k\cdot I\]</div>
+        <p data-note-block="p8-pribory-12" data-kc-id="p8-pribory-12">где k – постоянная прибора.</p>
+        <p data-note-block="p8-pribory-13" data-kc-id="p8-pribory-13">Стрелка, связанная с катушкой, указывает значение тока или напряжения на отградуированной шкале.</p></div>
+        <p data-note-block="p8-pribory-15" data-kc-id="p8-pribory-15">Противодействующий момент пружин уравновешивает вращение, фиксируя положение стрелки.</p>
+            </article>
+            <article id="p8-ampermetr" class="topic constructor-topic" data-note-block="p8-ampermetr" data-kc-id="p8-ampermetr">
+                <h3 class="topic-title">2.8 Амперметр и вольтметр</h3>
+
+        <p data-note-block="p8-ampermetr-1" data-kc-id="p8-ampermetr-1"><strong>Амперметр = гальванометр + шунт (включается параллельно). Шунт</strong> – резистор малого сопротивления, подключаемый параллельно гальванометру, для измерения с помощью него токов, значительно превосходящих его предел измерения.</p>
+        <p data-note-block="p8-ampermetr-2" data-kc-id="p8-ampermetr-2"><strong>Вольтметр = гальванометр + добавочное сопротивление (включается последовательно). Добавочное сопротивление</strong> – резистор достаточно большого сопротивления (\(R_g &gt;&gt; R_V\)), подключаемый последовательно гальванометру, для измерения с помощью него напряжений, значительно превосходящих его предел измерения.</p>
+        <p data-note-block="p8-ampermetr-3" data-kc-id="p8-ampermetr-3"><strong>Амперметр (необходимое свойство, что показывает, метод включения в цепь и почему так)</strong> – прибор для измерения силы тока в цепи. Низкое сопротивление, чтобы измерения были точнее. Включается в цепь последовательно, т.к. он измеряет силу тока, а в последовательной цепи он одинаков на всех участках</p>
+        <p data-note-block="p8-ampermetr-4" data-kc-id="p8-ampermetr-4"><strong>Вольтметр (необходимое свойство, что показывает, метод включения в цепь и почему так)</strong> – прибор для измерения напряжения на участке цепи. Низкое сопротивление, чтобы измерения были точнее. Включается в цепь параллельно, параллельное подключение позволяет ему работать под тем же напряжением, что и измеряемый участок, не влияя на ток в цепи</p>
+            </article>
+            <article id="p8-reostat" class="topic constructor-topic" data-note-block="p8-reostat" data-kc-id="p8-reostat">
+                <h3 class="topic-title">2.9 Реостат и потенциометр</h3>
+
+        <div class="definition-box" data-note-block="p8-reostat-2" data-kc-id="p8-reostat-2"><strong>Реостат (подключение, условное обозначение, назначение)</strong> — резистор с подвижным контактом, использующий два контакта: один подвижный, другой неподвижный – предназначенный для регулировки сопротивления.<figure class="constructor-note-image" data-note-block="p8-reostat-1" data-kc-id="p8-reostat-1"><img src="images/notes/physics-8/rheostat.svg" alt="Подвижный контакт соединён с левым выводом цепи, левый конец обмотки свободен." loading="lazy" decoding="async"><figcaption>Подключение реостата.</figcaption></figure></div>
+        <div class="definition-box" data-note-block="p8-reostat-3" data-kc-id="p8-reostat-3"><strong>Потенциометр (подключение, условное обозначение, назначение)</strong> — резистор с подвижным контактом, использующий три вывода: один подвижный, два неподвижных – предназначенный для регулировки напряжений.</div>
+        <figure class="constructor-note-image" data-note-block="p8-reostat-4" data-kc-id="p8-reostat-4"><img src="images/notes/physics-8/potentiometer.svg" alt="Подвижный контакт и два конца резистора выведены раздельно." loading="lazy" decoding="async"><figcaption>Три вывода потенциометра.</figcaption></figure>
+        <div class="properties-box" data-note-block="p8-reostat-6" data-kc-id="p8-reostat-6"><strong>Изоляция:</strong><ul class="constructor-note-list" data-note-block="p8-reostat-5" data-kc-id="p8-reostat-5"><li>Есть между клеммами и корпусом.</li><li>Нет между токопроводящими частями (дорожка резистивного элемента и контакт).</li></ul></div>
+        <p data-note-block="p8-reostat-7" data-kc-id="p8-reostat-7">Принцип действия:<br>Подвижный контакт скользит по резистивной дорожке, изменяя сопротивление между клеммами (потенциометр — делит напряжение, реостат — регулирует ток).</p>
+            </article>
+            <article id="p8-izmerenie-soprotivleniya" class="topic constructor-topic" data-note-block="p8-izmerenie-soprotivleniya" data-kc-id="p8-izmerenie-soprotivleniya">
+                <h3 class="topic-title">2.10 Опыты с реостатом. Измерение сопротивления</h3>
+
+        <div class="experiment-box" data-note-block="p8-izmerenie-soprotivleniya-5" data-kc-id="p8-izmerenie-soprotivleniya-5"><strong>Регулирование силы тока и напряжения</strong><figure class="constructor-note-image" data-note-block="p8-izmerenie-soprotivleniya-1" data-kc-id="p8-izmerenie-soprotivleniya-1"><img src="images/notes/physics-8/circuit-current.svg" alt="Амперметр включён последовательно. Вольтметр подключён к концам резистора R. Цепь разомкнута." loading="lazy" decoding="async"><figcaption>Схема опыта с реостатом, амперметром и вольтметром.</figcaption></figure>
+        <h4 class="subsection-title" data-note-block="p8-izmerenie-soprotivleniya-2" data-kc-id="p8-izmerenie-soprotivleniya-2">Ход работы</h4>
+        <p data-note-block="p8-izmerenie-soprotivleniya-3" data-kc-id="p8-izmerenie-soprotivleniya-3">С помощью реостата изменяем сопротивление в электрической цепи, наблюдаем за показаниями амперметра и вольтметра.</p>
+        <p data-note-block="p8-izmerenie-soprotivleniya-4" data-kc-id="p8-izmerenie-soprotivleniya-4">Приборы не идеальные поэтому нужно учесть погрешность</p></div>
+        <div class="experiment-box" data-note-block="p8-izmerenie-soprotivleniya-12" data-kc-id="p8-izmerenie-soprotivleniya-12"><strong>Определение удельного сопротивления проводника</strong><p data-note-block="p8-izmerenie-soprotivleniya-6" data-kc-id="p8-izmerenie-soprotivleniya-6">Сделаем вывод о сопротивлении проводника</p>
+        <p data-note-block="p8-izmerenie-soprotivleniya-7" data-kc-id="p8-izmerenie-soprotivleniya-7">Диаметр поперечного сечения нам дан. Длину измерим с помощью линейки (длина одного витка * количество витков).</p>
+        <p data-note-block="p8-izmerenie-soprotivleniya-8" data-kc-id="p8-izmerenie-soprotivleniya-8">Зная эти три величины найдем удельное сопротивление</p>
+        <p data-note-block="p8-izmerenie-soprotivleniya-9" data-kc-id="p8-izmerenie-soprotivleniya-9"><strong>Используя справочные данные, сделайте обоснованное предположение о том, из какого материала изготовлена проволока</strong> – удельное сопротивление – табличное значение</p>
+        <p data-note-block="p8-izmerenie-soprotivleniya-10" data-kc-id="p8-izmerenie-soprotivleniya-10"><strong>Почему экспериментальный результат мог не совпасть с табличным значением?</strong> – из-за ненулевого сопротивления приборов, из-за погрешности приборов, из-за погрешности при измерении длины.</p>
+        <p data-note-block="p8-izmerenie-soprotivleniya-11" data-kc-id="p8-izmerenie-soprotivleniya-11"><strong>Как можно было бы увеличить точность эксперимента?</strong> – провести измерения несколько раз</p></div>
+        <div class="experiment-box" data-note-block="p8-izmerenie-soprotivleniya-16" data-kc-id="p8-izmerenie-soprotivleniya-16"><strong>Определение сопротивления по графику U(I)</strong><figure class="constructor-note-image" data-note-block="p8-izmerenie-soprotivleniya-13" data-kc-id="p8-izmerenie-soprotivleniya-13"><img src="images/notes/physics-8/circuit-resistance.svg" alt="Амперметр включён последовательно. Вольтметр подключён к концам резистора R. Цепь разомкнута." loading="lazy" decoding="async"><figcaption>Измерение сопротивления проводника.</figcaption></figure>
+        <p data-note-block="p8-izmerenie-soprotivleniya-14" data-kc-id="p8-izmerenie-soprotivleniya-14">Делаем 10 измерений, по которым будем строить график.</p>
+        <p data-note-block="p8-izmerenie-soprotivleniya-15" data-kc-id="p8-izmerenie-soprotivleniya-15">Построить график U(I) и по коэффициенту наклона найти R.<br>Строим аппроксимирующую прямую, берем на ней 2 точки, считаем R в этих точках и берем среднее.</p></div>
+            </article>
+            <article id="p8-rabota-toka" class="topic constructor-topic" data-note-block="p8-rabota-toka" data-kc-id="p8-rabota-toka">
+                <h3 class="topic-title">2.11 Работа и мощность тока. Закон Джоуля-Ленца</h3>
+
+        <div class="definition-box" data-note-block="p8-rabota-toka-2" data-kc-id="p8-rabota-toka-2"><strong>Работа тока: определение и вывод расчётной формулы для постоянного тока</strong> — произведение силы тока, напряжения на этом участке и времени, в течение которого совершалась работа.<div class="formula-box" data-note-block="p8-rabota-toka-1" data-kc-id="p8-rabota-toka-1">\[\begin{gathered}
+        A=I*U* \Delta t\quad\text{и}\quad I=U/R.\\[5pt]
+        \text{Тогда}\quad A=I*I*R* \Delta t\\[5pt]
+        {}=U*U/R*\Delta t
+        \end{gathered}\]</div></div>
+        <div class="definition-box" data-note-block="p8-rabota-toka-3" data-kc-id="p8-rabota-toka-3"><strong>Закон Джоуля-Ленца</strong> — количество теплоты, выделяемое проводником численно равно произведению квадрата силы тока в цепи, сопротивления проводника и времени, в течение которого проходил электрический ток</div>
+        <p data-note-block="p8-rabota-toka-4" data-kc-id="p8-rabota-toka-4"><strong>В каком случае А = Q?</strong> – когда нет механической работы и химических реакций</p>
+        <p data-note-block="p8-rabota-toka-5" data-kc-id="p8-rabota-toka-5"><strong>Приведите контрпримеры</strong> – когда происходит химическая реакция или совершается механическая работа</p>
+        <div class="statement-box" data-note-block="p8-rabota-toka-7" data-kc-id="p8-rabota-toka-7">Три формулы для мощности тока –<div class="formula-box" data-note-block="p8-rabota-toka-6" data-kc-id="p8-rabota-toka-6">\[P=I*U=I*I*R=U*U/R\]</div></div>
+        <div class="properties-box" data-note-block="p8-rabota-toka-9" data-kc-id="p8-rabota-toka-9"><strong>Мощность тока при последовательном и параллельном соединениях –</strong><div class="formula-box" data-note-block="p8-rabota-toka-8" data-kc-id="p8-rabota-toka-8">\[\begin{gathered}
+        \text{последовательное:}\\[5pt]
+        P_{\text{общ}}=I\!\cdot\!I\!\cdot\!(R_1\!+\!R_2\!+\!\cdots\!+\!R_n)\\[5pt]
+        \text{параллельное:}\\[5pt]
+        P_{\text{общ}}=U\cdot U/R_{\text{общ}}
+        \end{gathered}\]</div></div>
+            </article>
+            <article id="p8-lampa" class="topic constructor-topic" data-note-block="p8-lampa" data-kc-id="p8-lampa">
+                <h3 class="topic-title">2.12 Действия тока и лампа накаливания</h3>
+
+        <div class="properties-box" data-note-block="p8-lampa-2" data-kc-id="p8-lampa-2"><strong>Действия тока с примерами –</strong><ul class="constructor-note-list" data-note-block="p8-lampa-1" data-kc-id="p8-lampa-1"><li><strong>тепловое</strong> – лампа накаливания</li><li><strong>магнитное</strong> – электромагнит</li><li><strong>механическое</strong> – электродвигатель</li><li><strong>химическое</strong> – гальваника</li><li><strong>световое</strong> – лампа накаливания</li></ul></div>
+        <div class="properties-box" data-note-block="p8-lampa-5" data-kc-id="p8-lampa-5"><strong>Лампа накаливания (аккуратный чертёж)</strong><figure class="constructor-note-image" data-note-block="p8-lampa-3" data-kc-id="p8-lampa-3"><img src="images/notes/physics-8/bulb.png" alt="Устройство лампы накаливания." loading="lazy" decoding="async"><figcaption>Устройство лампы накаливания.</figcaption></figure>
+        <ul class="constructor-note-list" data-note-block="p8-lampa-4" data-kc-id="p8-lampa-4"><li><strong>К</strong> – контакт</li><li><strong>П</strong> – пружинящий контакт</li><li><strong>ОЦ</strong> – изолированное основание цоколя</li><li><strong>Ц</strong> – цоколь</li><li><strong>Б</strong> – стеклянный баллон</li><li><strong>С</strong> – спираль (нить накала)</li><li>Колба, подводящие провода (R ~ 0, зачем?)</li></ul></div>
+        <div class="properties-box" data-note-block="p8-lampa-7" data-kc-id="p8-lampa-7"><strong>Почему нить накала изготавливают из вольфрама –</strong><ul class="constructor-note-list" data-note-block="p8-lampa-6" data-kc-id="p8-lampa-6"><li>Высокая температура плавления (3422°C)<br>— Позволяет нагревать нить до свечения без расплавления.</li><li>Низкая скорость испарения при высоких температурах<br>— Увеличивает срок службы лампы.</li><li>Гибкость и пластичность<br>— Можно вытягивать в тонкие нити, создавая компактные спирали.</li><li>Высокое удельное сопротивление<br>— Эффективно преобразует электрическую энергию в тепло и свет.</li><li>Механическая прочность<br>— Сохраняет форму при многократных нагревах и охлаждениях.</li></ul></div>
+        <div class="properties-box" data-note-block="p8-lampa-9" data-kc-id="p8-lampa-9"><strong>Почему она тонкая и зачем свёрнута спиралью –</strong><ul class="constructor-note-list" data-note-block="p8-lampa-8" data-kc-id="p8-lampa-8"><li>Тонкая нить увеличивает сопротивление, что усиливает нагрев при том же токе (по закону Джоуля-Ленца)</li><li>Спиральная форма уменьшает теплопотери</li></ul></div>
+        <p data-note-block="p8-lampa-10" data-kc-id="p8-lampa-10"><strong>Зачем газ внутри колбы?</strong> – чтобы замедлить испарение вольфрама и уменьшить теплопотери (Газ плотнее вакуума, поэтому лучше передаёт тепло от нити к стенкам колбы)</p>
+        <p data-note-block="p8-lampa-11" data-kc-id="p8-lampa-11"><strong>Почему используют инертный газ?</strong> – чтобы не происходила реакция окисления вольфрама</p>
+            </article>
+            <article id="p8-predokhranitel" class="topic constructor-topic" data-note-block="p8-predokhranitel" data-kc-id="p8-predokhranitel">
+                <h3 class="topic-title">2.13 Электронагревательные приборы и предохранитель</h3>
+
+        <div class="definition-box" data-note-block="p8-predokhranitel-1" data-kc-id="p8-predokhranitel-1"><strong>Электронагревательные приборы: почему не используют нагревательные элементы с R ~ 0 Ом?</strong> — в реальных источниках, то есть при ограниченном токе, мощность тока будет примерно равна 0 и нагревания не происходило бы</div>
+        <div class="definition-box" data-note-block="p8-predokhranitel-2" data-kc-id="p8-predokhranitel-2"><strong>Плавкий предохранитель</strong> — компонент силовой электроники одноразового действия, выполняющего защитную функцию</div>
+        <p data-note-block="p8-predokhranitel-3" data-kc-id="p8-predokhranitel-3">Принцип действия:<br>Проводник внутри предохранителя рассчитан на определённый ток. При его превышении проводник плавится и разрывает цепь, защищая оборудование.</p>
+        <p data-note-block="p8-predokhranitel-4" data-kc-id="p8-predokhranitel-4">Назначение:<br>Защита электрических цепей от перегрузок и коротких замыканий.</p>
+        <figure class="constructor-note-image" data-note-block="p8-predokhranitel-5" data-kc-id="p8-predokhranitel-5"><img src="images/notes/physics-8/fuse.png" alt="Плавкий предохранитель." loading="lazy" decoding="async"><figcaption>Плавкий предохранитель.</figcaption></figure>
+            </article>
+        </section>
+
+        <section class="content-section constructor-content-section" data-constructor-section="p8-magnetizm">
+            <h2 class="part-title">3. Магнитные явления</h2>
+
+            <article id="p8-magnity" class="topic constructor-topic" data-note-block="p8-magnity" data-kc-id="p8-magnity">
+                <h3 class="topic-title">3.1 Постоянные магниты. Гипотеза Ампера</h3>
+
+        <div class="definition-box" data-note-block="p8-magnity-1" data-kc-id="p8-magnity-1"><strong>Постоянный магнит</strong> — тело, сохраняющее состояние намагниченности в течение длительного времени</div>
+        <div class="definition-box" data-note-block="p8-magnity-2" data-kc-id="p8-magnity-2"><strong>Полюсы постоянного магнита</strong> — места магнита, где обнаруживаются наиболее сильные взаимодействия. Условно северный и южный</div>
+        <div class="definition-box" data-note-block="p8-magnity-3" data-kc-id="p8-magnity-3"><strong>Магнитная стрелка</strong> — это компактный постоянный магнит, свободно вращающийся вокруг вертикальной оси, который служит для определения направления магнитного поля</div>
+        <div class="definition-box" data-note-block="p8-magnity-4" data-kc-id="p8-magnity-4"><strong>Северный и южный полюсы магнитной стрелки</strong> — места стрелки, где обнаруживаются наиболее сильные взаимодействия. Условно северный и южный</div>
+        <p data-note-block="p8-magnity-5" data-kc-id="p8-magnity-5"><strong>Взаимодействие постоянных магнитов (притяжение и отталкивание)</strong> – если магниты расположены одинаковыми полюсами друг к другу, то они отталкиваются, иначе притягиваются</p>
+        <p data-note-block="p8-magnity-6" data-kc-id="p8-magnity-6"><strong>Гипотеза Ампера</strong>: формулировка – в каждом атоме вокруг ядра циркулируют электроны (с огромной частотой), которые образуют орбитальные «элементарные токи» в веществе и связанные с ними магнитные поля.</p>
+        <p data-note-block="p8-magnity-7" data-kc-id="p8-magnity-7"><strong>Роль в теории магнетизма</strong> – Сущность – единственным источником магнитного поля должны являться токи.</p>
+        <p data-note-block="p8-magnity-8" data-kc-id="p8-magnity-8"><strong>Объяснение явления намагничивания</strong> – В намагниченном состоянии токи и их магнитные поля складываются, образуя суммарное магнитное поле</p>
+        <p data-note-block="p8-magnity-9" data-kc-id="p8-magnity-9"><strong>Объяснение размагничивания при нагреве (точка Кюри) и сотрясении</strong> – Удар или нагрев разрушает упорядоченную структуру магнитных моментов, следовательно магнит теряет свои свойства</p>
+        <p data-note-block="p8-magnity-10" data-kc-id="p8-magnity-10"><strong>Магнитная проницаемость</strong> – способность материала образовывать внутреннее магнитное поле под действием внешнего магнитного поля</p>
+        <p data-note-block="p8-magnity-11" data-kc-id="p8-magnity-11"><strong>Ферромагнетики</strong>: примеры – тела, обладающие сильными магнитными свойствами. Железо, сталь, никель, кобальт. Сильно намагничиваются даже в слабых полях. Сохраняют намагниченность после выключения поля. Имеют доменную структуру – микрообласти с однородной намагниченностью. Теряют ферромагнетизм при нагреве выше точки Кюри</p>
+            </article>
+            <article id="p8-pole" class="topic constructor-topic" data-note-block="p8-pole" data-kc-id="p8-pole">
+                <h3 class="topic-title">3.2 Магнитное поле и магнитная индукция</h3>
+
+        <div class="definition-box" data-note-block="p8-pole-1" data-kc-id="p8-pole-1"><strong>Магнитное поле</strong> — особая форма материи, с помощью которой осуществляется взаимодействие между движущимися заряженными частицами или токами</div>
+        <div class="properties-box" data-note-block="p8-pole-3" data-kc-id="p8-pole-3"><strong>Свойства магнитного поля –</strong><ul class="constructor-note-list" data-note-block="p8-pole-2" data-kc-id="p8-pole-2"><li>Материально</li><li>Объективно</li><li>Порождается движущимся электрическим зарядом и постоянным магнитом</li><li>Обнаруживается по действию на движущийся электрический заряд и постоянный магнит</li><li>Обладает энергией, совершает работу по переносу заряженных частиц в пространстве</li><li>В вакууме распространяется со скоростью света</li></ul></div>
+        <div class="definition-box" data-note-block="p8-pole-4" data-kc-id="p8-pole-4"><strong>Вектор магнитной индукции: величина, направление, единицы измерения</strong> — векторная физическая величина, мера силового воздействия магнитного поля. Направлен как касательная к магнитным линиям. Тл.</div>
+        <div class="definition-box" data-note-block="p8-pole-5" data-kc-id="p8-pole-5"><strong>Магнитные линии</strong> — воображаемые линии, касательные к которым в каждой точке совпадают с направлением вектора магнитной индукции</div>
+        <div class="properties-box" data-note-block="p8-pole-7" data-kc-id="p8-pole-7"><strong>Свойства магнитных линий –</strong><ul class="constructor-note-list" data-note-block="p8-pole-6" data-kc-id="p8-pole-6"><li>Представляют собой замкнутые кривые</li><li>Не пересекаются</li><li>Выходят из северного полюса и входят в южный, замыкаясь внутри магнита</li><li>Густота линий пропорциональная величине силы магнитного поля в этой области</li></ul></div>
+            </article>
+            <article id="p8-linii" class="topic constructor-topic" data-note-block="p8-linii" data-kc-id="p8-linii">
+                <h3 class="topic-title">3.3 Магнитные линии тока и постоянного магнита</h3>
+
+        <h4 class="subsection-title" data-note-block="p8-linii-1" data-kc-id="p8-linii-1">Картина магнитных линий для:</h4>
+        <p data-note-block="p8-linii-2" data-kc-id="p8-linii-2"><strong>1. Прямого тока:</strong></p>
+        <figure class="constructor-note-image" data-note-block="p8-linii-3" data-kc-id="p8-linii-3"><img src="images/notes/physics-8/wire.png" alt="Магнитные линии прямого тока." loading="lazy" decoding="async"><figcaption>Магнитные линии прямого тока.</figcaption></figure>
+        <p data-note-block="p8-linii-4" data-kc-id="p8-linii-4"><strong>2. Кольцевого тока:</strong></p>
+        <figure class="constructor-note-image" data-note-block="p8-linii-5" data-kc-id="p8-linii-5"><img src="images/notes/physics-8/loop.png" alt="Магнитные линии кольцевого тока." loading="lazy" decoding="async"><figcaption>Магнитные линии кольцевого тока.</figcaption></figure>
+        <p data-note-block="p8-linii-6" data-kc-id="p8-linii-6"><strong>3. Электромагнита:</strong></p>
+        <figure class="constructor-note-image" data-note-block="p8-linii-7" data-kc-id="p8-linii-7"><img src="images/notes/physics-8/solenoid.png" alt="Магнитные линии электромагнита." loading="lazy" decoding="async"><figcaption>Магнитные линии электромагнита.</figcaption></figure>
+        <p data-note-block="p8-linii-8" data-kc-id="p8-linii-8"><strong>4. Постоянного магнита:</strong></p>
+        <figure class="constructor-note-image" data-note-block="p8-linii-9" data-kc-id="p8-linii-9"><img src="images/notes/physics-8/bar-magnet.png" alt="Магнитные линии постоянного магнита." loading="lazy" decoding="async"><figcaption>Магнитные линии постоянного магнита.</figcaption></figure>
+        <div class="definition-box" data-note-block="p8-linii-10" data-kc-id="p8-linii-10"><strong>Магнитные линии одного витка с током</strong> — замкнутые кривые, которые образуют плоский эллипс, расположенный в плоскости витка</div>
+        <figure class="constructor-note-image" data-note-block="p8-linii-11" data-kc-id="p8-linii-11"><img src="images/notes/physics-8/loop-current.png" alt="Направление тока и магнитного поля одного витка." loading="lazy" decoding="async"><figcaption>Направление тока и магнитного поля одного витка.</figcaption></figure>
+        <p data-note-block="p8-linii-12" data-kc-id="p8-linii-12"><strong>Картина магнитных линий для</strong>: прямого тока, кольцевого тока, электромагнита, постоянных магнитов –</p>
+        <figure class="constructor-note-image" data-note-block="p8-linii-13" data-kc-id="p8-linii-13"><img src="images/notes/physics-8/magnet-coil.png" alt="Магнитные линии постоянного магнита и катушки с током." loading="lazy" decoding="async"><figcaption>Магнитные линии постоянного магнита и катушки с током.</figcaption></figure>
+            </article>
+            <article id="p8-ersted" class="topic constructor-topic" data-note-block="p8-ersted" data-kc-id="p8-ersted">
+                <h3 class="topic-title">3.4 Опыт Эрстеда и обратный опыт</h3>
+
+        <div class="experiment-box" data-note-block="p8-ersted-3" data-kc-id="p8-ersted-3"><strong>Опыт Эрстеда –</strong><br>красное это N<figure class="constructor-note-image" data-note-block="p8-ersted-1" data-kc-id="p8-ersted-1"><img src="images/notes/physics-8/oersted.png" alt="Опыт Эрстеда. Цепь разомкнута и замкнута." loading="lazy" decoding="async"><figcaption>Опыт Эрстеда. Цепь разомкнута и замкнута.</figcaption></figure>
+        <p data-note-block="p8-ersted-2" data-kc-id="p8-ersted-2">Если замкнуть ключ, то стрелка повернется на 90°. Если подать ток в другом направлении, то стрелка тоже повернется на 90°, но в другом направлении</p></div>
+        <div class="experiment-box" data-note-block="p8-ersted-5" data-kc-id="p8-ersted-5"><strong>Обратный опыт Эрстеда –</strong><p data-note-block="p8-ersted-4" data-kc-id="p8-ersted-4">Конструкция такая же, только теперь провод расположен над постоянным магнитом. Если подать ток, то провод повернется</p></div>
+            </article>
+            <article id="p8-amper" class="topic constructor-topic" data-note-block="p8-amper" data-kc-id="p8-amper">
+                <h3 class="topic-title">3.5 Сила Ампера. Правило левой руки</h3>
+
+        <div class="definition-box" data-note-block="p8-amper-1" data-kc-id="p8-amper-1"><strong>Сила Ампера</strong> — сила, действующая на проводник с током со стороны магнитного поля</div>
+        <div class="definition-box" data-note-block="p8-amper-3" data-kc-id="p8-amper-3"><strong>Закон Ампера для прямого проводника с током</strong> — сила Ампера, действующая со стороны однородного магнитного поля на проводник с током пропорциональна силе тока, длине проводника и вектору индукции магнитного поля.<div class="formula-box" data-note-block="p8-amper-2" data-kc-id="p8-amper-2">\[F=I\cdot L\cdot B\cdot\sin\alpha\]</div></div>
+        <div class="experiment-box" data-note-block="p8-amper-5" data-kc-id="p8-amper-5"><strong>Опыт Ампера для проверки закона Ампера:</strong><p data-note-block="p8-amper-4" data-kc-id="p8-amper-4"><strong>Приборы</strong>: реостат, источник тока, магнит, проводник. Наблюдал отклонение проводника при замыкании цепи. Чем больше угол отклонения, тем больше сила, действующая на проводник. Изменяя магнит изменяем магнитное поле. В результате было установлено, что сила магнитного тока, действующая на проводник с током пропорциональна силе тока и длине проводника, и перпендикулярна проводнику. Если расположить проводник параллельно силовым линиям, то сила на него не действует. Силу назвали силой Ампера. Вывод: сила пропорциональна компоненте тока, перпендикулярна направлению тока.</p></div>
+        <p data-note-block="p8-amper-6" data-kc-id="p8-amper-6"><strong>Правило левой руки для силы Ампера</strong> – Если левую руку расположить так, чтобы линии магнитного поля входили в ладонь, а 4 пальца были направлены вдоль тока, то отставленный на 90° большой палец укажет направление силы, действующей на проводник с током.</p>
+        <p data-note-block="p8-amper-7" data-kc-id="p8-amper-7"><strong>Описание взаимодействия проводников в опыте Ампера с помощью закона Ампера</strong> – магнитное поле первого проводника действует на второй проводник, а магнитное поле второго проводника действует на первый проводник, благодаря этому проводники притягиваются или отталкиваются в зависимости от направления токов в них.</p>
+            </article>
+            <article id="p8-lorents" class="topic constructor-topic" data-note-block="p8-lorents" data-kc-id="p8-lorents">
+                <h3 class="topic-title">3.6 Сила Лоренца. Движение заряженной частицы</h3>
+
+        <div class="definition-box" data-note-block="p8-lorents-2" data-kc-id="p8-lorents-2"><strong>Сила Лоренца</strong> — магнитная сила, действующая на движущийся заряд в магнитном поле. Равна произведению скорости частицы, модуля вектора индукции магнитного поля и синуса угла между вектором магнитного поля и скоростью движущейся частицы.<div class="formula-box" data-note-block="p8-lorents-1" data-kc-id="p8-lorents-1">\[F=q_0\cdot v\cdot B\cdot\sin\alpha\]</div></div>
+        <p data-note-block="p8-lorents-3" data-kc-id="p8-lorents-3"><strong>Правило левой руки для силы Лоренца</strong> – если левую руку расположить так, чтобы линии магнитного поля входили в ладонь, а 4 пальца указывали направление движения заряженной частицы, то отставленный на 90° большой палец укажет направление силы Лоренца</p>
+        <p data-note-block="p8-lorents-4" data-kc-id="p8-lorents-4"><strong>Результат действия силы Лоренца</strong> – частица поворачивается и начинает двигаться по окружности</p>
+        <p data-note-block="p8-lorents-5" data-kc-id="p8-lorents-5"><strong>Траектория заряженной частицы в однородном магнитном поле (три случая)</strong> – параллельно вектору магнитной индукции, перпендикулярна ему, направлена под углом от 0° до 90° относительно него</p>
+        <p data-note-block="p8-lorents-6" data-kc-id="p8-lorents-6"><strong>Роль магнитного поля Земли в защите планеты от солнечного излучения</strong> – магнитное поле Земли отклоняет космические лучи и защищает нас от солнечных вспышек</p>
+        <p data-note-block="p8-lorents-7" data-kc-id="p8-lorents-7"><strong>Связь силы Лоренца и силы Ампера</strong> – сила Ампера — это эффект действия силы Лоренца на множество движущихся зарядов в проводнике.</p>
+            </article>
+            <article id="p8-elektrodvigatel" class="topic constructor-topic" data-note-block="p8-elektrodvigatel" data-kc-id="p8-elektrodvigatel">
+                <h3 class="topic-title">3.7 Электродвигатель постоянного тока</h3>
+
+        <div class="definition-box" data-note-block="p8-elektrodvigatel-1" data-kc-id="p8-elektrodvigatel-1"><strong>Устройство электродвигателя постоянного тока</strong> — электрическая машина, преобразовывающая электрическую энергию постоянного тока в механическую энергию</div>
+        <figure class="constructor-note-image" data-note-block="p8-elektrodvigatel-2" data-kc-id="p8-elektrodvigatel-2"><img src="images/notes/physics-8/motor.png" alt="Устройство электродвигателя." loading="lazy" decoding="async"><figcaption>Устройство электродвигателя.</figcaption></figure>
+        <p data-note-block="p8-elektrodvigatel-3" data-kc-id="p8-elektrodvigatel-3">1) Статор – неподвижная часть, создающая постоянное магнитное поле</p>
+        <p data-note-block="p8-elektrodvigatel-4" data-kc-id="p8-elektrodvigatel-4">2) Ротор (якорь) – вращающаяся часть с обмоткой, по которой проходит ток.</p>
+        <p data-note-block="p8-elektrodvigatel-5" data-kc-id="p8-elektrodvigatel-5">3) Коллектор – механический переключатель (набор контактных пластин), соединённый с ротором.</p>
+        <p data-note-block="p8-elektrodvigatel-6" data-kc-id="p8-elektrodvigatel-6">4) Щётки – графитовые контакты, прижимающиеся к коллектору и подающие ток в обмотку якоря.</p>
+        <p data-note-block="p8-elektrodvigatel-7" data-kc-id="p8-elektrodvigatel-7">При подаче напряжения через щётки и коллектор ток поступает в обмотку ротора. Взаимодействие тока с магнитным полем статора создаёт силу Ампера, которая вращает ротор. Коллектор переключает направление тока в обмотке, обеспечивая непрерывное вращение.</p>
+            </article>
+            <article id="p8-zvonok" class="topic constructor-topic" data-note-block="p8-zvonok" data-kc-id="p8-zvonok">
+                <h3 class="topic-title">3.8 Электрический звонок</h3>
+
+        <h4 class="subsection-title" data-note-block="p8-zvonok-1" data-kc-id="p8-zvonok-1">Устройство электрического звонка</h4>
+        <figure class="constructor-note-image" data-note-block="p8-zvonok-2" data-kc-id="p8-zvonok-2"><img src="images/notes/physics-8/bell.png" alt="Устройство электрического звонка." loading="lazy" decoding="async"><figcaption>Устройство электрического звонка.</figcaption></figure>
+        <ul class="constructor-note-list" data-note-block="p8-zvonok-3" data-kc-id="p8-zvonok-3"><li><strong>ЭМ</strong> – дугообразный электромагнит</li><li><strong>Я</strong> – железная пластина, якорь</li><li><strong>М</strong> – молоточек</li><li><strong>З</strong> – звонковая чаша</li><li><strong>К</strong> – контактная пружина, касающаяся винта</li><li><strong>С</strong> - винт</li></ul>
+        <p data-note-block="p8-zvonok-4" data-kc-id="p8-zvonok-4">Электрический ток проходит через электромагнит, якорь, пружину. При прохождении электрического тока через катушку, она становится электромагнитом и притягивает якорь. Молоточек ударяет по звонковой чаше, контактная пружина отходит от винта и электрический ток перестает проходить по элементам звонка, т.к. цепь перестает быть замкнутой. Пружина растягивается, возникает сила упругости (сила, возникающая в теле, стремящаяся вернуть его в исходное состояние при растягивании или сжимании), которая возвращает якорь в первоначальное положение. Процесс повторяется.</p>
+            </article>
+        </section>
+
+        <section class="content-section constructor-content-section" data-constructor-section="p8-optika">
+            <h2 class="part-title">4. Геометрическая оптика</h2>
+
+            <article id="p8-svet" class="topic constructor-topic" data-note-block="p8-svet" data-kc-id="p8-svet">
+                <h3 class="topic-title">4.1 Свет. Законы отражения и преломления</h3>
+
+        <div class="definition-box" data-note-block="p8-svet-1" data-kc-id="p8-svet-1"><strong>Геометрическая оптика</strong> — раздел физики, изучающий законы распространения света в случае, когда размеры объектов много больше длины световой волны (не изучающий природу света)</div>
+        <div class="definition-box" data-note-block="p8-svet-2" data-kc-id="p8-svet-2"><strong>Электромагнитная волна</strong> — распространяющиеся в пространстве переменные электрические и магнитные поля, взаимно порождающие друг друга</div>
+        <div class="definition-box" data-note-block="p8-svet-3" data-kc-id="p8-svet-3"><strong>Свет</strong> — электромагнитная волна видимого диапазона, т. е. электромагнитная волна способная воздействовать на человеческий глаз и вызывать цветовые ощущения</div>
+        <div class="definition-box" data-note-block="p8-svet-4" data-kc-id="p8-svet-4"><strong>Световой луч</strong> — луч, указывающий преобладающее направление распространения энергии электромагнитной волны в пучке света</div>
+        <div class="definition-box" data-note-block="p8-svet-5" data-kc-id="p8-svet-5"><strong>Световой пучок</strong> — область пространства, в пределах которой распространяется свет</div>
+        <div class="definition-box" data-note-block="p8-svet-6" data-kc-id="p8-svet-6"><strong>Закон распространения света в однородной среде</strong> — в однородной среде свет распространяется равномерно и прямолинейно</div>
+        <div class="definition-box" data-note-block="p8-svet-7" data-kc-id="p8-svet-7"><strong>Действительное изображение</strong> — изображение, полученное на пересечении световых лучей</div>
+        <div class="definition-box" data-note-block="p8-svet-8" data-kc-id="p8-svet-8"><strong>Мнимое изображение</strong> — изображение, полученное на пересечении продолжений световых лучей</div>
+        <div class="statement-box" data-note-block="p8-svet-10" data-kc-id="p8-svet-10"><strong>Закон отражения –</strong><ul class="constructor-note-list" data-note-block="p8-svet-9" data-kc-id="p8-svet-9"><li>Луч падающий, луч отраженный и перпендикуляр, восстановленный в точке падения, лежат в одной плоскости</li><li>Угол падения равен углу отражения</li></ul></div>
+        <div class="statement-box" data-note-block="p8-svet-12" data-kc-id="p8-svet-12"><strong>Закон преломления –</strong><ul class="constructor-note-list" data-note-block="p8-svet-11" data-kc-id="p8-svet-11"><li>Луч падающий, луч преломленный и перпендикуляр, восстановленный в точке падения, лежат в одной плоскости</li><li>Отношение синуса угла падения к синусу угла преломления есть величина постоянная для данной пары сред, равная отношению скоростей света в этих средах</li></ul></div>
+            </article>
+            <article id="p8-linza" class="topic constructor-topic" data-note-block="p8-linza" data-kc-id="p8-linza">
+                <h3 class="topic-title">4.2 Тонкая линза. Оптические оси и фокусы</h3>
+
+        <div class="definition-box" data-note-block="p8-linza-1" data-kc-id="p8-linza-1"><strong>Линза</strong> — прозрачное тело, ограниченное двумя криволинейными (сферическими) или криволинейной и плоской поверхностями</div>
+        <div class="definition-box" data-note-block="p8-linza-2" data-kc-id="p8-linza-2"><strong>Тонкая линза</strong> — линза, у которой толщина мала по сравнению с радиусом кривизны сферических поверхностей</div>
+        <div class="definition-box" data-note-block="p8-linza-3" data-kc-id="p8-linza-3"><strong>Главная оптическая ось (ГОО)</strong> — прямая, проходящая через центры кривизны сферических поверхностей</div>
+        <div class="definition-box" data-note-block="p8-linza-4" data-kc-id="p8-linza-4"><strong>Оптический центр</strong> — точка линзы, лежащая на ГОО, через которую лучи проходят, не преломляясь</div>
+        <div class="definition-box" data-note-block="p8-linza-5" data-kc-id="p8-linza-5"><strong>Побочная оптическая ось (ПОО)</strong> — любая прямая, кроме ГОО, проходящая через оптический центр</div>
+        <div class="definition-box" data-note-block="p8-linza-6" data-kc-id="p8-linza-6"><strong>Главный фокус</strong> — точка, в которой собирается параллельный ГОО пучок лучей</div>
+        <div class="definition-box" data-note-block="p8-linza-7" data-kc-id="p8-linza-7"><strong>Побочный фокус</strong> — точка, в которой собирается параллельный пучок лучей</div>
+        <div class="definition-box" data-note-block="p8-linza-8" data-kc-id="p8-linza-8"><strong>Фокальная плоскость</strong> — плоскость, перпендикулярная оптической оси системы и проходящая через ее главный фокус</div>
+        <div class="definition-box" data-note-block="p8-linza-9" data-kc-id="p8-linza-9"><strong>Фокусное расстояние</strong> — расстояние от плоскости линзы до ее фокуса</div>
+        <div class="definition-box" data-note-block="p8-linza-10" data-kc-id="p8-linza-10"><strong>Оптическая сила линзы</strong> — величина, обратная ее фокусному расстоянию, показывающая насколько сильно линза отклоняет лучи</div>
+        <div class="definition-box" data-note-block="p8-linza-11" data-kc-id="p8-linza-11"><strong>Собирающая линза</strong> — линза, преобразовывающая пучок параллельных лучей в сходящийся и собирающая его в одну точку</div>
+        <div class="definition-box" data-note-block="p8-linza-12" data-kc-id="p8-linza-12"><strong>Рассеивающая линза</strong> — линза, преобразовывающая пучок параллельных лучей в расходящийся</div>
+            </article>
+            <article id="p8-izobrazhenie" class="topic constructor-topic" data-note-block="p8-izobrazhenie" data-kc-id="p8-izobrazhenie">
+                <h3 class="topic-title">4.3 Построение и характеристики изображения</h3>
+
+        <div class="properties-box" data-note-block="p8-izobrazhenie-2" data-kc-id="p8-izobrazhenie-2"><strong>Правила построения изображений в тонкой линзе:</strong><ul class="constructor-note-list" data-note-block="p8-izobrazhenie-1" data-kc-id="p8-izobrazhenie-1"><li>Изображением точки в линзе будет точка.</li><li>Если предмет перпендикулярен ГОО, то его изображение будет также перпендикулярно ГОО.</li><li>Линза отображает прямую линию в прямую.</li></ul></div>
+        <div class="definition-box" data-note-block="p8-izobrazhenie-3" data-kc-id="p8-izobrazhenie-3"><strong>Поперечное увеличение</strong> — отношение линейного размера изображения H к линейному размеру предмета h</div>
+        <div class="definition-box" data-note-block="p8-izobrazhenie-4" data-kc-id="p8-izobrazhenie-4"><strong>Продольное увеличение</strong> — отношение линейных размеров вдоль ГОО изображения и предмета</div>
+        <h4 class="subsection-title" data-note-block="p8-izobrazhenie-5" data-kc-id="p8-izobrazhenie-5">Характеристики изображения в зависимости от расстояния до линзы и типа линзы –</h4>
+        <div class="properties-box" data-note-block="p8-izobrazhenie-7" data-kc-id="p8-izobrazhenie-7"><strong>Собирающая:</strong><ul class="constructor-note-list" data-note-block="p8-izobrazhenie-6" data-kc-id="p8-izobrazhenie-6"><li>\(d &lt; F\), т.е. \(F&lt;f&lt;2F\) и изображение мнимое, прямое, увеличенное</li><li>\(F &lt; d &lt; 2F\), т.е. \(f&gt;2F\) и изображение действительное, перевернутое, увеличенное</li><li>\(d &gt; 2F\), т.е. \(F&lt;f&lt;2F\) и изображение действительное, перевернутое, уменьшенное</li></ul></div>
+        <div class="properties-box" data-note-block="p8-izobrazhenie-8" data-kc-id="p8-izobrazhenie-8"><strong>Рассеивающая:</strong><br>Всегда мнимое, прямое, уменьшенное</div>
+            </article>
+            <article id="p8-formula-linzy" class="topic constructor-topic" data-note-block="p8-formula-linzy" data-kc-id="p8-formula-linzy">
+                <h3 class="topic-title">4.4 Формула тонкой линзы и знаки величин</h3>
+
+        <div class="derivation-box" data-note-block="p8-formula-linzy-2" data-kc-id="p8-formula-linzy-2"><div class="derivation-content show"><strong>Вывод формулы тонкой линзы из правил построения изображения</strong> – строим все лучи/их продолжения и находим подобные треугольники. Записываем отношения сторон этих треугольников и приравниваем. В зависимости от характеристики изображения получим разные формулы вида<div class="formula-box" data-note-block="p8-formula-linzy-1" data-kc-id="p8-formula-linzy-1">\[1/d\pm 1/f=\pm 1/F\]</div></div></div>
+        <div class="properties-box" data-note-block="p8-formula-linzy-4" data-kc-id="p8-formula-linzy-4"><strong>Правила расстановки знаков в формуле тонкой линзы –</strong><ul class="constructor-note-list" data-note-block="p8-formula-linzy-3" data-kc-id="p8-formula-linzy-3"><li>«+» 1/f если действительное</li><li>«-» 1/f если мнимое</li><li>«+» 1/F если собирающая</li><li>«-» 1/F если рассеивающая</li></ul></div>
+            </article>
+            <article id="p8-fokus" class="topic constructor-topic" data-note-block="p8-fokus" data-kc-id="p8-fokus">
+                <h3 class="topic-title">4.5 Определение фокусного расстояния собирающей линзы</h3>
+
+        <div class="experiment-box" data-note-block="p8-fokus-4" data-kc-id="p8-fokus-4">Определение фокусного расстояния собирающей линзы на эксперименте: ход работы, схема, экспериментальные данные, результат. Предварительная оценка фокусного расстояния получением изображения удалённого источника. Более точное измерение с использованием формулы тонкой линзы.<p data-note-block="p8-fokus-1" data-kc-id="p8-fokus-1">Сделаем лабораторную работу двумя способами:</p>
+        <p data-note-block="p8-fokus-2" data-kc-id="p8-fokus-2">Использование удаленного источника, например, окна. В данном случае используем только линзу и экран. Передвигаем экран так, чтобы получить четкое соразмерное изображение. Перед 1/f будет «+», т.к. на экране действительное изображение. По формуле тонкой линзы вычисляем фокусное расстояние.</p>
+        <p data-note-block="p8-fokus-3" data-kc-id="p8-fokus-3">Использование электрического источника. В данном случае используем источник, линзу и экран. Дальше аналогично.</p></div>
+            </article>
+            <article id="p8-sobirayushchaya" class="topic constructor-topic" data-note-block="p8-sobirayushchaya" data-kc-id="p8-sobirayushchaya">
+                <h3 class="topic-title">4.6 Собирающая линза. Пять случаев построения</h3>
+
+        <p data-note-block="p8-sobirayushchaya-1" data-kc-id="p8-sobirayushchaya-1"><strong>Оптические схемы для построения изображения в тонкой собирающей линзе</strong> (рассмотреть пять случаев: расстояние от предмета до линзы: меньше фокусного, равно фокусному, больше фокусного, равно удвоенному фокусному, больше удвоенного фокусного. Охарактеризовать полученные изображения)</p>
+        <h4 class="subsection-title" data-note-block="p8-sobirayushchaya-2" data-kc-id="p8-sobirayushchaya-2">\(d &lt; F\)</h4>
+        <figure class="constructor-note-image" data-note-block="p8-sobirayushchaya-3" data-kc-id="p8-sobirayushchaya-3"><img src="images/notes/physics-8/lens-inside.svg" alt="Мнимое прямое увеличенное изображение расположено на пересечении продолжений лучей." loading="lazy" decoding="async"><figcaption>Собирающая линза, \(d &lt; F\).</figcaption></figure>
+        <h4 class="subsection-title" data-note-block="p8-sobirayushchaya-4" data-kc-id="p8-sobirayushchaya-4">\(d =F\)</h4>
+        <p data-note-block="p8-sobirayushchaya-5" data-kc-id="p8-sobirayushchaya-5">Линза не выдает изображения, т.к. лучи, выходящие из фокуса после преломления становятся параллельными и не пересекаются</p>
+        <h4 class="subsection-title" data-note-block="p8-sobirayushchaya-6" data-kc-id="p8-sobirayushchaya-6">\(F &lt; d &lt; 2F\)</h4>
+        <figure class="constructor-note-image" data-note-block="p8-sobirayushchaya-7" data-kc-id="p8-sobirayushchaya-7"><img src="images/notes/physics-8/lens-between.svg" alt="Действительное перевёрнутое увеличенное изображение за двойным фокусом." loading="lazy" decoding="async"><figcaption>Собирающая линза, \(F &lt; d &lt; 2F\).</figcaption></figure>
+        <h4 class="subsection-title" data-note-block="p8-sobirayushchaya-8" data-kc-id="p8-sobirayushchaya-8">\(d = 2F\)</h4>
+        <figure class="constructor-note-image" data-note-block="p8-sobirayushchaya-9" data-kc-id="p8-sobirayushchaya-9"><img src="images/notes/physics-8/lens-double.svg" alt="На расстоянии 2F по другую сторону линзы изображение перевёрнуто и равно предмету по размеру." loading="lazy" decoding="async"><figcaption>Собирающая линза, \(d = 2F\).</figcaption></figure>
+        <h4 class="subsection-title" data-note-block="p8-sobirayushchaya-10" data-kc-id="p8-sobirayushchaya-10">\(d &gt; 2F\)</h4>
+        <figure class="constructor-note-image" data-note-block="p8-sobirayushchaya-11" data-kc-id="p8-sobirayushchaya-11"><img src="images/notes/physics-8/lens-outside.svg" alt="Перевёрнутое уменьшенное изображение между F и 2F." loading="lazy" decoding="async"><figcaption>Собирающая линза, \(d &gt; 2F\).</figcaption></figure>
+            </article>
+            <article id="p8-rasseivayushchaya" class="topic constructor-topic" data-note-block="p8-rasseivayushchaya" data-kc-id="p8-rasseivayushchaya">
+                <h3 class="topic-title">4.7 Рассеивающая линза</h3>
+
+        <p data-note-block="p8-rasseivayushchaya-1" data-kc-id="p8-rasseivayushchaya-1"><strong>Оптические схемы для построения изображения в тонкой рассеивающей линзе</strong> (рассмотреть три случая: расстояние от предмета до линзы меньше фокусного, равно фокусному, больше фокусного. Охарактеризовать полученные изображения)</p>
+        <h4 class="subsection-title" data-note-block="p8-rasseivayushchaya-2" data-kc-id="p8-rasseivayushchaya-2">\(d != F\)</h4>
+        <figure class="constructor-note-image" data-note-block="p8-rasseivayushchaya-3" data-kc-id="p8-rasseivayushchaya-3"><img src="images/notes/physics-8/lens-diverging.svg" alt="Продолжения расходящихся лучей пересекаются между предметом и линзой." loading="lazy" decoding="async"><figcaption>Рассеивающая линза, \(d \ne F\).</figcaption></figure>
+        <h4 class="subsection-title" data-note-block="p8-rasseivayushchaya-4" data-kc-id="p8-rasseivayushchaya-4">\(d = F\)</h4>
+        <p data-note-block="p8-rasseivayushchaya-5" data-kc-id="p8-rasseivayushchaya-5">Линза не выдает изображение</p>
+            </article>
+            <article id="p8-zerkalo" class="topic constructor-topic" data-note-block="p8-zerkalo" data-kc-id="p8-zerkalo">
+                <h3 class="topic-title">4.8 Принцип Ферма. Отражение в плоском зеркале</h3>
+
+        <div class="definition-box" data-note-block="p8-zerkalo-1" data-kc-id="p8-zerkalo-1"><strong>Параксиальное приближение</strong> — рассмотрение только лучей, идущих под малыми углами (\(\sin\alpha\approx\operatorname{tg}\alpha\approx\alpha\)) к главной оптической оси. Параксиальное приближение применимо во многих оптических приборах и существенно упрощает теоретические расчеты.</div>
+        <div class="definition-box" data-note-block="p8-zerkalo-2" data-kc-id="p8-zerkalo-2"><strong>Принцип Ферма</strong> — в пространстве между двумя точками свет распространяется по тому пути, вдоль которого время его прохождения минимально</div>
+        <div class="definition-box" data-note-block="p8-zerkalo-3" data-kc-id="p8-zerkalo-3"><strong>Рассеянное отражение (определение и поясняющая картинка)</strong> — вид отражения, при котором лучи отражаются под углом, отличающимся от падающего и лежащим не обязательно в плоскости падающего луча и нормали к поверхности.</div>
+        <p data-note-block="p8-zerkalo-4" data-kc-id="p8-zerkalo-4">Виды отражения –</p>
+        <div class="statement-box" data-note-block="p8-zerkalo-5" data-kc-id="p8-zerkalo-5">Зеркальное отражение –</div>
+        <div class="definition-box" data-note-block="p8-zerkalo-6" data-kc-id="p8-zerkalo-6"><strong>Оптическое зеркало</strong> — тело с полированной или покрытой отражающим слоем поверхностью (амальгамой), способное отражать световые лучи и образовывать при этом оптические изображения предметов.</div>
+        <p data-note-block="p8-zerkalo-7" data-kc-id="p8-zerkalo-7">Построение объекта в плоском зеркале:</p>
+        <p data-note-block="p8-zerkalo-8" data-kc-id="p8-zerkalo-8">Для построения изображения предмета в плоском зеркале достаточно построить точки, симметричные точкам предмета.</p>
+        <p data-note-block="p8-zerkalo-9" data-kc-id="p8-zerkalo-9"><strong>Изображение в плоском зеркале</strong>: мнимое, прямое, соразмерное.</p>
+            </article>
+            <article id="p8-periskop" class="topic constructor-topic" data-note-block="p8-periskop" data-kc-id="p8-periskop">
+                <h3 class="topic-title">4.9 Перископ и лупа</h3>
+
+        <h4 class="subsection-title" data-note-block="p8-periskop-1" data-kc-id="p8-periskop-1">Устройство перископа</h4>
+        <div class="definition-box" data-note-block="p8-periskop-2" data-kc-id="p8-periskop-2"><strong>Перископ</strong> — оптический прибор для наблюдения из-за укрытия.</div>
+        <p data-note-block="p8-periskop-3" data-kc-id="p8-periskop-3">Состоит из двух зеркал или призм. Создает мнимое, прямое, соразмерное изображение</p>
+        <figure class="constructor-note-image" data-note-block="p8-periskop-4" data-kc-id="p8-periskop-4"><img src="images/notes/physics-8/periscope-use.png" alt="Ход света в перископе." loading="lazy" decoding="async"><figcaption>Ход света в перископе.</figcaption></figure>
+        <figure class="constructor-note-image" data-note-block="p8-periskop-5" data-kc-id="p8-periskop-5"><img src="images/notes/physics-8/periscope.png" alt="Ход лучей в двух перископах." loading="lazy" decoding="async"><figcaption>Ход лучей в двух перископах.</figcaption></figure>
+        <h4 class="subsection-title" data-note-block="p8-periskop-6" data-kc-id="p8-periskop-6">Устройство лупы:</h4>
+        <div class="definition-box" data-note-block="p8-periskop-7" data-kc-id="p8-periskop-7"><strong>Лупа</strong> — двояковыпуклая линза, предназначенная для получения увеличенного изображения</div>
+        <p data-note-block="p8-periskop-8" data-kc-id="p8-periskop-8">Лупу всегда придвигают к предмету так, чтобы он располагался между ней и фокусом.</p>
+        <p data-note-block="p8-periskop-9" data-kc-id="p8-periskop-9">Собирающая линза с достаточно малым фокусным расстоянием</p>
+        <p data-note-block="p8-periskop-10" data-kc-id="p8-periskop-10">Создает мнимое изображение</p>
+        <figure class="constructor-note-image" data-note-block="p8-periskop-11" data-kc-id="p8-periskop-11"><img src="images/notes/physics-8/magnifier.png" alt="Построение изображения в лупе." loading="lazy" decoding="async"><figcaption>Построение изображения в лупе.</figcaption></figure>
+        <figure class="constructor-note-image" data-note-block="p8-periskop-12" data-kc-id="p8-periskop-12"><img src="images/notes/physics-8/lenses.png" alt="Ход лучей и увеличенное изображение текста." loading="lazy" decoding="async"><figcaption>Ход лучей и увеличенное изображение текста.</figcaption></figure>
+            </article>
+            <article id="p8-glaz" class="topic constructor-topic" data-note-block="p8-glaz" data-kc-id="p8-glaz">
+                <h3 class="topic-title">4.10 Глаз. Близорукость, дальнозоркость и аккомодация</h3>
+
+        <div class="properties-box" data-note-block="p8-glaz-2" data-kc-id="p8-glaz-2"><strong>Глаз здорового человека (с точки зрения физики):</strong><ul class="constructor-note-list" data-note-block="p8-glaz-1" data-kc-id="p8-glaz-1"><li>Хрусталик – собирающая линза переменной оптической силы (15–29 дптр).</li><li>В расслабленном состоянии хрусталик фокусирует параллельные лучи (дальние объекты) на сетчатке.</li><li>Расстояние наилучшего зрения – ~25 см (комфортное для чтения).</li><li>Предел зрения – ближняя точка (~10 см у молодых) и дальняя точка (∞ у здорового глаза).</li></ul></div>
+        <div class="properties-box" data-note-block="p8-glaz-4" data-kc-id="p8-glaz-4"><strong>Близорукость (миопия):</strong><ul class="constructor-note-list" data-note-block="p8-glaz-3" data-kc-id="p8-glaz-3"><li>Хрусталик слишком сильный (или глаз длиннее) → изображение перед сетчаткой.</li><li>Дальняя точка не на ∞, а ближе (например, 1 м).</li><li><strong>Коррекция</strong>: рассеивающие линзы (минусовые очки).</li></ul></div>
+        <div class="properties-box" data-note-block="p8-glaz-6" data-kc-id="p8-glaz-6"><strong>Дальнозоркость (гиперметропия):</strong><ul class="constructor-note-list" data-note-block="p8-glaz-5" data-kc-id="p8-glaz-5"><li>Хрусталик слишком слабый (или глаз короче) → изображение за сетчаткой.</li><li>Ближняя точка дальше 25 см (например, 50 см).</li><li><strong>Коррекция</strong>: собирающие линзы (плюсовые очки).</li></ul></div>
+        <div class="properties-box" data-note-block="p8-glaz-8" data-kc-id="p8-glaz-8"><strong>Аккомодация глаза:</strong><ul class="constructor-note-list" data-note-block="p8-glaz-7" data-kc-id="p8-glaz-7"><li>Изменение кривизны хрусталика (и его оптической силы) для фокусировки на разных расстояниях.</li><li>Обеспечивается цилиарной мышцей (напрягается для близи, расслабляется для дали).</li></ul></div>
+            </article>
+        </section>
+
+        <section class="content-section">
+            <article id="p8-bilety" class="topic">
+                <h3 class="topic-title">Экзаменационные билеты по физике</h3>
+                <details class="p8-ticket"><summary><strong>Билет № 1</strong> Действие магнитного поля на проводник с током и заряженную частицу.</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-tok">2.4 Электрический ток и сила тока</a></li>
+                    <li><a href="#p8-pribory">2.7 Стрелочные электроизмерительные приборы</a></li>
+                    <li><a href="#p8-pole">3.2 Магнитное поле и магнитная индукция</a></li>
+                    <li><a href="#p8-linii">3.3 Магнитные линии тока и постоянного магнита</a></li>
+                    <li><a href="#p8-ersted">3.4 Опыт Эрстеда и обратный опыт</a></li>
+                    <li><a href="#p8-amper">3.5 Сила Ампера. Правило левой руки</a></li>
+                    <li><a href="#p8-lorents">3.6 Сила Лоренца. Движение заряженной частицы</a></li>
+                    <li><a href="#p8-elektrodvigatel">3.7 Электродвигатель постоянного тока</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 2</strong> Определение фокусного расстояния собирающей линзы</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-svet">4.1 Свет. Законы отражения и преломления</a></li>
+                    <li><a href="#p8-linza">4.2 Тонкая линза. Оптические оси и фокусы</a></li>
+                    <li><a href="#p8-izobrazhenie">4.3 Построение и характеристики изображения</a></li>
+                    <li><a href="#p8-formula-linzy">4.4 Формула тонкой линзы и знаки величин</a></li>
+                    <li><a href="#p8-fokus">4.5 Определение фокусного расстояния собирающей линзы</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 3</strong> Построение изображения предмета в тонкой линзе (собирающей и рассеивающей)</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-svet">4.1 Свет. Законы отражения и преломления</a></li>
+                    <li><a href="#p8-linza">4.2 Тонкая линза. Оптические оси и фокусы</a></li>
+                    <li><a href="#p8-izobrazhenie">4.3 Построение и характеристики изображения</a></li>
+                    <li><a href="#p8-formula-linzy">4.4 Формула тонкой линзы и знаки величин</a></li>
+                    <li><a href="#p8-sobirayushchaya">4.6 Собирающая линза. Пять случаев построения</a></li>
+                    <li><a href="#p8-rasseivayushchaya">4.7 Рассеивающая линза</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 4</strong> Сравнение количеств теплоты при смешивании воды разной температуры</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-temperatura">1.1 Температура и внутренняя энергия</a></li>
+                    <li><a href="#p8-termometr">1.2 Термометр и температурные шкалы</a></li>
+                    <li><a href="#p8-teplovoy-balans">1.3 Количество теплоты. Уравнение теплового баланса</a></li>
+                    <li><a href="#p8-kalorimetr">1.4 Измерения в калориметре</a></li>
+                    <li><a href="#p8-teploprovodnost">1.5 Теплопроводность</a></li>
+                    <li><a href="#p8-konvektsiya">1.6 Конвекция</a></li>
+                    <li><a href="#p8-izluchenie">1.7 Излучение</a></li>
+                    <li><a href="#p8-opyty-teploperedachi">1.8 Опыты по видам теплопередачи</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 5</strong> Регулирование силы тока и напряжения в цепи с помощью реостата.</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-tok">2.4 Электрический ток и сила тока</a></li>
+                    <li><a href="#p8-tsep">2.5 Электрическая цепь. Закон Ома</a></li>
+                    <li><a href="#p8-soedineniya">2.6 Последовательное и параллельное соединения</a></li>
+                    <li><a href="#p8-pribory">2.7 Стрелочные электроизмерительные приборы</a></li>
+                    <li><a href="#p8-ampermetr">2.8 Амперметр и вольтметр</a></li>
+                    <li><a href="#p8-reostat">2.9 Реостат и потенциометр</a></li>
+                    <li><a href="#p8-izmerenie-soprotivleniya">2.10 Опыты с реостатом. Измерение сопротивления</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 6</strong> Расскажите о видах теплопередачи в природе и в технике.</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-temperatura">1.1 Температура и внутренняя энергия</a></li>
+                    <li><a href="#p8-teploprovodnost">1.5 Теплопроводность</a></li>
+                    <li><a href="#p8-konvektsiya">1.6 Конвекция</a></li>
+                    <li><a href="#p8-izluchenie">1.7 Излучение</a></li>
+                    <li><a href="#p8-opyty-teploperedachi">1.8 Опыты по видам теплопередачи</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 7</strong> Расскажите об устройстве и принципе действия паровой турбины и двигателя внутреннего сгорания.</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-temperatura">1.1 Температура и внутренняя энергия</a></li>
+                    <li><a href="#p8-teplovoy-dvigatel">1.9 Тепловой двигатель и его КПД</a></li>
+                    <li><a href="#p8-dvs">1.10 Двигатель внутреннего сгорания</a></li>
+                    <li><a href="#p8-turbina">1.11 Паровая машина и паровая турбина</a></li>
+                    <li><a href="#p8-stirling">1.12 Двигатель Стирлинга</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 8</strong> Проведя необходимые измерения, определите удельную теплоемкость цилиндра.</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-temperatura">1.1 Температура и внутренняя энергия</a></li>
+                    <li><a href="#p8-termometr">1.2 Термометр и температурные шкалы</a></li>
+                    <li><a href="#p8-teplovoy-balans">1.3 Количество теплоты. Уравнение теплового баланса</a></li>
+                    <li><a href="#p8-kalorimetr">1.4 Измерения в калориметре</a></li>
+                    <li><a href="#p8-teploprovodnost">1.5 Теплопроводность</a></li>
+                    <li><a href="#p8-konvektsiya">1.6 Конвекция</a></li>
+                    <li><a href="#p8-izluchenie">1.7 Излучение</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 9</strong> Расскажите об устройстве и принципе действия электроскопа. С помощью палочки, заряженной отрицательно, зарядите шар электроскопа зарядом противоположного знака.</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-zaryad">2.1 Электрический заряд и строение атома</a></li>
+                    <li><a href="#p8-elektrizatsiya">2.2 Электризация и электрическое поле</a></li>
+                    <li><a href="#p8-elektroskop">2.3 Электроскоп и электрометр</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 10</strong> Проведя необходимые измерения, определите удельное сопротивление проводника</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-tok">2.4 Электрический ток и сила тока</a></li>
+                    <li><a href="#p8-tsep">2.5 Электрическая цепь. Закон Ома</a></li>
+                    <li><a href="#p8-soedineniya">2.6 Последовательное и параллельное соединения</a></li>
+                    <li><a href="#p8-pribory">2.7 Стрелочные электроизмерительные приборы</a></li>
+                    <li><a href="#p8-ampermetr">2.8 Амперметр и вольтметр</a></li>
+                    <li><a href="#p8-reostat">2.9 Реостат и потенциометр</a></li>
+                    <li><a href="#p8-izmerenie-soprotivleniya">2.10 Опыты с реостатом. Измерение сопротивления</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 11</strong> Расскажите об устройстве и принципе действия лампы накаливания.</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-tok">2.4 Электрический ток и сила тока</a></li>
+                    <li><a href="#p8-tsep">2.5 Электрическая цепь. Закон Ома</a></li>
+                    <li><a href="#p8-rabota-toka">2.11 Работа и мощность тока. Закон Джоуля-Ленца</a></li>
+                    <li><a href="#p8-lampa">2.12 Действия тока и лампа накаливания</a></li>
+                    <li><a href="#p8-predokhranitel">2.13 Электронагревательные приборы и предохранитель</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 12</strong> Расскажите об устройстве и принципе действия электрического звонка.</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-tok">2.4 Электрический ток и сила тока</a></li>
+                    <li><a href="#p8-magnity">3.1 Постоянные магниты. Гипотеза Ампера</a></li>
+                    <li><a href="#p8-pole">3.2 Магнитное поле и магнитная индукция</a></li>
+                    <li><a href="#p8-linii">3.3 Магнитные линии тока и постоянного магнита</a></li>
+                    <li><a href="#p8-zvonok">3.8 Электрический звонок</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 13</strong> Проведя необходимые измерения, определите относительную и абсолютную влажность в помещении с помощью психрометра.</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-termometr">1.2 Термометр и температурные шкалы</a></li>
+                    <li><a href="#p8-par">1.13 Парообразование и конденсация</a></li>
+                    <li><a href="#p8-vlazhnost">1.14 Влажность воздуха и точка росы</a></li>
+                    <li><a href="#p8-psikhrometr">1.15 Измерение влажности психрометром</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 14</strong> Расскажите об устройстве и принципе действия перископа и лупы.</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-svet">4.1 Свет. Законы отражения и преломления</a></li>
+                    <li><a href="#p8-linza">4.2 Тонкая линза. Оптические оси и фокусы</a></li>
+                    <li><a href="#p8-zerkalo">4.8 Принцип Ферма. Отражение в плоском зеркале</a></li>
+                    <li><a href="#p8-periskop">4.9 Перископ и лупа</a></li>
+                    <li><a href="#p8-glaz">4.10 Глаз. Близорукость, дальнозоркость и аккомодация</a></li>
+                </ul></details>
+                <details class="p8-ticket"><summary><strong>Билет № 15</strong> Проведя необходимые измерения, определите сопротивление проводника.</summary><ul class="constructor-note-list">
+                    <li><a href="#p8-tok">2.4 Электрический ток и сила тока</a></li>
+                    <li><a href="#p8-tsep">2.5 Электрическая цепь. Закон Ома</a></li>
+                    <li><a href="#p8-soedineniya">2.6 Последовательное и параллельное соединения</a></li>
+                    <li><a href="#p8-pribory">2.7 Стрелочные электроизмерительные приборы</a></li>
+                    <li><a href="#p8-ampermetr">2.8 Амперметр и вольтметр</a></li>
+                    <li><a href="#p8-reostat">2.9 Реостат и потенциометр</a></li>
+                    <li><a href="#p8-izmerenie-soprotivleniya">2.10 Опыты с реостатом. Измерение сопротивления</a></li>
+                </ul></details>
+            </article>
+        </section>
+        <!-- NOTE_CONSTRUCTOR_CONTENT_END -->
+        <footer class="page-footer"><p>Конспекты · Физика · 8 класс</p></footer>
+    </main>
+    <button class="scroll-to-top" id="scrollToTop" aria-label="Наверх"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
+    <div class="snow-container" id="snowContainer"></div><div class="easter-eggs-container" id="easterEggsContainer"></div>
+    <!-- Чтение доступно сразу; тяжёлые инструменты догружаются без блокировки страницы. -->
+    <script defer src="script.js?v=20260911-1"></script>
+    <script defer src="experimental-reader.js?v=20260911-1"></script>
+    <script defer src="kc-storage.js?v=20260911-1"></script>
+    <script defer src="note-runtime.js?v=20261122-2"></script>
+    <script>
+        document.querySelector('.main-content').addEventListener('click', event => {
+            const link = event.target.closest('.p8-ticket a, .subtitle a');
+            if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+            const reader = window.experimentalReader;
+            if (reader?.isActive() && reader.goToId(link.hash.slice(1), { source: 'tickets' })) event.preventDefault();
+        });
+    </script>
+</body>
+</html>

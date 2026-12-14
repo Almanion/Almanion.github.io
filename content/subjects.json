@@ -1,4 +1,5 @@
 [
+  { "id": "physics-8", "title": "Физика · 8 класс", "page": "physics-8.html" },
   { "id": "physics", "title": "Физика", "page": "physics.html" },
   { "id": "math", "title": "Алгебра", "page": "math.html" },
   { "id": "geometry", "title": "Геометрия", "page": "geometry.html" },

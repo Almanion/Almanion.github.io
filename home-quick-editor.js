@@ -2,11 +2,12 @@
     'use strict';
 
     const MAX_ITEMS = 5;
-    const CATEGORY_ORDER = ['grade-10-11', 'grade-10', 'grade-9', 'services', 'class-10-1', 'archive'];
+    const CATEGORY_ORDER = ['grade-10-11', 'grade-10', 'grade-9', 'grade-8', 'services', 'class-10-1', 'archive'];
     const CATEGORY_LABELS = {
         'grade-10-11': '10–11 классы',
         'grade-10': '10 класс',
         'grade-9': '9 класс',
+        'grade-8': '8 класс',
         services: 'Дополнительно',
         'class-10-1': 'Класс 10‑1',
         archive: 'Архив'

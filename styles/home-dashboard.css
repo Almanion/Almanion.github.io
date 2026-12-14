@@ -589,7 +589,7 @@ body.home-page .subjects-toolbar { display: flex; flex-direction: column; gap: 1
 body.home-page .subjects-toolbar > .section-title { font-size: 1.45rem; }
 body.home-page .grade-tabs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     width: 100%;
     box-sizing: border-box;
     margin: 0;
@@ -823,7 +823,7 @@ body.home-page .grade-tab:focus-visible {
     body.home-page .subjects-toolbar > .section-title { font-size: 1.04rem; }
     body.home-page .grade-tabs {
         width: auto;
-        grid-template-columns: auto repeat(3, minmax(44px, 1fr));
+        grid-template-columns: auto repeat(4, minmax(44px, 1fr));
         border-radius: 14px;
         padding: 2px;
         gap: 0;
@@ -1064,8 +1064,8 @@ body.home-page .home-duty-meta .home-duty-summary { display: inline; margin: 0; 
         background: var(--bg-secondary);
 
         .grade-tabs {
-            order: 1; flex: 1 1 184px; width: auto; min-width: 184px; padding: 0; gap: 0;
-            grid-template-columns: minmax(52px, 1.15fr) repeat(3, minmax(44px, 1fr));
+            order: 1; flex: 1 1 228px; width: auto; min-width: 228px; padding: 0; gap: 0;
+            grid-template-columns: minmax(52px, 1.15fr) repeat(4, minmax(44px, 1fr));
             background: var(--bg-tertiary); border: 0; border-radius: 12px;
         }
         .grade-tabs::before, .grade-word { display: none; }
@@ -1076,7 +1076,7 @@ body.home-page .home-duty-meta .home-duty-summary { display: inline; margin: 0; 
         .grade-tab.active { background: var(--accent-color) padding-box; color: var(--exp-accent-contrast, white); }
         #gradeTabArchive { font-size: .84rem; }
         .home-quick-section { order: 2; flex: 1 1 100%; min-width: 0; margin: 0; }
-        .home-quick-section:has([data-count="1"]) { flex: 0 0 clamp(84px, 29%, 128px); }
+        .home-quick-section:has([data-count="1"]) { flex: 0 0 clamp(60px, min(29%, 100% - 236px), 128px); }
         .home-section-heading, .home-quick-context {
             position: absolute; width: 1px; height: 1px; min-height: 0;
             margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%);

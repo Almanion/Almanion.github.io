@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 544 405" role="img" aria-labelledby="title description">
+<title id="title">Стрелочный электроизмерительный прибор.</title>
+<desc id="description">Рамка 1 расположена между полюсами S и N. Спиральные пружины 3 соединены с клеммами 4. Стрелка 6 обращена к шкале 7.</desc>
+<style>
+.line{stroke:#223850;stroke-width:2.6}
+.guide{stroke:#667d92;stroke-width:1.75;stroke-dasharray:6 6}
+.thin{stroke:#445c72;stroke-width:1.7}
+.body{stroke:#194d79;stroke-width:2.8;fill:#e2f1ff}
+.math{font:italic 25px Georgia,'Times New Roman',serif;fill:#152e46}
+.label{font:22px Arial,sans-serif;fill:#1e344a}
+.light{stroke:#2163a4;stroke-width:2.8}
+.warm{stroke:#c34533;stroke-width:2.8}
+</style>
+<defs>
+<marker id="warmTip" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse" viewBox="0 0 12 12" refX="11" refY="6"><path d="M1 1L11 6 1 11 3 6Z" fill="#c34533"/></marker>
+</defs>
+<rect width="544" height="405" fill="white"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path class="body" d="M121 98 A170 170 0 0 1 270 42L270 74A138 138 0 0 0 149 113Z"/>
+<path class="thin" d="M150.488 143L127.106 129.5"/>
+<path class="thin" d="M164.286 123.295L150.497 111.725"/>
+<path class="thin" d="M181.295 106.286L163.94 85.6027"/>
+<path class="thin" d="M201 92.4885L192 76.9"/>
+<path class="thin" d="M222.801 82.3224L213.567 56.9507"/>
+<path class="thin" d="M246.037 76.0965L242.911 58.37"/>
+<path class="thin" d="M270 74L270 47"/>
+<path class="guide" d="M80 212H466"/>
+<path class="line" d="M124 358L432 50"/>
+<path class="body" d="M376 82 386 92 415 63 405 53M148 320 158 330 129 359 119 349"/>
+<path class="light" d="M194 218L272 140 343 211 265 289ZM211 218 272 157 326 211 265 272Z"/>
+<path class="warm" d="M271 213 193 95" marker-end="url(#warmTip)"/>
+<path class="body" d="M27 169H106V254H27Z"/>
+<path class="warm" d="M436 169H515V254H436Z" style="fill:#ffebe5"/>
+<text class="math" x="66" y="221" text-anchor="middle">S</text>
+<text class="math" x="475" y="221" text-anchor="middle">N</text>
+<path class="thin" d="M347 135c-9-9 5-24 15-14c18 18-11 38-28 21c-23-23 13-54 39-30L402 122"/>
+<path class="thin" d="M190 292c9 9-5 24-15 14c-18-18 11-38 28-21c23 23-13 54-39 30L132 309"/>
+<circle class="line" cx="408" cy="124" r="6"/>
+<circle class="line" cx="126" cy="308" r="6"/>
+<text class="label" x="424" y="149" text-anchor="middle">+</text>
+<text class="label" x="110" y="335" text-anchor="middle">−</text>
+<text class="label" x="333" y="270" text-anchor="middle">1</text>
+<text class="label" x="66" y="157" text-anchor="middle">2</text>
+<text class="label" x="475" y="157" text-anchor="middle">2</text>
+<text class="label" x="328" y="97" text-anchor="middle">3</text>
+<text class="label" x="221" y="310" text-anchor="middle">3</text>
+<text class="label" x="440" y="124" text-anchor="middle">4</text>
+<text class="label" x="99" y="302" text-anchor="middle">4</text>
+<text class="label" x="421" y="91" text-anchor="middle">5</text>
+<text class="label" x="151" y="379" text-anchor="middle">5</text>
+<text class="label" x="187" y="151" text-anchor="middle">6</text>
+<text class="label" x="136" y="52" text-anchor="middle">7</text>
+</g>
+</svg>

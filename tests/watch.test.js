@@ -27,6 +27,7 @@ const site = process.env.ALMANION_TEST_SITE;
 if (site) {
     const catalogue = JSON.parse(fs.readFileSync(path.join(site, 'watch/catalogue.json')));
     assert.ok(catalogue.subjects.some(subject => subject.id === 'physics-10'));
+    assert.deepEqual(catalogue.subjects.find(subject => subject.id === 'physics-8').grades, [8]);
     assert.deepEqual(catalogue.subjects.find(subject => subject.id === 'russian-ege').grades, [10,11]);
     assert.ok(!catalogue.subjects.some(subject => /english|planner|sport|admin|matcenter/.test(subject.id)), 'no private data in public watch catalogue');
     for (const subject of catalogue.subjects) {
