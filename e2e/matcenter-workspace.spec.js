@@ -1773,6 +1773,20 @@ test('navigator searches by subject across series, highlights text outside math 
     expect(errors).toEqual([]);
 });
 
+test('phone search keeps series names visible when results span several series', async ({page}) => {
+    const errors = await openNavigator(page,390);
+    await page.locator('#mcOpenSearch').click();
+    await page.locator('#searchInput').fill('Г окружность');
+    const labels = page.locator('#tasksContainer .mc-series-divider button');
+    await expect(labels).toHaveCount(2);
+    for (const label of await labels.all()) {
+        await expect(label).toBeVisible();
+        await expect(label).not.toHaveCSS('font-size','0px');
+        expect((await label.boundingBox()).width).toBeGreaterThan(30);
+    }
+    expect(errors).toEqual([]);
+});
+
 test('navigator phone map, type size and focus swipes work together', async ({page}) => {
     const errors = await openNavigator(page,390);
     const panel = page.locator('#mcNumbersPanel');

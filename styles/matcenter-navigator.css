@@ -173,7 +173,7 @@ body.mc-nav-ready #mcNavigator { display:none; }
     .mc-nav-ready #mcViewPanel .mc-type-scale button { width:auto; min-width:48px; min-height:44px; }
     body.mc-nav-ready #mcNumbers button { min-height:44px; }
     body.mc-nav-ready #mcNumbers { grid-template-columns:repeat(4,minmax(0,1fr)); }
-    .mc-nav-ready.mc-cross-series .mc-sheet-summary button[data-range] { gap:6px; font-size:.9rem; }
+    body.mc-nav-ready.mc-cross-series .mc-sheet-summary button[data-range] { gap:6px; font-size:.9rem; }
     .mc-nav-ready.mc-cross-series .mc-sheet-summary button[data-range]::after { display:none; }
 }
 @media screen and (max-width:360px) {
