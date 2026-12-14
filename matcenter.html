@@ -30,6 +30,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
     <link rel="stylesheet" href="styles/matcenter-refresh.css?v=20261214-1">
+    <link rel="stylesheet" href="styles/matcenter-phone.css?v=20261214-3" media="screen and (max-width: 768px)">
 </head>
 <body class="matcenter-page">
     <script>window.AlmanionThemeBootstrap.applyBody();</script>
@@ -154,6 +155,49 @@
 
     <!-- Основной контент -->
     <main class="main-content">
+        <header id="mcPhone" aria-label="Матцентр" hidden>
+            <div class="mc-phone-top">
+                <div id="mcPhonePath">
+                    <div class="mc-phone-pick">
+                        <span id="mcGradeLabel" aria-hidden="true"></span>
+                        <select id="mcPhoneGrade" class="mc-select" aria-label="Раздел Матцентра"></select>
+                    </div>
+                </div>
+                <button type="button" class="mc-phone-icon" id="mcOpenSearch" aria-label="Поиск задач" aria-controls="searchInput" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                </button>
+                <button type="button" class="mc-phone-icon" id="mcCloseSearch" aria-label="Закрыть поиск">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+                </button>
+            </div>
+            <div class="mc-phone-tools">
+                <button type="button" class="mc-phone-icon" id="mcPhoneView" aria-haspopup="dialog" aria-controls="mcViewPanel" aria-label="Вид задач">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path data-icon="reading" d="M12 6Q7 2 2 5v14q5-3 10 1 5-4 10-1V5q-5-3-10 1v14"/>
+                        <path data-icon="compact" d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/>
+                        <path data-icon="focus" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="mcActiveFilters" aria-label="Выбранные фильтры"></div>
+        </header>
+        <dialog class="mc-phone-panel" id="mcFiltersPanel" aria-labelledby="mcFiltersTitle">
+            <form method="dialog">
+                <h2 id="mcFiltersTitle">Фильтры</h2>
+                <button>Готово</button>
+            </form>
+            <div class="mc-phone-secondary" role="group" aria-label="Категория задач"></div>
+            <button type="button" id="mcResetFilters">Сбросить фильтры</button>
+        </dialog>
+        <dialog class="mc-phone-panel" id="mcViewPanel" aria-labelledby="mcViewTitle">
+            <form method="dialog">
+                <h2 id="mcViewTitle">Вид задач</h2>
+                <button aria-label="Закрыть">Готово</button>
+            </form>
+            <button type="button" data-mode="reading">Чтение</button>
+            <button type="button" data-mode="compact">Список</button>
+            <button type="button" data-mode="focus">Фокус</button>
+        </dialog>
         <header class="page-header matcenter-page-header">
             <h1>Матцентр</h1>
         </header>
@@ -278,9 +322,10 @@
     <script defer src="matcenter/30-data.js?v=20261214-1"></script>
     <script defer src="matcenter/40-personal-progress.js?v=20261214-2"></script>
     <script defer src="matcenter/50-render.js?v=20261214-2"></script>
-    <script defer src="matcenter/60-navigation-search.js?v=20261214-2"></script>
-    <script defer src="matcenter/65-workspace.js?v=20261213-3"></script>
-    <script defer src="matcenter/66-sheets.js?v=20261214-1"></script>
+    <script defer src="matcenter/60-navigation-search.js?v=20261214-3"></script>
+    <script defer src="matcenter/65-workspace.js?v=20261214-3"></script>
+    <script defer src="matcenter/66-sheets.js?v=20261214-3"></script>
+    <script defer src="matcenter/67-phone.js?v=20261214-3"></script>
     <script defer src="matcenter/runtime.js?v=20261214-2"></script>
     <script defer src="account.js?v=20261114-guest"></script>
 </body>

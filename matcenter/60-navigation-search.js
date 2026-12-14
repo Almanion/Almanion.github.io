@@ -436,6 +436,7 @@ function initMatCenterNavigation() {
     document.addEventListener('click', (e) => {
         if (e.target.closest('#mcSidebarSearch')) {
             if (typeof closeMobileMenu === 'function') closeMobileMenu();
+            if (MatcenterPhone.enabled()) return MatcenterPhone.openSearch();
             const input = document.getElementById('searchInput');
             input.scrollIntoView({ block: 'center', behavior: 'instant' });
             input.focus({ preventScroll: true });
@@ -505,9 +506,9 @@ function filterAndDisplayTasks(filterId) {
 }
 
 // Получить задачи для текущего фильтра
-function getTasksForCurrentFilter() {
+function getTasksForCurrentFilter({ allSeries = false } = {}) {
     let gradeTasks = getTasksForCurrentGrade();
-    if (typeof getSelectedMatcenterSeries === 'function') {
+    if (!allSeries && typeof getSelectedMatcenterSeries === 'function') {
         const series = getSelectedMatcenterSeries();
         if (series) gradeTasks = series.tasks;
     }
@@ -766,11 +767,14 @@ function runSearch({ statusChange } = {}) {
     }
 
     const containerId = getContainerIdForFilter();
+    MatcenterPhone.syncFilters();
     const summary = document.getElementById('mcResultSummary');
     if (summary) {
         summary.hidden = !normalizedTerm && !activeStatus && !subject;
-        const scope = wholeArchive ? 'Весь архив' : getGradeTitle(currentGrade);
-        summary.textContent = [scope, MatcenterWorkspaceModel.subjects[subject], 'Найдено: ' + currentTasks.filter(t => Number.isInteger(t.number)).length].filter(Boolean).join(' · ');
+        const compact = MatcenterPhone.enabled();
+        const scope = wholeArchive ? 'Весь архив' : (compact && getSelectedMatcenterSeries()?.title) || getGradeTitle(currentGrade);
+        const count = currentTasks.filter(t => Number.isInteger(t.number)).length;
+        summary.textContent = [scope, !compact && MatcenterWorkspaceModel.subjects[subject], 'Найдено: ' + count].filter(Boolean).join(' · ');
     }
 
     if (statusChange && currentTasks.length) {
@@ -780,6 +784,7 @@ function runSearch({ statusChange } = {}) {
     }
     if (currentTasks.length === 0 && (normalizedTerm || activeStatus || subject)) {
         showNoResultsMessage(containerId, normalizedTerm, activeStatus);
+        if (!wholeArchive) MatcenterPhone.suggest(document.getElementById(containerId), normalizedTerm);
     } else {
         displayTasks(currentTasks, containerId);
     }
@@ -866,6 +871,14 @@ function initMatCenterSearch() {
 
     if (searchInput) {
         searchInput.addEventListener('input', () => handleInput(searchInput.value, 'sidebar'));
+        searchInput.addEventListener('keydown', event => {
+            if (!MatcenterPhone.enabled() || event.isComposing || event.key !== 'Enter') return;
+            event.preventDefault();
+            clearTimeout(debounceTimer);
+            rememberMatcenterRoute(false);
+            runSearch();
+            MatcenterPhone.submit();
+        });
     }
 
     if (mobileSearchInput) {

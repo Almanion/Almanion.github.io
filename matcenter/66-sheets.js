@@ -25,6 +25,7 @@ const MatcenterSheets = (() => {
 
     function syncModes() {
         const mode = matcenterReadingMode ? 'reading' : 'compact';
+        MatcenterPhone.syncMode(focused ? 'focus' : mode);
         document.querySelectorAll('.mc-sheet-modes button').forEach(b => {
             const active = b.closest('.mc-focused') ? 'focus' : mode;
             b.setAttribute('aria-pressed', String(b.dataset.mode === active));
@@ -103,7 +104,9 @@ const MatcenterSheets = (() => {
             if (!Number.isInteger(task.number)) continue;
             const key = MatcenterWorkspaceModel.seriesKey(task);
             if (!key) continue;
-            const total = totals.get(key) || {solved:0,count:0};
+            const total = totals.get(key) || {solved:0,count:0,first:task.number,last:task.number};
+            total.first = Math.min(total.first, task.number);
+            total.last = Math.max(total.last, task.number);
             total.count++;
             if (personalSolvedUser) total.solved += getPersonalTaskSolvedFraction(task);
             totals.set(key,total);
@@ -112,7 +115,8 @@ const MatcenterSheets = (() => {
             const group = groups.get(header);
             const total = totals.get(group.key);
             if (!total) continue;
-            const {solved,count} = total;
+            const {solved,count,first,last} = total;
+            group.fold.dataset.range = '№ ' + first + (first === last ? '' : '–' + last);
             const percent = 100 * solved / count;
             const text = personalSolvedUser
                 ? formatPersonalSolvedCount(solved) + ' из ' + count + ' · ' + formatPersonalSolvedCount(percent) + '%'
@@ -340,5 +344,5 @@ const MatcenterSheets = (() => {
             card.querySelector('.mc-number-focus').focus();
         }
     });
-    return {heading,decorate,paintSubject,typeset,attach,removed,clean,syncModes,exitFocus,updateProgress,reveal};
+    return {heading,decorate,paintSubject,typeset,attach,removed,clean,syncModes,focusCard,exitFocus,updateProgress,reveal};
 })();

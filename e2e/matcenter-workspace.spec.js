@@ -657,10 +657,9 @@ for (const dark of [false,true]) test(`extreme archive tabs remain visible after
     await page.setViewportSize({width:320,height:844});
     async function visibleSelected(grade) {
         await expect(page.locator('#gradeSwitcher [data-grade="'+grade+'"]').locator('.mc-count')).not.toHaveText('—');
-        await expect.poll(async()=>page.locator('#gradeSwitcher [data-grade="'+grade+'"]').evaluate(el=>{
-            const card=el.getBoundingClientRect(), strip=el.parentElement.getBoundingClientRect();
-            return card.left>=strip.left-1 && card.right<=strip.right+1 && card.left>=0 && card.right<=innerWidth;
-        })).toBe(true);
+        await expect(page.locator('#mcPhoneGrade')).toHaveValue(grade);
+        await expect(page.locator('#mcGradeLabel')).toBeInViewport({ratio:1});
+        await expect(page.locator('#mcGradeLabel')).toHaveText(grade==='grade-9'?'9 класс':'11 класс');
     }
     for (const grade of ['grade-11','grade-9']) {
         await page.goto('/matcenter.html?grade='+grade);
@@ -668,7 +667,7 @@ for (const dark of [false,true]) test(`extreme archive tabs remain visible after
         await visibleSelected(grade);
         await page.reload();
         await visibleSelected(grade);
-        await page.addStyleTag({content:'#gradeSwitcher .grade-card-title{font-size:1.15rem !important}'});
+        await page.addStyleTag({content:'#mcGradeLabel{font-size:1.15rem !important}'});
         await visibleSelected(grade);
         await page.screenshot({path:info.outputPath(`edge-tab-${grade}.png`)});
     }
@@ -896,7 +895,7 @@ test('mobile task header gives admins compact hint editing next to the link', as
     const status = firstTask.getByRole('button', { name: 'Изменить статус задачи 2' });
     await status.press('Enter');
     await expect(page.locator('.status-dropdown')).toBeVisible();
-    await page.locator('#allTasksTitle').click();
+    await page.locator('.mc-phone-top').click({position:{x:4,y:2}});
     await expect(page.locator('.status-dropdown')).toBeHidden();
     await edit.click();
     await expect(page.getByRole('dialog', { name: 'Подсказка к задаче №2' })).toBeVisible();
@@ -1285,7 +1284,11 @@ for (const width of [320,390,1440]) test('series, types, previews, progress and 
         expect(first.x).toBe(second.x);
         expect(first.y+first.height).toBeCloseTo(second.y,0);
     }
-    await head.locator('[data-mode=compact]').click();
+    async function setMode(mode) {
+        if (!desktop) await page.locator('#mcPhoneView').click();
+        await (desktop ? head : page.locator('#mcViewPanel')).locator('[data-mode='+mode+']').click();
+    }
+    await setMode('compact');
     const preview=cards.first().locator('.task-description-inner');
     await expect(preview).toBeVisible();
     await expect(preview.locator('.katex')).toHaveCount(1);
@@ -1322,7 +1325,7 @@ for (const width of [320,390,1440]) test('series, types, previews, progress and 
     await head.getByRole('button',{name:'Следующая задача'}).click();
     await expect(cards.nth(2)).toBeVisible();
     await page.screenshot({path:info.outputPath('focus-'+width+'.png')});
-    await head.locator('[data-mode=reading]').click();
+    await setMode('reading');
     await expect(root.locator('.task-card:visible')).toHaveCount(5);
     if (await page.locator('#mcFilterToggle').isVisible()) await page.locator('#mcFilterToggle').click();
     await page.locator('#mcSubject').selectOption('АТЧ');
@@ -1332,7 +1335,7 @@ for (const width of [320,390,1440]) test('series, types, previews, progress and 
     await ready(page);
     await expect(page.locator('#mcSubject')).toHaveValue('АТЧ');
     await expect(cards).toHaveCount(2);
-    await head.locator('[data-mode=focus]').click();
+    await setMode('focus');
     await page.setViewportSize({width:1100,height:840});
     await expect(root.locator('.task-card:visible')).toHaveCount(1);
     await expect(head.locator('[data-mode=focus]')).toHaveAttribute('aria-pressed','true');
@@ -1340,6 +1343,91 @@ for (const width of [320,390,1440]) test('series, types, previews, progress and 
     await page.keyboard.press('Escape');
     await expect(root.locator('.task-card:visible')).toHaveCount(2);
     await expect(head.locator('[data-mode=reading]')).toHaveAttribute('aria-pressed','true');
+    expect(errors).toEqual([]);
+});
+
+test('phone series header, numeric jump, search history and filters use the same live controls', async ({page},info) => {
+    const yearTasks=Array.from({length:24},(_,i)=>{
+        const number=267+i, series=number<279?20:21;
+        return { number, grade:'grade-10', academicYear:'2026/2027', status:series===20?'Р':'Н',
+            taskId:'g10-2026-t'+number, seriesId:'g10-2026-s'+series, seriesTitle:'Серия '+series,
+            description:'Докажите, что $x^2 + 1 > 0$. Условие задачи '+number+'.' };
+    });
+    const errors=await setup(page,{tasks:[],yearTasks,dark:true});
+    const key=model.seriesKey({...yearTasks[12],_endpointIdx:3});
+    for (const width of [320,390]) {
+        await page.setViewportSize({width,height:844});
+        await page.goto('/matcenter.html?grade=grade-10&series='+encodeURIComponent(key)+'&view=reading');
+        await ready(page);
+        const first=page.locator('#tasksContainer .task-description').first();
+        const header=page.locator('#mcPhone');
+        await expect(header).toBeInViewport({ratio:1});
+        await expect(page.locator('#expBottomNav')).toBeHidden();
+        await expect(header.locator('#mcSeriesRow label')).toHaveText('Серия 21');
+        await expect(page.locator('#tasksContainer .mc-series-divider button')).toHaveAttribute('data-range','№ 279–290');
+        await expect(header.locator('#totalTasks')).toHaveText('12');
+        await expect(header.locator('#toSolveTasks')).toHaveText('12');
+        await expect.poll(async()=> (await first.boundingBox()).y).toBeLessThanOrEqual(210);
+        await expect(page.locator('#tasksContainer .mc-sheet-modes')).toBeHidden();
+        await page.screenshot({path:info.outputPath('compact-header-'+width+'.png')});
+    }
+    const input=page.locator('#searchInput');
+    await page.locator('#mcOpenSearch').click();
+    await expect(input).toBeFocused();
+    await input.fill('№ 277');
+    const jump=page.locator('.mc-number-jump');
+    await expect(jump).toContainText('Серия 20 · № 277');
+    await expect(jump.locator('.katex')).toBeVisible();
+    await jump.click();
+    await expect(page.locator('#mcSeriesRow label')).toHaveText('Серия 20');
+    await expect(page.locator('[data-task-key][data-number="277"]')).toBeFocused();
+    await expect(input).toBeHidden();
+    await page.goBack();
+    await expect(input).toHaveValue('№ 277');
+    await expect(jump).toBeVisible();
+    await page.locator('#mcCloseSearch').click();
+    await expect(page.locator('#tasksContainer .task-card')).toHaveCount(12);
+    await page.keyboard.press('Control+k');
+    await expect(input).toBeFocused();
+    await input.fill('284');
+    await input.press('Enter');
+    await expect(page.locator('[data-task-key][data-number="284"]')).toBeFocused();
+    await expect(input).toBeHidden();
+    await page.keyboard.press('/');
+    await expect(input).toBeFocused();
+    await input.press('Escape');
+    await page.locator('#mcFilterToggle').click();
+    await page.locator('#mcFiltersPanel [data-filter="current-series"]').click();
+    await expect(page.locator('#mcFiltersPanel')).toBeHidden();
+    await expect(page.locator('#currentSeriesContainer .task-card')).toHaveCount(12);
+    await page.locator('#mcActiveFilters button').click();
+    await page.locator('#mcFilterToggle').click();
+    await page.locator('#statusFilter').selectOption('Р');
+    await page.locator('#mcFiltersPanel form button').click();
+    await expect(page.locator('.no-results-message')).toBeVisible();
+    await page.locator('#mcActiveFilters button').click();
+    await expect(page.locator('#tasksContainer .task-card')).toHaveCount(12);
+    await page.locator('#mcFilterToggle').click();
+    await page.locator('#mcSubject').selectOption('Г');
+    await page.setViewportSize({width:1100,height:850});
+    await expect(page.locator('#mcFiltersPanel')).toBeHidden();
+    await expect(page.locator('.mc-toolbar #mcSubject')).toHaveValue('Г');
+    await expect(page.locator('#mcSeriesSelect')).toHaveValue(key);
+    await expect(page.locator('#statsContainer button')).toHaveCount(5);
+    await expect(page.locator('#mcSeriesRow label')).toHaveText('Серия');
+    await page.setViewportSize({width:320,height:844});
+    await expect(page.locator('#mcActiveFilters button')).toHaveCount(1);
+    await page.locator('#mcFilterToggle').click();
+    await page.locator('#mcResetFilters').click();
+    await expect(page.locator('#tasksContainer .task-card')).toHaveCount(12);
+    await page.locator('#mcPhoneGrade').selectOption('grade-summer-9-10');
+    await expect(page.locator('#statsContainer')).toBeHidden();
+    await expect(page.locator('#mcSeriesRow')).toBeHidden();
+    await expect(page.locator('#mcGradeLabel')).toHaveText('Лето 9–10');
+    await page.locator('#mcFilterToggle').click();
+    await page.locator('#statusFilter').selectOption('topic-mayskie');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#mcActiveFilters button')).toContainText('Майские сборы');
     expect(errors).toEqual([]);
 });
 
@@ -1353,8 +1441,7 @@ test('mobile compact controls fit and keep one task column in both themes', asyn
         const cards = await page.locator('#tasksContainer .task-card').evaluateAll(nodes => nodes.slice(0, 2).map(n => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width }; }));
         expect(cards[0].x).toBe(cards[1].x);
         expect(cards[1].y).toBeGreaterThan(cards[0].y);
-        // Explicit series add one compact heading while the first card stays above the fold.
-        expect(cards[0].y).toBeLessThan(570);
+        expect(cards[0].y).toBeLessThan(195);
         expect(await page.locator('.mc-series-divider').first().evaluate(el=>el.getBoundingClientRect().height)).toBeLessThan(40);
         await expect(page.locator('#mcSearchScope')).toBeHidden();
         await page.locator('#mcFilterToggle').click();
@@ -1436,12 +1523,17 @@ for (const dark of [false, true]) test(`camp menu order and proportional three-d
         expect(typography.numeric).not.toContain('tabular-nums');
         expect(typography.spacing).toBe('normal');
         expect(typography.whitespace).toBe('nowrap');
-        const box = await active.boundingBox();
+        const box = await (width <= 768 ? page.locator('#mcPhoneGrade') : active).boundingBox();
+        if (width <= 768) {
+            await expect(page.locator('#mcGradeLabel')).toHaveText('Лагерь 9');
+            expect(await page.locator('#mcPhoneGrade option').evaluateAll(els=>els.map(el=>el.value))).toEqual(order);
+        }
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x+box.width).toBeLessThanOrEqual(width);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
         expect(await page.evaluate(()=>allTasks.filter(t=>t.grade==='grade-camp-2026'&&t.status==='Р').length)).toBe(133);
         await page.screenshot({path:info.outputPath(`camp-menu-${width}.png`)});
+        if (width <= 768) await page.locator('#mcOpenSearch').click();
         await page.locator('#searchInput').fill('120');
         await expect(page.locator('#tasksContainer .task-card')).toHaveCount(1);
         await expect(page.locator('#tasksContainer .task-number-label')).toHaveText('Задача 120');
@@ -1462,7 +1554,7 @@ test('camp is a separate archive with original ascending numbers, additions and 
     await expect(page.locator('#mcSidebarGrade')).toHaveValue('grade-camp-2026');
     await expect(page.locator('#allTasksTitle')).toHaveText('Лагерь 9 — все задачи');
     expect(await page.locator('#tasksContainer .task-number-label').allTextContents()).toEqual(['Задача 1','Задача 134']);
-    const active = await page.locator('#gradeSwitcher [data-grade="grade-camp-2026"]').boundingBox();
+    const active = await page.locator('#mcPhoneGrade').boundingBox();
     expect(active.x).toBeGreaterThanOrEqual(0);
     expect(active.x+active.width).toBeLessThanOrEqual(320);
     await expect(page.locator('#mcSeriesSelect option')).toHaveCount(3);
@@ -1473,6 +1565,7 @@ test('camp is a separate archive with original ascending numbers, additions and 
     const key = await page.locator('#tasksContainer .task-card').getAttribute('data-solved-key');
     expect(key).toMatch(/^series__/);
     await page.locator('#mcSeriesSelect').selectOption('');
+    await page.locator('#mcOpenSearch').click();
     await page.locator('#searchInput').fill('134');
     await expect(page.locator('#tasksContainer .task-card')).toHaveCount(1);
     await expect(page.locator('#tasksContainer .task-number-label')).toHaveText('Задача 134');
@@ -1482,16 +1575,19 @@ test('camp is a separate archive with original ascending numbers, additions and 
     expect(errors).toEqual([]);
 });
 
-for (const old of [false, true]) test(`mobile section header sticks without an obsolete search offset, legacy=${old}`, async ({ page }, info) => {
+for (const old of [false, true]) test(`mobile header keeps navigation and reveals tools on upward scroll, legacy=${old}`, async ({ page }, info) => {
     const errors = await setup(page, { dark: true, old });
     for (const width of [320, 390, 768]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto('/matcenter.html?grade=grade-9&view=reading');
         await ready(page);
-        const header = page.locator('#all-tasks .part-title-row');
+        const header = page.locator('#mcPhone .mc-phone-top');
+        const tools = page.locator('#mcPhone .mc-phone-tools');
+        await expect(page.locator('#all-tasks .part-title-row')).toBeHidden();
         for (const top of [1000, 1600, 1100]) {
             await page.evaluate(y => window.scrollTo(0, y), top);
             await expect.poll(async () => Math.abs((await header.boundingBox()).y)).toBeLessThanOrEqual(1);
+            await expect(tools).toHaveCSS('opacity',top===1100?'1':'0');
             const box = await header.boundingBox();
             expect(box.x).toBeGreaterThanOrEqual(0);
             expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
@@ -1502,7 +1598,8 @@ for (const old of [false, true]) test(`mobile section header sticks without an o
         await expect(page.locator('#mcSidebarGrade')).toBeVisible();
         await page.evaluate(() => closeMobileMenu());
         await page.evaluate(() => window.scrollTo(0, 0));
-        await expect.poll(async () => (await header.boundingBox()).y).toBeGreaterThan(100);
+        await expect(tools).toHaveCSS('opacity','1');
+        await expect(header).toBeInViewport({ratio:1});
     }
     expect(errors).toEqual([]);
 });
