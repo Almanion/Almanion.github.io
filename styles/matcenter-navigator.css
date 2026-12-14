@@ -45,14 +45,15 @@ body.mc-nav-ready .tasks-container .task-card.mc-focused .task-description .task
 .mc-map-title strong { font-weight:650; color:var(--mc-ink); overflow-wrap:anywhere; }
 #mcNumbers { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
 .mc-nav-ready #mcNumbers button {
+    justify-content:center; text-align:center;
     color:var(--mc-ink); background:var(--mc-bg); border:1px solid var(--mc-line);
     font-size:.88rem; font-weight:550; min-width:0; padding:0 !important;
     font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
 }
 .mc-nav-ready #mcNumbers .mc-reviewed { color:var(--mc-muted); }
 .mc-nav-ready #mcNumbers .mc-done { color:var(--mc-green); background:var(--mc-mint); border-color:transparent; }
-.mc-nav-ready #mcNumbers .mc-partial { background:linear-gradient(90deg,var(--mc-mint) 50%,var(--mc-bg) 50%); }
-.mc-nav-ready #mcNumbers [aria-current=true] { box-shadow:inset 0 0 0 1.5px var(--mc-accent); color:var(--mc-accent); }
+.mc-nav-ready #mcNumbers .mc-partial { background:linear-gradient(90deg,var(--mc-mint) var(--mc-part),var(--mc-bg) var(--mc-part)); }
+.mc-nav-ready #mcNumbers [aria-current=true] { box-shadow:inset 0 0 0 1.5px var(--mc-accent) !important; color:var(--mc-accent); }
 .mc-map-key { display:flex; flex-wrap:wrap; gap:6px 15px; color:var(--mc-muted); font-size:.76rem; margin:11px 3px 14px; }
 .mc-map-key span::before { content:""; display:inline-block; margin-right:6px; width:10px; height:10px; border-radius:50%; background:var(--mc-green); }
 .mc-map-key span+span::before { background:linear-gradient(90deg,var(--mc-green) 50%,var(--mc-line) 50%); }
@@ -79,7 +80,7 @@ body.mc-nav-ready .tasks-container .task-card.mc-focused .task-description .task
 .mc-nav-ready .mc-type-scale { order:1; }
 .mc-nav-ready .mc-type-scale button { margin:0; }
 .mc-nav-ready #mcPhone:not([hidden]) ~ .matcenter-stats-section #mcDesktopModes { display:none; }
-.mc-nav-ready #mcUndo[hidden] { display:none; }
+.mc-nav-ready :is(#mcUndo,#mcNavigator,#mcContinue,#mcNext,#mcChooseNumber)[hidden] { display:none !important; }
 .mc-nav-ready #mcGradeButton,.mc-nav-ready #mcChooseNumber { display:none; }
 body.mc-nav-ready #mcNavigator { display:none; }
 .mc-nav-ready .mc-filter-toggle.mc-filtered { color:var(--mc-accent); background:var(--mc-highlight); }
@@ -119,6 +120,12 @@ body.mc-nav-ready #mcNavigator { display:none; }
     .mc-desk-bar #mcSeriesSelect option { white-space:normal; }
     body.mc-nav-ready .mc-desk-bar .mc-toolbar { flex:1 1 270px; margin:0; display:contents; }
     body.mc-nav-ready .mc-desk-bar .mc-search { margin-left:auto; flex:1 1 200px; max-width:370px; }
+    .mc-desk-bar .mc-search:focus-within { outline:2px solid var(--mc-accent); outline-offset:1px; }
+    .mc-desk-bar .mc-search input:focus { outline:none !important; }
+    .mc-desk-bar .mc-search:not(:focus-within):has(input:placeholder-shown)::after {
+        content:"Ctrl K"; color:var(--mc-muted); border:1px solid var(--mc-line); border-radius:5px;
+        margin-right:10px; white-space:nowrap; padding:2px 6px; font-size:.75rem; pointer-events:none;
+    }
     body.mc-nav-ready .mc-desk-bar .mc-filter-toggle {
         display:grid; place-items:center; width:44px; height:44px; padding:11px; border:1px solid var(--mc-line);
         border-radius:10px; background:var(--mc-surface); color:var(--mc-muted); cursor:pointer;
@@ -149,6 +156,7 @@ body.mc-nav-ready #mcNavigator { display:none; }
     body.mc-nav-ready.is-summer-grade #statsContainer .stat-card:nth-child(n+4) { display:none !important; }
 }
 @media screen and (min-width:769px) and (max-width:1100px) {
+    .mc-desk-bar .mc-search::after { display:none; }
     body.mc-nav-ready #mcDesktopModes svg { display:none; }
     body.mc-nav-ready #mcDesktopModes button { padding:0 6px; }
     body.mc-nav-ready .mc-desk-bar { gap:6px; }
@@ -167,6 +175,10 @@ body.mc-nav-ready #mcNavigator { display:none; }
     body.mc-nav-ready #mcNumbers { grid-template-columns:repeat(4,minmax(0,1fr)); }
     .mc-nav-ready.mc-cross-series .mc-sheet-summary button[data-range] { gap:6px; font-size:.9rem; }
     .mc-nav-ready.mc-cross-series .mc-sheet-summary button[data-range]::after { display:none; }
+}
+@media screen and (max-width:360px) {
+    body.mc-nav-ready #mcPhone #statsContainer .stat-card { padding-inline:5px !important; gap:4px; }
+    body.mc-nav-ready #mcPhone #statsContainer #mcFavorites { padding-inline:6px !important; }
 }
 @media screen and (min-width:769px) and (max-width:970px) {
     body.mc-nav-ready .mc-type-scale { display:none; }

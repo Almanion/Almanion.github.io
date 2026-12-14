@@ -353,9 +353,12 @@ function draw(force = false) {
     for (const [i,task] of page.entries()) {
         const b = grid.children[i];
         const fraction = getPersonalTaskSolvedFraction(task);
-        const label = fraction===1?'Решена':fraction?'Решена частично':task.status==='Р'?'Разобрана':'Не решена';
+        const partial = fraction > 0 && fraction < 1;
+        const label = fraction===1?'Решена':partial?'Решена частично, '+formatPersonalSolvedCount(fraction*100)+'%':task.status==='Р'?'Разобрана':'Не решена';
         b.classList.toggle('mc-done',fraction===1);
-        b.classList.toggle('mc-partial',fraction>0 && fraction<1);
+        b.classList.toggle('mc-partial',partial);
+        if (partial) b.style.setProperty('--mc-part',fraction*100+'%');
+        else b.style.removeProperty('--mc-part');
         b.classList.toggle('mc-reviewed',!fraction && task.status==='Р');
         b.setAttribute('aria-current',String(active===b.dataset.key));
         b.setAttribute('aria-label','№ '+task.number+' · '+label);

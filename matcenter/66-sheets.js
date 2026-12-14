@@ -3,6 +3,15 @@
 const MatcenterSheets = (() => {
     const groups = new WeakMap();
     let focused = null;
+    // Reaching the desktop mode switch can scroll the chosen card out of view.
+    // Keep an explicit choice per container, including jumps to the end of a series.
+    const chosenCards = new WeakMap();
+    document.addEventListener('focusin', event => {
+        const card = event.target;
+        if (!card.matches('.task-card[data-task-key]')) return;
+        const group = groups.get(card);
+        if (group) chosenCards.set(group.session.container,card);
+    });
     const modes = [['reading','Чтение'], ['compact','Список'], ['focus','Фокус']];
     const icons = {
         reading: 'M12 5Q8 2 2 4v15q6-2 10 1 4-3 10-1V4q-6-2-10 1v15',
@@ -113,7 +122,9 @@ const MatcenterSheets = (() => {
         const cards = root.querySelectorAll('.task-card[data-task-key]');
         const card = focused?.card || Array.from(cards).find(el=>el.getBoundingClientRect().bottom > top) || cards[0];
         if (mode === 'focus') {
-            if (card) focusCard(card);
+            const chosen = chosenCards.get(root);
+            if (chosen && root.contains(chosen) && !chosen.classList.contains('mc-folded')) focusCard(chosen);
+            else if (card) focusCard(card);
             return;
         }
         const wasFocused = !!focused;
@@ -307,6 +318,7 @@ const MatcenterSheets = (() => {
         nav.className = 'mc-focus-pages';
         nav.setAttribute('aria-label','Перейти к задаче');
         focused = {card,group,nav,tasks,index,wasOpen:card.classList.contains('open')};
+        chosenCards.set(session.container,card);
         MatcenterNavigator?.schedule();
         header.classList.add('mc-focused');
         card.classList.add('mc-focused');
@@ -357,6 +369,7 @@ const MatcenterSheets = (() => {
     }
 
     function clean(session) {
+        chosenCards.delete(session.container);
         session.previewObserver?.disconnect();
         if (focused?.group.session === session) exitFocus();
     }

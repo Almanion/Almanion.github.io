@@ -1749,12 +1749,18 @@ test('navigator jumps within the series, skips reviewed tasks and preserves loca
     expect((await first.boundingBox()).y).toBeLessThan(220);
     await page.locator('#mcNext').click();
     await expect(page.locator('.task-card[data-number="281"]')).toBeFocused();
+    await page.locator('#mcNumbers button').last().click();
+    await expect(page.locator('.task-card[data-number="290"]')).toBeFocused();
+    await page.locator('#mcDesktopModes [data-mode=focus]').click();
+    await expect(page.locator('.task-card.mc-focused')).toHaveAttribute('data-number','290');
+    await page.keyboard.press('Escape');
     const card = page.locator('#tasksContainer .task-card[data-number="284"]');
     const target = page.locator('#mcNumbers button').filter({hasText:'284'});
     await target.click();
     await expect(card).toBeFocused();
     await card.locator('.mc-task-part').first().click();
     await expect(target).toHaveClass(/mc-partial/);
+    await expect(target).toHaveAccessibleName(/50%/);
     await card.locator('.mc-save-task').click();
     await page.locator('#mcFavorites').click();
     await expect(page.locator('#tasksContainer .task-card')).toHaveCount(1);
@@ -1816,6 +1822,7 @@ test('navigator phone map, type size and focus swipes work together', async ({pa
     const panel = page.locator('#mcNumbersPanel');
     await page.locator('#tasksContainer .mc-series-divider button').click();
     await expect(panel).toBeVisible();
+    await expect(panel.locator('#mcNumbers button').first()).toHaveCSS('justify-content','center');
     await page.keyboard.press('Escape');
     await page.locator('#mcChooseNumber').click();
     await panel.locator('#mcNumbers button').filter({hasText:'284'}).click();

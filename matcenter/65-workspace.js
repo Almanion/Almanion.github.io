@@ -222,7 +222,10 @@ function restoreMatcenterReadingPlace(container) {
             if (matcenterPendingPlace !== pending || session.cancelled) return;
             const offset = pending.explicit ? Math.max(80, MatcenterPhone?.height() || 0) : Number(pending.offset) || 0;
             window.scrollTo({ top: Math.max(0, window.scrollY + card.getBoundingClientRect().top - offset), behavior: 'instant' });
-            if (pending.explicit) card.focus({ preventScroll: true });
+            if (pending.explicit) {
+                card.focus({ preventScroll: true });
+                MatcenterNavigator?.schedule();
+            }
             matcenterPendingPlace = null;
         });
     });
