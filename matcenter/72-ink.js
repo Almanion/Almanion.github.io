@@ -1,11 +1,10 @@
 // Each completed stroke is [colour, width, x0, y0, x1, y1, ...].
 // Keep the original proportions when the board is resized or rotated.
 const icons = {
-    pen:'M4 20l5-1 12-12-4-4L5 15zM14 6l4 4',
     eraser:'M4 15a2 2 0 0 1 0-3l9-9a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L12 20H9zM8 8l9 8M12 20h9',
     undo:'M9 5l-6 6 6 6M4 11h10a7 7 0 0 1 7 7',
     redo:'M15 5l6 6-6 6M20 11H10a7 7 0 0 0-7 7',
-    clear:'M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6'
+    clear:'M4 6.5h16M9.5 3.5h5M6 6.5l.8 12a2 2 0 0 0 2 1.8h6.4a2 2 0 0 0 2-1.8l.8-12'
 };
 const colours = ['--mc-ink','--mc-ink-blue','--mc-ink-red'];
 
@@ -28,7 +27,10 @@ export function ink(canvas,tools,initial,change) {
         b.type='button';
         b.title=label;
         b.setAttribute('aria-label',label);
-        b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[icon]+'"/></svg>';
+        b.className='mc-ink-'+icon;
+        const shape=icon==='colour' ? '<circle cx="12" cy="12" r="7.5" fill="currentColor" stroke="none"/>'+
+            '<circle cx="12" cy="12" r="11" stroke-width="1.7"/>' : '<path d="'+icons[icon]+'"/>';
+        b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+shape+'</svg>';
         b.onclick=callback;
         tools.append(b);
         return b;
@@ -39,7 +41,7 @@ export function ink(canvas,tools,initial,change) {
         canvas.classList.toggle('mc-erasing',i===3);
     }
     ['Перо','Синее перо','Красное перо','Ластик'].forEach((label,i)=>{
-        const b = tool(label,i===3?'eraser':'pen',()=>choose(i));
+        const b = tool(label,i===3?'eraser':'colour',()=>choose(i));
         if (i<3) b.style.setProperty('--swatch','var('+colours[i]+')');
         choices.push(b);
     });

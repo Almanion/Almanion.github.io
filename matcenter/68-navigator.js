@@ -34,7 +34,7 @@ function read(name) {
 let board, boardRequest=0, boardOwner;
 async function useBoard(action) {
     try {
-        board ??= await import('./71-board.js?v=20261214-1');
+        board ??= await import('./71-board.js?v=20261214-2');
         await action(board);
     } catch (error) {
         console.warn('Не загрузилась доска',error);

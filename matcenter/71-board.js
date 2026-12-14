@@ -1,7 +1,13 @@
-import {ink} from './72-ink.js?v=20261214-1';
+import {ink} from './72-ink.js?v=20261214-2';
 import * as db from './73-drawing-store.js?v=20261214-1';
 
-const warning='Рисунки сохраняются только в этом браузере без шифрования. 1000 точек занимают около 10 КБ. До 1 МБ на задачу и до 20 МБ на профиль. Очистка данных сайта удалит рисунки.';
+const storageInfo=`
+    <p class="mc-privacy">Рисунки хранятся только в этом браузере, без шифрования. Очистка данных сайта удалит их.</p>
+    <dl class="mc-usage">
+        <div><dt>за 1000 точек</dt><dd>≈ 10 КБ</dd></div>
+        <div><dt>на задачу</dt><dd>до 1 МБ</dd></div>
+        <div><dt>на профиль</dt><dd>до 20 МБ</dd></div>
+    </dl>`;
 const drafts = new Map();
 let active, manager, pending=Promise.resolve(), owner, mode;
 
@@ -32,7 +38,7 @@ function status(board) {
     board.consent.hidden=['device','memory','paused'].includes(mode);
     board.label.textContent = board.error || (board.busy ? 'Сохранение…' :
         mode==='device' ? 'На устройстве · '+size(board.bytes) :
-        mode==='memory' || mode==='paused' ? 'До перезагрузки' : 'Без сохранения');
+        mode==='memory' || mode==='paused' ? 'До перезагрузки' : 'Настройки');
     board.label.classList.toggle('has-error',!!board.error);
 }
 
@@ -86,7 +92,14 @@ export async function open(card,task) {
     root.className='mc-board';
     root.setAttribute('aria-label','Доска для решения задачи '+meta.number);
     root.innerHTML='<div class="mc-board-head"><strong>Черновик</strong><button type="button" class="mc-board-label" aria-haspopup="dialog"></button></div>'+
-        '<div class="mc-board-consent" hidden><p></p><div></div></div>'+
+        `<div class="mc-board-consent" role="group" aria-labelledby="mcSaveQuestion" hidden>
+            <strong id="mcSaveQuestion">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l3-8h12l3 8M6.5 16.5h.01m3.5 0h.01"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>
+                Сохранять рисунки?
+            </strong>
+            ${storageInfo}
+            <div class="mc-consent-actions"></div>
+        </div>`+
         '<div class="mc-board-pad"><div class="mc-board-tools" role="group" aria-label="Инструменты рисования"></div>'+
         '<canvas tabindex="0" aria-label="Доска для рисования"></canvas></div>';
     const canvas=root.querySelector('canvas');
@@ -95,9 +108,11 @@ export async function open(card,task) {
     const label=root.querySelector('.mc-board-label');
     label.title='Управление рисунками';
     label.onclick=manage;
-    consent.querySelector('p').textContent=warning+' Без сохранения черновик исчезнет при перезагрузке.';
-    consent.querySelector('div').append(button('Сохранять на устройстве',()=>setMode('device')),
-        button('Без сохранения',()=>setMode('memory')));
+    const save=button('Сохранять',()=>setMode('device'));
+    save.setAttribute('aria-label','Сохранять на устройстве');
+    const temporary=button('До перезагрузки',()=>setMode('memory'));
+    temporary.title='Без сохранения на устройстве';
+    consent.querySelector('.mc-consent-actions').append(save,temporary);
     root.addEventListener('click',e=>e.stopPropagation());
     const board=active={meta,root,label,consent,version:0,bytes:0};
     card.append(root);
@@ -167,7 +182,7 @@ export function manage() {
     dialog.id='mcBoardManager';
     dialog.setAttribute('aria-labelledby','mcBoardTitle');
     dialog.innerHTML='<div class="mc-board-title"><h2 id="mcBoardTitle">Рисунки на устройстве</h2><button type="button" aria-label="Закрыть">×</button></div>'+
-        '<p></p><label><input type="checkbox"> Сохранять рисунки в этом браузере</label>'+
+        storageInfo+'<label><input type="checkbox"> Сохранять рисунки в этом браузере</label>'+
         '<p class="mc-board-info"></p><strong role="status"></strong><div class="mc-board-list"></div>';
     const user=owner;
     const toggle=dialog.querySelector('input');
@@ -175,7 +190,6 @@ export function manage() {
     const usage=dialog.querySelector('strong');
     const list=dialog.querySelector('.mc-board-list');
     dialog.querySelector('button').onclick=()=>dialog.close();
-    dialog.querySelector('p').textContent=warning;
     toggle.checked=mode==='device';
     toggle.onchange=()=>{
         setMode(toggle.checked ? 'device' : 'memory');

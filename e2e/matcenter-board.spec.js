@@ -140,8 +140,19 @@ test('favorites retry offline edits and a stale local list cannot resurrect a re
 test('drawing without consent is temporary, resizes and supports history on a narrow phone',async({page:p})=>{
     const errors=await open(p,320);
     await focus(p);
-    await expect(p.locator('.mc-board-consent')).toContainText('До 1 МБ на задачу и до 20 МБ');
-    await p.getByRole('button',{name:'Без сохранения',exact:true}).last().click();
+    const notice=p.locator('.mc-board-consent');
+    await expect(notice).toContainText('без шифрования');
+    await expect(notice.locator('dt')).toHaveText(['за 1000 точек','на задачу','на профиль']);
+    await expect(notice.locator('dd')).toHaveText(['≈ 10 КБ','до 1 МБ','до 20 МБ']);
+    expect(await notice.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(0);
+    await notice.getByRole('button',{name:'До перезагрузки'}).click();
+    await expect(notice).toBeHidden();
+    const colours=p.locator('.mc-board-tools .mc-ink-colour');
+    await expect(colours.locator('svg circle:first-child')).toHaveCount(3);
+    await expect(colours.first().locator('circle:last-child')).toBeVisible();
+    await colours.nth(1).click();
+    await expect(colours.first()).toHaveAttribute('aria-pressed','false');
+    await expect(colours.nth(1)).toHaveAttribute('aria-pressed','true');
     await draw(p);
     expect(await hasInk(p)).toBe(true);
     await p.locator('.mc-board-tools [title="Отменить"]').click();
