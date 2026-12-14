@@ -135,7 +135,15 @@
         if (/числ|делит|кратн|неравенств|уравнени|многочлен|прогресси|функци|последовательност|\\(?:frac|sqrt|sum|prod|ge|le)|[=<>≥≤]/.test(s)) return 'АТЧ';
         return 'Др';
     }
-    const api = { series, seriesKey, identity, seriesList, initialGrade, matches, normalize, date, parts, subjects, subject, autoSubject };
+    function parseQuery(value) {
+        const raw = text(value);
+        const prefix = raw.match(/^(\S+)\s+(.+)$/);
+        // A lowercase «к» is usually a preposition, not a combinatorics filter.
+        const code = prefix && Object.keys(subjects).find(key => key === prefix[1] ||
+            (key.length > 1 && normalize(key) === normalize(prefix[1])));
+        return {subject:code || '', text:normalize(code ? prefix[2] : raw)};
+    }
+    const api = { series, seriesKey, identity, seriesList, initialGrade, matches, parseQuery, normalize, date, parts, subjects, subject, autoSubject, stem };
     root.MatcenterWorkspaceModel = api;
     if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

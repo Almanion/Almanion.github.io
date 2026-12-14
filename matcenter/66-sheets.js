@@ -27,7 +27,7 @@ const MatcenterSheets = (() => {
         const mode = matcenterReadingMode ? 'reading' : 'compact';
         MatcenterPhone?.syncMode(focused ? 'focus' : mode);
         document.querySelectorAll('.mc-sheet-modes button').forEach(b => {
-            const active = b.closest('.mc-focused') ? 'focus' : mode;
+            const active = focused && b.closest('#mcDesktopModes,.mc-focused') ? 'focus' : mode;
             b.setAttribute('aria-pressed', String(b.dataset.mode === active));
         });
     }
@@ -53,6 +53,11 @@ const MatcenterSheets = (() => {
         if (key) {
             const name = title.textContent;
             const toggle = button(name, () => {
+                if (MatcenterNavigator && MatcenterPhone?.enabled() && matcenterSelectedSeries === key &&
+                    !document.body.classList.contains('mc-cross-series')) {
+                    document.getElementById('mcChooseNumber').click();
+                    return;
+                }
                 if (focused?.group === group) exitFocus();
                 fold(group, !header.classList.contains('mc-folded'));
             });
@@ -69,12 +74,19 @@ const MatcenterSheets = (() => {
         } else {
             header.classList.add('mc-no-series');
         }
+        if (!MatcenterNavigator) header.append(createModes(group));
+        return header;
+    }
+
+    function createModes(group) {
+        const header = group?.header;
         const controls = document.createElement('div');
         controls.className = 'mc-sheet-modes';
         controls.setAttribute('role','group');
         controls.setAttribute('aria-label','Вид задач');
         for (const [mode, label] of modes) {
             const b = button(label, () => {
+                if (!group) return selectMode(mode);
                 if (mode === 'focus') {
                     if (focused?.group === group) return;
                     const first = Array.from(group.nodes).find(node => node.dataset.taskKey);
@@ -92,8 +104,24 @@ const MatcenterSheets = (() => {
             b.setAttribute('aria-pressed', String(mode === (matcenterReadingMode ? 'reading' : 'compact')));
             controls.append(b);
         }
-        header.append(controls);
-        return header;
+        return controls;
+    }
+
+    function selectMode(mode) {
+        const root = document.getElementById(getContainerIdForFilter());
+        const top = MatcenterPhone?.height() || 0;
+        const cards = root.querySelectorAll('.task-card[data-task-key]');
+        const card = focused?.card || Array.from(cards).find(el=>el.getBoundingClientRect().bottom > top) || cards[0];
+        if (mode === 'focus') {
+            if (card) focusCard(card);
+            return;
+        }
+        const wasFocused = !!focused;
+        const offset = card?.getBoundingClientRect().top;
+        setMatcenterReadingMode(mode);
+        if (card && (wasFocused || window.scrollY > 0)) {
+            window.scrollBy({top:card.getBoundingClientRect().top - (wasFocused ? top : Math.max(top,offset)),behavior:'instant'});
+        }
     }
 
     function updateProgress(root = document) {
@@ -193,6 +221,7 @@ const MatcenterSheets = (() => {
             return;
         }
         el.dataset.typeset = 'true';
+        MatcenterNavigator?.highlightSoon();
         const inner = el.querySelector('.task-description-inner');
         const parts = new Set(Array.from(card.querySelectorAll('.mc-task-part'),b=>b.dataset.part));
         if (parts.size) {
@@ -252,6 +281,7 @@ const MatcenterSheets = (() => {
 
     function exitFocus() {
         if (!focused) return;
+        MatcenterNavigator?.schedule();
         const {group,card,nav,wasOpen} = focused;
         focused = null;
         group.session.container.classList.remove('mc-focusing');
@@ -277,6 +307,7 @@ const MatcenterSheets = (() => {
         nav.className = 'mc-focus-pages';
         nav.setAttribute('aria-label','Перейти к задаче');
         focused = {card,group,nav,tasks,index,wasOpen:card.classList.contains('open')};
+        MatcenterNavigator?.schedule();
         header.classList.add('mc-focused');
         card.classList.add('mc-focused');
         card.querySelector('.mc-number-focus').setAttribute('aria-label','Вернуться к серии');
@@ -333,7 +364,7 @@ const MatcenterSheets = (() => {
         if (!focused || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
             e.target.closest('input, textarea, select, [contenteditable]') ||
             document.querySelector('.status-dropdown, dialog[open], .hint-modal.active, .auth-modal.active')) return;
-        if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && focused.nav.contains(e.target)) {
+        if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('#sidebar, #mcPhone, .mc-toolbar')) {
             e.preventDefault();
             const {group,tasks,index} = focused;
             goTo(group.session,tasks[index + (e.key === 'ArrowRight' ? 1 : -1)]);
@@ -344,5 +375,24 @@ const MatcenterSheets = (() => {
             card.querySelector('.mc-number-focus').focus();
         }
     });
-    return {heading,decorate,paintSubject,typeset,attach,removed,clean,syncModes,focusCard,exitFocus,updateProgress,reveal};
+    let swipe;
+    document.addEventListener('touchstart', event => {
+        swipe = null;
+        if (!focused || event.touches.length !== 1 || !focused.card.contains(event.target) ||
+            event.target.closest('button,a,input,select,.mc-long-formula,.katex-display,.task-hint')) return;
+        const area = event.target.closest('.task-description-inner');
+        if (area && area.scrollWidth > area.clientWidth + 1) return;
+        const {clientX:x,clientY:y} = event.touches[0];
+        if (x > 24 && x < window.innerWidth - 24) swipe = {x,y,focused};
+    }, {passive:true});
+    document.addEventListener('touchend', event => {
+        if (!swipe || focused !== swipe.focused || !window.getSelection()?.isCollapsed) return;
+        const dx = event.changedTouches[0].clientX - swipe.x;
+        const dy = event.changedTouches[0].clientY - swipe.y;
+        swipe = null;
+        if (Math.abs(dx) >= 70 && Math.abs(dx) > 2.5 * Math.abs(dy)) {
+            goTo(focused.group.session,focused.tasks[focused.index + (dx < 0 ? 1 : -1)]);
+        }
+    }, {passive:true});
+    return {heading,decorate,paintSubject,typeset,attach,removed,clean,syncModes,focusCard,exitFocus,updateProgress,reveal,goTo,createModes,selectMode};
 })();

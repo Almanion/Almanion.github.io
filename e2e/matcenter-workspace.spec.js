@@ -72,6 +72,7 @@ async function setup(page, options = {}) {
 async function ready(page) {
     await expect(page.locator('#authOverlay')).toBeHidden();
     await expect(page.locator('#tasksContainer .task-card').first()).toBeVisible();
+    await expect(page.locator('body')).toHaveClass(/mc-nav-ready/);
 }
 
 const mobileMenuToggle = page => page.locator('#expBottomNav [aria-controls="sidebar"]:visible, #menuToggle:visible').first();
@@ -645,7 +646,7 @@ for (const dark of [false,true]) test(`real KaTeX renders legacy indices and del
         expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
         await page.screenshot({path:info.outputPath(`real-math-${width}.png`)});
         await openMatcenterMenu(page);
-        await page.locator('[data-mc-view="compact"]').click();
+        await page.locator(width>768?'#mcDesktopModes [data-mode=compact]':'[data-mc-view="compact"]').click();
         await legacyCard.locator('.task-condition-toggle').click();
         await expect(legacyCard.locator('.katex')).toHaveCount(3);
     }
@@ -743,7 +744,7 @@ test('dropdowns have themed pickers, keyboard selection and fit mobile viewport'
         await page.goto('/matcenter.html?grade=grade-10');
         await ready(page);
         const select = page.locator('#mcSearchScope');
-        if (width <= 768) await page.locator('#mcFilterToggle').click();
+        await page.locator('#mcFilterToggle').click();
         await select.click();
         await expect(select).toHaveJSProperty('value', 'section');
         expect(await select.evaluate(el => el.matches(':open'))).toBe(true);
@@ -827,7 +828,7 @@ test('compact layout, opt-in series, legacy progress, reading and exact archive 
     await page.locator('#mcSeriesSelect').selectOption(JSON.stringify(['grade-10', 0, '2026-1']));
     await expect(page.locator('#tasksContainer .task-card')).toHaveCount(3);
     await expect(page.locator('#solvedTotal')).toHaveText('3');
-    await page.locator('[data-mc-view="reading"]').click();
+    await page.locator('#mcDesktopModes [data-mode=reading]').click();
     await expect(page.locator('#tasksContainer .task-card.open')).toHaveCount(3);
     const firstFormula = page.locator('#tasksContainer .task-description').first().locator('.katex');
     await expect(firstFormula).toBeVisible();
@@ -840,11 +841,12 @@ test('compact layout, opt-in series, legacy progress, reading and exact archive 
     await hintButton.press('Enter');
     await expect(firstTask.locator('.task-hint')).toHaveText('Не открывать автоматически');
     await expect(firstTask.locator('.task-hint')).toBeVisible();
-    await page.locator('[data-mc-view="compact"]').click();
+    await page.locator('#mcDesktopModes [data-mode=compact]').click();
     await expect(page.locator('#tasksContainer .task-card.open')).toHaveCount(0);
     await firstTask.getByRole('button', { name: 'Скрыть подсказку' }).click();
     await expect(firstTask.locator('.task-hint')).toBeHidden();
     await page.locator('#searchInput').fill('№12');
+    await page.locator('#mcFilterToggle').click();
     await page.locator('#mcSearchScope').selectOption('archive');
     await expect(page.locator('#tasksContainer .task-card')).toHaveCount(3);
     await expect(page.locator('#tasksContainer .mc-task-context')).toHaveCount(0);
@@ -855,6 +857,7 @@ test('compact layout, opt-in series, legacy progress, reading and exact archive 
     await expect(page.locator('.no-results-message')).toBeVisible();
     await page.locator('.no-results-clear').click();
     await expect(page.locator('#tasksContainer .task-card')).toHaveCount(3);
+    await page.locator('#mcGradeButton').click();
     await page.locator('#gradeSwitcher [data-grade="grade-9"]').click();
     await expect(page.locator('#mcSeriesSelect')).toBeHidden();
     await expect(page.locator('#mcPrintButton')).toBeEnabled();
@@ -867,6 +870,7 @@ test('compact layout, opt-in series, legacy progress, reading and exact archive 
     await expect(page.locator('#tasksContainer .task-solved-check')).toHaveAttribute('aria-pressed', 'false');
     await page.locator('#searchInput').fill('окружность');
     await expect(page.locator('#mcResultSummary')).toContainText('130');
+    await page.locator('#mcGradeButton').click();
     await page.locator('#gradeSwitcher [data-grade="grade-10"]').click();
     await page.screenshot({ path: info.outputPath('desktop.png') });
     expect(errors).toEqual([]);
@@ -1020,7 +1024,7 @@ test('Решать combines classroom status with personal progress and keeps un
     await page.locator('#tasksContainer .task-card').filter({hasText:'Условие 280'}).locator('.task-solved-check').click();
     await expect(counter).toHaveText('4');
     await openMatcenterMenu(page);
-    await page.locator('#sidebar a[href="#to-solve"]').click();
+    await page.locator('#statsContainer [data-filter="to-solve"]').click();
     await expect(page).toHaveURL(/filter=to-solve/);
     const cards = page.locator('#toSolveContainer .task-card');
     const numbers = cards.locator('.task-number-label');
@@ -1265,19 +1269,20 @@ for (const width of [320,390,1440]) test('series, types, previews, progress and 
     const root=page.locator('#tasksContainer');
     const head=root.locator('.mc-sheet-head'), cards=root.locator('.task-card');
     await expect(cards.locator('.mc-subject')).toHaveText(['Г','Г','Г','АТЧ','АТЧ']);
-    await expect(head.locator('[data-mode=reading]')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('#mcDesktopModes [data-mode=reading]')).toHaveAttribute('aria-pressed','true');
     await expect(cards.nth(1).locator('.mc-part-start')).toHaveCount(3);
     await cards.nth(1).locator('.mc-task-part').first().click();
     await expect(head.locator('output')).toHaveText('0,33 из 5 · 6,67%');
     const desktop = width > 768;
     if (desktop) {
         const title=await head.locator('.mc-series-divider').boundingBox();
-        const modes=await head.locator('.mc-sheet-modes').boundingBox();
+        const modes=await page.locator('#mcDesktopModes').boundingBox();
         const progress=await head.locator('output').boundingBox();
-        expect(Math.abs(title.y+title.height/2-modes.y-modes.height/2)).toBeLessThan(2);
+        expect(modes.y+modes.height).toBeLessThan(title.y);
         expect(progress.x).toBeGreaterThan(title.x+title.width);
-        expect(progress.x+progress.width).toBeLessThan(modes.x);
-        await expect(head.locator('.mc-sheet-modes svg:visible')).toHaveCount(3);
+        const row = await head.boundingBox();
+        expect(progress.x+progress.width).toBeLessThanOrEqual(row.x+row.width+1);
+        await expect(page.locator('#mcDesktopModes svg:visible')).toHaveCount(3);
         await expect(cards.first().locator('.mc-status-text')).toHaveText('Серия');
         await expect(cards.first().locator('.mc-status-flag')).toBeVisible();
         const first=await cards.first().boundingBox(), second=await cards.nth(1).boundingBox();
@@ -1286,7 +1291,7 @@ for (const width of [320,390,1440]) test('series, types, previews, progress and 
     }
     async function setMode(mode) {
         if (!desktop) await page.locator('#mcPhoneView').click();
-        await (desktop ? head : page.locator('#mcViewPanel')).locator('[data-mode='+mode+']').click();
+        await page.locator(desktop?'#mcDesktopModes':'#mcViewPanel').locator('[data-mode='+mode+']').click();
     }
     await setMode('compact');
     const preview=cards.first().locator('.task-description-inner');
@@ -1338,11 +1343,11 @@ for (const width of [320,390,1440]) test('series, types, previews, progress and 
     await setMode('focus');
     await page.setViewportSize({width:1100,height:840});
     await expect(root.locator('.task-card:visible')).toHaveCount(1);
-    await expect(head.locator('[data-mode=focus]')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('#mcDesktopModes [data-mode=focus]')).toHaveAttribute('aria-pressed','true');
     await expect(cards.first()).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(root.locator('.task-card:visible')).toHaveCount(2);
-    await expect(head.locator('[data-mode=reading]')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('#mcDesktopModes [data-mode=reading]')).toHaveAttribute('aria-pressed','true');
     expect(errors).toEqual([]);
 });
 
@@ -1437,7 +1442,7 @@ test('phone series header, numeric jump, search history and filters use the same
     await expect(page.locator('#mcFiltersPanel')).toBeHidden();
     await expect(page.locator('.mc-toolbar #mcSubject')).toHaveValue('Г');
     await expect(page.locator('#mcSeriesSelect')).toHaveValue(key);
-    await expect(page.locator('#statsContainer button')).toHaveCount(5);
+    await expect(page.locator('#statsContainer button')).toHaveCount(6);
     await expect(page.locator('#mcSeriesRow label')).toHaveText('Серия');
     await page.setViewportSize({width:320,height:844});
     await expect(page.locator('#mcActiveFilters button')).toHaveCount(1);
@@ -1485,9 +1490,12 @@ test('home grade default, previous section, browser back and unchanged summer to
     await page.goto('/matcenter.html');
     await ready(page);
     await expect(page.locator('#gradeSwitcher [data-grade="grade-9"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#mcGradeButton').click();
     await page.locator('#gradeSwitcher [data-grade="grade-10"]').click();
+    await page.locator('#mcGradeButton').click();
     await page.locator('#gradeSwitcher [data-grade="grade-summer-9-10"]').click();
-    await expect(page.locator('#statsContainer')).toBeHidden();
+    await expect(page.locator('#statsContainer [data-filter=postponed]')).toBeHidden();
+    await page.locator('#mcFilterToggle').click();
     await expect(page.locator('#mcSeriesSelect')).toBeHidden();
     await expect(page.locator('#mcPrintButton')).toBeEnabled();
     await page.locator('#statusFilter').selectOption('topic-mayskie');
@@ -1547,6 +1555,7 @@ for (const dark of [false, true]) test(`camp menu order and proportional three-d
         expect(typography.numeric).not.toContain('tabular-nums');
         expect(typography.spacing).toBe('normal');
         expect(typography.whitespace).toBe('nowrap');
+        if (width > 768) await page.locator('#mcGradeButton').click();
         const box = await (width <= 768 ? page.locator('#mcPhoneGrade') : active).boundingBox();
         if (width <= 768) {
             await expect(page.locator('#mcGradeLabel')).toHaveText('Лагерь 9');
@@ -1628,9 +1637,9 @@ for (const old of [false, true]) test(`mobile header keeps navigation and reveal
     expect(errors).toEqual([]);
 });
 
-test('sidebar exposes categories, compact grade selection and search on desktop and phone', async ({ page }, info) => {
+test('phone drawer retains categories, compact grade selection and search', async ({ page }, info) => {
     const errors = await setup(page, { dark: true });
-    for (const width of [1440, 390, 320]) {
+    for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto('/matcenter.html?grade=grade-10');
         await ready(page);
@@ -1709,9 +1718,135 @@ test('Matcenter actions and personal progress live in the shared desktop and mob
         await expect(width <= 768 ? mobileMenuToggle(page) : share).toBeFocused();
 
         await openMatcenterMenu(page);
-        await sidebar.getByRole('button', { name: 'Чтение' }).click();
+        await (width <= 768 ? sidebar : page.locator('#mcDesktopModes')).getByRole('button', { name: 'Чтение' }).click();
         await expect(main.locator('.task-card').first()).toHaveClass(/\bopen\b/);
         if (width <= 768) await expect(sidebar).toHaveJSProperty('inert',true);
     }
+    expect(errors).toEqual([]);
+});
+
+async function openNavigator(page, width = 1440) {
+    const yearTasks = Array.from({length:24}, (_,i) => {
+        const number = 267+i, series = number < 279 ? 20 : 21;
+        return {number,grade:'grade-10',taskId:'g10-2026-t'+number,academicYear:'2026/2027',
+            seriesId:'g10-2026-s'+series,seriesTitle:'Серия '+series,status:number===280?'Р':'Н',
+            parts:number===284?['a','b']:[],description:[267,279,284].includes(number)
+                ? 'Окружность и $x^2$.' : 'Условие задачи '+number+'.'};
+    });
+    await page.setViewportSize({width,height:844});
+    const errors = await setup(page,{tasks:[],yearTasks,dark:width>768});
+    const key = model.seriesKey({...yearTasks[12],_endpointIdx:3});
+    await page.goto('/matcenter.html?grade=grade-10&series='+encodeURIComponent(key)+'&view=reading');
+    await ready(page);
+    return errors;
+}
+
+test('navigator jumps within the series, skips reviewed tasks and preserves local favorites', async ({page}) => {
+    const errors = await openNavigator(page);
+    await expect(page.locator('#mcNumbers button')).toHaveCount(12);
+    await expect(page.locator('#mcNext')).toHaveText(/281/);
+    const first = page.locator('#tasksContainer .task-description').first();
+    expect((await first.boundingBox()).y).toBeLessThan(220);
+    await page.locator('#mcNext').click();
+    await expect(page.locator('.task-card[data-number="281"]')).toBeFocused();
+    const card = page.locator('#tasksContainer .task-card[data-number="284"]');
+    const target = page.locator('#mcNumbers button').filter({hasText:'284'});
+    await target.click();
+    await expect(card).toBeFocused();
+    await card.locator('.mc-task-part').first().click();
+    await expect(target).toHaveClass(/mc-partial/);
+    await card.locator('.mc-save-task').click();
+    await page.locator('#mcFavorites').click();
+    await expect(page.locator('#tasksContainer .task-card')).toHaveCount(1);
+    await expect(card.locator('.mc-save-task')).toHaveAttribute('aria-pressed','true');
+    await page.reload();
+    await ready(page);
+    await expect(page.locator('#mcFavorites')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('#tasksContainer .task-card')).toHaveCount(1);
+    await card.locator('.mc-save-task').click();
+    await expect(page.locator('#tasksContainer .task-card')).toHaveCount(0);
+    await expect(page.locator('#tasksContainer')).toContainText('нет избранных задач');
+    expect(errors).toEqual([]);
+});
+
+test('navigator restores previously solved parts after removal from the to-solve list', async ({page}) => {
+    const errors = await openNavigator(page);
+    await page.locator('#statsContainer [data-filter=to-solve]').click();
+    const card = page.locator('#toSolveContainer .task-card[data-number="284"]');
+    await card.locator('.mc-task-part').first().click();
+    await card.locator('.task-solved-check').click();
+    await expect(card).toHaveCount(0);
+    await expect(page.locator('#mcUndo')).toContainText('284');
+    await page.locator('#mcUndo button').click();
+    await expect(card.locator('.mc-task-part').first()).toHaveAttribute('aria-pressed','true');
+    await expect(card.locator('.mc-task-part').last()).toHaveAttribute('aria-pressed','false');
+    await expect(page.locator('#mcUndo')).toBeHidden();
+    await page.reload();
+    await expect(card.locator('.mc-task-part').first()).toHaveAttribute('aria-pressed','true');
+    await expect(card.locator('.mc-task-part').last()).toHaveAttribute('aria-pressed','false');
+    expect(errors).toEqual([]);
+});
+
+test('navigator searches by subject across series, highlights text outside math and jumps by number', async ({page}) => {
+    const errors = await openNavigator(page);
+    await page.keyboard.press('/');
+    const input = page.locator('#searchInput');
+    await expect(input).toBeFocused();
+    await input.fill('Г окружность');
+    const results = page.locator('#tasksContainer .task-card');
+    await expect(results).toHaveCount(2);
+    await expect(results.locator('.katex')).toHaveCount(2);
+    await expect.poll(()=>page.evaluate(()=>CSS.highlights.get('mc-hit')?.size)).toBe(2);
+    await page.locator('#mcFilterToggle').click();
+    await page.locator('#mcSearchScope').selectOption('series');
+    await expect(results).toHaveCount(1);
+    await expect(results).toHaveAttribute('data-number','279');
+    await page.locator('#mcSearchScope').selectOption('section');
+    await input.fill('№ 267');
+    await input.press('Enter');
+    await expect(page.locator('#tasksContainer .task-card[data-number="267"]')).toBeFocused();
+    await expect(input).toHaveValue('');
+    await expect(page.locator('#mcSeriesSelect option:checked')).toHaveText('Серия 20');
+    await expect.poll(()=>page.evaluate(()=>CSS.highlights.has('mc-hit'))).toBe(false);
+    expect(errors).toEqual([]);
+});
+
+test('navigator phone map, type size and focus swipes work together', async ({page}) => {
+    const errors = await openNavigator(page,390);
+    const panel = page.locator('#mcNumbersPanel');
+    await page.locator('#tasksContainer .mc-series-divider button').click();
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.locator('#mcChooseNumber').click();
+    await panel.locator('#mcNumbers button').filter({hasText:'284'}).click();
+    await expect(panel).toBeHidden();
+    const card = page.locator('#tasksContainer .task-card[data-number="284"]');
+    await expect(card).toBeFocused();
+    await page.locator('#mcPhoneView').click();
+    await page.locator('#mcViewPanel .mc-type-scale button').last().click();
+    await expect(page.locator('#mcViewPanel .mc-type-scale')).toContainText('105%');
+    await page.keyboard.press('Escape');
+    await card.locator('.mc-number-focus').click();
+    await card.locator('.task-description-inner').evaluate(el=>{
+        for (const [type,x] of [['touchstart',245],['touchend',60]]) {
+            const event = new Event(type,{bubbles:true});
+            const touches = [{clientX:x,clientY:100}];
+            Object.assign(event,{touches,changedTouches:touches});
+            el.dispatchEvent(event);
+        }
+    });
+    await expect(page.locator('.task-card.mc-focused')).toHaveAttribute('data-number','285');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(errors).toEqual([]);
+});
+
+test('navigator network failure leaves standard grade and reading controls functional', async ({page}) => {
+    const errors = await setup(page);
+    await page.route('**/68-navigator.js*',route=>route.abort());
+    await page.goto('/matcenter.html?grade=grade-10');
+    const head = page.locator('#tasksContainer .mc-sheet-head').first();
+    await expect(page.locator('#gradeSwitcher')).toBeVisible();
+    await head.locator('[data-mode=compact]').click();
+    await expect(head.locator('[data-mode=compact]')).toHaveAttribute('aria-pressed','true');
     expect(errors).toEqual([]);
 });

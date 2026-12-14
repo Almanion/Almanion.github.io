@@ -57,6 +57,7 @@ export default (() => {
             scheduleMatcenterGradeVisibility();
         }
         if (!byId('mcResultSummary').hidden && allTasks.length) runSearch();
+        MatcenterNavigator?.layout();
     }
 
     function search(active) {
@@ -137,32 +138,15 @@ export default (() => {
 
     function chooseMode(mode) {
         view.close();
-        const top = height();
-        const cards = container().querySelectorAll('.task-card[data-task-key]');
-        const card = Array.from(cards).find(el => el.getBoundingClientRect().bottom > top)
-            || container().querySelector('.task-card:not(.mc-folded)');
-        if (mode === 'focus') {
-            if (card) MatcenterSheets.focusCard(card);
-            return;
-        }
-        const wasFocused = card?.classList.contains('mc-focused');
-        const offset = card?.getBoundingClientRect().top;
-        setMatcenterReadingMode(mode);
-        if (card && (wasFocused || window.scrollY > 0)) {
-            window.scrollBy({top:card.getBoundingClientRect().top - (wasFocused ? top : Math.max(top,offset)), behavior:'instant'});
-        }
+        MatcenterSheets.selectMode(mode);
     }
 
     // Only jump when the number identifies a single matching task.
-    function suggest(root, term) {
+    function suggest(root, term, task) {
         if (!enabled() || !matcenterSelectedSeries || !numeric.test(term)) return;
-        const status = byId('statusFilter').value;
-        const subject = byId('mcSubject').value;
-        const matches = getTasksForCurrentFilter({allSeries:true}).filter(task =>
-            MatcenterWorkspaceModel.matches(task,term) && MatcenterWorkspaceModel.seriesKey(task) !== matcenterSelectedSeries &&
-            (!status || task.status === status) && (!subject || MatcenterWorkspaceModel.subject(task) === subject));
-        if (matches.length !== 1) return;
-        const task = matches[0];
+        if (MatcenterWorkspaceModel.seriesKey(task) === matcenterSelectedSeries) return;
+        cancelMatcenterRender(root);
+        delete root.dataset.renderKey;
         const jump = document.createElement('button');
         jump.type = 'button';
         jump.className = 'mc-number-jump';
@@ -174,6 +158,7 @@ export default (() => {
         jump.addEventListener('click', () => goTo(task));
         root.replaceChildren(jump);
         renderLatexInElement(preview);
+        return true;
     }
 
     function goTo(task) {
@@ -223,7 +208,7 @@ export default (() => {
                 openSearch();
             }
         }, true);
-        for (const panel of [filters,view]) {
+        for (const panel of [filters,view,byId('mcNumbersPanel')]) {
             panel.addEventListener('click', event => {
                 if (event.target === panel && event.clientY < panel.getBoundingClientRect().top) panel.close();
             });

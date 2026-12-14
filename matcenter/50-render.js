@@ -194,6 +194,7 @@ function renderNextMatcenterBatch(session) {
     applyPersonalSolvedMarks(fragment);
     restoreTaskCardUiState(fragment, session.uiState);
     session.container.appendChild(fragment);
+    if (typeof MatcenterNavigator !== 'undefined') MatcenterNavigator?.schedule();
     if (typeof restoreMatcenterReadingPlace === 'function') restoreMatcenterReadingPlace(session.container);
 
     if (session.nextIndex < session.tasks.length) appendMatcenterRenderSentinel(session);
@@ -236,6 +237,7 @@ function displayTasks(tasks, containerId = 'tasksContainer') {
             // Показываем дружелюбное empty state с подсказкой "сбросить фильтры".
             const searchInput = document.getElementById('searchInput');
             const hasSearch = searchInput && searchInput.value && searchInput.value.trim().length > 0;
+            const favorites = currentFilter === 'favorites';
             container.innerHTML = `
                 <div class="empty-grade-message">
                     <svg class="empty-grade-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:48px;height:48px;opacity:0.5;">
@@ -243,6 +245,7 @@ function displayTasks(tasks, containerId = 'tasksContainer') {
                         <path d="m21 21-4.3-4.3"/>
                     </svg>
                     <p>${hasSearch ? 'По вашему запросу ничего не найдено' :
+                        favorites ? 'В этом разделе пока нет избранных задач. Нажмите на закладку рядом с задачей.' :
                         containerId === 'toSolveContainer' ? 'Все задачи решены или разобраны' : 'В этой категории пока нет задач'}</p>
                     <button type="button" class="empty-grade-reset" style="margin-top:1rem;padding:0.5rem 1rem;background:var(--accent-color);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:0.9rem;">Сбросить фильтры</button>
                 </div>
@@ -557,8 +560,9 @@ function updateTaskFieldView(key, field, value) {
         else paintTaskStatus(card, task);
     });
     if (!changed) return;
+    MatcenterNavigator?.schedule();
     if (field === 'status' && task.grade === currentGrade) updateStatistics(getTasksForCurrentGrade(), { statusOnly: true });
-    const filtered = field === 'subject' ? document.getElementById('mcSubject').value
+    const filtered = field === 'subject' ? document.getElementById('mcSubject').value || document.getElementById('searchInput').value
         : currentFilter !== 'all-tasks' || document.getElementById('statusFilter').value;
     if (filtered) {
         runSearch({ statusChange: task });

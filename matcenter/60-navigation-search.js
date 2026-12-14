@@ -293,6 +293,7 @@ function hideAllTaskViews() {
 }
 
 function showTaskView(viewId) {
+    if (viewId === 'favorites' || viewId.startsWith('topic-')) viewId = 'all-tasks';
     hideAllTaskViews();
     const el = document.getElementById(viewId);
     if (el) el.style.display = 'block';
@@ -454,7 +455,7 @@ function initMatCenterNavigation() {
 
 // Разрешённые фильтры для текущего грейда.
 function isAllowedFilter(filterId) {
-    if (TASK_VIEW_IDS.includes(filterId)) return true;
+    if (filterId === 'favorites' || TASK_VIEW_IDS.includes(filterId)) return true;
     if (filterId.indexOf('topic-') === 0) {
         return !!getSummerSectionById(currentGrade, filterId);
     }
@@ -506,8 +507,8 @@ function filterAndDisplayTasks(filterId) {
 }
 
 // Получить задачи для текущего фильтра
-function getTasksForCurrentFilter({ allSeries = false } = {}) {
-    let gradeTasks = getTasksForCurrentGrade();
+function getTasksForCurrentFilter({ allSeries = false, source = null } = {}) {
+    let gradeTasks = source || getTasksForCurrentGrade();
     if (!allSeries && typeof getSelectedMatcenterSeries === 'function') {
         const series = getSelectedMatcenterSeries();
         if (series) gradeTasks = series.tasks;
@@ -521,6 +522,8 @@ function getTasksForCurrentFilter({ allSeries = false } = {}) {
     switch (currentFilter) {
         case 'all-tasks':
             return gradeTasks;
+        case 'favorites':
+            return gradeTasks.filter(t => MatcenterNavigator?.isFavorite(t));
         case 'to-solve':
             return gradeTasks.filter(isTaskToSolve);
         case 'current-series':
@@ -640,117 +643,23 @@ function normalizeSearchText(text) {
         .trim();
 }
 
-function splitSearchQuery(query) {
-    const normalized = normalizeSearchText(query);
-    if (!normalized) return [];
-
-    const tokens = [];
-    const regex = /"([^"]+)"|(\S+)/g;
-    let match;
-
-    while ((match = regex.exec(normalized)) !== null) {
-        const token = normalizeSearchText(match[1] || match[2]);
-        if (token) tokens.push(token);
-    }
-
-    return tokens;
-}
-
-function taskMatchesSearch(task, queryTokens, fullQuery) {
-    if (typeof MatcenterWorkspaceModel !== 'undefined') return MatcenterWorkspaceModel.matches(task, fullQuery || queryTokens.join(' '));
-    const haystack = normalizeSearchText([
-        task.number,
-        task.numberText,
-        task.description,
-        task.hint
-    ].join(' '));
-
-    // Быстрый путь: вся фраза есть целиком.
-    if (fullQuery && haystack.includes(fullQuery)) return true;
-
-    // Иначе каждая часть запроса должна присутствовать.
-    return queryTokens.every(token => haystack.includes(token));
-}
-
-// ============================================
-// РУССКИЙ СТЕММЕР
-// ============================================
-
-// Упрощённый стеммер: отрезает типичные русские окончания.
-// Возвращает приближённый корень слова (≥ 3 букв).
-function roughStemRu(word) {
-    if (word.length <= 3) return word;
-    const w = word.toLowerCase();
-
-    // От длинных к коротким — важен порядок
-    const suffixes = [
-        'ениями','аниями','ениях','аниях','ениям','аниям',
-        'ностью','ностей','ностям','ностях','ностями',
-        'ений','аний','ением','анием','ениях','аниях',
-        'ения','ание','ению','анию',
-        'ости','ость','ести','есть',
-        'ться','ться',
-        'ами','ями','ими','ыми',
-        'ого','его','ому','ему',
-        'ах','ях','ам','ям',
-        'ым','им','ых','их',
-        'ов','ев',
-        'ой','ей','ую','юю',
-        'ья','ью','ьи',
-        'ся','сь','ть','ти',
-        'ый','ий','ые','ие',
-        'ая','яя','ое','ее',
-        'а','я','у','ю','е','о','и','ы',
-    ];
-
-    for (const s of suffixes) {
-        if (w.endsWith(s) && w.length - s.length >= 3) {
-            return w.slice(0, w.length - s.length);
-        }
-    }
-    return w;
-}
-
-// Проверяет, совпадает ли слово запроса с любым словом в тексте
-// (точно или через стеммер)
-function matchWordRu(qWord, numStr, desc) {
-    // Прямое совпадение
-    if (numStr.includes(qWord) || desc.includes(qWord)) return true;
-
-    // Стемминг только для слов 4+ символов (не цифр)
-    if (qWord.length < 4 || /^\d+$/.test(qWord)) return false;
-
-    const qStem = roughStemRu(qWord);
-    if (qStem.length < 3) return false;
-
-    // Разбиваем описание на слова и сравниваем стеммы
-    const descWords = desc.split(/[\s,;:.!?()\[\]«»\-–—\/]+/);
-    return descWords.some(dWord => {
-        if (dWord.length < 3) return false;
-        // Описательное слово начинается с корня запроса
-        if (dWord.startsWith(qStem)) return true;
-        // Совпадение по стеммам
-        const dStem = roughStemRu(dWord);
-        return dStem === qStem;
-    });
-}
-
 function runSearch({ statusChange } = {}) {
     const searchInput = document.getElementById('searchInput');
     const statusFilterEl = document.getElementById('statusFilter');
     const searchTerm = searchInput ? searchInput.value : '';
-    const normalizedTerm = normalizeSearchText(searchTerm);
+    const query = MatcenterWorkspaceModel.parseQuery(searchTerm);
+    const normalizedTerm = query.text;
     // В летних сериях значение select — это topic-id, а не статус.
     // Тематический фильтр применяется через currentFilter в getTasksForCurrentFilter().
     const activeStatus = !isSummerGrade(currentGrade) && statusFilterEl
         ? statusFilterEl.value
         : '';
 
-    let currentTasks = getTasksForCurrentFilter();
-    const wholeArchive = document.getElementById('mcSearchScope')?.value === 'archive' && !!normalizedTerm;
-    if (wholeArchive) {
-        currentTasks = allTasks.filter(currentFilter === 'to-solve' ? isTaskToSolve : task => Number.isInteger(task.number));
-    }
+    const scope = document.getElementById('mcSearchScope')?.value;
+    const wholeArchive = scope === 'archive' && !!normalizedTerm;
+    const acrossSeries = !!normalizedTerm && scope !== 'series';
+    const currentTasksBase = wholeArchive ? allTasks.filter(t => Number.isInteger(t.number)) : null;
+    let currentTasks = getTasksForCurrentFilter({ allSeries:acrossSeries, source:currentTasksBase });
     document.body.classList.toggle('mc-global-search', wholeArchive);
     const subject = document.getElementById('mcSubject').value;
     if (subject) currentTasks = currentTasks.filter(t => MatcenterWorkspaceModel.subject(t) === subject);
@@ -759,22 +668,19 @@ function runSearch({ statusChange } = {}) {
         currentTasks = currentTasks.filter(t => t.status === activeStatus);
     }
 
-    if (normalizedTerm) {
-        const queryTokens = splitSearchQuery(normalizedTerm);
-        currentTasks = currentTasks.filter(task => {
-            return taskMatchesSearch(task, queryTokens, normalizedTerm);
-        });
-    }
+    if (query.subject) currentTasks = currentTasks.filter(t => MatcenterWorkspaceModel.subject(t) === query.subject);
+    if (normalizedTerm) currentTasks = currentTasks.filter(task => MatcenterWorkspaceModel.matches(task, normalizedTerm));
 
     const containerId = getContainerIdForFilter();
+    MatcenterNavigator?.sync();
     MatcenterPhone?.syncFilters();
     const summary = document.getElementById('mcResultSummary');
     if (summary) {
         summary.hidden = !normalizedTerm && !activeStatus && !subject;
         const compact = MatcenterPhone?.enabled();
-        const scope = wholeArchive ? 'Весь архив' : (compact && getSelectedMatcenterSeries()?.title) || getGradeTitle(currentGrade);
+        const scope = wholeArchive ? 'Весь архив' : (!acrossSeries && getSelectedMatcenterSeries()?.title) || getGradeTitle(currentGrade);
         const count = currentTasks.filter(t => Number.isInteger(t.number)).length;
-        summary.textContent = [scope, !compact && MatcenterWorkspaceModel.subjects[subject], 'Найдено: ' + count].filter(Boolean).join(' · ');
+        summary.textContent = [scope, !compact && MatcenterWorkspaceModel.subjects[subject || query.subject], 'Найдено: ' + count].filter(Boolean).join(' · ');
     }
 
     if (statusChange && currentTasks.length) {
@@ -782,9 +688,10 @@ function runSearch({ statusChange } = {}) {
         // A failed save can put a task back into a long filtered list.
         preserveMatcenterReadingPlaceForRefresh();
     }
+    if (acrossSeries && !wholeArchive && currentTasks.length === 1 && !query.subject
+        && MatcenterPhone?.suggest(document.getElementById(containerId),normalizedTerm,currentTasks[0])) return;
     if (currentTasks.length === 0 && (normalizedTerm || activeStatus || subject)) {
         showNoResultsMessage(containerId, normalizedTerm, activeStatus);
-        if (!wholeArchive) MatcenterPhone?.suggest(document.getElementById(containerId), normalizedTerm);
     } else {
         displayTasks(currentTasks, containerId);
     }
@@ -872,12 +779,13 @@ function initMatCenterSearch() {
     if (searchInput) {
         searchInput.addEventListener('input', () => handleInput(searchInput.value, 'sidebar'));
         searchInput.addEventListener('keydown', event => {
-            if (!MatcenterPhone?.enabled() || event.isComposing || event.key !== 'Enter') return;
+            if (event.isComposing || event.key !== 'Enter') return;
             event.preventDefault();
             clearTimeout(debounceTimer);
             rememberMatcenterRoute(false);
             runSearch();
-            MatcenterPhone.submit();
+            if (MatcenterPhone?.enabled()) MatcenterPhone.submit();
+            else MatcenterNavigator?.submit();
         });
     }
 

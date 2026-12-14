@@ -63,6 +63,7 @@ function handlePersonalSolvedUser(user) {
     }
 
     personalSolvedUser = user || null;
+    MatcenterNavigator?.changeUser();
     document.body.classList.toggle('matcenter-account-signed-in', !!personalSolvedUser);
     document.body.classList.toggle('matcenter-account-anonymous', !personalSolvedUser);
 
@@ -394,6 +395,7 @@ function scheduleToSolveRefresh(task) {
 // Считает, сколько реальных задач текущего раздела пользователь отметил решёнными,
 // и обновляет полосу личного прогресса. Видна только вошедшим пользователям.
 function updatePersonalSolvedProgress(scope = document) {
+    if (typeof MatcenterNavigator !== 'undefined') MatcenterNavigator?.schedule();
     if (typeof MatcenterSheets !== 'undefined') MatcenterSheets.updateProgress(scope);
     const wrap = document.getElementById('matcenterProgress');
     if (!wrap) return;
@@ -492,6 +494,7 @@ async function savePersonalSolvedEntries(task, card, entries) {
     }
 
     const buttons = card ? Array.from(card.querySelectorAll('.task-solved-check,.mc-task-part')) : [];
+    if (card && currentFilter === 'to-solve') MatcenterNavigator?.rememberChange(task, entries);
     buttons.forEach(button => button.disabled = true);
     entries.forEach(({key,payload}) => personalSolvedMap[key] = {...payload, _pending:true});
     scheduleToSolveRefresh(task);

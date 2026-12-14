@@ -43,6 +43,10 @@ assert.deepEqual(model.parts({...future,parts:['a','b']}), [],'parts require a s
 for (const q of ['12', '№ 12', '#12', 'задача 12', 'окружность', 'РАДИУС', '"две окружности"']) assert.equal(model.matches(legacy, q), true, q);
 for (const q of ['112', '1', '"окружности две"', 'треугольник']) assert.equal(model.matches(legacy, q), false, q);
 assert.equal(model.matches({ ...legacy, description: 'Ёлка' }, 'елка'), true);
+assert.deepEqual(model.parseQuery('  Г  Окружность '), {subject:'Г', text:'окружность'});
+assert.deepEqual(model.parseQuery('матан ПРЕДЕЛ'), {subject:'МатАн', text:'предел'});
+assert.deepEqual(model.parseQuery('к прямой'), {subject:'', text:'к прямой'});
+assert.deepEqual(model.parseQuery('№ 284'), {subject:'', text:'№ 284'});
 legacy.description = 'Изменённое условие';
 assert.equal(model.matches(legacy, 'окружность'), false, 'search index updates with content');
 

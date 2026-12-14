@@ -56,6 +56,18 @@
         </div>
 
         <nav class="nav-menu">
+            <section id="mcNavigator" hidden aria-label="Навигация по задачам">
+                <div id="mcSeriesLinks"></div>
+                <div id="mcMapHome">
+                    <div id="mcMap">
+                        <div class="mc-map-title"><strong id="mcMapTitle"></strong><span id="mcRange"></span></div>
+                        <div id="mcNumbers" role="group" aria-label="Номера задач"></div>
+                        <div class="mc-map-key"><span>Решена</span><span>Частично</span></div>
+                        <button type="button" id="mcContinue" hidden></button>
+                        <button type="button" id="mcNext" hidden></button>
+                    </div>
+                </div>
+            </section>
             <div class="nav-section">
                 <h3 id="gradeNavTitle">10 класс</h3>
                 <ul>
@@ -197,6 +209,23 @@
             <button type="button" data-mode="compact">Список</button>
             <button type="button" data-mode="focus">Фокус</button>
         </dialog>
+        <dialog class="mc-phone-panel" id="mcNumbersPanel" aria-label="К задаче">
+            <form method="dialog"><h2>К задаче</h2><button>Готово</button></form>
+        </dialog>
+        <template id="mcNavigatorControls">
+            <div class="mc-type-scale" role="group" aria-label="Размер текста условий">
+                <button type="button" aria-label="Уменьшить шрифт">А−</button>
+                <button type="button" aria-label="Сбросить размер шрифта"></button>
+                <button type="button" aria-label="Увеличить шрифт">А+</button>
+            </div>
+            <button type="button" id="mcFavorites" class="stat-card clickable" data-filter="favorites" aria-pressed="false" aria-label="Избранное" title="Избранное на этом устройстве">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z"/></svg>
+            </button>
+            <button type="button" id="mcChooseNumber" aria-label="Номера задач" aria-haspopup="dialog" aria-controls="mcNumbersPanel">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            </button>
+        </template>
+        <div id="mcUndo" role="status" hidden><span></span><button type="button">Отменить</button></div>
         <header class="page-header matcenter-page-header">
             <h1>Матцентр</h1>
         </header>
@@ -221,6 +250,7 @@
                 <select class="mc-select" id="mcSearchScope" aria-label="Область поиска">
                     <option value="section">В разделе</option>
                     <option value="archive">Весь архив</option>
+                    <option value="series">В выбранной серии</option>
                 </select>
                 <select class="mc-select" id="statusFilter" aria-label="Статус задачи"><option value="">Все статусы</option></select>
                 <select class="mc-select" id="mcSubject" aria-label="Тип задачи"><option value="">Все типы</option></select>
@@ -315,15 +345,15 @@
     <script defer src="matcenter/00-core.js?v=20261214-2"></script>
     <script defer src="matcenter/05-math.js?v=20261009-repairs1"></script>
     <script defer src="matcenter/10-security.js?v=20260902-2"></script>
-    <script defer src="matcenter/20-auth.js?v=20261214-2"></script>
+    <script defer src="matcenter/20-auth.js?v=20261214-5"></script>
     <script defer src="matcenter/25-cache.js?v=20260911-1"></script>
-    <script defer src="matcenter/35-workspace-model.js?v=20261214-2"></script>
+    <script defer src="matcenter/35-workspace-model.js?v=20261214-5"></script>
     <script defer src="matcenter/30-data.js?v=20261214-1"></script>
-    <script defer src="matcenter/40-personal-progress.js?v=20261214-2"></script>
-    <script defer src="matcenter/50-render.js?v=20261214-2"></script>
-    <script defer src="matcenter/60-navigation-search.js?v=20261214-4"></script>
-    <script defer src="matcenter/65-workspace.js?v=20261214-4"></script>
-    <script defer src="matcenter/66-sheets.js?v=20261214-4"></script>
+    <script defer src="matcenter/40-personal-progress.js?v=20261214-5"></script>
+    <script defer src="matcenter/50-render.js?v=20261214-5"></script>
+    <script defer src="matcenter/60-navigation-search.js?v=20261214-5"></script>
+    <script defer src="matcenter/65-workspace.js?v=20261214-5"></script>
+    <script defer src="matcenter/66-sheets.js?v=20261214-5"></script>
     <script defer src="matcenter/runtime.js?v=20261214-2"></script>
     <script defer src="account.js?v=20261114-guest"></script>
 </body>

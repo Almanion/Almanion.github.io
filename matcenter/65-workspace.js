@@ -8,6 +8,27 @@ let matcenterPlaceFrame = 0;
 let matcenterWorkspaceDataSettled = false;
 const MATCENTER_PLACE_KEY = 'matcenter_reading_place_v1';
 let MatcenterPhone = null;
+let MatcenterNavigator = null;
+
+// Keep the standard controls usable if either enhancement is unavailable.
+async function initMatcenterNavigator() {
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = 'styles/matcenter-navigator.css?v=20261214-5';
+    const ready = new Promise((resolve, reject) => {
+        style.onload = resolve;
+        style.onerror = reject;
+    });
+    document.head.append(style);
+    try {
+        const [module] = await Promise.all([import('./68-navigator.js?v=20261214-5'), ready]);
+        MatcenterNavigator = module.default;
+        MatcenterNavigator.init();
+    } catch (error) {
+        style.remove();
+        console.warn('Не загрузилась навигация Матцентра', error);
+    }
+}
 
 // Keep the full workspace usable until both phone assets have loaded.
 // On a wide screen neither asset is requested, even in a signed-in session.
@@ -24,7 +45,7 @@ function initPhoneLayout() {
         });
         document.head.append(style);
         try {
-            const [module] = await Promise.all([import('./67-phone.js?v=20261214-4'), ready]);
+            const [module] = await Promise.all([import('./67-phone.js?v=20261214-5'), ready]);
             MatcenterPhone = module.default;
             MatcenterPhone.init();
             style.media = 'screen and ' + phone.media;
@@ -72,6 +93,7 @@ function syncMatcenterWorkspace() {
     const summary = document.getElementById('mcSeriesSummary');
     summary.textContent = selected ? `${selected.tasks.length} ${pluralizeTasks(selected.tasks.length)}` : '';
     MatcenterPhone?.sync(selected);
+    MatcenterNavigator?.sync();
     updateAllTasksTitleForFilter();
 }
 
@@ -131,6 +153,7 @@ function decorateMatcenterTaskCard(card, task) {
     });
     card.querySelector('.mc-task-actions').append(link);
     MatcenterSheets.decorate(card, task);
+    MatcenterNavigator?.decorate(card);
     if (matcenterReadingMode) setMatcenterReadingCard(card, true);
 }
 
@@ -162,11 +185,11 @@ function restoreMatcenterRoute(state, place) {
         setMatcenterReadingMode(state.view || safeGet('matcenter_view') || 'reading');
         document.getElementById('mcSubject').value = Object.hasOwn(MatcenterWorkspaceModel.subjects, state.subject) ? state.subject : '';
         document.getElementById('searchInput').value = typeof state.q === 'string' ? state.q.slice(0, 200) : '';
-        document.getElementById('mcSearchScope').value = state.scope === 'archive' ? 'archive' : 'section';
+        document.getElementById('mcSearchScope').value = ['archive','series'].includes(state.scope) ? state.scope : 'section';
         rebuildStatusFilters(currentGrade);
         document.getElementById('statusFilter').value = state.status || '';
         currentFilter = isAllowedFilter(state.filter || '') ? state.filter : 'all-tasks';
-        showTaskView(currentFilter.startsWith('topic-') ? 'all-tasks' : currentFilter);
+        showTaskView(currentFilter);
         syncFilterUI();
         matcenterPendingPlace = place || (state.task ? { task: String(state.task).slice(0, 1400), offset: 80, explicit: true } : null);
         refreshCurrentView();
@@ -226,6 +249,7 @@ function saveMatcenterReadingPlace() {
 
 function initMatcenterWorkspace() {
     matcenterWorkspaceReady = true;
+    initMatcenterNavigator();
     initPhoneLayout();
     const subjects = document.getElementById('mcSubject');
     for (const [code, name] of Object.entries(MatcenterWorkspaceModel.subjects)) {
@@ -270,7 +294,7 @@ function initMatcenterWorkspace() {
     const state = Object.fromEntries(new URLSearchParams(location.search));
     let saved = null;
     try { saved = JSON.parse(safeGet(MATCENTER_PLACE_KEY) || 'null'); } catch (_) {}
-    const hasRoute = ['grade', 'filter', 'task', 'q', 'series', 'view', 'subject'].some(key => key in state);
+    const hasRoute = ['grade', 'filter', 'task', 'q', 'series', 'view', 'subject', 'status', 'scope'].some(key => key in state);
     // Explicit links take precedence; a plain return restores the last reading position.
     const sameRoute = saved?.state && ['grade', 'filter', 'series', 'view', 'q', 'scope', 'status','subject']
         .every(key => (saved.state[key] || '') === (state[key] || ''));
