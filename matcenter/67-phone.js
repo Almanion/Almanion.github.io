@@ -12,6 +12,9 @@ export default (() => {
     const filters = byId('mcFiltersPanel');
     const view = byId('mcViewPanel');
     const chips = byId('mcActiveFilters');
+    const taskPanel = byId('mcTaskPanel');
+    const options = taskPanel.querySelector('.mc-task-options');
+    let searchOrigin, last = 0;
     const enabled = () => phone.matches;
     const height = () => enabled() ? bar.getBoundingClientRect().height : 0;
     const slots = new Map();
@@ -31,7 +34,7 @@ export default (() => {
         const total = byId('totalTasks').parentElement.firstChild;
         if (enabled()) {
             move(byId('menuToggle'), path, path.firstChild);
-            move(series, path);
+            move(series, path, byId('mcPhoneTop'));
             move(input.parentElement, searchButton.parentElement, searchButton);
             move(byId('mcFilterOptions'), filters, byId('mcResetFilters'));
             move(toggle, byId('mcPhoneView').parentElement, byId('mcPhoneView'));
@@ -44,7 +47,10 @@ export default (() => {
             toggle.setAttribute('aria-haspopup','dialog');
             sync(getSelectedMatcenterSeries());
             MatcenterSheets.syncModes();
+            document.querySelectorAll('.task-card[data-task-key]').forEach(decorate);
         } else {
+            taskPanel.close();
+            document.querySelectorAll('.mc-task-more').forEach(button => button.remove());
             filters.close();
             view.close();
             for (const [control, slot] of slots) slot.replaceWith(control);
@@ -67,13 +73,40 @@ export default (() => {
     }
 
     function openSearch() {
+        if (!bar.classList.contains('mc-searching')) {
+            const root = container();
+            const ui = MatcenterSheets.captureReadingState(root);
+            const place = currentMatcenterReadingPlace();
+            if (place) {
+                place.short = bar.classList.contains('mc-short');
+                place.focused = root.classList.contains('mc-focusing');
+            }
+            searchOrigin = {route:matcenterRouteState(), ui, place, y:window.scrollY};
+        }
         search(true);
         input.focus({preventScroll:true});
         input.select();
     }
 
     function closeSearch() {
-        if (input.value) {
+        clearTimeout(matcenterQueryTimer);
+        input.blur();
+        const origin = searchOrigin;
+        searchOrigin = null;
+        if (origin && !origin.edited && JSON.stringify(origin.route) === JSON.stringify(matcenterRouteState())) {
+            search(false);
+            window.scrollTo({top:origin.y, behavior:'instant'});
+            // Keep the filters accessible when dismissing an empty search.
+            restoreHeader(false);
+            searchButton.focus({preventScroll:true});
+            return;
+        }
+        if (origin && origin.route.grade === currentGrade) {
+            restoreMatcenterRoute(origin.route, origin.place, origin.ui);
+            rememberMatcenterRoute(false, true);
+            safeSet(FILTER_STORAGE_KEY, currentFilter);
+            if (!origin.place) window.scrollTo({top:origin.y, behavior:'instant'});
+        } else if (input.value) {
             input.value = '';
             byId('searchClearBtn').classList.remove('visible');
             rememberMatcenterRoute(false);
@@ -81,6 +114,77 @@ export default (() => {
         }
         search(false);
         searchButton.focus({preventScroll:true});
+    }
+
+    function restoreHeader(short) {
+        last = window.scrollY;
+        if (enabled()) bar.classList.toggle('mc-short', short && last > 112);
+    }
+
+    function decorate(card) {
+        if (!enabled() || card.querySelector('.mc-task-more')) return;
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'mc-task-more';
+        more.setAttribute('aria-label', 'Действия с задачей № ' + card.dataset.number);
+        more.setAttribute('aria-haspopup','dialog');
+        more.setAttribute('aria-controls',taskPanel.id);
+        if (card.querySelector('.mc-task-hint-toggle')) more.title = 'Есть подсказка';
+        more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+        card.querySelector('.mc-task-actions').before(more);
+        more.addEventListener('click', () => showActions(card,more));
+    }
+
+    // Keep the original handlers for permissions, copying, focus and hints.
+    function showActions(card, more) {
+        closeMatcenterStatusMenu();
+        byId('mcTaskTitle').textContent = 'Задача № ' + card.dataset.number;
+        options.replaceChildren();
+        function row(selector, label, icon) {
+            const action = card.querySelector(selector);
+            if (!action) return;
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.append((icon || action.querySelector('svg')).cloneNode(true), label || action.title);
+            item.onclick = () => {
+                taskPanel.close();
+                if (!card.isConnected || !authToken) return;
+                more.focus({preventScroll:true});
+                action.click();
+            };
+            options.append(item);
+        }
+        row('.mc-number-focus', card.classList.contains('mc-focused') ? 'Вернуться к серии' : 'Открыть в фокусе',
+            byId('mcPhoneView').querySelector('svg'));
+        row('.mc-task-hint-toggle');
+        row('.mc-task-link','Скопировать ссылку');
+        row('.mc-task-hint-edit');
+        taskPanel.showModal();
+    }
+
+    function reset() {
+        searchOrigin = null;
+        clearTimeout(matcenterQueryTimer);
+        taskPanel.close();
+        options.replaceChildren();
+        byId('mcTaskTitle').textContent = '';
+        byId('mcFormulaViewer')?.close();
+    }
+
+    async function enlargeFormula(event) {
+        if (!enabled() || event.defaultPrevented || !window.getSelection()?.isCollapsed) return;
+        const formula = event.target.closest('.katex') ||
+            event.target.closest('.mc-long-formula, .katex-display')?.querySelector('.katex');
+        if (!formula?.closest('.task-card.open .task-description, .task-hint, .mc-question-text')) return;
+        const owner = formula.closest('dialog');
+        try {
+            const {showFormula} = await import('./78-formula-viewer.js?v=20261214-13');
+            if (authToken && formula.isConnected && (!owner || owner.open) && !byId('mcFormulaViewer')) {
+                showFormula(formula);
+            }
+        } catch (error) {
+            showPersonalSolvedNotice('Не удалось увеличить формулу. Попробуйте ещё раз.');
+        }
     }
 
     function sync(selected) {
@@ -113,6 +217,7 @@ export default (() => {
         }
         for (const [id, reset] of [['statusFilter',''], ['mcSubject',''], ['mcSearchScope','section']]) {
             const select = byId(id);
+            if (id==='mcSearchScope' && select.value==='series' && input.value.trim() && MatcenterNavigator) continue;
             if (!select.value || select.value === reset) continue;
             chip(select.selectedOptions[0].textContent, () => {
                 select.value = reset;
@@ -175,7 +280,7 @@ export default (() => {
         const jump = root.querySelector('.mc-number-jump');
         if (jump) return jump.click();
         const tasks = matcenterRenderSessions.get(root)?.tasks;
-        if (tasks?.length === 1 && numeric.test(normalizeSearchText(input.value))) {
+        if (tasks?.length === 1 && numeric.test(MatcenterWorkspaceModel.parseQuery(input.value).text)) {
             goTo(tasks[0]);
         } else {
             input.blur();
@@ -191,8 +296,23 @@ export default (() => {
         phone.addEventListener('change', layout);
         grade.addEventListener('change', () => setCurrentGrade(grade.value));
         searchButton.addEventListener('click', openSearch);
+        // The fullscreen board handles its own clicks during bubbling.
+        document.addEventListener('click', enlargeFormula, true);
+        window.bindSheetDismiss?.(taskPanel, {
+            getPanel: () => taskPanel,
+            canStart: target => !target.closest('button'),
+            close: () => taskPanel.close()
+        });
+        taskPanel.addEventListener('close', () => {
+            if (!taskPanel.open) options.replaceChildren();
+        });
+        bar.querySelector('.mc-phone-top').addEventListener('click', event => {
+            if (!event.target.matches('.mc-phone-top,#mcPhonePath') && !event.target.closest('#mcPhoneTop')) return;
+            window.scrollTo({top:0, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+        });
         byId('mcCloseSearch').addEventListener('click', closeSearch);
         input.addEventListener('input', () => {
+            if (searchOrigin) searchOrigin.edited = true;
             if (enabled()) window.scrollTo({top:0, behavior:'instant'});
         });
         document.addEventListener('keydown', event => {
@@ -208,9 +328,11 @@ export default (() => {
                 openSearch();
             }
         }, true);
-        for (const panel of [filters,view,byId('mcNumbersPanel')]) {
+        for (const panel of [filters,view,taskPanel,byId('mcNumbersPanel')]) {
             panel.addEventListener('click', event => {
-                if (event.target === panel && event.clientY < panel.getBoundingClientRect().top) panel.close();
+                if (event.target !== panel) return;
+                const rect = panel.getBoundingClientRect();
+                if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right) panel.close();
             });
         }
         filters.addEventListener('close', () => toggle.setAttribute('aria-expanded','false'));
@@ -234,7 +356,6 @@ export default (() => {
         view.addEventListener('click', event => {
             if (event.target.dataset.mode) chooseMode(event.target.dataset.mode);
         });
-        let last = 0;
         window.addEventListener('scroll', () => {
             if (!enabled()) return;
             const y = Math.max(0, window.scrollY);
@@ -243,5 +364,5 @@ export default (() => {
             last = y;
         }, {passive:true});
     }
-    return {init,enabled,height,sync,syncMode,syncFilters,openSearch,openFilters,submit,suggest};
+    return {init,enabled,height,sync,syncMode,syncFilters,openSearch,openFilters,submit,suggest,decorate,restoreHeader,reset};
 })();

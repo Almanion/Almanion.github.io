@@ -1,5 +1,7 @@
 // Optional navigation layer. Reuse the active render session and the original
 // task identities, including when two series share a task number.
+import {onHold} from './70-hold.js?v=20261214-13';
+import {createFavorites} from './69-favorites.js?v=20261214-1';
 const $ = id => document.getElementById(id);
 const model = MatcenterWorkspaceModel;
 const container = () => $(getContainerIdForFilter());
@@ -7,7 +9,14 @@ const session = () => matcenterRenderSessions.get(container());
 const byKey = new Map();
 const phone = () => MatcenterPhone?.enabled();
 const storage = name => 'matcenter_' + name + '_v1_' + (personalSolvedUser?.uid || 'guest');
-let favorites = new Set(), lastPlace = {}, series = [], current, drawn, mapTasks = [];
+const favorites = createFavorites(key => {
+    paintFavorites();
+    if (mapTasks.length) draw(true);
+    if (!authToken || !allTasks.length) return;
+    if (currentFilter === 'favorites') runSearch({statusChange:byKey.get(key)});
+    else countFavorites(matcenterSearchPool().tasks);
+});
+let lastPlace = {}, series = [], current, drawn, mapTasks = [];
 let frame, highlighter, undoTimer, desktopBar, scale, openMap, gradeButton;
 let indexedTasks, dirty = true;
 const numeric = /^(?:№\s*|#\s*|задача\s+)?\d+$/;
@@ -24,13 +33,54 @@ function read(name) {
     try { return JSON.parse(safeGet(storage(name))); } catch (_) { return null; }
 }
 
+let board, boardRequest=0, boardOwner;
+async function useBoard(action) {
+    try {
+        board ??= await import('./71-board.js?v=20261214-13');
+        await action(board);
+    } catch (error) {
+        console.warn('Не загрузилась доска',error);
+        showPersonalSolvedNotice('Не удалось открыть доску. Проверьте подключение и повторите попытку.');
+    }
+}
+function openBoard(card,task) {
+    const request=++boardRequest;
+    useBoard(module=>{
+        if (request===boardRequest && card.isConnected && card.classList.contains('mc-focused')) return module.open(card,task);
+    });
+}
+function closeBoard() {
+    boardRequest++;
+    board?.close();
+}
+function installBoardSettings() {
+    const tools=document.querySelector('.prefs-tools');
+    if (!tools || $('mcBoardSettings')) return;
+    const option=button('',()=>useBoard(module=>module.manage()));
+    option.className='prefs-tool';
+    option.id='mcBoardSettings';
+    const icon=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+    option.innerHTML=icon('M4 20l5-1 12-12-4-4L5 15zM14 6l4 4M13 20h8')+'<span>Рисунки на устройстве</span>'+icon('m9 5 7 7-7 7');
+    tools.prepend(option);
+}
+
 function changeUser() {
+    const owner=personalSolvedUser?.uid || null;
+    if (owner!==boardOwner) {
+        boardOwner=owner;
+        boardRequest++;
+        board?.reset();
+        const card=container()?.querySelector('.task-card.mc-focused');
+        const task=card && session()?.tasks.find(t=>model.identity(t)===card.dataset.taskKey);
+        if (task) openBoard(card,task);
+    }
     clearUndo();
-    const keys = read('favorites');
-    favorites = new Set(Array.isArray(keys) ? keys.filter(key => typeof key === 'string') : []);
+    favorites.connect(personalSolvedUser,storage('favorites'));
+    $('mcFavorites').title = favorites.synced() ? 'Избранное в аккаунте' : 'Избранное на этом устройстве';
     const resume = read('resume');
     lastPlace = resume && typeof resume === 'object' && !Array.isArray(resume) ? resume : {};
     paintFavorites();
+    if (allTasks.length) countFavorites(matcenterSearchPool().tasks);
     if (currentFilter === 'favorites' && allTasks.length) refreshCurrentView();
     schedule();
 }
@@ -39,10 +89,50 @@ function isFavorite(task) {
     return favorites.has(model.identity(task));
 }
 
+function countFavorites(tasks) {
+    const count = tasks.filter(task=>Number.isInteger(task.number) && isFavorite(task)).length;
+    const label = $('mcFavoriteCount');
+    label.textContent = count;
+    label.hidden = !$('searchInput').value.trim() && count===0;
+    $('mcFavorites').setAttribute('aria-label','Избранное, '+count);
+}
+
+function searchActions(summary,{query,series,wholeArchive,acrossSeries}) {
+    summary.classList.toggle('mc-scoped',!!query.text && !!series);
+    if (!series || !query.text) return;
+    const scope = $('mcSearchScope');
+    const grade = getGradeTitle(currentGrade);
+    const section = /^\d+ класс$/.test(grade) ? 'Весь '+grade : grade;
+    const name = series.title.split('. ')[0];
+    const reset = wholeArchive ? 'Весь архив' : section;
+    if (phone()) {
+        const label = document.createElement('span');
+        label.textContent = acrossSeries ? reset : name;
+        summary.replaceChildren(label);
+    }
+    const action = button(acrossSeries ? 'Только '+name.replace(/^Серия /,'серия ') : section,()=>{
+        scope.value = acrossSeries ? 'series' : 'section';
+        scope.dispatchEvent(new Event('change',{bubbles:true}));
+        window.scrollTo({top:0,behavior:'instant'});
+        summary.querySelector('button')?.focus({preventScroll:true});
+    });
+    action.className = 'mc-scope-switch';
+    summary.append(action);
+}
+
+function paintBookmark(mark,key) {
+    const active = favorites.has(key);
+    if (mark.getAttribute('aria-pressed') === String(active)) return;
+    mark.setAttribute('aria-pressed',String(active));
+    mark.title = active ? 'Убрать из избранного' : 'Добавить в избранное';
+}
+
 function paintFavorites() {
+    for (const b of document.querySelectorAll('.mc-focus-pages [data-key]')) {
+        b.classList.toggle('mc-starred',favorites.has(b.dataset.key));
+    }
     for (const mark of document.querySelectorAll('.mc-save-task')) {
-        const active = favorites.has(mark.closest('[data-task-key]').dataset.taskKey);
-        mark.setAttribute('aria-pressed', String(active));
+        paintBookmark(mark,mark.closest('[data-task-key]').dataset.taskKey);
     }
 }
 
@@ -50,19 +140,26 @@ function decorate(card) {
     if (!card.dataset.taskKey || card.querySelector('.mc-save-task')) return;
     const key = card.dataset.taskKey;
     const mark = button('', () => {
-        if (favorites.has(key)) favorites.delete(key);
-        else favorites.add(key);
-        if (!safeSet(storage('favorites'), JSON.stringify([...favorites]))) {
-            showPersonalSolvedNotice('Закладки доступны только до закрытия страницы');
+        const removedFromList = currentFilter === 'favorites' && favorites.has(key);
+        const user = personalSolvedUser;
+        favorites.toggle(key);
+        if (removedFromList && !favorites.has(key)) {
+            offerUndo('Закладка № '+card.dataset.number+' снята',()=>{
+                if (user === personalSolvedUser && authToken && byKey.has(key) && !favorites.has(key)) {
+                    favorites.toggle(key);
+                }
+            });
         }
-        paintFavorites();
-        if (currentFilter === 'favorites') runSearch({statusChange:byKey.get(key)});
     });
     mark.className = 'mc-save-task';
-    mark.title = 'В избранном на этом устройстве';
     mark.setAttribute('aria-label','Задача № ' + card.dataset.number + ' в избранном');
-    mark.setAttribute('aria-pressed',String(favorites.has(key)));
-    mark.append($('mcFavorites').querySelector('svg').cloneNode(true));
+    paintBookmark(mark,key);
+    const icon = $('mcFavorites').querySelector('svg').cloneNode(true);
+    const check = document.createElementNS(icon.namespaceURI,'path');
+    check.setAttribute('d','m8.6 9.9 2.3 2.3 4.5-4.6');
+    check.setAttribute('class','mc-bookmark-check');
+    icon.append(check);
+    mark.append(icon);
     card.querySelector('.mc-task-tools').append(mark);
 }
 
@@ -70,6 +167,18 @@ function clearUndo() {
     clearTimeout(undoTimer);
     $('mcUndo').hidden = true;
     $('mcUndo').querySelector('button').onclick = null;
+}
+
+function offerUndo(message,restore) {
+    clearUndo();
+    const note = $('mcUndo');
+    note.querySelector('span').textContent = message;
+    note.hidden = false;
+    note.querySelector('button').onclick = () => {
+        clearUndo();
+        restore();
+    };
+    undoTimer = setTimeout(clearUndo,9000);
 }
 
 function rememberChange(task, entries) {
@@ -82,13 +191,8 @@ function rememberChange(task, entries) {
     const key = model.identity(task);
     queueMicrotask(() => {
         if (user !== personalSolvedUser || !authToken || !isTaskPersonallySolved(task)) return;
-        clearUndo();
-        const note = $('mcUndo');
         const version = entries.map(item => getPersonalSolvedEntryTime(personalSolvedMap[item.key]));
-        note.querySelector('span').textContent = '№ ' + task.number + ' решена';
-        note.hidden = false;
-        note.querySelector('button').onclick = () => {
-            clearUndo();
+        offerUndo('№ ' + task.number + ' решена', () => {
             const latest = byKey.get(key);
             if (!latest || user !== personalSolvedUser || !authToken || !isTaskPersonallySolved(latest) ||
                 before.some(({key},i) => getPersonalSolvedEntryTime(personalSolvedMap[key]) !== version[i])) {
@@ -105,8 +209,7 @@ function rememberChange(task, entries) {
             if (currentFilter === 'to-solve' && currentGrade === latest.grade) {
                 queueMicrotask(() => { if (session()?.tasks.includes(latest)) reveal(latest); });
             }
-        };
-        undoTimer = setTimeout(clearUndo,9000);
+        });
     });
 }
 
@@ -144,6 +247,8 @@ function layout() {
 }
 
 function init() {
+    installBoardSettings();
+    window.addEventListener('almanion-settings-ready',installBoardSettings);
     const controls = $('mcNavigatorControls').content;
     scale = controls.querySelector('.mc-type-scale');
     const favorite = controls.querySelector('#mcFavorites');
@@ -226,9 +331,6 @@ function init() {
     window.addEventListener('resize',schedule,{passive:true});
     window.addEventListener('pagehide',savePlace);
     document.addEventListener('visibilitychange',()=>{ if (document.hidden) savePlace(); });
-    window.addEventListener('storage',e=>{
-        if (e.key === storage('favorites')) changeUser();
-    });
 }
 
 function sync() {
@@ -321,6 +423,47 @@ function schedule(refresh = true) {
     });
 }
 
+let preview;
+function numberPreview(b,task) {
+    b.dataset.key=model.identity(task);
+    b.classList.toggle('mc-starred',favorites.has(b.dataset.key));
+    b.title='Удерживайте или нажмите Shift + Enter для просмотра';
+    onHold(b,()=>previewTask(task));
+}
+
+function previewTask(task) {
+    if (!task || !authToken || preview?.open) return;
+    const dialog = preview = document.createElement('dialog');
+    dialog.className = 'mc-preview';
+    dialog.setAttribute('aria-labelledby','mcPreviewTitle');
+    const title = document.createElement('strong');
+    title.id = 'mcPreviewTitle';
+    title.textContent = ['№ '+(task.numberText || task.number),model.series(task)?.title].filter(Boolean).join(' · ');
+    const text = document.createElement('div');
+    text.className = 'mc-question-text';
+    text.textContent = task.description;
+    const close = button('×',()=>dialog.close());
+    close.setAttribute('aria-label','Закрыть');
+    const go = button('Открыть задачу',()=>{
+        dialog.close();
+        jump(task);
+    });
+    dialog.append(title,close,text,go);
+    dialog.onclick = e=>{
+        if (e.target === dialog) {
+            const r = dialog.getBoundingClientRect();
+            if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) dialog.close();
+        }
+    };
+    dialog.onclose = ()=>{
+        dialog.remove();
+        if (dialog===preview) preview = null;
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+    renderLatexInElement(text);
+}
+
 function draw(force = false) {
     if (!authToken || !$('mcNavigator') || $('mcNavigator').hidden) return;
     if (!force && $('mcNumbersPanel').open) return;
@@ -341,11 +484,15 @@ function draw(force = false) {
     const page = numbered.slice(offset,offset+24).sort((a,b)=>a.number-b.number);
     const signature = JSON.stringify(page.map(model.identity));
     const grid = $('mcNumbers');
+    const matches = new Set((session()?.tasks || []).map(model.identity));
+    const restrict = !!$('searchInput').value.trim() || currentFilter !== 'all-tasks' ||
+        $('mcSubject').value || $('statusFilter').value;
     if (signature !== drawn) {
         drawn = signature;
         grid.replaceChildren(...page.map((task,i)=>{
             const b = button(task.numberText || String(task.number),()=>jump(mapTasks[i]));
             b.dataset.key = model.identity(task);
+            onHold(b,()=>previewTask(mapTasks[i]));
             return b;
         }));
     }
@@ -355,6 +502,7 @@ function draw(force = false) {
     $('mcRange').textContent = matcenterSeriesRange({tasks:page});
     for (const [i,task] of page.entries()) {
         const b = grid.children[i];
+        b.disabled = !!restrict && !matches.has(b.dataset.key);
         const fraction = getPersonalTaskSolvedFraction(task);
         const partial = fraction > 0 && fraction < 1;
         const label = fraction===1?'Решена':partial?'Решена частично, '+formatPersonalSolvedCount(fraction*100)+'%':task.status==='Р'?'Разобрана':'Не решена';
@@ -364,8 +512,11 @@ function draw(force = false) {
         else b.style.removeProperty('--mc-part');
         b.classList.toggle('mc-reviewed',!fraction && task.status==='Р');
         b.setAttribute('aria-current',String(active===b.dataset.key));
-        b.setAttribute('aria-label','№ '+task.number+' · '+label);
-        b.title = label;
+        const starred = favorites.has(b.dataset.key);
+        const info = label + (starred ? ' · В избранном' : '');
+        b.classList.toggle('mc-starred',starred);
+        b.setAttribute('aria-label','№ '+task.number+' · '+info);
+        b.title = info + ' · Удерживайте или нажмите Shift + Enter для просмотра';
     }
     const resume = byKey.get(lastPlace[currentGrade]);
     const target = $('mcContinue');
@@ -444,6 +595,11 @@ function highlightSoon() {
 }
 
 function reset() {
+    preview?.close();
+    boardRequest++;
+    board?.reset();
+    favorites.disconnect();
+    countFavorites([]);
     clearUndo();
     $('mcNumbersPanel').close();
     $('mcNavigator').hidden = openMap.hidden = true;
@@ -458,4 +614,4 @@ function reset() {
     byKey.clear();
 }
 
-export default {init,layout,sync,schedule,reset,decorate,isFavorite,changeUser,rememberChange,highlightSoon,submit};
+export default {init,layout,sync,schedule,reset,decorate,isFavorite,countFavorites,searchActions,changeUser,rememberChange,highlightSoon,submit,openBoard,closeBoard,numberPreview};

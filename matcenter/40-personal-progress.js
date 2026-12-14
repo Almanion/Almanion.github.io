@@ -387,7 +387,7 @@ function scheduleToSolveRefresh(task) {
         toSolveRefreshQueued = false;
         toSolveChangedTask = null;
         if (matcenterTasksState !== 'ready') return;
-        updateToSolveCount(getSelectedMatcenterSeries()?.tasks || getTasksForCurrentGrade());
+        updateToSolveCount(matcenterSearchPool().tasks);
         if (currentFilter === 'to-solve') runSearch({statusChange: changed});
     });
 }

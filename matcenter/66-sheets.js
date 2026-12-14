@@ -52,6 +52,14 @@ const MatcenterSheets = (() => {
         if (group?.fold && group.header.classList.contains('mc-folded')) fold(group, false);
     }
 
+    function captureReadingState(root) {
+        const ui = captureTaskCardUiState(root);
+        ui.folded = new Set(Array.from(root.querySelectorAll('.mc-sheet-head.mc-folded .mc-series-divider'), el => el.dataset.seriesKey));
+        // Focus temporarily expands a closed preview. Preserve its original state on exit.
+        if (focused && !focused.wasOpen) ui.open.delete(focused.card.dataset.solvedKey);
+        return ui;
+    }
+
     function heading(session, title) {
         const header = document.createElement('div');
         header.className = 'mc-sheet-head';
@@ -80,6 +88,7 @@ const MatcenterSheets = (() => {
             summary.append(group.progress);
             header.append(summary);
             title.replaceChildren(toggle);
+            if (session.uiState.folded?.has(key)) fold(group, true);
         } else {
             header.classList.add('mc-no-series');
         }
@@ -292,6 +301,7 @@ const MatcenterSheets = (() => {
 
     function exitFocus() {
         if (!focused) return;
+        MatcenterNavigator?.closeBoard();
         MatcenterNavigator?.schedule();
         const {group,card,nav,wasOpen} = focused;
         focused = null;
@@ -331,6 +341,7 @@ const MatcenterSheets = (() => {
             });
             b.disabled = !tasks[i];
             b.setAttribute('aria-label', name);
+            if (tasks[i] && label===String(tasks[i].number)) MatcenterNavigator?.numberPreview(b,tasks[i]);
             if (i === index) b.setAttribute('aria-current','page');
             nav.append(b);
         };
@@ -345,6 +356,7 @@ const MatcenterSheets = (() => {
         syncModes();
         header.scrollIntoView({block:'start',behavior:'instant'});
         nav.querySelector('[aria-current]').focus({preventScroll:true});
+        MatcenterNavigator?.openBoard(card,tasks[index]);
     }
 
     function goTo(session, task) {
@@ -392,7 +404,7 @@ const MatcenterSheets = (() => {
     document.addEventListener('touchstart', event => {
         swipe = null;
         if (!focused || event.touches.length !== 1 || !focused.card.contains(event.target) ||
-            event.target.closest('button,a,input,select,.mc-long-formula,.katex-display,.task-hint')) return;
+            event.target.closest('button,a,input,select,.mc-long-formula,.katex-display,.task-hint,.mc-board')) return;
         const area = event.target.closest('.task-description-inner');
         if (area && area.scrollWidth > area.clientWidth + 1) return;
         const {clientX:x,clientY:y} = event.touches[0];
@@ -407,5 +419,5 @@ const MatcenterSheets = (() => {
             goTo(focused.group.session,focused.tasks[focused.index + (dx < 0 ? 1 : -1)]);
         }
     }, {passive:true});
-    return {heading,decorate,paintSubject,typeset,attach,removed,clean,syncModes,focusCard,exitFocus,updateProgress,reveal,goTo,createModes,selectMode};
+    return {heading,decorate,paintSubject,typeset,attach,removed,clean,syncModes,focusCard,exitFocus,updateProgress,reveal,goTo,createModes,selectMode,captureReadingState};
 })();

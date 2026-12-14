@@ -811,7 +811,7 @@ test('compact layout, opt-in series, legacy progress, reading and exact archive 
     expect(errors).toEqual([]);
 });
 
-test('mobile task header gives admins compact hint editing next to the link', async ({ page }) => {
+test('mobile task sheet keeps admin actions and a direct status control', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     const errors = await setup(page, { admin: true, dark: true, tasks: [
         { ...legacy[0], hint: '' },
@@ -821,28 +821,31 @@ test('mobile task header gives admins compact hint editing next to the link', as
     await ready(page);
 
     const firstTask = page.locator('#tasksContainer .task-card').first();
-    const edit = firstTask.getByRole('button', { name: 'Изменить подсказку' });
-    const link = firstTask.getByRole('button', { name: 'Скопировать ссылку на задачу 2' });
-    await expect(firstTask.locator('.mc-task-hint-toggle + .mc-task-hint-edit + .mc-task-link')).toHaveCount(1);
-    await expect(firstTask.locator('.mc-task-actions > *')).toHaveCount(3);
-    await expect(firstTask.locator('.mc-task-actions')).toHaveText('');
-    await expect(edit.locator('svg')).toBeVisible();
-    // The task's entrance can briefly scale every control in the card.
-    await expect.poll(() => edit.boundingBox()).toMatchObject({ width: 32, height: 32 });
-    const linkBox = await link.boundingBox();
-    expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(320);
+    const sheet = page.locator('#mcTaskPanel');
+    const more = firstTask.locator('.mc-task-more');
+    await expect(firstTask.locator('.mc-task-actions')).toBeHidden();
+    await expect(firstTask.locator('.mc-save-task')).toBeVisible();
     const status = firstTask.getByRole('button', { name: 'Изменить статус задачи 2' });
     await status.press('Enter');
     await expect(page.locator('.status-dropdown')).toBeVisible();
     await page.locator('.mc-phone-top').click({position:{x:4,y:2}});
     await expect(page.locator('.status-dropdown')).toBeHidden();
-    await edit.click();
+    await more.click();
+    await expect(sheet).toHaveAccessibleName('Задача № 2');
+    await expect(sheet.getByText('Скопировать ссылку')).toBeVisible();
+    await sheet.getByText('Показать подсказку').click();
+    await expect(firstTask.locator('.task-hint')).toBeVisible();
+    await more.click();
+    await expect(sheet.getByText('Скрыть подсказку')).toBeVisible();
+    await sheet.getByText('Изменить подсказку').click();
+    await expect(sheet).toBeHidden();
     await expect(page.getByRole('dialog', { name: 'Подсказка к задаче №2' })).toBeVisible();
     await expect(page.locator('#hintTextarea')).toHaveValue('Проверьте рисунок');
     await page.locator('#hintCancelBtn').click();
     const secondTask = page.locator('#tasksContainer .task-card').nth(1);
-    await expect(secondTask.getByRole('button', { name: 'Показать подсказку' })).toHaveCount(0);
-    await secondTask.getByRole('button', { name: 'Добавить подсказку' }).click();
+    await secondTask.locator('.mc-task-more').click();
+    await expect(sheet.getByRole('button', { name: 'Показать подсказку' })).toHaveCount(0);
+    await sheet.getByRole('button', { name: 'Добавить подсказку' }).click();
     await expect(page.locator('#hintTextarea')).toHaveValue('');
     expect(errors).toEqual([]);
 });
@@ -1477,7 +1480,7 @@ for (const dark of [false, true]) test(`camp menu order and proportional three-d
         await page.setViewportSize({width,height:844});
         await page.goto('/matcenter.html?grade=grade-camp-2026');
         await ready(page);
-        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261214-1');
+        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261214-13');
         expect(await page.locator('#gradeSwitcher [data-grade]').evaluateAll(els=>els.map(el=>el.dataset.grade))).toEqual(order);
         expect(await page.locator('#mcSidebarGrade option').evaluateAll(els=>els.map(el=>el.value))).toEqual(order);
         const active = page.locator('#gradeSwitcher [data-grade="grade-camp-2026"]');

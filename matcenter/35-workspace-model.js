@@ -72,12 +72,27 @@
         index.set(task, entry);
         return entry;
     }
+    let lastQuery, ranges;
+    function numberRanges(q) {
+        if (q === lastQuery) return ranges;
+        lastQuery = q;
+        ranges = [];
+        for (const item of q.split(',')) {
+            const m = item.trim().match(/^(?:№\s*|#\s*|задача\s+)?(\d+(?:\.\d+)?)(?:\s*[-–—−]\s*[№#]?\s*(\d+(?:\.\d+)?))?$/);
+            if (!m) return ranges = null;
+            const a = +m[1], b = +(m[2] || m[1]);
+            ranges.push([Math.min(a,b), Math.max(a,b)]);
+        }
+        return ranges;
+    }
     function matches(task, query) {
         const q = normalize(query);
         if (!q) return true;
         // Numbers are exact: 12 must not silently find 112 or numbers in a hint.
-        const numeric = q.match(/^(?:№\s*|#\s*|задача\s+)?(\d+(?:[.,]\d+)?)$/);
-        if (numeric) return Number(numeric[1].replace(',', '.')) === task.number;
+        const numbers = numberRanges(q);
+        // Half-integer labels in the summer archive are section headings.
+        if (numbers) return numbers.some(([a,b]) => a === b ? task.number === a :
+            Number.isInteger(task.number) && a <= task.number && task.number <= b);
         const data = indexed(task);
         const tokens = Array.from(q.matchAll(/"([^"]+)"|(\S+)/g));
         return tokens.every(match => {

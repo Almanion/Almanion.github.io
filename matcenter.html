@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="style-new.css?v=20260929-2">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
-    <link rel="stylesheet" href="styles/matcenter-refresh.css?v=20261214-1">
+    <link rel="stylesheet" href="styles/matcenter-refresh.css?v=20261214-13">
 </head>
 <body class="matcenter-page">
     <script>window.AlmanionThemeBootstrap.applyBody();</script>
@@ -172,6 +172,9 @@
                         <span id="mcGradeLabel" aria-hidden="true"></span>
                         <select id="mcPhoneGrade" class="mc-select" aria-label="Раздел Матцентра"></select>
                     </div>
+                    <button id="mcPhoneTop" type="button" aria-label="Наверх" title="Наверх">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+                    </button>
                 </div>
                 <button type="button" class="mc-phone-icon" id="mcOpenSearch" aria-label="Поиск задач" aria-controls="searchInput" aria-expanded="false">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -191,6 +194,15 @@
             </div>
             <div id="mcActiveFilters" aria-label="Выбранные фильтры"></div>
         </header>
+        <dialog class="mc-phone-panel" id="mcTaskPanel" aria-labelledby="mcTaskTitle">
+            <form method="dialog">
+                <h2 id="mcTaskTitle"></h2>
+                <button aria-label="Закрыть" autofocus>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+                </button>
+            </form>
+            <div class="mc-task-options"></div>
+        </dialog>
         <dialog class="mc-phone-panel" id="mcFiltersPanel" aria-labelledby="mcFiltersTitle">
             <form method="dialog">
                 <h2 id="mcFiltersTitle">Фильтры</h2>
@@ -218,7 +230,8 @@
                 <button type="button" aria-label="Увеличить шрифт">А+</button>
             </div>
             <button type="button" id="mcFavorites" class="stat-card clickable" data-filter="favorites" aria-pressed="false" aria-label="Избранное" title="Избранное на этом устройстве">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3h9A2.5 2.5 0 0 1 19 5.5V21l-7-4.4L5 21Z"/></svg>
+                <span id="mcFavoriteCount" hidden></span>
             </button>
             <button type="button" id="mcChooseNumber" aria-label="Номера задач" aria-haspopup="dialog" aria-controls="mcNumbersPanel">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -241,7 +254,7 @@
         <div class="mc-toolbar" role="search" aria-label="Поиск по Матцентру">
             <div class="mc-search">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-                <input type="search" id="searchInput" placeholder="Номер или текст задачи" aria-label="Номер или текст задачи" autocomplete="off">
+                <input type="search" id="searchInput" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
                 <button type="button" id="searchClearBtn" class="search-clear-btn" aria-label="Очистить поиск">×</button>
             </div>
             <button class="mc-filter-toggle" id="mcFilterToggle" type="button" aria-expanded="false" aria-controls="mcFilterOptions" aria-label="Фильтры задач"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg></button>
@@ -344,15 +357,15 @@
     <script defer src="matcenter/00-core.js?v=20261214-2"></script>
     <script defer src="matcenter/05-math.js?v=20261009-repairs1"></script>
     <script defer src="matcenter/10-security.js?v=20260902-2"></script>
-    <script defer src="matcenter/20-auth.js?v=20261214-5"></script>
+    <script defer src="matcenter/20-auth.js?v=20261214-13"></script>
     <script defer src="matcenter/25-cache.js?v=20260911-1"></script>
-    <script defer src="matcenter/35-workspace-model.js?v=20261214-5"></script>
+    <script defer src="matcenter/35-workspace-model.js?v=20261214-11"></script>
     <script defer src="matcenter/30-data.js?v=20261214-1"></script>
-    <script defer src="matcenter/40-personal-progress.js?v=20261214-5"></script>
-    <script defer src="matcenter/50-render.js?v=20261214-5"></script>
-    <script defer src="matcenter/60-navigation-search.js?v=20261214-5"></script>
-    <script defer src="matcenter/65-workspace.js?v=20261214-5"></script>
-    <script defer src="matcenter/66-sheets.js?v=20261214-5"></script>
+    <script defer src="matcenter/40-personal-progress.js?v=20261214-6"></script>
+    <script defer src="matcenter/50-render.js?v=20261214-13"></script>
+    <script defer src="matcenter/60-navigation-search.js?v=20261214-13"></script>
+    <script defer src="matcenter/65-workspace.js?v=20261214-13"></script>
+    <script defer src="matcenter/66-sheets.js?v=20261214-13"></script>
     <script defer src="matcenter/runtime.js?v=20261214-2"></script>
     <script defer src="account.js?v=20261114-guest"></script>
 </body>

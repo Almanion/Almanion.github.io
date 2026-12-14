@@ -1,4 +1,47 @@
 /* Matcenter: the same calm reading shell used by subject pages. */
+/* Keep an open formula usable when the phone turns to landscape. */
+@media screen {
+    html:has(#mcFormulaViewer[open]) { overflow:hidden; }
+    #mcFormulaViewer[open] {
+        display:grid; grid-template-rows:auto minmax(0,1fr) auto; position:fixed; inset:0;
+        box-sizing:border-box; width:100%; height:100dvh; max-width:none; max-height:none;
+        padding:max(6px,env(safe-area-inset-top)) env(safe-area-inset-right)
+            max(12px,env(safe-area-inset-bottom)) env(safe-area-inset-left);
+        margin:0; border:0; background:var(--mc-bg); color:var(--mc-ink); overflow:hidden;
+        overscroll-behavior:contain;
+    }
+    .mc-formula-bar, .mc-formula-controls {
+        display:flex; align-items:center; justify-content:space-between;
+    }
+    .mc-formula-bar { padding:0 10px 0 18px; font-size:1rem; }
+    #mcFormulaViewer button {
+        display:grid; place-items:center; width:44px; height:44px; padding:0;
+        color:inherit; border:0; border-radius:12px; background:none; cursor:pointer;
+    }
+    #mcFormulaViewer button:active { background:var(--mc-line); }
+    #mcFormulaViewer button:disabled { opacity:.4; }
+    #mcFormulaViewer button:focus-visible { outline:2px solid var(--mc-accent); }
+    #mcFormulaViewer button svg {
+        width:21px; height:21px; stroke:currentColor; stroke-width:1.75;
+        fill:none; stroke-linecap:round; stroke-linejoin:round;
+    }
+    .mc-formula-stage {
+        position:relative; overflow:hidden; min-width:0; touch-action:none;
+        user-select:none; -webkit-user-select:none; cursor:grab;
+    }
+    .mc-formula-stage:active { cursor:grabbing; }
+    #mcFormulaViewer .mc-formula-stage > .katex {
+        position:absolute; left:0; top:0; width:max-content; max-width:none;
+        white-space:nowrap; font-size:20px; transform-origin:0 0; pointer-events:none;
+    }
+    .mc-formula-controls {
+        justify-self:center; padding:3px; border-radius:16px; background:var(--mc-surface);
+        border:1px solid var(--mc-line); font-size:.94rem; font-variant-numeric:tabular-nums;
+    }
+    .mc-formula-controls output { min-width:66px; text-align:center; }
+    .mc-formula-controls button:last-child { color:var(--mc-accent); margin-left:8px; }
+}
+@media print { #mcFormulaViewer[open], #mcTaskPanel[open] { display:none !important; } }
 body.matcenter-page .settings-button {
     display: none !important;
 }
