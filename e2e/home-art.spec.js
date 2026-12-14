@@ -147,7 +147,7 @@ test('compact header keeps role-specific tools reachable above the directory', a
     const actions = page.locator('#homePrivilegedActions');
     const tabs = page.locator('.grade-tab');
 
-    await expect(tabs).toHaveText(['Архив', '8 класс', '9 класс', '10 класс', '11 класс']);
+    await expect(tabs).toHaveText(['Архив', '9 класс', '10 класс', '11 класс']);
     await expect(tabs.first()).toHaveAccessibleName('Архив');
 
     await expect(actions).toBeHidden();

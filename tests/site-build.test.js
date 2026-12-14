@@ -44,6 +44,9 @@ assert.deepStrictEqual(['b', 'A', 'a'].sort(BuildSite.compareNames), ['A', 'a', 
 const activeCard = '<a href="physics-10.html" class="subject-card"><span class="status-badge status-active"><span class="badge-icon">+</span>Активно</span><h3>Физика</h3></a>';
 assert.strictEqual(BuildSite.updateSubjectStatus(activeCard, { page: 'physics-10.html' }, false), '<a href="physics-10.html" class="subject-card"><span class="status-badge">Готовится</span><h3>Физика</h3></a>');
 assert.strictEqual(BuildSite.updateSubjectStatus(activeCard, { page: 'physics.html' }, false), activeCard);
+const archivedCard = '<a href="physics-8.html" class="subject-card"><span class="archive-grade">8 класс</span></a>';
+assert.strictEqual(BuildSite.updateSubjectStatus(archivedCard + activeCard, { page: 'physics-8.html' }, false), archivedCard + activeCard,
+    'an archived subject without a status must not overwrite the next card badge');
 assert.strictEqual(BuildSite.updateSubjectStatus(BuildSite.updateSubjectStatus(activeCard, { page: 'physics-10.html' }, false), { page: 'physics-10.html' }, true), '<a href="physics-10.html" class="subject-card"><span class="status-badge status-active">Активно</span><h3>Физика</h3></a>');
 
 assert.strictEqual(BuildSite.isPublishable('index.html', config), true);

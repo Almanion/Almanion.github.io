@@ -187,7 +187,7 @@ function updateSubjectStatus(home, subject, active) {
     // The badge can contain an icon span. Match the entire badge, not just
     // its first closing span, or the icon leaves orphan text in the card.
     const badge = '<span class="status-badge[^>]*>(?:<span\\b[^>]*>[\\s\\S]*?<\\/span>\\s*)?[^<]*<\\/span>';
-    const pattern = new RegExp('(<a\\b[^>]*href="' + page + '"[^>]*class="subject-card"[\\s\\S]*?)(' + badge + ')([\\s\\S]*?<\\/a>)');
+    const pattern = new RegExp('(<a\\b[^>]*href="' + page + '"[^>]*class="subject-card"(?:(?!<\\/a>)[\\s\\S])*?)(' + badge + ')([\\s\\S]*?<\\/a>)');
     const status = active ? '<span class="status-badge status-active">Активно</span>' : '<span class="status-badge">Готовится</span>';
     return home.replace(pattern, '$1' + status + '$3');
 }

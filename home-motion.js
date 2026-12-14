@@ -414,6 +414,7 @@
     function restoreGrade() {
         let savedGrade = '';
         try { savedGrade = localStorage.getItem('homeGrade') || ''; } catch (_) { /* ignore */ }
+        if (savedGrade === '8') savedGrade = 'archive';
         selectGrade(panelFor(savedGrade) ? savedGrade : '10', { animate: false });
     }
     restoreGrade();

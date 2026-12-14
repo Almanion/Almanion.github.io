@@ -20,7 +20,7 @@ const motionScript = page.match(/src="(home-motion\.js\?v=(\d{8})-\d+)"/);
 assert.ok(motionScript && motionScript[2] >= '20261125', 'homepage motion changes must invalidate the previous controller');
 assert.doesNotMatch(page, /card\.style\.animationDelay/, 'cards must not inherit a global inline stagger');
 
-['8', '9', '10', '11', 'Archive'].forEach(grade => {
+['9', '10', '11', 'Archive'].forEach(grade => {
     assert.match(page, new RegExp(`id="gradeTab${grade}"[^>]*aria-controls="gradePanel${grade}"`));
     assert.match(page, new RegExp(`id="gradePanel${grade}"[^>]*role="tabpanel"[^>]*aria-labelledby="gradeTab${grade}"`));
 });
@@ -64,8 +64,8 @@ assert.match(dashboardStyles, /\.subject-card::before\s*\{\s*content: none/,
 assert.match(styles, /body\.animations-off\.home-page[\s\S]*animation: none !important/);
 assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
 assert.doesNotMatch(styles, /transition:\s*all\b/, 'home motion must animate explicit compositor-friendly properties');
-assert.match(dashboardStyles, /@media \(max-width: 768px\)[\s\S]*\.grade-tabs\s*\{[^}]*grid-template-columns: auto repeat\(4, minmax\(44px, 1fr\)\);/,
-    'mobile grade tabs must fit four touch targets and the Archive label on one row');
+assert.match(dashboardStyles, /@media \(max-width: 768px\)[\s\S]*\.grade-tabs\s*\{[^}]*grid-template-columns: auto repeat\(3, minmax\(44px, 1fr\)\);/,
+    'mobile grade tabs must fit three touch targets and the Archive label on one row');
 assert.match(dashboardStyles, /\.grade-tabs::before\s*\{\s*display: none;/,
     'mobile grade tabs must not depend on a stale desktop moving indicator');
 assert.match(dashboardStyles, /body\.experimental\.home-page \.grade-tab\.active[\s\S]*background: var\(--exp-accent\)/,

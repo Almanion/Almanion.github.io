@@ -435,10 +435,10 @@ test('the watch version opens from settings by keyboard on phone and desktop', a
     }
 });
 
-test('grade 8 physics opens shared topics from the ticket index on a phone', async ({ page }) => {
+test('archived grade 8 physics opens shared topics from the ticket index on a phone', async ({ page }) => {
     await openHome(page, 320);
-    await page.locator('#gradeTab8').click();
-    await page.locator('#gradePanel8 a[href="physics-8.html"]').click();
+    await page.locator('#gradeTabArchive').click();
+    await page.locator('#gradePanelArchive a[href="physics-8.html"]').click();
     await page.waitForFunction(() => window.experimentalReader?.isActive());
     await page.evaluate(() => window.experimentalReader.goToId('p8-bilety', { animate: false }));
     await expect(page.locator('.p8-ticket')).toHaveCount(15);
@@ -464,16 +464,22 @@ test('keyboard switches the visible grid, restores the grade and closes search t
     await expect(page.locator('#homeTourCard')).toBeInViewport();
     await page.keyboard.press('Tab');
     await expect(page.locator('#homeTourCard')).toBeFocused();
+    const grade8 = page.locator('#gradePanelArchive a[href="physics-8.html"]');
+    await page.keyboard.press('Tab');
+    await expect(grade8).toBeFocused();
+    await expect(grade8).toContainText('8 класс');
     await page.reload();
     await expect(page.locator('#gradeTabArchive')).toHaveAttribute('aria-selected', 'true');
+    await page.evaluate(() => localStorage.setItem('homeGrade', '8'));
+    await page.reload();
+    await expect(page.locator('#gradeTabArchive')).toHaveAttribute('aria-selected', 'true');
+    await expect(grade8).toBeVisible();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('homeGrade'))).toBe('archive');
     await page.locator('#gradeTabArchive').focus();
     await page.keyboard.press('End');
     await expect(page.locator('#gradeTab11')).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#gradeTabArchive')).toBeFocused();
-    await page.keyboard.press('ArrowRight');
-    await expect(page.locator('#gradeTab8')).toBeFocused();
-    await expect(page.locator('#gradePanel8 a[href="physics-8.html"]')).toBeInViewport();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#gradeTab9')).toBeFocused();
     await expect(page.locator('#gradePanel9 a').first()).toBeInViewport();
@@ -503,7 +509,7 @@ test('one set of controls follows phone, tablet and desktop layouts without losi
         await expectReadingOrder(page);
         await expect(page.locator('#homePhoneNav')).toBeHidden();
         await expect(page.locator('#homeMain > .home-quick-section')).toBeVisible();
-        await expect(page.locator('.subjects-toolbar .grade-tab')).toHaveText(['Архив', '8 класс', '9 класс', '10 класс', '11 класс']);
+        await expect(page.locator('.subjects-toolbar .grade-tab')).toHaveText(['Архив', '9 класс', '10 класс', '11 класс']);
         await expect(page.locator('#homeControls > #homeSearchOpen')).toBeVisible();
         await link.focus();
         await page.keyboard.press('Tab');
@@ -520,7 +526,7 @@ test('additional pages expand below four available cards and collapse with the k
     const cards = page.locator('#homeAdditionalGrid > a:visible');
     const toggle = page.locator('#homeAdditionalToggle');
     const firstFour = ['Дежурство', 'МатЦентр', 'Ликбезы', 'Игры'];
-    for (const grade of ['8', '9', '11', 'Archive', '10']) {
+    for (const grade of ['9', '11', 'Archive', '10']) {
         await page.locator('#gradeTab' + grade).click();
         await expect(cards.locator('h2')).toHaveText(firstFour);
     }
@@ -568,7 +574,7 @@ test.describe('phone in either orientation', () => {
         await seedHomeVisits(page, 'mobile-home-fixture', FIVE_SHORTCUTS);
         for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }, { width: 390, height: 844 }]) {
             await page.setViewportSize(viewport);
-            for (const grade of ['8', '9', '10', '11', 'Archive']) {
+            for (const grade of ['9', '10', '11', 'Archive']) {
                 await page.locator('#gradeTab' + grade).tap();
                 const cards = page.locator('#gradePanel' + grade + ' a');
                 expect(await cards.count()).toBeGreaterThan(0);
