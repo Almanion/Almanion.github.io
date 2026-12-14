@@ -204,7 +204,7 @@ function renderNextMatcenterBatch(session) {
     }
 }
 
-function displayTasks(tasks, containerId = 'tasksContainer') {
+function displayTasks(tasks, containerId = 'tasksContainer', restoreUi) {
     const container = document.getElementById(containerId);
     if (!container) {
         console.warn(`⚠️ Контейнер ${containerId} не найден!`);
@@ -216,7 +216,9 @@ function displayTasks(tasks, containerId = 'tasksContainer') {
         return;
     }
 
-    const uiState = captureTaskCardUiState(container);
+    // A search can match the entire list, but with different disclosures.
+    if (restoreUi) delete container.dataset.renderKey;
+    const uiState = restoreUi || captureTaskCardUiState(container);
     const renderState = prepareMatcenterRender(container, tasks, containerId);
     if (renderState.reused) {
         if (typeof restoreMatcenterReadingPlace === 'function') restoreMatcenterReadingPlace(container);

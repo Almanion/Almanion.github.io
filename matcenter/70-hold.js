@@ -1,3 +1,23 @@
+// Chromium may omit the first click after a pinch. Dispatch one tap only
+// for the same finger on a control, never for a drag or a multi-touch gesture.
+export function bindZoomButtons(bar) {
+    let tap;
+    bar.addEventListener('touchstart', event => {
+        tap = event.touches.length === 1 && event.target.closest('button') ? event.touches[0] : null;
+    }, {passive:true});
+    bar.addEventListener('touchcancel', () => { tap = null; }, {passive:true});
+    bar.addEventListener('touchend', event => {
+        const start = tap;
+        tap = null;
+        const point = event.changedTouches[0];
+        const button = event.target.closest('button');
+        if (!button || !start || !event.cancelable || event.touches.length || start.identifier !== point.identifier ||
+            Math.hypot(start.clientX-point.clientX, start.clientY-point.clientY) > 9) return;
+        event.preventDefault();
+        button.click();
+    }, {passive:false});
+}
+
 // Preserve native scrolling. A drag, a second contact or a cancelled press
 // must never turn into a delayed selection.
 export function onHold(button, open) {

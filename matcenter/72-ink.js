@@ -1,5 +1,5 @@
 import {bounds,render,straighten} from './74-paper.js?v=20261214-1';
-import {onHold} from './70-hold.js?v=20261214-1';
+import {onHold} from './70-hold.js?v=20261214-13';
 
 // Each completed stroke is [colour, width, x0, y0, x1, y1, ...].
 // Keep the original proportions when the board is resized or rotated.

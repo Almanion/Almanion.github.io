@@ -1,6 +1,6 @@
 // Optional navigation layer. Reuse the active render session and the original
 // task identities, including when two series share a task number.
-import {onHold} from './70-hold.js?v=20261214-1';
+import {onHold} from './70-hold.js?v=20261214-13';
 import {createFavorites} from './69-favorites.js?v=20261214-1';
 const $ = id => document.getElementById(id);
 const model = MatcenterWorkspaceModel;
@@ -36,7 +36,7 @@ function read(name) {
 let board, boardRequest=0, boardOwner;
 async function useBoard(action) {
     try {
-        board ??= await import('./71-board.js?v=20261214-7');
+        board ??= await import('./71-board.js?v=20261214-13');
         await action(board);
     } catch (error) {
         console.warn('Не загрузилась доска',error);

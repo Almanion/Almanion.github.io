@@ -52,6 +52,14 @@ const MatcenterSheets = (() => {
         if (group?.fold && group.header.classList.contains('mc-folded')) fold(group, false);
     }
 
+    function captureReadingState(root) {
+        const ui = captureTaskCardUiState(root);
+        ui.folded = new Set(Array.from(root.querySelectorAll('.mc-sheet-head.mc-folded .mc-series-divider'), el => el.dataset.seriesKey));
+        // Focus temporarily expands a closed preview. Preserve its original state on exit.
+        if (focused && !focused.wasOpen) ui.open.delete(focused.card.dataset.solvedKey);
+        return ui;
+    }
+
     function heading(session, title) {
         const header = document.createElement('div');
         header.className = 'mc-sheet-head';
@@ -80,6 +88,7 @@ const MatcenterSheets = (() => {
             summary.append(group.progress);
             header.append(summary);
             title.replaceChildren(toggle);
+            if (session.uiState.folded?.has(key)) fold(group, true);
         } else {
             header.classList.add('mc-no-series');
         }
@@ -410,5 +419,5 @@ const MatcenterSheets = (() => {
             goTo(focused.group.session,focused.tasks[focused.index + (dx < 0 ? 1 : -1)]);
         }
     }, {passive:true});
-    return {heading,decorate,paintSubject,typeset,attach,removed,clean,syncModes,focusCard,exitFocus,updateProgress,reveal,goTo,createModes,selectMode};
+    return {heading,decorate,paintSubject,typeset,attach,removed,clean,syncModes,focusCard,exitFocus,updateProgress,reveal,goTo,createModes,selectMode,captureReadingState};
 })();

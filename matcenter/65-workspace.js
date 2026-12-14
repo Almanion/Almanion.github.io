@@ -21,7 +21,7 @@ async function initMatcenterNavigator() {
     });
     document.head.append(style);
     try {
-        const [module] = await Promise.all([import('./68-navigator.js?v=20261214-12'), ready]);
+        const [module] = await Promise.all([import('./68-navigator.js?v=20261214-13'), ready]);
         MatcenterNavigator = module.default;
         MatcenterNavigator.init();
     } catch (error) {
@@ -37,7 +37,7 @@ function initPhoneLayout() {
     async function load() {
         const style = document.createElement('link');
         style.rel = 'stylesheet';
-        style.href = 'styles/matcenter-phone.css?v=20261214-4';
+        style.href = 'styles/matcenter-phone.css?v=20261214-13';
         style.media = 'not all';
         const ready = new Promise((resolve, reject) => {
             style.onload = resolve;
@@ -45,7 +45,7 @@ function initPhoneLayout() {
         });
         document.head.append(style);
         try {
-            const [module] = await Promise.all([import('./67-phone.js?v=20261214-6'), ready]);
+            const [module] = await Promise.all([import('./67-phone.js?v=20261214-13'), ready]);
             MatcenterPhone = module.default;
             MatcenterPhone.init();
             style.media = 'screen and ' + phone.media;
@@ -154,6 +154,7 @@ function decorateMatcenterTaskCard(card, task) {
     card.querySelector('.mc-task-actions').append(link);
     MatcenterSheets.decorate(card, task);
     MatcenterNavigator?.decorate(card);
+    MatcenterPhone?.decorate(card);
     if (matcenterReadingMode) setMatcenterReadingCard(card, true);
 }
 
@@ -164,9 +165,9 @@ function matcenterRouteState() {
         subject: document.getElementById('mcSubject').value };
 }
 
-function rememberMatcenterRoute(push = true) {
+function rememberMatcenterRoute(push = true, keepPlace = false) {
     if (!matcenterWorkspaceReady || matcenterRouteRestoring) return;
-    matcenterPendingPlace = null;
+    if (!keepPlace) matcenterPendingPlace = null;
     const url = new URL(location.href);
     url.hash = '';
     url.search = '';
@@ -176,7 +177,10 @@ function rememberMatcenterRoute(push = true) {
     }
 }
 
-function restoreMatcenterRoute(state, place) {
+function restoreMatcenterRoute(state, place, restoreUi) {
+    clearTimeout(matcenterQueryTimer);
+    cancelAnimationFrame(matcenterPlaceFrame);
+    matcenterPlaceFrame = 0;
     matcenterRouteRestoring = true;
     try {
         const grade = GRADE_SECTIONS.some(g => g.id === state.grade) ? state.grade : currentGrade;
@@ -187,12 +191,15 @@ function restoreMatcenterRoute(state, place) {
         document.getElementById('searchInput').value = typeof state.q === 'string' ? state.q.slice(0, 200) : '';
         document.getElementById('mcSearchScope').value = ['archive','series'].includes(state.scope) ? state.scope : 'section';
         rebuildStatusFilters(currentGrade);
-        document.getElementById('statusFilter').value = state.status || '';
+        const status = document.getElementById('statusFilter');
+        status.value = state.status || '';
+        status.classList.toggle('has-filter', !!status.value);
+        searchStatusFilter = isSummerGrade(currentGrade) ? 'all' : status.value || 'all';
         currentFilter = isAllowedFilter(state.filter || '') ? state.filter : 'all-tasks';
         showTaskView(currentFilter);
         syncFilterUI();
         matcenterPendingPlace = place || (state.task ? { task: String(state.task).slice(0, 1400), offset: 80, explicit: true } : null);
-        refreshCurrentView();
+        refreshCurrentView(restoreUi);
         updateStatistics(getTasksForCurrentGrade());
     } finally { matcenterRouteRestoring = false; }
 }
@@ -217,11 +224,13 @@ function restoreMatcenterReadingPlace(container) {
         const card = Array.from(container.querySelectorAll('.task-card[data-task-key]')).find(c => c.dataset.taskKey === pending.task);
         if (!card) return;
         MatcenterSheets.reveal(card);
-        if (pending.explicit || pending.open || matcenterReadingMode) setMatcenterReadingCard(card, true);
+        if (!pending.focused && (pending.explicit || pending.open || matcenterReadingMode)) setMatcenterReadingCard(card, true);
         requestAnimationFrame(() => {
             if (matcenterPendingPlace !== pending || session.cancelled) return;
             const offset = pending.explicit ? Math.max(80, MatcenterPhone?.height() || 0) : Number(pending.offset) || 0;
+            if (pending.focused) MatcenterSheets.focusCard(card);
             window.scrollTo({ top: Math.max(0, window.scrollY + card.getBoundingClientRect().top - offset), behavior: 'instant' });
+            if (pending.short !== undefined) MatcenterPhone?.restoreHeader(pending.short);
             if (pending.explicit) {
                 card.focus({ preventScroll: true });
                 MatcenterNavigator?.schedule();

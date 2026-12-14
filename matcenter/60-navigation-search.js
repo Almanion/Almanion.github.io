@@ -299,9 +299,9 @@ function showTaskView(viewId) {
     if (el) el.style.display = 'block';
 }
 
-function refreshCurrentView() {
+function refreshCurrentView(restoreUi) {
     if (typeof syncMatcenterWorkspace === 'function') syncMatcenterWorkspace();
-    runSearch();
+    runSearch({restoreUi});
 }
 
 function showEmptyGradeMessage(container) {
@@ -626,7 +626,7 @@ function matcenterSearchPool(gradeTasks = getTasksForCurrentGrade()) {
     return {tasks,query,series,wholeArchive,acrossSeries,activeStatus,subject};
 }
 
-function runSearch({ statusChange } = {}) {
+function runSearch({ statusChange, restoreUi } = {}) {
     const pool = matcenterSearchPool();
     const {tasks,query,series,wholeArchive,acrossSeries,activeStatus,subject} = pool;
     const normalizedTerm = query.text;
@@ -655,7 +655,7 @@ function runSearch({ statusChange } = {}) {
     if (currentTasks.length === 0 && (normalizedTerm || activeStatus || subject)) {
         showNoResultsMessage(containerId, normalizedTerm, activeStatus);
     } else {
-        displayTasks(currentTasks, containerId);
+        displayTasks(currentTasks, containerId, restoreUi);
     }
 }
 
@@ -713,13 +713,12 @@ function clearSearch() {
 
 window.clearSearch = clearSearch;
 
+let matcenterQueryTimer;
 function initMatCenterSearch() {
     const searchInput = document.getElementById('searchInput');
     const mobileSearchInput = document.getElementById('mobileSearchInput');
     const searchClearBtn = document.getElementById('searchClearBtn');
     const mobileSearchClear = document.getElementById('mobileSearchClear');
-
-    let debounceTimer = null;
 
     function updateClearBtns(value) {
         const hasValue = value.length > 0;
@@ -731,8 +730,8 @@ function initMatCenterSearch() {
         if (source === 'sidebar' && mobileSearchInput) mobileSearchInput.value = value;
         if (source === 'mobile' && searchInput) searchInput.value = value;
         updateClearBtns(value);
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
+        clearTimeout(matcenterQueryTimer);
+        matcenterQueryTimer = setTimeout(() => {
             if (typeof rememberMatcenterRoute === 'function') rememberMatcenterRoute(false);
             runSearch();
         }, 150);
@@ -743,7 +742,7 @@ function initMatCenterSearch() {
         searchInput.addEventListener('keydown', event => {
             if (event.isComposing || event.key !== 'Enter') return;
             event.preventDefault();
-            clearTimeout(debounceTimer);
+            clearTimeout(matcenterQueryTimer);
             rememberMatcenterRoute(false);
             runSearch();
             if (MatcenterPhone?.enabled()) MatcenterPhone.submit();

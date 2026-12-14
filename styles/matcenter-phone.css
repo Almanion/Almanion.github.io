@@ -2,6 +2,7 @@
    document flow while reading, so collapsing the tools cannot shift a task. */
 body.matcenter-page .main-content { padding-top: 0 !important; }
 body.matcenter-page #expBottomNav,
+body.matcenter-page #scrollToTop,
 body.matcenter-page .main-content > :is(.matcenter-page-header,#gradeSwitcher,.mc-toolbar,.matcenter-stats-section),
 body.matcenter-page .matcenter-task-view > .part-title-row,
 body.matcenter-page .mc-sheet-modes,
@@ -26,6 +27,12 @@ body.matcenter-page .main-content { --phone-gutter:clamp(8px,2.1vw,16px); }
 }
 #mcPhone.mc-short:not(:has(:focus-visible)) .mc-phone-top { box-shadow:0 1px var(--mc-line); }
 #mcPhonePath { flex:1; display:flex; align-items:center; min-width:0; }
+#mcPhoneTop {
+    flex:1 0 32px; height:44px; padding:0; border:none; border-radius:9px;
+    background:none; color:var(--mc-muted); cursor:pointer;
+}
+#mcPhoneTop svg { width:20px; height:20px; opacity:0; pointer-events:none; }
+#mcPhoneTop:is(:active,:focus-visible) svg { opacity:1; }
 #mcPhone :is(.mc-phone-icon,#menuToggle,#mcFilterToggle) {
     position:static; display:inline-flex !important; align-items:center; justify-content:center;
     padding:0; margin:0; flex:0 0 42px; width:42px; height:42px; min-height:0;
@@ -110,6 +117,7 @@ body.matcenter-page .main-content { --phone-gutter:clamp(8px,2.1vw,16px); }
 
 /* Secondary actions share a native bottom dialog (Escape, focus return, inert background). */
 html:has(.mc-phone-panel[open]) { overflow:hidden; }
+html:has(#mcTaskPanel[open]) body.matcenter-page { overflow:visible !important; }
 .mc-phone-panel {
     position:fixed; inset:auto 0 0; margin:0 auto; max-width:100%; width:min(480px,100%);
     padding:12px 16px max(16px,env(safe-area-inset-bottom)); max-height:90dvh;
@@ -173,8 +181,43 @@ body.matcenter-page .mc-sheet-summary { margin:0; min-height:37px; }
     background:linear-gradient(to right,#53b192 var(--mc-done),var(--mc-line) var(--mc-done));
 }
 .mc-focus-pages { margin-block:2px; }
-body.matcenter-page .task-card:not(.mc-focused) .mc-task-tools:not(:has(.mc-task-hint-edit)) .mc-focus-open {
-    display:inline-flex;
+/* Use one row of tools plus one preview line for off-screen compact cards.
+   The former reading-height estimate shifted deep search returns by several tasks. */
+body.matcenter-page .matcenter-task-view .tasks-container > .task-card:not(.open):not(.hint-open) {
+    contain-intrinsic-block-size:auto calc(37px + 1.628rem);
+}
+body.matcenter-page .task-card:is(.open,.hint-open) { content-visibility:visible; }
+/* The originals stay in the card so their permissions and handlers survive a resize. */
+body.matcenter-page .mc-task-more ~ :is(.mc-task-actions,.mc-focus-open) { display:none !important; }
+.mc-task-more {
+    position:relative; flex:none; display:grid; place-items:center; cursor:pointer;
+    width:36px; height:32px; padding:0; border:0; border-radius:9px;
+    background:none; color:var(--mc-muted);
+}
+.mc-task-more svg { width:20px; height:20px; }
+.mc-task-more::before { content:""; position:absolute; inset:-5px 0; }
+.mc-task-more:has(~ .mc-task-actions .mc-task-hint-toggle)::after {
+    content:""; position:absolute; top:4px; right:5px; width:5px; height:5px;
+    background:var(--mc-accent); border-radius:50%;
+}
+#mcTaskPanel::before {
+    content:""; display:block; width:36px; height:4px; border-radius:4px;
+    background:var(--mc-line); margin:0 auto 4px;
+}
+#mcTaskPanel form { margin:0 0 4px 5px; }
+#mcTaskPanel form button { color:var(--mc-muted); }
+#mcTaskPanel svg { width:20px; height:20px; stroke-linecap:round; stroke-linejoin:round; }
+#mcTaskPanel .mc-task-options button {
+    min-height:50px; justify-content:flex-start; gap:14px; padding-inline:5px !important;
+}
+#mcTaskPanel .mc-task-options svg { color:var(--mc-accent); }
+#mcTaskPanel [data-icon]:not([data-icon=focus]) { display:none; }
+#mcTaskPanel [data-icon=focus] { fill:none; stroke:currentColor; stroke-width:1.75; }
+#mcTaskPanel button:is(:hover,:active), .mc-task-more:is(:active,:focus-visible) {
+    background:color-mix(in srgb,var(--mc-accent) 11%,transparent);
+}
+body.matcenter-page :is(.task-card.open .task-description,.task-hint,.mc-question-text) .katex {
+    cursor:zoom-in;
 }
 body.matcenter-page .mc-task-tools div.task-status-badge {
     display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px;
@@ -183,6 +226,10 @@ body.matcenter-page .mc-task-tools div.task-status-badge {
 }
 body.matcenter-page .mc-task-tools div.task-status-badge .mc-status-flag { display:block; width:17px; height:17px; }
 @media (max-width:360px) {
+    .mc-task-more { width:30px; }
+    body.matcenter-page .task-card .task-header { column-gap:4px !important; }
+    body.matcenter-page .task-card .mc-task-tools { gap:0; }
+    body.matcenter-page .mc-task-tools button.task-status-badge.clickable::after { display:none; }
     #mcPhonePath :is(.mc-phone-pick,#mcSeriesRow) { font-size:.86rem; padding:0 4px; gap:6px; }
     #mcPhone #statsContainer .stat-card { padding:0 8px !important; gap:5px; }
     .mc-sheet-summary output.mc-personal::after { display:none; }

@@ -1,4 +1,5 @@
 import {download,png,fileName} from './74-paper.js?v=20261214-1';
+import {bindZoomButtons} from './70-hold.js?v=20261214-13';
 
 const icons={
     expand:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
@@ -147,22 +148,7 @@ export function studio(board,task,user) {
     fit.setAttribute('aria-label',fit.title);
     fit.onclick=()=>board.ink.fit();
     zoomBar.append(hand,minus,fit,plus);
-    // Chromium can send touchend without a click just after a pinch. Handle
-    // a tap here once, but leave drags and multi-finger gestures alone.
-    let tap;
-    zoomBar.addEventListener('touchstart',e=>{
-        tap=e.touches.length===1 ? e.touches[0] : null;
-    },{passive:true});
-    zoomBar.addEventListener('touchend',e=>{
-        const start=tap;
-        tap=null;
-        const point=e.changedTouches[0];
-        const button=e.target.closest('button');
-        if (!button || !start || !e.cancelable || e.touches.length || start.identifier!==point.identifier ||
-            Math.hypot(start.clientX-point.clientX,start.clientY-point.clientY)>9) return;
-        e.preventDefault();
-        button.click();
-    },{passive:false});
+    bindZoomButtons(zoomBar);
     pad.append(zoomBar);
     function apply() {
         canvas.dataset.paper=prefs.paper;
