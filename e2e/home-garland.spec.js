@@ -266,6 +266,14 @@ test('the winter street moves around a still bridge and stops for reduced motion
     await page.addStyleTag({ content: '.home-starfield { visibility: hidden }' });
     const street = page.locator('.home-skyline');
     await expect(street).toHaveCSS('background-image', /#night-live/);
+    // The entrance animations temporarily put the page on different compositor
+    // layers. Sample the static bridge only after that one-time change settles.
+    await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.allSettled(document.getAnimations()
+            .filter(animation => animation.effect.getComputedTiming().endTime < Infinity)
+            .map(animation => animation.finished));
+    });
     const frame = async () => PNG.sync.read(await street.screenshot({ scale: 'css' })).data;
     const initial = await frame();
     await expect.poll(async () => {

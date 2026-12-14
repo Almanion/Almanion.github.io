@@ -451,7 +451,9 @@ test('archived grade 8 physics opens shared topics from the ticket index on a ph
     await third.locator('summary').click();
     await third.locator('a[href="#p8-sobirayushchaya"]').click();
     await expect(page.locator('#p8-sobirayushchaya')).toBeVisible();
-    await expect(page.locator('#p8-sobirayushchaya figure img')).toHaveCount(4);
+    const diagrams = page.locator('#p8-sobirayushchaya figure img');
+    await expect(diagrams).toHaveCount(5);
+    await expect(diagrams.nth(1)).toHaveAttribute('src', /\/own-focus\.svg$/);
 });
 
 test('keyboard switches the visible grid, restores the grade and closes search to its trigger', async ({ page }) => {
