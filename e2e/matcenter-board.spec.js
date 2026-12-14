@@ -141,8 +141,7 @@ test('drawing without consent is temporary, resizes and supports history on a na
     const errors=await open(p,320);
     await focus(p);
     const notice=p.locator('.mc-board-consent');
-    await expect(notice).toContainText('без шифрования');
-    await expect(notice).toContainText('На 1000 точек уходит около 10 КБ');
+    await expect(notice.locator('.mc-privacy')).toHaveText('Рисунки хранятся только в этом браузере. Очистка данных сайта удалит их.');
     await expect(notice.getByRole('spinbutton')).toHaveValue('50');
     expect(await notice.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(0);
     await notice.getByRole('button',{name:'Не сохранять'}).click();
@@ -292,6 +291,7 @@ test('drawing limit supports direct entry, 10 MB steps and independent profiles'
     const dialog=p.locator('#mcBoardManager');
     const edit=dialog.getByRole('spinbutton');
     await expect(edit).toHaveValue('75');
+    await expect(dialog.locator('.mc-privacy')).toHaveText('Рисунки хранятся только в этом браузере. Очистка данных сайта удалит их.');
     await expect(dialog.locator('strong')).toContainText('из 75 МБ');
     await edit.fill('0');
     await edit.press('Enter');

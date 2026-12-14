@@ -2,7 +2,7 @@ import {ink} from './72-ink.js?v=20261214-2';
 import * as db from './73-drawing-store.js?v=20261214-2';
 
 const storageInfo=`
-    <p class="mc-privacy">Рисунки хранятся только в этом браузере, без шифрования. Очистка данных сайта удалит их. На 1000 точек уходит около 10&nbsp;КБ.</p>
+    <p class="mc-privacy">Рисунки хранятся только в этом браузере. Очистка данных сайта удалит их.</p>
     <div class="mc-board-limit">
         <span>Лимит профиля</span>
         <div class="mc-limit-control">
