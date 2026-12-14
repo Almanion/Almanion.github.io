@@ -1,20 +1,28 @@
 import {ink} from './72-ink.js?v=20261214-2';
-import * as db from './73-drawing-store.js?v=20261214-1';
+import * as db from './73-drawing-store.js?v=20261214-2';
 
 const storageInfo=`
-    <p class="mc-privacy">Рисунки хранятся только в этом браузере, без шифрования. Очистка данных сайта удалит их.</p>
-    <dl class="mc-usage">
-        <div><dt>за 1000 точек</dt><dd>≈ 10 КБ</dd></div>
-        <div><dt>на задачу</dt><dd>до 1 МБ</dd></div>
-        <div><dt>на профиль</dt><dd>до 20 МБ</dd></div>
-    </dl>`;
+    <p class="mc-privacy">Рисунки хранятся только в этом браузере, без шифрования. Очистка данных сайта удалит их. На 1000 точек уходит около 10&nbsp;КБ.</p>
+    <div class="mc-board-limit">
+        <span>Лимит профиля</span>
+        <div class="mc-limit-control">
+            <button type="button" aria-label="Уменьшить на 10 МБ">−10</button>
+            <label class="mc-limit-entry">
+                <input type="number" inputmode="numeric" enterkeyhint="done" min="1" step="1" required
+                    autocomplete="off" aria-label="Лимит профиля в МБ">
+                <span aria-hidden="true">МБ</span>
+            </label>
+            <button type="button" aria-label="Увеличить на 10 МБ">+10</button>
+        </div>
+        <small role="status"></small>
+    </div>`;
 const drafts = new Map();
 let active, manager, pending=Promise.resolve(), owner, mode;
 
 function size(n) {
     if (!n) return '0 КБ';
-    return n<db.perTask ? Math.ceil(n/1024)+' КБ' :
-        (n/db.perTask).toLocaleString('ru-RU',{maximumFractionDigits:2})+' МБ';
+    return n<db.MB ? Math.ceil(n/1024)+' КБ' :
+        (n/db.MB).toLocaleString('ru-RU',{maximumFractionDigits:2})+' МБ';
 }
 
 function profile() {
@@ -38,7 +46,7 @@ function status(board) {
     board.consent.hidden=['device','memory','paused'].includes(mode);
     board.label.textContent = board.error || (board.busy ? 'Сохранение…' :
         mode==='device' ? 'На устройстве · '+size(board.bytes) :
-        mode==='memory' || mode==='paused' ? 'До перезагрузки' : 'Настройки');
+        mode==='memory' || mode==='paused' ? 'Не сохранять' : 'Настройки');
     board.label.classList.toggle('has-error',!!board.error);
 }
 
@@ -63,14 +71,68 @@ function store(board,lines) {
         if (owner===user && drafts.get(meta.key)===draft) drafts.delete(meta.key);
     }).catch(error=>{
         if (board.version!==version) return;
-        draft.error=board.error=error.message==='task-limit' ? 'Больше 1 МБ · изменения не сохранены' :
-            error.message==='owner-limit' ? 'Не хватает места из 20 МБ · не сохранено' : 'Не сохранено · проверьте место в браузере';
+        draft.overLimit=error.message==='owner-limit';
+        draft.error=board.error=draft.overLimit ? 'Лимит исчерпан · не сохранено' : 'Не сохранено · проверьте место в браузере';
     }).finally(()=>{
         if (board.version===version) {
             board.busy=false;
             status(board);
         }
     });
+}
+
+function limitChanged() {
+    const draft=active && drafts.get(active.meta.key);
+    if (mode==='device' && draft?.overLimit && draft.lines===active.lines) store(active,active.lines);
+    active?.limit.sync();
+    manager?.updateLimit();
+}
+
+window.addEventListener('storage',event=>{
+    if (owner && event.key===db.limitKey(owner)) limitChanged();
+});
+
+function limitControl(root) {
+    const user=owner;
+    const control=root.querySelector('.mc-board-limit');
+    const field=control.querySelector('input');
+    const [less,more]=control.querySelectorAll('button');
+    const message=control.querySelector('small');
+    function resize() {
+        field.style.width=(Math.max(field.value.length,2)+0.4)+'ch';
+    }
+    function sync() {
+        const value=db.limitMB(user);
+        field.value=String(value);
+        resize();
+        less.disabled=value<=1;
+        more.disabled=!db.validLimit(value+10);
+        message.textContent='';
+    }
+    function commit(value) {
+        if (owner!==user) return;
+        if (!db.validLimit(value)) {
+            sync();
+            message.textContent='Введите целое число от 1 МБ.';
+        } else if (value===db.limitMB(user)) {
+            sync();
+        } else if (db.setLimitMB(user,value)) {
+            limitChanged();
+        } else {
+            sync();
+            message.textContent='Браузер не смог сохранить новый лимит.';
+        }
+    }
+    less.onclick=()=>commit(Math.max(1,db.limitMB(user)-10));
+    more.onclick=()=>commit(db.limitMB(user)+10);
+    field.onfocus=()=>field.select();
+    field.oninput=()=>{ resize(); message.textContent=''; };
+    field.onchange=()=>commit(field.valueAsNumber);
+    field.onkeydown=e=>{
+        if (e.key==='Enter') { e.preventDefault(); field.blur(); }
+    };
+    sync();
+    return {sync};
 }
 
 function setMode(value) {
@@ -110,11 +172,11 @@ export async function open(card,task) {
     label.onclick=manage;
     const save=button('Сохранять',()=>setMode('device'));
     save.setAttribute('aria-label','Сохранять на устройстве');
-    const temporary=button('До перезагрузки',()=>setMode('memory'));
-    temporary.title='Без сохранения на устройстве';
+    const temporary=button('Не сохранять',()=>setMode('memory'));
+    temporary.title='При перезагрузке страницы новые штрихи исчезнут';
     consent.querySelector('.mc-consent-actions').append(save,temporary);
     root.addEventListener('click',e=>e.stopPropagation());
-    const board=active={meta,root,label,consent,version:0,bytes:0};
+    const board=active={meta,root,label,consent,limit:limitControl(consent),version:0,bytes:0};
     card.append(root);
     status(board);
     const header=card.parentElement.querySelector('.mc-sheet-head.mc-focused');
@@ -147,7 +209,7 @@ export async function open(card,task) {
             if (active!==board) return;
             // Do not overwrite a saved drawing that could not be read.
             mode='memory';
-            board.error='Не удалось открыть хранилище · только до перезагрузки';
+            board.error='Хранилище недоступно · без сохранения';
         }
     }
     if (active!==board) return;
@@ -185,7 +247,9 @@ export function manage() {
         storageInfo+'<label><input type="checkbox"> Сохранять рисунки в этом браузере</label>'+
         '<p class="mc-board-info"></p><strong role="status"></strong><div class="mc-board-list"></div>';
     const user=owner;
-    const toggle=dialog.querySelector('input');
+    const toggle=dialog.querySelector('input[type="checkbox"]');
+    const limit=limitControl(dialog);
+    dialog.updateLimit=()=>{ limit.sync(); refresh(); };
     const info=dialog.querySelector('.mc-board-info');
     const usage=dialog.querySelector('strong');
     const list=dialog.querySelector('.mc-board-list');
@@ -207,7 +271,12 @@ export function manage() {
         try {
             records=await db.list(user);
             if (manager!==dialog || request!==id) return;
-            usage.textContent='Занято '+size(db.total(records))+' из 20 МБ';
+            const used=db.total(records);
+            const budget=db.limitMB(user);
+            usage.textContent='Занято '+size(used)+' из '+budget+' МБ';
+            if (used>budget*db.MB) {
+                info.textContent='Сохранённые рисунки останутся. Для новых увеличьте лимит или освободите место.';
+            }
         } catch (_) {
             usage.textContent='Хранилище браузера недоступно';
         }

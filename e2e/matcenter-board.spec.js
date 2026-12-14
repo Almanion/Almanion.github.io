@@ -142,10 +142,10 @@ test('drawing without consent is temporary, resizes and supports history on a na
     await focus(p);
     const notice=p.locator('.mc-board-consent');
     await expect(notice).toContainText('без шифрования');
-    await expect(notice.locator('dt')).toHaveText(['за 1000 точек','на задачу','на профиль']);
-    await expect(notice.locator('dd')).toHaveText(['≈ 10 КБ','до 1 МБ','до 20 МБ']);
+    await expect(notice).toContainText('На 1000 точек уходит около 10 КБ');
+    await expect(notice.getByRole('spinbutton')).toHaveValue('50');
     expect(await notice.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(0);
-    await notice.getByRole('button',{name:'До перезагрузки'}).click();
+    await notice.getByRole('button',{name:'Не сохранять'}).click();
     await expect(notice).toBeHidden();
     const colours=p.locator('.mc-board-tools .mc-ink-colour');
     await expect(colours.locator('svg circle:first-child')).toHaveCount(3);
@@ -225,18 +225,18 @@ test('device-only drawings survive reload, are isolated per task and user, and c
 test('pausing local storage preserves existing drawings without persisting later changes',async({page:p})=>{
     const errors=await open(p,390);
     await focus(p);
-    await p.locator('.mc-board-consent button').first().click();
+    await p.getByRole('button',{name:'Сохранять на устройстве'}).click();
     await draw(p);
     await saved(p);
     await p.locator('.mc-board-label').click();
-    await p.locator('#mcBoardManager input').uncheck();
+    await p.locator('#mcBoardManager input[type=checkbox]').uncheck();
     await p.locator('#mcBoardManager [aria-label="Закрыть"]').click();
     await p.locator('.mc-board-tools [title="Очистить доску"]').click();
     expect(await hasInk(p)).toBe(false);
     await p.reload();
     await focus(p);
     expect(await hasInk(p)).toBe(true);
-    await expect(p.locator('.mc-board-label')).toHaveText('До перезагрузки');
+    await expect(p.locator('.mc-board-label')).toHaveText('Не сохранять');
     expect(errors).toEqual([]);
 });
 
@@ -245,7 +245,7 @@ test('touch on the drawing surface leaves the focused task in place',async({brow
     try {
         const errors=await open(p,390);
         await focus(p);
-        await p.locator('.mc-board-consent button').last().tap();
+        await p.getByRole('button',{name:'Не сохранять'}).tap();
         await canvas(p).tap();
         expect(await hasInk(p)).toBe(true);
         await canvas(p).evaluate(el=>{
@@ -263,7 +263,7 @@ test('a failed device write keeps a visible warning and does not lose the in-mem
     await p.addInitScript(()=>Object.defineProperty(window,'indexedDB',{value:null}));
     const errors=await open(p);
     await focus(p);
-    await p.locator('.mc-board-consent button').first().click();
+    await p.getByRole('button',{name:'Сохранять на устройстве'}).click();
     await draw(p);
     await expect(p.locator('.mc-board-label')).toContainText('Не сохранено');
     await p.keyboard.press('Escape');
@@ -273,19 +273,98 @@ test('a failed device write keeps a visible warning and does not lose the in-mem
     expect(errors).toEqual([]);
 });
 
-test('storage limits are atomic, including concurrent writes, overwriting and deleting',async({page:p})=>{
+test('drawing limit supports direct entry, 10 MB steps and independent profiles',async({page:p})=>{
+    const errors=await open(p,390);
+    await focus(p);
+    const consent=p.locator('.mc-board-consent');
+    const input=consent.getByRole('spinbutton');
+    await expect(input).toHaveValue('50');
+    await consent.getByRole('button',{name:'Увеличить на 10 МБ'}).click();
+    await expect(input).toHaveValue('60');
+    await consent.getByRole('button',{name:'Уменьшить на 10 МБ'}).click();
+    await expect(input).toHaveValue('50');
+    await input.fill('75');
+    await input.press('Enter');
+    await consent.getByRole('button',{name:'Сохранять на устройстве'}).click();
+    await p.reload();
+    await focus(p);
+    await p.locator('.mc-board-label').click();
+    const dialog=p.locator('#mcBoardManager');
+    const edit=dialog.getByRole('spinbutton');
+    await expect(edit).toHaveValue('75');
+    await expect(dialog.locator('strong')).toContainText('из 75 МБ');
+    await edit.fill('0');
+    await edit.press('Enter');
+    await expect(edit).toHaveValue('75');
+    await expect(dialog.locator('.mc-board-limit small')).toBeVisible();
+    await dialog.getByRole('button',{name:'Уменьшить на 10 МБ'}).click();
+    await expect(edit).toHaveValue('65');
+    await expect(dialog.locator('strong')).toContainText('из 65 МБ');
+    await p.keyboard.press('Escape');
+    await p.evaluate(()=>handlePersonalSolvedUser({uid:'another-test'}));
+    await expect(consent).toBeVisible();
+    await expect(input).toHaveValue('50');
+    await p.reload();
+    await focus(p);
+    await p.locator('.mc-board-label').click();
+    await expect(edit).toHaveValue('65');
+    expect(errors).toEqual([]);
+});
+
+test('a reduced profile limit preserves drawings and raising it retries the open draft',async({page:p})=>{
+    const errors=await open(p,320);
+    await focus(p);
+    await p.getByRole('button',{name:'Сохранять на устройстве'}).click();
+    await p.evaluate(async()=>{
+        const db=await import('/matcenter/73-drawing-store.js');
+        await db.write('user-mc-test',{key:'big',number:284,grade:'10 класс'},' '.repeat(2*db.MB-2)+'[]');
+    });
+    const dialog=p.locator('#mcBoardManager');
+    const input=dialog.getByRole('spinbutton');
+    await p.locator('.mc-board-label').click();
+    await expect(dialog.locator('strong')).toHaveText('Занято 2 МБ из 50 МБ');
+    await input.fill('1');
+    await input.press('Enter');
+    await expect(dialog.locator('strong')).toHaveText('Занято 2 МБ из 1 МБ');
+    await expect(dialog.locator('.mc-board-info')).toContainText('рисунки останутся');
+    await expect(dialog.getByRole('button',{name:'Уменьшить на 10 МБ'})).toBeDisabled();
+    expect(await dialog.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(0);
+    await p.keyboard.press('Escape');
+    await draw(p);
+    await expect(p.locator('.mc-board-label')).toHaveText(/Лимит исчерпан/);
+    expect(await hasInk(p)).toBe(true);
+    await p.locator('.mc-board-label').click();
+    await dialog.getByRole('button',{name:'Увеличить на 10 МБ'}).click();
+    await expect(input).toHaveValue('11');
+    await saved(p);
+    await p.reload();
+    await focus(p);
+    expect(await hasInk(p)).toBe(true);
+    await p.locator('.mc-board-label').click();
+    await expect(dialog.locator('.mc-board-list > div')).toHaveCount(2);
+    expect(errors).toEqual([]);
+});
+
+test('a drawing can use the entire profile budget and concurrent writes cannot overfill it',async({page:p})=>{
     await open(p);
     const stats=await p.evaluate(async()=>{
         const db=await import('/matcenter/73-drawing-store.js');
-        const text='x'.repeat(db.perTask);
+        const text='x'.repeat(db.MB);
         const save=(key,s=text)=>db.write('test',{key},s).catch(e=>e.message);
-        const big=await save(0,text+'x');
-        const results=await Promise.all(Array.from({length:21},(_,i)=>save(i)));
+        db.setLimitMB('test',3);
+        const big=await save(0,text.repeat(3));
+        const blocked=await save(0,text.repeat(3)+'x');
+        db.setLimitMB('test',1);
+        const smaller=await save(0,text.repeat(2));
+        await save(0,'');
+        db.setLimitMB('test',3);
+        const results=await Promise.all(Array.from({length:4},(_,i)=>save(i)));
         const used=db.total(await db.list('test'));
         await save(0,'');
         await save(1,'xx');
-        const restored=await save(20);
-        return {big,errors:results.filter(x=>typeof x==='string'),used,restored,total:db.total(await db.list('test'))};
+        const restored=await save(3);
+        return {big,blocked,smaller,errors:results.filter(x=>typeof x==='string'),used,restored,total:db.total(await db.list('test'))};
     });
-    expect(stats).toEqual({big:'task-limit',errors:['owner-limit'],used:20*1024**2,restored:1024**2,total:19*1024**2+2});
+    const MB=1024**2;
+    expect(stats).toEqual({big:3*MB,blocked:'owner-limit',smaller:2*MB,errors:['owner-limit'],used:3*MB,restored:MB,total:2*MB+2});
 });

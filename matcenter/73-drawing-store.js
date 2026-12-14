@@ -1,8 +1,20 @@
 // This database is intentionally independent of the account sync queue.
 // Read only the small index when checking the budget. The two stores are
 // committed atomically, including when two tabs save at the same time.
-export const perTask = 1024 * 1024;
-const perOwner = 20 * perTask;
+export const MB = 1024 * 1024;
+const defaultLimit = 50;
+export const limitKey = owner => 'mc_board_limit_mb_'+owner;
+export const validLimit = value => Number.isSafeInteger(value) && value>=1 && Number.isSafeInteger(value*MB);
+
+export function limitMB(owner) {
+    const value=Number(safeGet(limitKey(owner)));
+    return validLimit(value) ? value : defaultLimit;
+}
+
+export function setLimitMB(owner,value) {
+    return validLimit(value) && safeSet(limitKey(owner),String(value));
+}
+
 const database = 'almanion-mc-drawings-v1';
 let opening;
 
@@ -48,7 +60,6 @@ export async function load(owner,key) {
 
 export async function write(owner,meta,text) {
     const size = text ? bytes(text) : 0;
-    if (size > perTask) throw Error('task-limit');
     const db = await connect();
     return new Promise((resolve,reject) => {
         const tx = db.transaction(['index','paths'],'readwrite');
@@ -64,7 +75,11 @@ export async function write(owner,meta,text) {
         }
         const query = index.index('owner').getAll(owner);
         query.onsuccess = () => {
-            if (total(query.result.filter(item => item.key !== meta.key)) + size > perOwner) {
+            // A lower limit never evicts drawings. Reducing an existing
+            // drawing is still possible while the profile is over budget.
+            const previous=query.result.find(item=>item.key===meta.key)?.size || 0;
+            const growth=size-previous;
+            if (growth>0 && total(query.result)+growth > limitMB(owner)*MB) {
                 reject(Error('owner-limit'));
                 tx.abort();
                 return;
