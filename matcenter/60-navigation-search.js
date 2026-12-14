@@ -436,7 +436,7 @@ function initMatCenterNavigation() {
     document.addEventListener('click', (e) => {
         if (e.target.closest('#mcSidebarSearch')) {
             if (typeof closeMobileMenu === 'function') closeMobileMenu();
-            if (MatcenterPhone.enabled()) return MatcenterPhone.openSearch();
+            if (MatcenterPhone?.enabled()) return MatcenterPhone.openSearch();
             const input = document.getElementById('searchInput');
             input.scrollIntoView({ block: 'center', behavior: 'instant' });
             input.focus({ preventScroll: true });
@@ -767,11 +767,11 @@ function runSearch({ statusChange } = {}) {
     }
 
     const containerId = getContainerIdForFilter();
-    MatcenterPhone.syncFilters();
+    MatcenterPhone?.syncFilters();
     const summary = document.getElementById('mcResultSummary');
     if (summary) {
         summary.hidden = !normalizedTerm && !activeStatus && !subject;
-        const compact = MatcenterPhone.enabled();
+        const compact = MatcenterPhone?.enabled();
         const scope = wholeArchive ? 'Весь архив' : (compact && getSelectedMatcenterSeries()?.title) || getGradeTitle(currentGrade);
         const count = currentTasks.filter(t => Number.isInteger(t.number)).length;
         summary.textContent = [scope, !compact && MatcenterWorkspaceModel.subjects[subject], 'Найдено: ' + count].filter(Boolean).join(' · ');
@@ -784,7 +784,7 @@ function runSearch({ statusChange } = {}) {
     }
     if (currentTasks.length === 0 && (normalizedTerm || activeStatus || subject)) {
         showNoResultsMessage(containerId, normalizedTerm, activeStatus);
-        if (!wholeArchive) MatcenterPhone.suggest(document.getElementById(containerId), normalizedTerm);
+        if (!wholeArchive) MatcenterPhone?.suggest(document.getElementById(containerId), normalizedTerm);
     } else {
         displayTasks(currentTasks, containerId);
     }
@@ -872,7 +872,7 @@ function initMatCenterSearch() {
     if (searchInput) {
         searchInput.addEventListener('input', () => handleInput(searchInput.value, 'sidebar'));
         searchInput.addEventListener('keydown', event => {
-            if (!MatcenterPhone.enabled() || event.isComposing || event.key !== 'Enter') return;
+            if (!MatcenterPhone?.enabled() || event.isComposing || event.key !== 'Enter') return;
             event.preventDefault();
             clearTimeout(debounceTimer);
             rememberMatcenterRoute(false);

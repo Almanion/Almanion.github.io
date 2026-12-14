@@ -25,7 +25,7 @@ const MatcenterSheets = (() => {
 
     function syncModes() {
         const mode = matcenterReadingMode ? 'reading' : 'compact';
-        MatcenterPhone.syncMode(focused ? 'focus' : mode);
+        MatcenterPhone?.syncMode(focused ? 'focus' : mode);
         document.querySelectorAll('.mc-sheet-modes button').forEach(b => {
             const active = b.closest('.mc-focused') ? 'focus' : mode;
             b.setAttribute('aria-pressed', String(b.dataset.mode === active));

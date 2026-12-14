@@ -1,5 +1,5 @@
 /* Move the live controls so values, counters, listeners and URLs survive resizing. */
-const MatcenterPhone = (() => {
+export default (() => {
     const phone = matchMedia('(max-width: 768px)');
     const byId = id => document.getElementById(id);
     const bar = byId('mcPhone');

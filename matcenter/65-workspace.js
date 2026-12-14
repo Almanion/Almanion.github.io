@@ -7,6 +7,35 @@ let matcenterPendingPlace = null;
 let matcenterPlaceFrame = 0;
 let matcenterWorkspaceDataSettled = false;
 const MATCENTER_PLACE_KEY = 'matcenter_reading_place_v1';
+let MatcenterPhone = null;
+
+// Keep the full workspace usable until both phone assets have loaded.
+// On a wide screen neither asset is requested, even in a signed-in session.
+function initPhoneLayout() {
+    const phone = matchMedia('(max-width: 768px)');
+    async function load() {
+        const style = document.createElement('link');
+        style.rel = 'stylesheet';
+        style.href = 'styles/matcenter-phone.css?v=20261214-4';
+        style.media = 'not all';
+        const ready = new Promise((resolve, reject) => {
+            style.onload = resolve;
+            style.onerror = reject;
+        });
+        document.head.append(style);
+        try {
+            const [module] = await Promise.all([import('./67-phone.js?v=20261214-4'), ready]);
+            MatcenterPhone = module.default;
+            MatcenterPhone.init();
+            style.media = 'screen and ' + phone.media;
+        } catch (error) {
+            style.remove();
+            console.warn('Не загрузилась мобильная панель Матцентра', error);
+        }
+    }
+    if (phone.matches) load();
+    else phone.addEventListener('change', load, {once:true});
+}
 
 function getSelectedMatcenterSeries() {
     return MatcenterWorkspaceModel.seriesList(allTasks, currentGrade).find(s => s.key === matcenterSelectedSeries) || null;
@@ -42,7 +71,7 @@ function syncMatcenterWorkspace() {
     document.body.classList.toggle('mc-one-series', !!selected);
     const summary = document.getElementById('mcSeriesSummary');
     summary.textContent = selected ? `${selected.tasks.length} ${pluralizeTasks(selected.tasks.length)}` : '';
-    MatcenterPhone.sync(selected);
+    MatcenterPhone?.sync(selected);
     updateAllTasksTitleForFilter();
 }
 
@@ -168,7 +197,7 @@ function restoreMatcenterReadingPlace(container) {
         if (pending.explicit || pending.open || matcenterReadingMode) setMatcenterReadingCard(card, true);
         requestAnimationFrame(() => {
             if (matcenterPendingPlace !== pending || session.cancelled) return;
-            const offset = pending.explicit ? Math.max(80, MatcenterPhone.height()) : Number(pending.offset) || 0;
+            const offset = pending.explicit ? Math.max(80, MatcenterPhone?.height() || 0) : Number(pending.offset) || 0;
             window.scrollTo({ top: Math.max(0, window.scrollY + card.getBoundingClientRect().top - offset), behavior: 'instant' });
             if (pending.explicit) card.focus({ preventScroll: true });
             matcenterPendingPlace = null;
@@ -178,7 +207,7 @@ function restoreMatcenterReadingPlace(container) {
 
 function currentMatcenterReadingPlace() {
     const container = document.getElementById(getContainerIdForFilter());
-    const top = Math.max(80, MatcenterPhone.height());
+    const top = Math.max(80, MatcenterPhone?.height() || 0);
     const card = container && Array.from(container.querySelectorAll('.task-card[data-task-key]')).find(c => c.getBoundingClientRect().bottom > top);
     return card ? {
         task: card.dataset.taskKey, offset: card.getBoundingClientRect().top, open: card.classList.contains('open')
@@ -197,7 +226,7 @@ function saveMatcenterReadingPlace() {
 
 function initMatcenterWorkspace() {
     matcenterWorkspaceReady = true;
-    MatcenterPhone.init();
+    initPhoneLayout();
     const subjects = document.getElementById('mcSubject');
     for (const [code, name] of Object.entries(MatcenterWorkspaceModel.subjects)) {
         subjects.add(new Option(code + ' · ' + name, code));
@@ -225,7 +254,7 @@ function initMatcenterWorkspace() {
     });
     const filterToggle = document.getElementById('mcFilterToggle');
     filterToggle?.addEventListener('click', () => {
-        if (MatcenterPhone.enabled()) MatcenterPhone.openFilters();
+        if (MatcenterPhone?.enabled()) MatcenterPhone.openFilters();
         else filterToggle.setAttribute('aria-expanded', String(filterToggle.getAttribute('aria-expanded') !== 'true'));
     });
     document.querySelectorAll('[data-mc-view]').forEach(button => button.addEventListener('click', () => {
@@ -235,7 +264,7 @@ function initMatcenterWorkspace() {
     document.getElementById('mcSearchScope').addEventListener('change', () => { rememberMatcenterRoute(false); runSearch(); });
     document.getElementById('mcSeriesSelect').addEventListener('change', event => {
         matcenterSelectedSeries = event.target.value;
-        setCurrentFilter('all-tasks', {scrollTop: MatcenterPhone.enabled()});
+        setCurrentFilter('all-tasks', {scrollTop: MatcenterPhone?.enabled()});
         updateStatistics(getTasksForCurrentGrade());
     });
     const state = Object.fromEntries(new URLSearchParams(location.search));

@@ -1346,6 +1346,30 @@ for (const width of [320,390,1440]) test('series, types, previews, progress and 
     expect(errors).toEqual([]);
 });
 
+test('phone assets load only on demand and a failed fetch retains the original navigation', async ({page}) => {
+    const errors = await setup(page);
+    const requests = [];
+    page.on('request', request => {
+        const path = new URL(request.url()).pathname;
+        if (path.endsWith('/67-phone.js') || path.endsWith('/matcenter-phone.css')) requests.push(path);
+    });
+    await page.setViewportSize({width:1280,height:850});
+    await page.goto('/matcenter.html?grade=grade-10');
+    await ready(page);
+    expect(requests).toEqual([]);
+    await page.setViewportSize({width:390,height:850});
+    await expect(page.locator('#mcPhoneGrade')).toBeVisible();
+    expect(requests.sort()).toEqual(['/matcenter/67-phone.js','/styles/matcenter-phone.css']);
+    await page.route('**/67-phone.js*',route=>route.abort());
+    await page.reload();
+    await ready(page);
+    await expect(page.locator('#mcPhone')).toBeHidden();
+    await expect(page.locator('#gradeSwitcher')).toBeVisible();
+    await page.locator('#searchInput').fill('12');
+    await expect(page.locator('#tasksContainer .task-card')).toHaveCount(2);
+    expect(errors).toEqual([]);
+});
+
 test('phone series header, numeric jump, search history and filters use the same live controls', async ({page},info) => {
     const yearTasks=Array.from({length:24},(_,i)=>{
         const number=267+i, series=number<279?20:21;
