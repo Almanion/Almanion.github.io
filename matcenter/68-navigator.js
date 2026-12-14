@@ -220,6 +220,9 @@ function init() {
     layout();
     document.querySelectorAll('.task-card[data-task-key]').forEach(decorate);
     window.addEventListener('scroll',track,{passive:true});
+    document.addEventListener('focusin',event=>{
+        if (event.target.closest('.task-card[data-task-key]')) track();
+    });
     window.addEventListener('resize',schedule,{passive:true});
     window.addEventListener('pagehide',savePlace);
     document.addEventListener('visibilitychange',()=>{ if (document.hidden) savePlace(); });
@@ -293,8 +296,8 @@ function visibleTask() {
     const view = container();
     const card = view.querySelector('.task-card.mc-focused') || (() => {
         const top = Math.max(80,MatcenterPhone?.height() || 0);
-        const active = document.activeElement;
-        if (active?.matches('.task-card[data-task-key]') && view.contains(active)) {
+        const active = document.activeElement?.closest('.task-card[data-task-key]');
+        if (active && view.contains(active)) {
             const rect = active.getBoundingClientRect();
             if (rect.bottom > top && rect.top < innerHeight) return active;
         }
@@ -386,6 +389,11 @@ function clearQuery() {
 }
 
 function reveal(task) {
+    // Two quick number picks can land before the first animation frame.
+    if (matcenterPlaceFrame) {
+        cancelAnimationFrame(matcenterPlaceFrame);
+        matcenterPlaceFrame = 0;
+    }
     matcenterPendingPlace = {task:model.identity(task),explicit:true};
     restoreMatcenterReadingPlace(container());
     schedule();

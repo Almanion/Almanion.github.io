@@ -1775,6 +1775,25 @@ test('navigator jumps within the series, skips reviewed tasks and preserves loca
     expect(errors).toEqual([]);
 });
 
+test('navigator continues from the last active card after switching series', async ({page}) => {
+    const errors = await openNavigator(page);
+    await page.locator('#mcNumbers button').evaluateAll(buttons=>{
+        buttons[1].click();
+        buttons[5].click();
+    });
+    const card = page.locator('#tasksContainer .task-card[data-number="284"]');
+    await expect(card).toBeFocused();
+    await card.locator('.mc-task-part').first().click();
+    await expect.poll(()=>page.evaluate(()=>localStorage.getItem('matcenter_resume_v1_mc-test'))).toContain('g10-2026-t284');
+    await page.locator('#mcSeriesLinks button').filter({hasText:'Серия 20'}).click();
+    const resume = page.locator('#mcContinue');
+    await expect(resume).toHaveText('Продолжить · № 284');
+    await resume.click();
+    await expect(card).toBeFocused();
+    await expect(card.locator('.mc-task-part').first()).toHaveAttribute('aria-pressed','true');
+    expect(errors).toEqual([]);
+});
+
 test('navigator restores previously solved parts after removal from the to-solve list', async ({page}) => {
     const errors = await openNavigator(page);
     await page.locator('#statsContainer [data-filter=to-solve]').click();
