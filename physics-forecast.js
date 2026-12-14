@@ -23,12 +23,12 @@
     const ledger = window.ForecastLedger;
     const { date, phaseLabel } = ledger;
     let outcomesVersion = '', walletVersion = '', bookVersion = '', tapeVersion = '';
-    let engine = M.create(), readLedger = ledger.createReader(), selectedId = '', user = null, connected = false, offset = 0, ready = false, busy = false;
+    let engine = M.create(), readLedger = ledger.createReader(), selectedId = null, user = null, connected = false, offset = 0, ready = false, busy = false;
     let epoch = 0, clock = 0, connectionTimer, feedOff, pendingSnapshot, historyLimit = 12, ticket = null;
     const review = $('tradeReview'), sheet = $('tradeSheet'), tradeForm = $('tradeForm'), tradeTicket = $('tradeTicket');
     let reviewedOrder = null, receivedOrder = '', sheetOrigin = null;
     let orderLimit = 12;
-    const initialTapeLimit = 3;
+    const initialTapeLimit = 3, overviewTapeLimit = 12;
     let tapeLimit = initialTapeLimit;
     let pendingDestination = true, shareTimer, shareOrigin;
     let firstPaint = true, renderedToday = '', nextClose = Infinity;
@@ -47,12 +47,16 @@
         };
     });
     const ranking = window.createForecastRanking(api, amount);
+    const feed = window.createForecastFeed({ node, shares, percentFmt, now, navigate: openFromFeed });
     const eventPicker = $('eventPicker'), eventDialog = $('forecastEvents'), eventList = $('forecastEventList');
     let eventListVersion = '';
     const execution = tradeForm.elements.execution;
     const market = () => engine.markets.get(selectedId);
-    const jumpBar = $('forecastJumps'), jumpLinks = [...jumpBar.querySelectorAll('a')];
+    const jumpBar = $('forecastJumps'), jumpLinks = [...jumpBar.querySelectorAll('a[href^="#"]')];
     const wallet = $('portfolio'), walletToggle = $('walletToggle');
+    const desk = window.createForecastDesk({ node, points, amount, shares, now,
+        session: () => ({ state: engine, uid: user?.uid, connected, busy }),
+        visit: ({ jump, order, sell }) => visitWalletEvent(jump, sell, order) });
     const walletJump = jumpBar.querySelector('a[href="#portfolio"]');
     const sectionJumps = jumpLinks.filter(link => link !== walletJump);
     const phone = matchMedia('(max-width: 759px), (orientation: landscape) and (max-width: 1024px) and (max-height: 540px) and (pointer: coarse)');
@@ -60,13 +64,13 @@
     const bookJump = jumpBar.querySelector('a[href="#publicOrders"]');
     let jumpFrame = 0;
     function updateJumps() {
-        if (!phone.matches || jumpBar.hidden || jumpFrame) return;
+        if (jumpBar.hidden || jumpFrame) return;
         jumpFrame = requestAnimationFrame(() => {
             jumpFrame = 0;
-            if (jumpBar.hidden || $('chartDialog').open || sheet.open) return;
+            if (jumpBar.hidden || overview.open || $('chartDialog').open || sheet.open) return;
             let active = walletJump;
-            if (!wallet.open) {
-                const edge = wallet.getBoundingClientRect().height + Math.min(80, innerHeight * .2);
+            if (!wallet.open || !phone.matches) {
+                const edge = wallet.getBoundingClientRect().height + (phone.matches ? 0 : jumpBar.offsetHeight) + Math.min(60, innerHeight * .15);
                 const visible = sectionJumps.filter(link => !link.hidden);
                 active = visible[0];
                 for (const link of visible) {
@@ -76,7 +80,7 @@
                 if (bottom <= 2 && scrollY > 0) {
                     const destination = visible.find(link => link.hash === location.hash);
                     const target = destination && $(destination.hash.slice(1)).getBoundingClientRect();
-                    active = target && target.bottom >= edge && target.top < innerHeight * .6 ? destination : visible.at(-1);
+                    active = target && target.bottom >= edge && target.top < innerHeight ? destination : visible.at(-1);
                 }
             }
             for (const link of jumpLinks) {
@@ -112,30 +116,149 @@
     window.addEventListener('scroll', updateJumps, { passive: true });
     window.addEventListener('resize', updateWalletSize);
     window.addEventListener('hashchange', applyWalletHash);
-    if (typeof ResizeObserver === 'function') new ResizeObserver(updateWalletSize).observe(wallet);
+    if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(updateWalletSize).observe(wallet);
+        // The order column can be taller than the viewport. Let the reader
+        // reach its last row before pinning it next to the market history.
+        const orders = $('personalActivity');
+        new ResizeObserver(([entry]) => {
+            orders.style.setProperty('--orders-height', Math.ceil(entry.contentRect.height) + 'px');
+        }).observe(orders);
+        new ResizeObserver(updateJumps).observe(jumpBar.parentElement);
+    }
     wallet.addEventListener('toggle', updateJumps);
     document.addEventListener('click', event => {
         const target = event.target;
-        const jump = target.closest('#forecastJumps a, .forecast-portfolio-jumps a');
+        const jump = target.closest('#forecastJumps a[href^="#"], .forecast-portfolio-jumps a, #ticketChart');
         const ordinaryClick = !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
         if (target.closest('a[href="#portfolio"]') && !wallet.hidden && ordinaryClick) {
             event.preventDefault();
-            if (location.hash !== '#portfolio') history.pushState(history.state, '', '#portfolio');
+            if (location.hash !== '#portfolio') history.replaceState(history.state, '', '#portfolio');
             wallet.open = true;
             walletToggle.focus({ preventScroll: true });
+        } else if (ordinaryClick && jump?.id === 'walletOrdersLink' && jump.dataset.global === 'true') {
+            event.preventDefault();
+            desk.open('orders');
         } else if (ordinaryClick && jump && !jumpBar.hidden) {
             const destination = $(jump.hash.slice(1));
             if (jump.hidden || !destination || destination.closest('[hidden]')) return;
             event.preventDefault();
+            if (jump.id === 'ticketChart') {
+                if (busy) return;
+                closeTradeSheet(false);
+            }
             wallet.open = false;
-            if (location.hash !== jump.hash) history.pushState(history.state, '', jump.hash);
-            if (!event.detail) destination.focus({ preventScroll: true });
-            destination.scrollIntoView({ block: 'start', behavior: 'instant' });
+            // Moving around the same market should take a single Back to undo.
+            if (location.hash !== jump.hash) history.replaceState(history.state, '', jump.hash);
+            if (!event.detail || jump.id === 'ticketChart') destination.focus({ preventScroll: true });
+            scrollToSection(destination);
             updateJumps();
         } else if (wallet.open && (!wallet.contains(target) || target.closest('.forecast-portfolio-jumps a'))) {
             wallet.open = false;
         }
     });
+    // Move the existing live panels together. This keeps the graph cursor, filters,
+    // order book and trade form independent, with only one set of subscriptions.
+    const overview = $('marketOverview'), overviewScroll = $('overviewScroll');
+    const overviewButtons = [...overview.querySelectorAll('.overview-switch button')];
+    const wideOverview = matchMedia('(min-width: 960px) and (min-height: 560px)');
+    const overviewPanels = overviewButtons.map(button => ({
+        button, panel: $(button.getAttribute('aria-controls')), slot: document.createElement('div')
+    }));
+    let overviewOrigin, lastPanel = 'marketChart';
+    const panelScroll = new Map();
+    function showPanel(id) {
+        const wide = wideOverview.matches;
+        if (id === book.id && book.hidden) id = 'marketTape';
+        lastPanel = id;
+        const selected = wide && id === 'marketChart' ? 'marketTape' : id;
+        overview.toggleAttribute('data-wide', wide);
+        for (const { button, panel } of overviewPanels) {
+            button.hidden = (wide && panel.id === 'marketChart') || (panel === book && book.hidden);
+            button.setAttribute('aria-pressed', String(panel.id === selected));
+            panel.toggleAttribute('data-inactive', panel.id !== selected && !(wide && panel.id === 'marketChart'));
+        }
+        if (!wide) overviewScroll.scrollTop = panelScroll.get(selected) || 0;
+    }
+    function updateOverview(m) {
+        $('overviewQuestion').textContent = m.question;
+        $('overviewCount').textContent = $('tapeCount').textContent;
+        $('overviewStats').textContent = [$('roundState').textContent,
+            $('marketDeadline').hidden ? '' : $('marketDeadline').textContent, $('activityNumbers').textContent].filter(Boolean).join(' · ');
+        if (book.hidden && !overviewButtons[2].hidden) {
+            const moveFocus = book.contains(document.activeElement) || document.activeElement === overviewButtons[2];
+            showPanel(lastPanel);
+            if (moveFocus) overviewButtons[1].focus({ preventScroll: true });
+        }
+    }
+    function closeOverview(restore = true) {
+        if (!overviewOrigin) return;
+        if ($('chartDialog').open) $('chartExpand').click();
+        if (!wideOverview.matches) panelScroll.set(lastPanel, overviewScroll.scrollTop);
+        if (overview.open) overview.close();
+        for (const { panel, slot } of overviewPanels) {
+            panel.removeAttribute('data-inactive');
+            slot.replaceWith(panel);
+        }
+        const { top, trigger, side, compactLimit, row, count } = overviewOrigin;
+        overviewOrigin = null;
+        if (restore) {
+            tapeLimit = side === tapeSide.value ? compactLimit : initialTapeLimit;
+            renderMarketTape(market());
+            const sameList = count === market().trades.length && side === tapeSide.value;
+            const button = sameList && $('marketTapeList').children[row]?.querySelector('button');
+            (trigger.isConnected ? trigger : button || $('marketTape')).focus({ preventScroll: true });
+            window.scrollTo({ top, behavior: 'instant' });
+        }
+        updateJumps();
+    }
+    function openOverview(trigger) {
+        if (overview.open || jumpBar.hidden || !market()) return;
+        wallet.open = false;
+        overviewOrigin = {
+            top: scrollY, trigger, side: tapeSide.value, compactLimit: tapeLimit,
+            row: [...$('marketTapeList').children].indexOf(trigger.closest('li')), count: market().trades.length
+        };
+        for (const { panel, slot } of overviewPanels) {
+            slot.style.height = panel.getBoundingClientRect().height + 'px';
+            slot.hidden = panel.hidden;
+            panel.replaceWith(slot);
+            $('overviewPanels').append(panel);
+        }
+        showPanel(lastPanel);
+        tapeLimit = Math.max(overviewTapeLimit, tapeLimit);
+        renderMarketTape(market());
+        updateOverview(market());
+        overview.showModal();
+        if (!wideOverview.matches) overviewScroll.scrollTop = panelScroll.get(lastPanel) || 0;
+    }
+    $('openOverview').addEventListener('click', event => openOverview(event.currentTarget));
+    for (const { button, panel } of overviewPanels) button.addEventListener('click', () => {
+        if (!wideOverview.matches) panelScroll.set(lastPanel, overviewScroll.scrollTop);
+        showPanel(panel.id);
+    });
+    wideOverview.addEventListener('change', () => { if (overview.open) showPanel(lastPanel); });
+    $('closeOverview').addEventListener('click', () => closeOverview());
+    overview.addEventListener('cancel', event => { event.preventDefault(); closeOverview(); });
+    overview.addEventListener('close', () => { if (!overview.open) closeOverview(); });
+    overview.addEventListener('click', event => {
+        if (event.target !== overview) return;
+        const r = overview.getBoundingClientRect();
+        if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closeOverview();
+    });
+    function resetOverview() {
+        closeOverview(false);
+        lastPanel = 'marketChart';
+        panelScroll.clear();
+        $('overviewQuestion').textContent = $('overviewStats').textContent = $('overviewCount').textContent = '';
+    }
+    function scrollToSection(destination) {
+        // Keep the question in context when returning from analytics, unless
+        // the expanded conditions would push the outcomes below the fold.
+        if (destination === $('marketOutcomes') && $('eventResult').hidden &&
+            $('forecastIntro').offsetHeight < innerHeight * .36) destination = $('forecastIntro');
+        destination.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
     wallet.addEventListener('keydown', event => {
         if (event.key !== 'Escape' || !wallet.open) return;
         event.preventDefault();
@@ -253,6 +376,9 @@
     window.addEventListener('resize', positionEventDialog);
 
     function gate(title, body, action) {
+        resetOverview();
+        $('forecastShell').dataset.view = 'gate';
+        $('openFeed').hidden = $('favoriteEvent').hidden = true;
         wallet.open = false;
         wallet.hidden = true;
         updateWalletSize();
@@ -288,14 +414,24 @@
     }
 
     function syncSnapshot(snapshot) {
-        engine = readLedger(snapshot);
+        try { engine = readLedger(snapshot); }
+        catch {
+            clearMarket();
+            gate('Не удалось сверить журнал', 'Торги приостановлены на этом устройстве. Загрузи данные заново.', 'retry');
+            publishNoticeFeed('error');
+            return false;
+        }
         ready = true;
-        ranking.update(engine, user);
         paint();
         publishNoticeFeed('ready');
+        return true;
     }
 
     function clearMarket() {
+        resetOverview();
+        desk.reset();
+        $('tradeImpact').replaceChildren();
+        $('reviewImpact').replaceChildren();
         clearTimeout(connectionTimer);
         if (review.open) review.close();
         reviewedOrder = null; receivedOrder = '';
@@ -308,7 +444,8 @@
         for (const id of ['walletBalances', 'walletEventOrders', 'walletOtherList', 'walletFinishedList']) $(id).replaceChildren();
         if (feedOff) feedOff();
         feedOff = undefined;
-        epoch++; ready = busy = false; selectedId = ''; readLedger = ledger.createReader(); engine = M.create(); ticket = pendingSnapshot = null;
+        epoch++; ready = busy = false; selectedId = null; readLedger = ledger.createReader(); engine = M.create(); ticket = pendingSnapshot = null;
+        feed.reset();
         chart.reset();
         ranking.reset();
         resetDraft(); expandBook(false); toggleCriteria(false);
@@ -320,7 +457,8 @@
         if (eventDialog.open) eventDialog.close();
         eventList.replaceChildren();
         eventListVersion = '';
-        for (const id of ['outcomeList', 'tradeHistory', 'myOrders', 'orderHistory', 'bookAsks', 'bookBids', 'marketTapeList']) $(id).replaceChildren();
+        for (const id of ['outcomeList', 'tradeHistory', 'myOrders', 'orderHistory', 'bookAsks', 'bookBids',
+            'marketTapeList', 'tapeSide', 'tapeSideLabel', 'tapeSummary', 'tapeCount', 'submitSummary']) $(id).replaceChildren();
     }
 
     function subscribe() {
@@ -374,17 +512,34 @@
                 choice.dataset.outcome = side;
                 choice.toggleAttribute('data-long', name.length > 26);
                 choice.style.setProperty('--outcome', 'var(--' + side + ')');
-                choice.append(node('span', name, 'forecast-outcome-name'), node('strong', '', 'forecast-outcome-value'));
+                const label = node('span', undefined, 'forecast-outcome-label');
+                label.append(node('span', name, 'forecast-outcome-name'), node('small', '', 'forecast-outcome-position'));
+                choice.append(label, node('strong', '', 'forecast-outcome-value'));
+                if (open) choice.append(node('span', '', 'forecast-outcome-ask'));
                 row.append(choice);
                 return row;
             }));
             $('bookSide').replaceChildren(...m.sides.map(side => new Option(m.answers[side], side)));
         }
-        $('outcomesEstimate').textContent = !m.trades.length ? 'Оценка до первой сделки' : open ? 'Оценка рынка' : 'Оценка при закрытии';
+        const estimate = !m.trades.length ? 'Оценка до первой сделки' : open ? 'Оценка рынка' : 'Оценка при закрытии';
+        $('outcomesEstimate').title = estimate;
+        $('outcomesEstimate').setAttribute('aria-label', estimate);
+        $('outcomesAsk').hidden = !open;
+        $('marketOutcomes').classList.toggle('is-closed', !open);
+        const pos = M.position(m, user.uid);
         for (const choice of list.querySelectorAll('[data-outcome]')) {
             const side = choice.dataset.outcome;
-            choice.lastElementChild.textContent = percentFmt.format(m.series[side].at(-1).p) + '%';
+            const percentage = percentFmt.format(m.series[side].at(-1).p) + '%';
+            const holding = pos[side] ? (open || phase === 'lock' ? 'У тебя ' : 'Было ') + shares(pos[side]) : '';
+            choice.querySelector('.forecast-outcome-position').textContent = holding;
+            choice.querySelector('.forecast-outcome-value').textContent = percentage;
             if (open) {
+                const price = choice.querySelector('.forecast-outcome-ask');
+                const { available, quote } = quoteLabel(m, 'buy', side);
+                price.textContent = quote;
+                price.classList.toggle('is-unavailable', !available);
+                choice.setAttribute('aria-label', [m.answers[side], holding, estimate + ' ' + percentage,
+                    available ? 'Купить от ' + quote + ' за долю' : quote].filter(Boolean).join('. '));
                 choice.disabled = busy;
                 if (side === tradeForm.elements.side.value) choice.setAttribute('aria-current', 'true');
                 else choice.removeAttribute('aria-current');
@@ -462,12 +617,28 @@
         moreBookLevels.textContent = expanded ? 'Свернуть уровни цен' : 'Все уровни цен';
     }
 
+    const tapeSide = $('tapeSide');
+    function tapeTrades(m) {
+        return tapeSide.value === 'all' ? m.trades : m.trades.filter(trade => trade.side === tapeSide.value);
+    }
     function renderMarketTape(m) {
-        const last = m.trades.slice(-tapeLimit).reverse();
-        const version = JSON.stringify([m.id, m.phase, m.trades.length, tapeLimit,
+        if (tapeSide.dataset.market !== m.id || !tapeSide.options.length) {
+            tapeSide.dataset.market = m.id;
+            tapeSide.replaceChildren(new Option('Все исходы', 'all'), ...m.sides.map(side => new Option(m.answers[side], side)));
+            tapeLimit = initialTapeLimit;
+        }
+        const trades = tapeTrades(m), last = trades.slice(-tapeLimit).reverse();
+        const version = JSON.stringify([m.id, m.phase, m.trades.length, tapeSide.value, tapeLimit,
             last.map(({ at, side, qty, price }) => [at, side, qty, price])]);
         if (version === tapeVersion) return;
         tapeVersion = version;
+        $('tapeCount').textContent = fmt.format(m.trades.length);
+        $('tapeFilters').hidden = !m.trades.length;
+        $('tapeSideLabel').textContent = tapeSide.selectedOptions[0].textContent;
+        $('tapeSideLabel').parentElement.toggleAttribute('data-long', $('tapeSideLabel').textContent.length > 12);
+        $('tapeSummary').textContent = 'Показано ' + last.length + ' из ' + trades.length;
+        $('marketTapeEmpty').textContent = tapeSide.value === 'all'
+            ? 'По этому прогнозу пока нет сделок.' : 'По этому исходу пока нет сделок.';
         $('marketTapeList').replaceChildren(...last.map(trade => {
             const row = node('li'), time = node('time', stampFmt.format(trade.at) + ' мск');
             row.dataset.outcome = trade.side;
@@ -476,19 +647,39 @@
             const outcome = node('strong', m.answers[trade.side], 'forecast-tape-outcome');
             const price = node('b', points(trade.price), 'forecast-tape-price');
             price.title = 'Цена одной доли';
-            row.append(outcome, price, time, node('small', shares(trade.qty)));
+            const inspect = node('button', '', 'forecast-tape-chart');
+            inspect.type = 'button';
+            inspect.title = 'Показать сделку на графике';
+            inspect.setAttribute('aria-label', [inspect.title, outcome.textContent, price.textContent, shares(trade.qty), time.textContent].join(' · '));
+            inspect.setAttribute('aria-controls', 'marketChart');
+            inspect.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16V4m0 12h14M6 12l4-5 3 2 4-6"/></svg>';
+            inspect.addEventListener('click', () => {
+                if (!overview.open) openOverview(inspect);
+                if (!overview.open) return;
+                if (!wideOverview.matches) panelScroll.set(lastPanel, overviewScroll.scrollTop);
+                showPanel('marketChart');
+                chart.inspectTrade(trade);
+                $('chartCursor').focus({ preventScroll: true });
+                $('probChart').scrollIntoView({ block: 'center', behavior: 'instant' });
+            });
+            row.append(outcome, price, time, node('small', shares(trade.qty)), inspect);
             return row;
         }));
         $('marketTapeStatus').hidden = m.phase !== 'void' || !last.length;
         $('marketTapeEmpty').hidden = Boolean(last.length);
-        $('marketTapeMore').hidden = m.trades.length <= initialTapeLimit;
-        $('marketTapeMore').textContent = tapeLimit >= m.trades.length ? 'Свернуть' : 'Показать ещё';
+        $('marketTapeMore').hidden = trades.length <= (overviewOrigin ? overviewTapeLimit : initialTapeLimit);
+        $('marketTapeMore').textContent = tapeLimit >= trades.length ? 'Свернуть' : 'Показать ещё';
     }
 
+    tapeSide.addEventListener('change', () => {
+        tapeLimit = overviewOrigin ? overviewTapeLimit : initialTapeLimit;
+        renderMarketTape(market());
+    });
     $('marketTapeMore').addEventListener('click', () => {
         const m = market();
-        const collapse = tapeLimit >= m.trades.length;
-        tapeLimit = collapse ? initialTapeLimit : Math.min(m.trades.length, tapeLimit + 10);
+        const count = tapeTrades(m).length, collapse = tapeLimit >= count;
+        const firstPage = overviewOrigin ? overviewTapeLimit : initialTapeLimit;
+        tapeLimit = collapse ? firstPage : Math.min(count, tapeLimit + 10);
         renderMarketTape(m);
         if (collapse) $('marketTapeMore').scrollIntoView({ block: 'nearest' });
     });
@@ -520,9 +711,21 @@
             limit: mode === 'limit' ? readPoints($('limitPrice').value) : action.value === 'buy' ? 99 : 1 };
     }
 
+    function firstOffer(m, action, side) {
+        return M.ranked(m, action === 'buy' ? 'ask' : 'bid', side)[0];
+    }
+
     function bestPrice(m, action, side) {
-        const best = M.ranked(m, action === 'buy' ? 'ask' : 'bid', side)[0];
+        const best = firstOffer(m, action, side);
         return best ? M.quotePrice(best, side) : null;
+    }
+
+    function quoteLabel(m, action, side) {
+        const best = firstOffer(m, action, side);
+        const buy = action === 'buy';
+        if (!best) return { available: false, quote: buy ? 'Нет продавцов' : 'Нет покупателей' };
+        if (best.actor === user.uid) return { available: false, quote: 'Твоя заявка' };
+        return { available: true, quote: points(M.quotePrice(best, side)) };
     }
 
     function freeShares(m, side, at) {
@@ -643,7 +846,11 @@
         let maxValue = maxQty;
         if (byBudget && maxQty) maxValue = order.mode === 'limit' ? maxQty * order.limit : M.preview(engine, { ...order, qty: maxQty }, at).cash;
         const preview = $('quotePreview'), submit = $('placeOrder');
+        const summary = $('submitSummary');
+        summary.hidden = true;
+        summary.textContent = '';
         ticket = null;
+        $('tradeImpact').hidden = true;
         $('ticketOutcome').textContent = m.answers[order.side];
         $('ticketOutcome').style.setProperty('--outcome', 'var(--' + order.side + ')');
         $('closeTradeSheet').disabled = busy;
@@ -662,13 +869,18 @@
         $('sellUnit').hidden = buy;
         $('budget').hidden = !byBudget; $('budget').disabled = disabled || !byBudget;
         $('quantity').hidden = byBudget; $('quantity').disabled = disabled || byBudget || emptySale;
+        const quantity = $('quantity').valueAsNumber;
+        if (!buy) $('sellUnit').textContent = shareForms[plurals.select(quantity)] || 'долей';
+        $('fewerShares').hidden = $('moreShares').hidden = byBudget;
+        $('fewerShares').disabled = disabled || !(quantity > 1);
+        $('moreShares').disabled = disabled || !maxQty || quantity >= maxQty;
         $('sizeLabel').htmlFor = byBudget ? 'budget' : 'quantity';
         $('sizeLabel').textContent = byBudget ? 'Лимит покупки' : 'Количество долей';
         const saleBalance = maxQty > 0 && maxQty < free ? 'Свободно ' + free + ' · за раз до ' + maxQty : 'Свободно ' + free + ' из ' + own;
         $('sizeAvailable').textContent = buy ? 'Доступно ' + points(balance) : saleBalance;
-        const ask = bestPrice(m, 'buy', order.side), bid = bestPrice(m, 'sell', order.side);
-        $('ticketBuyPrice').textContent = ask === null ? 'Нет продавцов' : 'от ' + points(ask) + ' за долю';
-        $('ticketSellPrice').textContent = bid === null ? 'Нет покупателей' : 'до ' + points(bid) + ' за долю';
+        const ask = quoteLabel(m, 'buy', order.side), bid = quoteLabel(m, 'sell', order.side);
+        $('ticketBuyPrice').textContent = ask.available ? 'от ' + ask.quote + ' за долю' : ask.quote;
+        $('ticketSellPrice').textContent = bid.available ? 'до ' + bid.quote + ' за долю' : bid.quote;
         sizePresets(order, byBudget, free, maxValue, disabled);
         submit.disabled = true; submit.hidden = !open || emptySale;
         submit.textContent = busy ? 'Отправляем…' : buy ? 'Проверить покупку' : 'Проверить продажу';
@@ -689,7 +901,14 @@
         submit.disabled = disabled;
         if (!busy && plan.left) submit.textContent = 'Проверить заявку';
         const unusedLimit = byBudget ? readPoints($('budget').value) - plan.cash - plan.reserved : 0;
+        // Keep the actual fill distinct from a resting limit order in the phone footer.
+        const parts = [];
+        if (plan.filled) parts.push(shares(plan.filled) + ' · ' + (buy ? '−' : '+') + points(plan.cash));
+        if (plan.left) parts.push('В резерв ' + (buy ? points(plan.reserved) + ' за ' + shares(plan.left, true) : shares(plan.left)));
+        summary.textContent = parts.join('  /  ');
+        summary.hidden = false;
         showEstimate(order, plan, free, unusedLimit);
+        desk.impact($('tradeImpact'), m, user.uid, order, plan);
     }
 
     function settlementText(phase, result) {
@@ -815,20 +1034,27 @@
             if (!orders.length && !item.positions.has(user.uid) && !hasPreviousOrder) continue;
             (phase === 'open' || phase === 'lock' ? active : finished).push(entry);
         }
-        $('walletCash').textContent = points(M.available(engine, user.uid, selectedId, at));
+        $('walletCashLabel').textContent = current ? 'Доступно здесь' : 'Доступно';
+        $('walletCash').textContent = points(M.available(engine, user.uid, current?.item.id, at));
         $('walletHeld').textContent = points(entries.reduce((sum, { reserve }) => sum + reserve.cash, 0));
-        $('walletOrderCount').textContent = fmt.format(current.orders.length);
-        const version = JSON.stringify([selectedId, busy, connected, [current, ...active, ...finished].map(({ item, phase, pos, reserve, orders, sales }) =>
+        const orderCount = entries.reduce((sum, entry) => sum + entry.orders.length, 0);
+        $('walletOrderCount').textContent = fmt.format(orderCount);
+        $('walletOrdersLink').dataset.global = String(!current || orderCount !== current.orders.length);
+        const version = JSON.stringify([selectedId, busy, connected, [current, ...active, ...finished].filter(Boolean).map(({ item, phase, pos, reserve, orders, sales }) =>
             [item.id, phase, pos, reserve, orders, sales])]);
         if (walletVersion === version) return;
         walletVersion = version;
         const focused = wallet.contains(document.activeElement) ? document.activeElement.dataset : null;
-        const holdings = walletHoldings(current);
-        $('walletEventTitle').textContent = current.item.question;
+        $('walletTradeCount').parentElement.hidden = !current;
+        $('walletCurrentEvent').hidden = !current;
+        $('walletOtherTitle').textContent = current ? 'Другие прогнозы' : 'Мои прогнозы';
+        $('walletNoEvents').hidden = !!current || active.length > 0;
+        const holdings = current ? walletHoldings(current) : [];
+        $('walletEventTitle').textContent = current?.item.question || '';
         $('walletBalances').replaceChildren(...holdings);
-        $('walletEmpty').hidden = holdings.length > 0 || !['open', 'lock'].includes(current.phase);
-        $('walletOutcome').textContent = settlementText(current.phase, M.settlement(current.item, user.uid));
-        $('walletEventOrders').replaceChildren(...walletOrderButtons(current));
+        $('walletEmpty').hidden = holdings.length > 0 || !['open', 'lock'].includes(current?.phase);
+        $('walletOutcome').textContent = current ? settlementText(current.phase, M.settlement(current.item, user.uid)) : '';
+        $('walletEventOrders').replaceChildren(...(current ? walletOrderButtons(current) : []));
         $('walletOtherEvents').hidden = !active.length;
         $('walletOtherList').replaceChildren(...active.map(walletGroup));
         $('walletFinished').hidden = !finished.length;
@@ -896,7 +1122,9 @@
             const cancel = node('button', 'Снять заявку', 'forecast-secondary');
             cancel.type = 'button'; cancel.disabled = busy || !connected;
             cancel.dataset.orderId = order.id;
-            row.append(cancel);
+            const actions = node('div', undefined, 'order-actions');
+            actions.append(cancel);
+            row.append(actions);
         }
         return row;
     }
@@ -920,7 +1148,7 @@
         $('moreOrders').hidden = !all || entries.length <= orderLimit;
         if (orderId && !busy && !focused.isConnected) {
             const row = rows.find(element => element.dataset.order === orderId);
-            const button = focused.matches('button') && row?.querySelector('button:not(:disabled)');
+            const button = focused.matches('button') && row?.querySelector('[data-order-id]:not(:disabled)');
             (button || row || $('orderListTitle')).focus({ preventScroll: true });
         }
     }
@@ -940,10 +1168,13 @@
         row.scrollIntoView({ block: 'start' });
     }
 
-    function renderHeading(m) {
-        $('lessonQuestion').textContent = m?.question || 'Прогнозы класса';
+    function renderHeading(m, showFeed = false, inMarket = false) {
+        const intro = $('forecastIntro');
+        const before = inMarket ? $('marketOutcomes') : $('eventResult');
+        if (intro.parentElement !== before.parentElement) before.before(intro);
+        $('lessonQuestion').textContent = m?.question || (showFeed ? 'События' : 'Прогнозы класса');
         $('lessonQuestion').toggleAttribute('data-long', (m?.question.length || 0) > 70);
-        $('lessonDate').textContent = m ? date(m.date) : '';
+        $('lessonDate').textContent = m ? (m.date === renderedToday ? 'Сегодня' : date(m.date)) : '';
         $('lessonDate').hidden = !m;
         $('eventCriteria').textContent = m?.criteria || '';
         $('eventCriteria').hidden = !m?.criteria || $('criteriaToggle').getAttribute('aria-expanded') !== 'true';
@@ -954,6 +1185,7 @@
     function resetShare() {
         clearTimeout(shareTimer);
         shareOrigin = null;
+        $('shareForecast').removeAttribute('data-copied');
         $('shareForecastLabel').textContent = 'Поделиться';
         $('shareForecastStatus').textContent = '';
         if ($('shareForecastDialog').open) $('shareForecastDialog').close();
@@ -970,6 +1202,7 @@
             if (m !== market()) return;
             clearTimeout(shareTimer);
             $('shareForecastLabel').textContent = 'Скопировано';
+            $('shareForecast').setAttribute('data-copied', '');
             $('shareForecastStatus').textContent = 'Ссылка на прогноз скопирована.';
             shareTimer = setTimeout(resetShare, 2400);
         } catch {
@@ -1006,61 +1239,105 @@
                 if (!calculation.hidden) calculation.open = true;
                 anchor.focus({ preventScroll: true });
                 anchor.scrollIntoView({ block: 'start' });
-            } else if (phone.matches && $('roundBody').contains(anchor)) anchor.scrollIntoView({ block: 'start' });
+            } else if ($('roundBody').contains(anchor)) {
+                scrollToSection(anchor);
+                updateJumps();
+            }
         });
     }
 
-    function paint() {
+    // An empty selection denotes the feed. Keep it stable as the live journal changes.
+    function initialSelection(markets, at) {
+        const params = new URLSearchParams(location.search);
+        if (params.get('event')) return params.get('event');
+        if (params.get('view') === 'events' || !markets.length || history.state?.forecastSelection === '') return '';
+        const open = markets.filter(item => M.status(item, at) === 'open');
+        if (open.length === 1) return open[0].id;
+        return markets.length === 1 ? markets[0].id : '';
+    }
+
+    let feedRefreshAt = Infinity;
+    function paint(introduce = false) {
         if (!ready || !user) return;
+        ranking.update(engine, user);
         $('rankOpen').hidden = false;
         $('accessGate').hidden = true; $('gameSurface').hidden = false; $('connectionNotice').hidden = connected;
         const at = now(), markets = ledger.orderedMarkets(engine, at);
         const requested = new URLSearchParams(location.search).get('event');
-        if (!engine.markets.has(selectedId)) selectedId = requested === null ? markets[0]?.id || '' : requested;
+        if (!markets.length || selectedId === null || (selectedId && !engine.markets.has(selectedId))) {
+            selectedId = markets.length ? initialSelection(markets, at) : null;
+        }
         const m = market();
+        const showFeed = selectedId === '' && markets.length > 0;
+        $('forecastShell').dataset.view = showFeed ? 'events' : m ? 'market' : 'empty';
+        $('openFeed').hidden = showFeed || !markets.length;
+        const enteringFeed = showFeed && $('eventFeed').hidden;
+        feed.update(markets, at, user.uid, m, showFeed);
+        feedRefreshAt = showFeed ? at + 60000 : Infinity;
         renderedToday = M.dayKey(at);
         nextClose = Infinity;
         for (const item of markets) {
             if (item.phase === 'open' && item.endAt > at) nextClose = Math.min(nextClose, item.endAt);
         }
         eventPicker.disabled = busy;
-        eventPicker.hidden = !markets.length;
+        eventPicker.hidden = showFeed || !markets.length;
         if (eventDialog.open) {
             if (busy || eventPicker.hidden) eventDialog.close();
             else renderEventList(markets, at);
         }
-        renderHeading(m);
-        $('emptyRound').hidden = !!m; $('roundBody').hidden = !m; jumpBar.hidden = !m;
+        if (overview.open && !m) resetOverview();
+        const phase = m ? M.status(m, at) : '';
+        renderHeading(m, showFeed, phase === 'open');
+        $('emptyRound').hidden = !!m || showFeed; $('roundBody').hidden = !m; jumpBar.hidden = !m;
         $('emptyRound').textContent = requested === null ? 'Открытых и завершённых прогнозов пока нет.'
             : markets.length ? 'Прогноз по этой ссылке не найден. Выбери другой в разделе «События».' : 'Прогноз по этой ссылке не найден.';
         const walletWasHidden = wallet.hidden;
-        wallet.hidden = !m;
-        if (!m) wallet.open = false;
+        wallet.hidden = !m && !showFeed;
+        if (wallet.hidden) wallet.open = false;
         else if (walletWasHidden) applyWalletHash();
+        if (!wallet.hidden) renderWallet(markets, at);
+        desk.update();
         if (wallet.hidden !== walletWasHidden) updateWalletSize();
-        const phase = m ? M.status(m, at) : '';
-        guide.setMarket(m, m ? phase : 'empty', requested === null);
+        guide.setMarket(m, m ? phase : showFeed ? 'feed' : 'empty', requested === null || introduce);
         $('roundState').textContent = phaseLabel(m, phase); $('roundState').dataset.state = phase;
         $('marketDeadline').hidden = !m || phase !== 'open';
         if (phase === 'open') {
             $('marketDeadline').dateTime = new Date(m.endAt).toISOString();
-            $('marketDeadline').textContent = 'До ' + ledger.cutoff(m.endAt, m.date);
+            $('marketDeadline').textContent = m.endAt === m.eventEnd && m.endAt === M.endOfDay(m.date)
+                ? 'до полуночи мск' : 'до ' + ledger.cutoff(m.endAt, m.date);
         }
         if (user.uid === M.OWNER) $('forecastAdminLink').href = 'admin.html' + (m ? '?event=' + encodeURIComponent(m.id) : '') + '#forecasts';
         $('eventResult').hidden = !m || phase === 'open';
         $('ticketConnection').hidden = connected || phase !== 'open';
         $('ticketPosition').hidden = phase !== 'open';
-        if (!m) { chart.reset(); return; }
+        if (!m) {
+            chart.reset(); pendingDestination = false;
+            if (enteringFeed && !location.hash) feed.restore(history.state?.forecastFeed);
+            return;
+        }
         $('roundSummary').textContent = phase === 'open' ? '' : phase === 'lock' ? 'Торги закрыты. Ждём итог события.' : phaseLabel(m, phase) + '.';
-        renderOutcomes(m, phase); chart.update(m, connected);
+        renderOutcomes(m, phase);
+        const activity = window.ForecastAnalytics.activity(m);
+        const sample = $('marketActivity');
+        if (sample.dataset.market !== m.id) { sample.open = false; sample.dataset.market = m.id; }
+        sample.hidden = !!m.resolution;
+        sample.toggleAttribute('data-small', !!activity.label);
+        $('activityLabel').textContent = activity.label || 'Активность';
+        const playerForms = { one:'игрок', few:'игрока', many:'игроков' };
+        $('activityNumbers').textContent = activity.participants + ' ' + playerForms[plurals.select(activity.participants)] + ' · ' + shares(activity.qty);
+        $('activityHelp').textContent = !activity.qty ? 'Сделок пока нет. Проценты отражают стартовые цены и заявки.' :
+            (activity.label ? 'Отдельная сделка может сильно изменить оценку. ' : '')
+            + 'Отмечаем прогнозы, где торговали меньше трёх игроков или продано меньше десяти долей. Площадка не считается игроком.';
+        chart.update(m, connected, user.uid);
         const trades = M.participantTrades(m, user.uid);
         if (phase !== 'open') renderResult(m, phase, trades);
-        renderTicket(); renderBook(m, phase); renderMarketTape(m); renderWallet(markets, at); renderOrders(m, phase); renderHistory(m, trades);
+        renderTicket(); renderBook(m, phase); renderMarketTape(m); renderOrders(m, phase); renderHistory(m, trades);
+        if (overview.open) updateOverview(m);
         renderReceipt(m, phase);
         if (reviewedOrder && !sameReview()) invalidateReview();
         updateJumps();
         if (firstPaint) {
-            firstPaint = false; $('gameSurface').classList.add('forecast-enter');
+            firstPaint = false; $('marketOutcomes').classList.add('forecast-enter');
         }
         followDestination(m);
     }
@@ -1080,7 +1357,7 @@
             // The append-only feed can advance while the read confirming our write is in flight.
             const latest = pendingSnapshot?.numChildren() > snapshot.numChildren() ? pendingSnapshot : snapshot;
             pendingSnapshot = null; busy = false;
-            syncSnapshot(latest);
+            if (!syncSnapshot(latest)) return;
             const result = engine.receipts.get(id);
             if (!result || result.error) throw Error(M.errors[result?.error] || 'Не удалось подтвердить действие.');
             if (command.kind === 'cancel') report('Заявка снята.');
@@ -1099,33 +1376,97 @@
         }
     }
 
+    function openFromFeed(id) {
+        if (!ready || busy || !engine.markets.has(id)) return;
+        selectMarket(id);
+        $('lessonQuestion').focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // On file: some browsers require a new document when the query changes.
+    // Pass this one navigation through the tab, never through the shared URL.
+    const fileNavigation = 'almanion:forecast:navigation:' + location.pathname;
+    if (location.protocol === 'file:') {
+        try {
+            const pending = JSON.parse(sessionStorage.getItem(fileNavigation));
+            sessionStorage.removeItem(fileNavigation);
+            if (pending?.url === location.href) history.replaceState(pending.state, '');
+        } catch { /* The list is still available with the default filters. */ }
+    }
+
+    function pushSelection(key) {
+        const url = new URL(location.href);
+        const fromFeed = selectedId === '' && !!key;
+        // The default page can switch between list and market as events open or close.
+        // Back must restore the view the visitor actually came from.
+        if (fromFeed) {
+            history.scrollRestoration = 'manual';
+            history.replaceState({ ...history.state, forecastSelection: '', forecastFeed: feed.capture(key) }, '');
+        } else if (!url.searchParams.has('event') && !url.searchParams.has('view')) {
+            history.replaceState({ ...history.state, forecastSelection: selectedId }, '');
+        }
+        const state = { ...history.state, forecastSelection: key, forecastParent: fromFeed && !url.hash };
+        url.searchParams.delete('view');
+        url.searchParams.delete('event');
+        if (key) url.searchParams.set('event', key);
+        else url.searchParams.set('view', 'events');
+        url.searchParams.delete('order');
+        url.hash = '';
+        try {
+            history.pushState(state, '', url);
+        } catch (error) {
+            if (url.protocol !== 'file:') throw error;
+            try {
+                sessionStorage.setItem(fileNavigation, JSON.stringify({ url: url.href, state: { ...state, forecastParent: false } }));
+            } catch { /* Storage can be disabled for local files. */ }
+            location.assign(url.href);
+        }
+    }
+
     function selectMarket(key, record = true) {
-        if (record && !engine.markets.has(key)) return;
+        if (record && key && !engine.markets.has(key)) return;
+        resetOverview();
+        desk.reset();
+        const fromFeed = record && selectedId === '' && !!key;
+        if (record) pushSelection(key);
         selectedId = key; historyLimit = 12;
         tapeLimit = initialTapeLimit;
         $('eventCalculation').open = false;
         resetShare();
-        const url = new URL(location.href);
         if (review.open) review.close();
         closeTradeSheet(false);
-        if (record && url.searchParams.get('event') !== key && /^https?:$/.test(url.protocol)) {
-            url.searchParams.set('event', key);
-            url.searchParams.delete('order');
-            if (url.hash !== '#portfolio') url.hash = '';
-            history.pushState(history.state, '', url);
-        }
         resetDraft(); expandBook(false); toggleCriteria(false);
         orderLimit = 12; $('allOrders').setAttribute('aria-pressed', 'false');
-        $('orderFeedback').textContent = ''; notice(''); paint();
+        $('orderFeedback').textContent = ''; notice(''); paint(fromFeed);
     }
-    window.addEventListener('popstate', () => {
+    for (const link of document.querySelectorAll('[data-return-feed]')) link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+        event.preventDefault();
+        if (!ready || busy) return;
+        wallet.open = false;
+        if (history.state?.forecastParent && history.length > 1) {
+            history.back();
+            return;
+        }
+        selectMarket('');
+        if (!history.state?.forecastFeed) {
+            $('lessonQuestion').focus({ preventScroll: true });
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+    });
+    window.addEventListener('popstate', event => {
         if (!ready) return;
         const { hash, searchParams } = new URL(location.href);
-        const requested = searchParams.get('event');
-        const key = requested ?? ledger.orderedMarkets(engine, now())[0]?.id ?? '';
+        const at = now();
+        const key = event.state?.forecastSelection ?? initialSelection(ledger.orderedMarkets(engine, at), at);
         pendingDestination = true;
-        if (key !== selectedId) selectMarket(key, false);
-        else if (hash === '#eventResult' || (hash === '#orderListTitle' && searchParams.has('order'))) followDestination(market());
+        if (key !== selectedId) {
+            wallet.open = false;
+            selectMarket(key, false);
+            applyWalletHash();
+            if (key && !hash) window.scrollTo({ top: 0, behavior: 'instant' });
+        } else if (hash === '#eventResult' || (hash === '#orderListTitle' && searchParams.has('order')) ||
+            sectionJumps.some(link => link.hash === hash)) followDestination(market());
         else pendingDestination = false;
     });
     function selectedOutcome() {
@@ -1179,6 +1520,10 @@
     function tradeSide(side, trigger, { action, price, qty, limit = false } = {}) {
         const m = market(), phase = m && M.status(m, now());
         if (!m?.sides.includes(side) || phase !== 'open' || busy) return;
+        if (overview.open) {
+            closeOverview();
+            trigger = $('openOverview');
+        }
         const fields = tradeForm.elements;
         const changed = fields.side.value !== side || (action && fields.action.value !== action);
         if (changed || action) {
@@ -1197,6 +1542,7 @@
             $('bookSide').value = side;
             expandBook(false);
         }
+        chart.followOutcome(side);
         notice(''); renderOutcomes(m, phase); renderTicket(); renderBook(m, phase);
         if (phone.matches) openTradeSheet(trigger);
         else tradeTicket.scrollIntoView({ block: 'nearest' });
@@ -1256,6 +1602,15 @@
         }
         notice(''); renderTicket();
     }
+    for (const [id, delta] of [['fewerShares', -1], ['moreShares', 1]]) {
+        $(id).addEventListener('click', () => {
+            const field = $('quantity');
+            if (field.disabled) return;
+            if (delta > 0) field.stepUp();
+            else field.stepDown();
+            setSize(field.value);
+        });
+    }
     $('sizePresets').addEventListener('click', e => {
         const button = e.target.closest('button');
         if (button && !button.disabled) setSize(Number(button.dataset.value));
@@ -1276,8 +1631,11 @@
         const button = event.target.closest('button[data-market], button[data-wallet-event]');
         if (!button || button.disabled || busy) return;
         const { market: eventId, sell, walletOrder, walletEvent } = button.dataset;
+        visitWalletEvent(eventId || walletEvent, sell, walletOrder);
+    });
+    function visitWalletEvent(id, sell, walletOrder) {
+        if (!ready || busy || !engine.markets.has(id)) return;
         wallet.open = false;
-        const id = eventId || walletEvent;
         const changed = id !== selectedId;
         if (changed) selectMarket(id);
         if (sell) {
@@ -1292,14 +1650,15 @@
             $('marketOutcomes').focus({ preventScroll: true });
             window.scrollTo({ top: 0, behavior: 'instant' });
         }
-    });
+    }
     function sameReview() {
         return connected && ticket && reviewedOrder && JSON.stringify(ticket) === JSON.stringify(reviewedOrder.command)
-            && reviewedOrder.quote === $('quotePreview').textContent;
+            && reviewedOrder.quote === $('quotePreview').textContent && reviewedOrder.impact === desk.signature($('tradeImpact'));
     }
 
     function invalidateReview() {
         reviewedOrder = null;
+        $('reviewSummary').textContent = '';
         $('reviewConfirm').hidden = true;
         $('reviewStatus').textContent = !connected ? 'Связь потеряна. Вернись к форме после подключения.'
             : 'Условия изменились. Вернись к расчёту и проверь его ещё раз.';
@@ -1310,9 +1669,12 @@
         event.preventDefault();
         renderTicket();
         if (!ticket || busy || !connected || review.open) return;
-        reviewedOrder = { command: { ...ticket }, quote: $('quotePreview').textContent };
+        reviewedOrder = { command: { ...ticket }, quote: $('quotePreview').textContent, impact: desk.signature($('tradeImpact')) };
+        desk.impact($('reviewImpact'), market(), user.uid, ticket, M.preview(engine, ticket, now()), $('tradeImpact'));
+        review.querySelector('.forecast-review-body').scrollTop = 0;
         receivedOrder = '';
         $('reviewTitle').textContent = 'Проверка сделки';
+        $('reviewSummary').textContent = $('submitSummary').textContent;
         $('reviewEvent').textContent = market().question;
         const action = ticket.action === 'buy' ? 'Покупка' : 'Продажа';
         $('reviewOrder').textContent = action + ' · ' + shares(ticket.qty) + ' «' + market().answers[ticket.side] + '»';
@@ -1332,6 +1694,7 @@
     review.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
     review.addEventListener('close', () => {
         if (review.open) return;
+        $('reviewSummary').textContent = '';
         reviewedOrder = null;
         if (receivedOrder) closeTradeSheet();
         receivedOrder = '';
@@ -1349,7 +1712,9 @@
         if (session !== epoch || selectedId !== command.day || !review.open) return;
         $('reviewConfirm').hidden = true;
         $('reviewBack').disabled = false;
+        $('reviewSummary').textContent = '';
         $('reviewQuote').replaceChildren();
+        $('reviewImpact').hidden = true;
         $('reviewBack').textContent = id ? 'Готово' : 'К расчёту';
         if (id) {
             receivedOrder = id;
@@ -1388,7 +1753,7 @@
     function tick() {
         if (!ready || document.hidden) return;
         const at = now(), m = market();
-        if (at >= nextClose || M.dayKey(at) !== renderedToday || (m && M.status(m, at) !== $('roundState').dataset.state)) paint();
+        if (at >= nextClose || at >= feedRefreshAt || M.dayKey(at) !== renderedToday || (m && M.status(m, at) !== $('roundState').dataset.state)) paint();
         else chart.tick(at);
     }
     clock = window.setInterval(tick, 1000);

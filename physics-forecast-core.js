@@ -1,6 +1,7 @@
 (function (root) {
     'use strict';
 
+    const TOPICS = Object.freeze({ study: 'Учёба', sport: 'Спорт', school: 'Школа', weather: 'Погода', other: 'Прочее' });
     const DAY = 86400000;
     const INITIAL = 10000; // Integer hundredths of a point throughout the exchange.
     const MAX_BALANCE = 100000000;
@@ -50,7 +51,7 @@
     }
 
     function create() {
-        return { markets: new Map(), participants: new Set(), adjustments: new Map(), receipts: new Map(), n: 0 };
+        return { markets: new Map(), participants: new Set(), adjustments: new Map(), funding: [], receipts: new Map(), n: 0 };
     }
 
     function emptyPosition(market) {
@@ -192,7 +193,7 @@
         const series = Object.fromEntries(sides.map(id => [id, []]));
         const market = { id: e.day, ...details, answers, sides, series, marks: {}, lastPrices: {},
             openedAt: e.at, eventEnd: e.eventEnd ?? e.endAt, endAt: e.endAt, phase: 'open', orders: [],
-            positions: new Map(), trades: [], orderHistory: new Map(), closedAt: null, resolution: null };
+            positions: new Map(), trades: [], updates: [], orderHistory: new Map(), closedAt: null, resolution: null };
         if (e.liquidity === 1) market.liquidity = { extraSets: 0 };
         function seed(side, action, limit, qty) {
             market.orders.push({ id: 'seed-' + side + limit, actor: MAKER, side, action, limit, qty, priority: 0 });
@@ -286,6 +287,7 @@
         const adjustment = startingBalance(state, event.uid) - INITIAL + event.amount - before;
         if (!Number.isSafeInteger(adjustment)) return { error: 'invalid' };
         state.adjustments.set(event.uid, adjustment);
+        state.funding.push({ uid: event.uid, at: event.at, delta: event.amount - before });
         return { before, after: event.amount };
     }
 
@@ -432,6 +434,7 @@
                 receipt = {};
             } else if (e.actor === OWNER && e.kind === 'deadline' && phase === 'open' && validDeadline(e.endAt, e.at, market.eventEnd)) {
                 market.endAt = e.endAt;
+                market.updates.push({ at: e.at, endAt: e.endAt });
                 receipt = {};
             } else if (e.actor === OWNER && (phase === 'open' || phase === 'lock')
                 && (e.kind === 'lock' || e.kind === 'void' || (market.sides.includes(e.kind) && phase === 'lock' && e.at >= market.eventEnd - DAY))) {
@@ -448,7 +451,7 @@
         state.receipts.set(id, receipt);
         return receipt;
     }
-    const api = { DAY, OWNER, MAKER, INITIAL, MAX_BALANCE, MAX_QTY, physics, QUESTION_LIMIT, CRITERIA_LIMIT, SIDE_IDS, DEFAULT_ANSWERS, ANSWER_LIMIT,
+    const api = { TOPICS, DAY, OWNER, MAKER, INITIAL, MAX_BALANCE, MAX_QTY, physics, QUESTION_LIMIT, CRITERIA_LIMIT, SIDE_IDS, DEFAULT_ANSWERS, ANSWER_LIMIT,
         RESULT_NOTE_LIMIT, RESULT_URL_LIMIT, resultSource,
         dayKey, endOfDay, deadline, validDeadline, validAnswers, create, status, held, position, available,
         ranked, quotePrice, midpoint, standings, preview, maxOrderSize, instantSale, participantTrades, settlement, validBalanceChange, apply, errors };

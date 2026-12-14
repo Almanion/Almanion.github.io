@@ -15,16 +15,22 @@
     <link rel="stylesheet" href="styles/buttons.css?v=20260929-2">
     <link rel="stylesheet" href="style-new.css?v=20260929-2">
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
-    <link rel="stylesheet" href="styles/physics-forecast.css?v=20261127-results">
+    <link rel="stylesheet" href="styles/physics-forecast.css?v=20261215-overview">
+    <link rel="stylesheet" href="styles/physics-forecast-feed.css?v=20261215-overview">
+    <link rel="stylesheet" href="styles/physics-forecast-desk.css?v=20261215-overview">
+    <link rel="stylesheet" href="styles/physics-forecast-market.css?v=20261215-overview">
 </head>
 <body class="forecast-page" data-no-math>
     <script>window.AlmanionThemeBootstrap.applyBody();</script>
     <svg class="forecast-defs" width="0" height="0" aria-hidden="true"><defs><filter id="forecast-dark-ink" color-interpolation-filters="sRGB"><feComponentTransfer>
         <feFuncR type="table" tableValues=".94 .5 1"/><feFuncG type="table" tableValues=".94 .5 1"/><feFuncB type="table" tableValues=".96 .5 1"/>
-    </feComponentTransfer></filter></defs></svg>
+    </feComponentTransfer></filter>
+        <symbol id="forecastStar" viewBox="0 0 24 24"><path d="m12 2.8 2.9 5.9 6.6.96-4.76 4.64 1.12 6.56L12 17.76l-5.86 3.1 1.12-6.56L2.5 9.66l6.6-.96Z"/></symbol>
+        <symbol id="forecastPeople" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.6c0-6 13-6 13 0V20M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2 .5 3.5 1.9 3.5 4V20"/></symbol>
+    </defs></svg>
     <header class="sidebar-header forecast-header">
         <a href="index.html" aria-label="На главную Almanion">
-            <img class="almanion-wordmark" src="images/almanion-wordmark.svg?v=20261210-winter" width="96" height="20" alt="Almanion">
+            <img class="almanion-wordmark" src="images/almanion-wordmark.svg?v=20261214-stories" width="96" height="20" alt="Almanion">
         </a>
         <span class="forecast-context">Прогнозы</span>
         <a class="forecast-admin-link" id="forecastAdminLink" href="admin.html#forecasts" aria-label="Админ-панель" title="Админ-панель" hidden>
@@ -39,24 +45,27 @@
                 <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5.5" width="15" height="12" rx="2.5"/><path d="M7 5.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.5M3 10.5c3.8 2 10.2 2 14 0m-8.5 2.1h3"/></svg>
                 <span>Портфель</span>
             </span>
-            <span class="forecast-wallet-metric"><span>Доступно здесь</span><strong id="walletCash">—</strong></span>
+            <span class="forecast-wallet-metric"><span id="walletCashLabel">Доступно здесь</span><strong id="walletCash">—</strong></span>
             <span class="forecast-wallet-metric"><span>Общий резерв</span><strong id="walletHeld">—</strong></span>
             <svg class="forecast-wallet-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
         </summary>
         <div class="forecast-wallet-expanded">
             <nav class="forecast-portfolio-jumps" aria-label="Разделы портфеля">
-                <a href="#orderListTitle">Мои заявки <span id="walletOrderCount"></span></a>
-                <a href="#historyTitle">История сделок <span id="walletTradeCount"></span></a>
+                <button type="button" class="desk-open" id="openPortfolio">Весь портфель ↗</button>
+                <a href="#orderListTitle" id="walletOrdersLink">Мои заявки <span id="walletOrderCount"></span></a>
+                <a href="#historyTitle">История сделок здесь <span id="walletTradeCount"></span></a>
+                <a href="profile.html#forecast-wallet">Мой кошелёк TON ↗</a>
             </nav>
-            <section class="forecast-wallet-event" aria-labelledby="walletEventTitle">
+            <section class="forecast-wallet-event" id="walletCurrentEvent" aria-labelledby="walletEventTitle">
                 <h3 id="walletEventTitle"></h3>
                 <dl id="walletBalances"></dl>
                 <p class="forecast-footnote" id="walletEmpty" hidden>В этом прогнозе у тебя пока нет долей.</p>
                 <p class="forecast-footnote" id="walletOutcome"></p>
                 <div id="walletEventOrders" class="forecast-wallet-orders"></div>
             </section>
+            <p class="forecast-footnote" id="walletNoEvents" hidden>Открытых заявок и долей пока нет.</p>
             <section id="walletOtherEvents" hidden>
-                <h3>Другие прогнозы</h3>
+                <h3 id="walletOtherTitle">Другие прогнозы</h3>
                 <div id="walletOtherList"></div>
             </section>
             <details id="walletFinished" hidden>
@@ -65,38 +74,44 @@
             </details>
         </div>
     </details>
-    <main class="forecast-shell">
+    <main class="forecast-shell" id="forecastShell">
         <header class="forecast-hero">
             <div class="forecast-hero-actions">
-                <button id="eventPicker" type="button" aria-haspopup="dialog" aria-controls="forecastEvents" aria-expanded="false" hidden>
+                <a id="openFeed" data-return-feed href="forecast.html?view=events" aria-label="Лента событий" hidden>
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 4-6 6 6 6"/></svg>Лента
+                </a>
+                <button id="eventPicker" type="button" aria-label="События" title="Быстрый выбор события" aria-haspopup="dialog" aria-controls="forecastEvents" aria-expanded="false" hidden>
                     <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M6.5 2.5v3M13.5 2.5v3M3 8.5h14"/></svg>
                     <span>События</span>
                     <svg class="forecast-event-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
                 </button>
-                <button id="rankOpen" type="button" class="forecast-guide-link" aria-haspopup="dialog" aria-controls="forecastRanking" hidden>
+                <button id="rankOpen" type="button" class="forecast-guide-link" aria-label="Рейтинг" title="Рейтинг" aria-haspopup="dialog" aria-controls="forecastRanking" hidden>
                     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 16.5v-6h5v6m0 0v-12h5v12m0 0v-8h5v8h-15Z"/></svg>
-                    Рейтинг
+                    <span>Рейтинг</span>
                 </button>
-                <button type="button" class="forecast-guide-link" data-market-guide="start" aria-label="Как устроен рынок" aria-haspopup="dialog" aria-controls="marketGuide">
+                <button type="button" class="forecast-guide-link" data-market-guide="start" aria-label="Как устроен рынок" title="Как устроен рынок" aria-haspopup="dialog" aria-controls="marketGuide">
                     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7.4"/><path stroke-linecap="round" d="M7.9 7.9a2.1 2.1 0 0 1 4.2.1c0 1.6-2.1 1.7-2.1 3.2m0 2.5v.05"/></svg>
                     <span class="forecast-guide-label">Как устроен рынок</span><span class="forecast-mobile-only">Правила</span>
                 </button>
-            </div>
-            <div class="forecast-event-meta">
-                <span class="forecast-state" id="roundState"></span>
-                <p class="forecast-kicker" id="lessonDate" hidden></p>
-                <time id="marketDeadline" hidden></time>
-            </div>
-            <h1 id="lessonQuestion">Прогнозы класса</h1>
-            <div class="forecast-event-details">
-                <button type="button" id="criteriaToggle" aria-controls="eventCriteria" aria-expanded="false" hidden>Условия прогноза</button>
-                <button class="forecast-share" type="button" id="shareForecast" hidden>
+                <button type="button" class="forecast-star" id="favoriteEvent" aria-label="В избранное" aria-pressed="false" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#forecastStar"/></svg>
+                </button>
+                <button class="forecast-share" type="button" id="shareForecast" title="Поделиться" hidden>
                     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 12l4-4m-7 2-1.5 1.5a3.5 3.5 0 0 0 5 5L10 15m5-5 1.5-1.5a3.5 3.5 0 0 0-5-5L10 5"/></svg>
                     <span id="shareForecastLabel">Поделиться</span>
                 </button>
                 <span class="forecast-sr" id="shareForecastStatus" role="status"></span>
             </div>
-            <p class="forecast-definition" id="eventCriteria" hidden></p>
+            <div class="forecast-intro" id="forecastIntro">
+                <div class="forecast-event-meta">
+                    <span class="forecast-state" id="roundState"></span>
+                    <p class="forecast-kicker" id="lessonDate" hidden></p>
+                    <time id="marketDeadline" hidden></time>
+                    <button type="button" id="criteriaToggle" aria-controls="eventCriteria" aria-expanded="false" hidden>Условия<span> прогноза</span></button>
+                </div>
+                <h1 id="lessonQuestion" tabindex="-1">Прогнозы класса</h1>
+                <p class="forecast-definition" id="eventCriteria" hidden></p>
+            </div>
             <section class="forecast-result" id="eventResult" aria-labelledby="eventResultTitle" tabindex="-1" hidden>
                 <div class="forecast-section-head">
                     <h2 id="eventResultTitle"></h2>
@@ -109,6 +124,7 @@
                     <summary>Мой расчёт</summary>
                     <dl id="eventResultAmounts"></dl>
                 </details>
+                <p id="resultClarification" hidden></p>
             </section>
         </header>
 
@@ -122,21 +138,98 @@
         <p id="connectionNotice" class="forecast-notice" role="status" hidden>Связь с сервером потеряна. Для сделки нужно подключение.</p>
         <div class="forecast-game" id="gameSurface" hidden>
             <p id="emptyRound" class="forecast-panel" hidden>Открытых и завершённых прогнозов пока нет.</p>
+            <section id="eventFeed" aria-labelledby="lessonQuestion" hidden>
+                <div class="forecast-feed-toolbar">
+                    <div class="forecast-feed-views" role="group" aria-label="События">
+                        <button type="button" data-view="active" aria-pressed="true" aria-label="Все события">Все<span> события</span></button>
+                        <button type="button" data-view="mine" aria-pressed="false">Мои</button>
+                        <button type="button" data-view="saved" aria-pressed="false">Избранное</button>
+                        <button type="button" data-view="finished" aria-pressed="false" aria-label="Завершённые"><span>Завершённые</span><span class="feed-short">Итоги</span></button>
+                    </div>
+                    <button type="button" id="feedFilterToggle" aria-controls="feedFilters" aria-expanded="false" aria-label="Фильтры и сортировка">
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>
+                    </button>
+                    <div class="forecast-feed-filters" id="feedFilters">
+                        <select id="feedCategory" aria-label="Тема события">
+                            <option value="all">Все темы</option>
+                        </select>
+                        <select id="feedSort" aria-label="Сортировка событий">
+                            <option value="popular">По популярности</option>
+                            <option value="closing">Скоро закроются</option>
+                            <option value="change">Изменение за 24 ч</option>
+                            <option value="recent">Сначала новые</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="button" id="feedClearFilters" hidden></button>
+                <p id="feedStatus" class="forecast-sr" role="status"></p>
+                <p id="feedHint" class="forecast-footnote" hidden></p>
+                <ul id="feedCards" aria-label="Прогнозы"></ul>
+                <button type="button" id="feedMore" hidden>Показать ещё</button>
+                <div class="forecast-panel" id="feedEmpty" hidden>
+                    <h2 id="feedEmptyTitle"></h2>
+                    <p class="forecast-footnote" id="feedEmptyHint"></p>
+                    <button class="forecast-primary" id="feedReset" type="button"></button>
+                </div>
+                <template id="feedCard">
+                    <li class="forecast-event-card">
+                        <div class="forecast-card-meta">
+                            <span class="forecast-category"></span>
+                            <time></time>
+                            <button type="button" class="forecast-star" aria-pressed="false">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#forecastStar"/></svg>
+                            </button>
+                        </div>
+                        <h2><a></a></h2>
+                        <ul class="forecast-card-outcomes"></ul>
+                        <div class="forecast-card-footer">
+                            <span class="forecast-people"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#forecastPeople"/></svg><span></span></span>
+                            <span class="forecast-sample"></span>
+                            <span class="forecast-exposure"></span>
+                        </div>
+                    </li>
+                </template>
+            </section>
             <div id="roundBody" class="forecast-layout" hidden>
                 <div class="forecast-column">
                     <section class="forecast-panel forecast-outcomes" id="marketOutcomes" aria-labelledby="outcomesTitle" tabindex="-1">
-                        <div class="forecast-section-head">
-                            <h2 id="outcomesTitle">Исходы</h2>
-                            <span id="outcomesEstimate">Оценка рынка</span>
+                        <div class="forecast-outcome-columns">
+                            <div class="forecast-outcome-heading">
+                                <h2 id="outcomesTitle">Исходы</h2>
+                                <button id="openOverview" type="button" aria-haspopup="dialog" aria-controls="marketOverview" title="Открыть подробный обзор рынка">
+                                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16V4m0 12h14M6 12l4-5 3 2 4-6"/></svg>Подробнее
+                                </button>
+                            </div>
+                            <span id="outcomesEstimate">Оценка</span>
+                            <span id="outcomesAsk">Купить от</span>
                         </div>
                         <ul id="outcomeList"></ul>
+                        <details id="marketActivity">
+                            <summary><span id="activityLabel"></span><span id="activityNumbers"></span></summary>
+                            <p id="activityHelp"></p>
+                        </details>
                     </section>
+                    <nav class="forecast-jumps" id="forecastJumps" aria-label="Разделы прогноза" hidden>
+                        <a href="forecast.html?view=events" id="returnFeed" data-return-feed aria-label="Вернуться в ленту"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>Лента</a>
+                        <a href="#marketOutcomes"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h13l-3-3m4 9H4l3 3"/></svg>Рынок</a>
+                        <a href="#marketChart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15V5m0 10h14M5 12l4-4 3 2 5-6"/></svg>График</a>
+                        <a href="#marketTape"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 9a8 8 0 1 1 2 6M2 4v5h5m3-4v5l3 2"/></svg>Сделки<span id="tapeCount" aria-hidden="true"></span></a>
+                        <a href="#publicOrders"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5h13m-13 5h9m-9 5h6m5 0h2.5"/></svg>Цены</a>
+                        <a href="#portfolio"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14v10H3zM7 6V4h6v2m-10 4c4 2 10 2 14 0"/></svg>Портфель</a>
+                    </nav>
                     <section class="forecast-panel forecast-chart-card" id="marketChart" aria-labelledby="chartTitle" tabindex="-1">
                     </section>
-                    <section class="forecast-panel forecast-market-tape" id="marketTape" aria-labelledby="marketTapeTitle">
+                    <section class="forecast-panel forecast-market-tape" id="marketTape" aria-labelledby="marketTapeTitle" tabindex="-1">
                         <div class="forecast-section-head">
                             <h2 id="marketTapeTitle">Последние сделки</h2>
                             <span id="marketTapeStatus" hidden>До отмены</span>
+                        </div>
+                        <div id="tapeFilters" hidden>
+                            <span class="forecast-book-choice">
+                                <span id="tapeSideLabel" class="forecast-mobile-only" aria-hidden="true"></span>
+                                <select id="tapeSide" aria-label="Исход в последних сделках"></select>
+                            </span>
+                            <span id="tapeSummary" role="status"></span>
                         </div>
                         <p class="forecast-footnote" id="marketTapeEmpty">По этому прогнозу пока нет сделок.</p>
                         <ol id="marketTapeList" aria-labelledby="marketTapeTitle"></ol>
@@ -173,6 +266,9 @@
                                 </div>
                                 <div class="forecast-ticket-outcome">
                                     <strong id="ticketOutcome"></strong>
+                                    <a class="forecast-mobile-only" id="ticketChart" href="#marketChart">
+                                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15V5m0 10h14M5 12l4-4 3 2 5-6"/></svg>График
+                                    </a>
                                 </div>
                                 <p class="forecast-status" id="roundSummary"></p>
                                 <input type="hidden" name="side" value="yes">
@@ -189,7 +285,9 @@
                                     <div class="forecast-size-head"><label id="sizeLabel" for="budget">Лимит покупки</label><span id="sizeAvailable"></span></div>
                                     <div class="forecast-size-entry">
                                         <input id="budget" type="text" inputmode="decimal" value="5" autocomplete="off" aria-describedby="sizeAvailable">
+                                        <button type="button" class="forecast-step" id="fewerShares" aria-label="Уменьшить на одну долю" aria-controls="quantity" hidden>−</button>
                                         <input id="quantity" type="number" min="1" max="100" step="1" value="5" inputmode="numeric" aria-describedby="sizeAvailable" hidden>
+                                        <button type="button" class="forecast-step" id="moreShares" aria-label="Добавить одну долю" aria-controls="quantity" hidden>+</button>
                                         <select id="buyUnit" aria-label="Единица покупки"><option value="points">Очки</option><option value="shares">Доли</option></select>
                                         <span id="sellUnit" hidden>долей</span>
                                     </div>
@@ -198,6 +296,7 @@
                                     </div>
                                 </div>
                                 <div class="forecast-quote" id="quotePreview" aria-live="polite" aria-atomic="true"></div>
+                                <div id="tradeImpact" class="trade-impact" hidden></div>
                                 <div class="forecast-recovery" id="quoteActions" hidden>
                                     <button type="button" id="useCapacity" hidden></button>
                                     <button type="button" id="useLimit" hidden>Задать свою цену</button>
@@ -207,42 +306,42 @@
                                 </div>
                                 <p class="forecast-notice" id="ticketConnection" hidden>Нет связи. Цены показаны на момент последнего обновления.</p>
                                 <p id="feedback" class="forecast-feedback" role="status"></p>
-                                <div class="forecast-submit"><button type="submit" class="forecast-primary" id="placeOrder" disabled>Проверить покупку</button></div>
+                                <div class="forecast-submit">
+                                    <span id="submitSummary" hidden></span>
+                                    <button type="submit" class="forecast-primary" id="placeOrder" aria-describedby="submitSummary" disabled>Проверить покупку</button>
+                                </div>
                             </form>
                         </section>
                     </div>
-                    <section class="forecast-panel forecast-orders" aria-labelledby="orderListTitle">
-                        <div class="forecast-section-head">
-                            <h2 id="orderListTitle" tabindex="-1">Мои заявки</h2>
-                            <div class="forecast-filter" role="group" aria-label="Показать заявки">
-                                <button type="button" id="openOrders" aria-pressed="true" aria-controls="myOrders">Открытые</button>
-                                <button type="button" id="allOrders" aria-pressed="false" aria-controls="orderHistoryPanel">Все</button>
+                    <div class="forecast-column" id="personalActivity">
+                        <section class="forecast-panel forecast-orders" aria-labelledby="orderListTitle">
+                            <div class="forecast-section-head">
+                                <h2 id="orderListTitle" tabindex="-1">Мои заявки</h2>
+                                <div class="forecast-filter" role="group" aria-label="Показать заявки">
+                                    <button type="button" id="openOrders" aria-pressed="true" aria-controls="myOrders">Открытые</button>
+                                    <button type="button" id="allOrders" aria-pressed="false" aria-controls="orderHistoryPanel">Все</button>
+                                </div>
                             </div>
-                        </div>
-                        <div id="myOrders"></div>
-                        <div id="orderHistoryPanel" hidden><div id="orderHistory"></div><button type="button" id="moreOrders" hidden>Показать ещё</button></div>
-                        <p class="forecast-feedback" id="orderFeedback" role="status"></p>
-                    </section>
-                    <section class="forecast-panel forecast-history" aria-labelledby="historyTitle">
-                        <div class="forecast-section-head"><h2 id="historyTitle" tabindex="-1">Мои сделки</h2></div>
-                        <div id="tradeHistory"></div><button id="moreTrades" class="forecast-secondary" type="button" hidden>Показать ещё</button>
-                    </section>
+                            <div id="myOrders"></div>
+                            <div id="orderHistoryPanel" hidden><div id="orderHistory"></div><button type="button" id="moreOrders" hidden>Показать ещё</button></div>
+                            <p class="forecast-feedback" id="orderFeedback" role="status"></p>
+                        </section>
+                        <section class="forecast-panel forecast-history" aria-labelledby="historyTitle">
+                            <div class="forecast-section-head"><h2 id="historyTitle" tabindex="-1">Мои сделки</h2></div>
+                            <div id="tradeHistory"></div><button id="moreTrades" class="forecast-secondary" type="button" hidden>Показать ещё</button>
+                        </section>
+                    </div>
                 </div>
             </div>
         </div>
-        <nav class="forecast-jumps" id="forecastJumps" aria-label="Разделы прогноза" hidden>
-            <a href="#marketOutcomes"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h13l-3-3m4 9H4l3 3"/></svg>Рынок</a>
-            <a href="#marketChart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15V5m0 10h14M5 12l4-4 3 2 5-6"/></svg>График</a>
-            <a href="#publicOrders"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5h13m-13 5h9m-9 5h6m5 0h2.5"/></svg>Цены</a>
-            <a href="#portfolio"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14v10H3zM7 6V4h6v2m-10 4c4 2 10 2 14 0"/></svg>Портфель</a>
-        </nav>
         <dialog id="tradeSheet" aria-labelledby="ticketTitle"></dialog>
         <dialog id="tradeReview" aria-labelledby="reviewTitle">
-            <header><h2 id="reviewTitle" tabindex="-1">Проверка сделки</h2></header>
+            <header><h2 id="reviewTitle" tabindex="-1">Проверка сделки</h2><span id="reviewSummary"></span></header>
             <div class="forecast-review-body">
                 <p id="reviewEvent"></p>
                 <strong id="reviewOrder"></strong>
                 <div id="reviewQuote" class="forecast-quote"></div>
+                <div id="reviewImpact" class="trade-impact" hidden></div>
                 <p role="status" id="reviewStatus"></p>
             </div>
             <footer>
@@ -250,6 +349,61 @@
                 <button type="button" id="reviewConfirm" class="forecast-primary">Подтвердить</button>
                 <button type="button" id="reviewOrders" class="forecast-primary" hidden>К заявке</button>
             </footer>
+        </dialog>
+        <dialog id="portfolioFull" aria-labelledby="portfolioTitle" class="desk-dialog">
+            <header><h2 id="portfolioTitle">Мой портфель</h2><form method="dialog"><button aria-label="Закрыть портфель">✕</button></form></header>
+            <div class="desk-scroll">
+                <div class="desk-overview">
+                    <section class="forecast-panel desk-value">
+                        <div class="desk-value-label">Оценка портфеля</div>
+                        <strong id="portfolioTotal"></strong>
+                        <div id="wealthDelta" class="desk-value-label"></div>
+                        <div id="wealthRanges" role="group" aria-label="Период оценки портфеля">
+                            <button type="button" data-days="1">День</button><button type="button" data-days="7">Неделя</button>
+                            <button type="button" data-days="30">Месяц</button><button type="button" data-days="0">Всё</button>
+                        </div>
+                        <div class="wealth-plot">
+                            <svg id="wealthChart" aria-hidden="true" viewBox="0 0 560 130" preserveAspectRatio="none">
+                                <defs><linearGradient id="wealthFade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".21"/><stop offset="1" stop-color="currentColor" stop-opacity=".015"/></linearGradient></defs>
+                                <path id="wealthArea" fill="url(#wealthFade)"/><path id="wealthLine" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+                                <path id="wealthCursor" stroke="currentColor" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+                            </svg>
+                            <input type="range" id="wealthTime" min="0" max="1000" value="1000" aria-label="Стоимость портфеля по времени">
+                        </div>
+                        <div id="wealthAxis" aria-hidden="true"></div>
+                        <output for="wealthTime" id="wealthReading"></output>
+                    </section>
+                    <section class="forecast-panel">
+                        <dl class="desk-numbers" id="wealthNumbers"></dl>
+                        <p class="forecast-footnote">Доли оценены по вероятностям рынка. При продаже сумма зависит от встречных заявок.</p>
+                    </section>
+                </div>
+                <div class="desk-tabs" role="group" aria-label="Состав портфеля">
+                    <button type="button" data-panel="holdings">Позиции</button><button type="button" data-panel="orders">Заявки</button><button type="button" data-panel="settled">Итоги</button>
+                </div>
+                <div id="deskList"></div>
+            </div>
+        </dialog>
+        <dialog id="marketOverview" aria-labelledby="overviewQuestion">
+            <header class="overview-actions">
+                <a href="forecast.html?view=events" data-return-feed aria-label="Вернуться в ленту">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>Лента
+                </a>
+                <span>Обзор рынка</span>
+                <button id="closeOverview" type="button" autofocus>К событию<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+            </header>
+            <div class="overview-switch" role="group" aria-label="Разделы обзора">
+                <button type="button" aria-controls="marketChart" aria-pressed="false">График</button>
+                <button type="button" aria-controls="marketTape" aria-pressed="false">Сделки <span id="overviewCount"></span></button>
+                <button type="button" aria-controls="publicOrders" aria-pressed="false">Цены</button>
+            </div>
+            <div id="overviewScroll">
+                <header class="overview-caption">
+                    <h2 id="overviewQuestion"></h2>
+                    <p id="overviewStats"></p>
+                </header>
+                <div id="overviewPanels"></div>
+            </div>
         </dialog>
         <dialog id="chartDialog" aria-labelledby="chartDialogQuestion chartTitle"></dialog>
         <dialog id="shareForecastDialog" class="forecast-panel" aria-labelledby="shareForecastTitle">
@@ -273,16 +427,27 @@
                     <dt>Сразу</dt><dd>Весь объём по доступным ценам. Если долей мало, сделка не пройдёт.</dd>
                     <dt>Своя цена</dt><dd>Укажи максимум для покупки или минимум для продажи. Остаток будет ждать.</dd>
                 </dl>
+                <details>
+                    <summary>Как посмотреть рынок подробнее?</summary>
+                    <p>Нажми «Подробнее» рядом с исходами. Здесь можно сравнить графики, сделки и предложения. Значок графика в строке сделки покажет её цену и время. Кнопка «Лента» вернёт тебя к списку с теми же фильтрами.</p>
+                </details>
                 <details id="guideOrders">
                     <summary>Что значит «нет заявок»?</summary>
                     <p><strong>На рынке.</strong> Заявка — предложение купить или продать доли. Для покупки нужен продавец, для продажи — покупатель. Если предложений нет, можно оставить свою цену.</p>
-                    <p>При включённом пополнении площадка выставляет дополнительный объём из своего резерва. Лимит одной заявки — 100 долей.</p>
                     <p><strong>В «Моих заявках».</strong> Открытую заявку можно снять. Вкладка «Все» показывает, сколько исполнилось и что стало с резервом. Отдельные исполнения видны в «Моих сделках».</p>
                 </details>
                 <details>
                     <summary>Откуда берётся процент на графике?</summary>
                     <p>Между ценами покупки 0,48 и продажи 0,52 середина — 0,50. Если разрыв больше 0,10 или одна сторона пуста, берём цену последней сделки по варианту. До первой сделки сохраняем предыдущую оценку.</p>
                     <p>Для трёх и четырёх вариантов делим оценку каждого на сумму всех оценок. Так их вероятности вместе дают 100%.</p>
+                    <p>«Цена сделок» показывает, по какой цене на самом деле торговали выбранным исходом. Столбики под линией показывают количество проданных долей за интервал.</p>
+                    <p>Нажми на плюс или минус, чтобы посмотреть свои покупки и продажи. Цифра объединяет несколько близких отметок. Пунктир показывает среднюю цену твоих оставшихся долей, а значок «i» — новости и этапы торгов.</p>
+                </details>
+                <details>
+                    <summary>Как читать результат сделки и портфель?</summary>
+                    <p>«Сейчас» и «После» показывают, сколько очков ты заработаешь или потеряешь за всё событие при каждом исходе. В расчёт входят прошлые покупки и продажи. Для заявки со своей ценой можно отдельно посмотреть полное исполнение.</p>
+                    <p>В «Портфеле» открой «Весь портфель». Общая оценка включает очки в резерве и доли по текущим вероятностям. Сумма «Продать сейчас» рассчитана по реальным встречным заявкам только для свободных долей.</p>
+                    <p>Изменения баланса владельцем учитываются в стоимости портфеля отдельно от результата прогнозов. При отмене события результат по нему равен нулю.</p>
                 </details>
                 <details>
                     <summary>Когда подводят итог?</summary>
@@ -348,12 +513,15 @@
     <script defer src="script.js?v=20260906-1"></script>
     <script defer src="settings.js?v=20261009-1"></script>
     <script defer src="account.js?v=20261127-forecast-inbox"></script>
-    <script defer src="physics-forecast-core.js?v=20261127-results"></script>
-    <script defer src="physics-forecast-chart.js?v=20261127-market"></script>
-    <script defer src="physics-forecast-ledger.js?v=20261127-results"></script>
+    <script defer src="physics-forecast-core.js?v=20261215-overview"></script>
+    <script defer src="physics-forecast-analytics.js?v=20261215-overview"></script>
+    <script defer src="physics-forecast-chart.js?v=20261215-overview"></script>
+    <script defer src="physics-forecast-ledger.js?v=20261215-overview"></script>
     <script defer src="physics-forecast-notifications.js?v=20261127-results"></script>
-    <script defer src="physics-forecast-guide.js?v=20261127-results"></script>
+    <script defer src="physics-forecast-guide.js?v=20261215-overview"></script>
     <script defer src="physics-forecast-ranking.js?v=20261127-review"></script>
-    <script defer src="physics-forecast.js?v=20261127-results"></script>
+    <script defer src="physics-forecast-feed.js?v=20261215-overview"></script>
+    <script defer src="physics-forecast-desk.js?v=20261215-overview"></script>
+    <script defer src="physics-forecast.js?v=20261215-overview"></script>
 </body>
 </html>

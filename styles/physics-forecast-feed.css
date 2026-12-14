@@ -1,0 +1,190 @@
+/* Event browser. Use the same theme, outcome colours and tap targets as the ticket. */
+#forecastShell[data-view="events"] .forecast-hero {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    container: feed-heading / inline-size;
+    gap: 4px; padding-block: 20px 14px;
+}
+#eventFeed { container: event-feed / inline-size; }
+#forecastShell[data-view="events"] .forecast-hero-actions { order: 1; margin: 0; }
+#forecastShell[data-view="events"] .forecast-event-meta { display: none; }
+#forecastShell[data-view="events"] #lessonQuestion { margin: 0; font-size: clamp(1.7rem, 3vw, 2.4rem); }
+.forecast-shell .forecast-star {
+    display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none;
+    padding: 0; color: var(--quiet); background: transparent; border: 0; border-radius: 50%;
+}
+.forecast-star svg, .forecast-people svg {
+    width: 21px; height: 21px; fill: none; stroke: currentColor;
+    stroke-linejoin: round; stroke-linecap: round; stroke-width: 1.7;
+}
+.forecast-shell .forecast-star[aria-pressed="true"] { color: var(--signal); }
+.forecast-star[aria-pressed="true"] svg { fill: currentColor; }
+.forecast-feed-toolbar, .forecast-feed-filters, .forecast-feed-views {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+}
+.forecast-feed-toolbar { justify-content: space-between; gap: 12px 20px; }
+.forecast-feed-views { gap: 4px; }
+.forecast-feed-views .feed-short, #feedFilterToggle, #feedClearFilters { display: none; }
+#clubNav svg, #feedFilterToggle svg {
+    fill: none; width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.65;
+    stroke-linejoin: round; stroke-linecap: round; flex-shrink: 0;
+}
+#clubNav button { display: flex; gap: 6px; justify-content: center; align-items: center; }
+#clubNav:has([data-club="ideas"][hidden]) { grid-template-columns: repeat(2, 1fr); }
+.forecast-feed-views button {
+    display: block; min-height: 44px; padding: 8px 14px; text-align: center;
+    color: var(--quiet); font-size: .94rem; font-weight: 630;
+    border: 1px solid transparent; background: transparent;
+}
+.forecast-feed-views button[aria-pressed="true"] {
+    color: var(--signal); background: var(--surface); box-shadow: 0 1px 5px rgb(15 24 74 / 9%);
+}
+.forecast-feed-views { padding: 3px; border-radius: 13px; background: var(--inset); }
+.forecast-feed-filters select { font-weight: 560; }
+#feedHint { margin: 10px 0 0; font-size: .82rem; }
+#feedCards, .forecast-card-outcomes { margin: 0; padding: 0; list-style: none; }
+#feedCards {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 335px), 1fr));
+    align-items: stretch; gap: 16px; margin-block-start: 18px;
+}
+#feedCards:empty { display: none; }
+#feedCards > .forecast-event-card {
+    position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; margin: 0;
+    padding: 6px 19px 0; border-radius: 17px; border: 1px solid var(--rule);
+    background: var(--surface); color: var(--ink);
+}
+.forecast-event-card:has(a:focus-visible) { outline: 2px solid var(--signal); outline-offset: 3px; }
+.forecast-card-meta, .forecast-card-footer {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px;
+    color: var(--quiet); font-size: .79rem; line-height: 1.3; font-weight: 540;
+    font-variant-numeric: tabular-nums;
+}
+.forecast-card-meta .forecast-star { position: relative; z-index: 2; margin-inline: auto -11px; }
+.forecast-category {
+    display: inline-flex; align-items: center; gap: 6px; font-weight: 650;
+    border-radius: 7px; padding: 4px 8px; color: var(--topic, var(--quiet));
+    background: color-mix(in srgb, currentColor 9%, var(--surface));
+}
+.forecast-event-card[data-topic="study"] { --topic: var(--yes); }
+.forecast-event-card[data-topic="school"] { --topic: var(--no); }
+.forecast-event-card[data-topic="weather"] { --topic: var(--third); }
+.forecast-event-card[data-topic="sport"] { --topic: var(--fourth); }
+.forecast-card-meta time { display: inline-flex; gap: 6px; align-items: center; }
+.forecast-event-card[data-phase="open"] time::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--buy-ink);
+}
+.forecast-event-card h2 {
+    margin: 3px 0 13px; font-size: 1.16rem; font-weight: 665; line-height: 1.24;
+    letter-spacing: -.025em; overflow-wrap: anywhere;
+}
+.forecast-event-card h2 a { color: var(--ink); text-decoration: none; outline-offset: 3px; }
+.forecast-event-card h2 a::after { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 17px; }
+.forecast-event-card h2 a:focus-visible { outline: none; }
+.forecast-event-card .forecast-card-outcomes { display: grid; gap: 5px; margin: 0 0 14px; }
+.forecast-card-outcomes > li {
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(44px, 17%, 74px) 4.1rem;
+    align-items: center; gap: 9px; min-height: 39px; margin: 0; padding: 5px 9px; border-radius: 9px;
+    background: color-mix(in srgb, var(--outcome) 6%, var(--surface));
+}
+.forecast-card-label {
+    display: block; position: relative; padding-inline-start: 14px;
+    overflow-wrap: anywhere; font-weight: 570; font-size: .875rem; line-height: 1.25;
+}
+.forecast-card-label::before {
+    content: ""; position: absolute; top: .39em; left: 0; width: 7px; height: 7px;
+    border-radius: 50%; background: var(--outcome);
+}
+.forecast-card-outcomes .is-winner { box-shadow: inset 0 0 0 1.5px var(--outcome); }
+.forecast-card-outcomes .is-winner .forecast-card-label { color: var(--outcome); font-weight: 670; }
+.forecast-card-outcomes svg {
+    display: block; width: 100%; color: var(--outcome);
+    fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.forecast-card-outcomes .is-flat { stroke-dasharray: 3 4; opacity: .46; }
+.forecast-card-probability { font-size: .95rem; line-height: 1.2; text-align: end; font-variant-numeric: tabular-nums; }
+.forecast-card-probability small { display: block; font-size: .69rem; font-weight: 560; margin-top: 1px; }
+.forecast-card-probability .is-up { color: var(--buy-ink); }
+.forecast-card-probability .is-down { color: var(--sell-ink); }
+.forecast-card-footer { margin-top: auto; padding-block: 11px 13px; border-top: 1px solid var(--rule); }
+.forecast-people { display: inline-flex; gap: 6px; align-items: center; }
+.forecast-people svg { width: 17px; height: 17px; }
+.forecast-exposure { margin-inline-start: auto; }
+.forecast-exposure:empty { display: none; }
+.forecast-exposure.is-mine { color: var(--signal); font-weight: 640; }
+#feedMore { display: block; margin: 18px auto 0; color: var(--signal); font-weight: 600; }
+#feedEmpty { margin-top: 18px; text-align: center; padding-block: clamp(24px, 7vw, 68px); }
+#feedEmpty h2 { font-size: 1.2rem; }
+#feedReset { margin-top: 16px; }
+@media (hover: hover) {
+    .forecast-event-card:has(a:hover) { border-color: var(--signal); box-shadow: 0 5px 16px color-mix(in srgb, var(--signal) 9%, transparent); }
+    .forecast-shell .forecast-star:hover, .forecast-hero-actions :is(a, .forecast-guide-link):hover,
+    .forecast-feed-views button[aria-pressed="false"]:hover { color: var(--signal); background-color: var(--selection); }
+}
+@media (max-width: 940px) {
+    .forecast-feed-filters { margin-inline-start: auto; }
+    .forecast-feed-views button { font-size: .875rem; padding-inline: 9px; }
+}
+@media (max-width: 759px), (orientation: landscape) and (max-width: 1024px) and (max-height: 540px) and (pointer: coarse) {
+    #forecastShell[data-view="events"] .forecast-hero { padding-block: 7px 5px; }
+    #forecastShell[data-view="events"] #lessonQuestion { font-size: 1.45rem; }
+    .forecast-feed-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+    #feedFilterToggle { display: grid; place-items: center; padding: 0; border-radius: 12px; }
+    #feedFilterToggle[aria-expanded="true"] { border-color: var(--signal); color: var(--signal); }
+    #feedFilterToggle[aria-expanded="false"] + #feedFilters { display: none; }
+    #feedClearFilters {
+        display: block; min-height: 44px; padding: 5px 8px; border: 0; background: transparent;
+        color: var(--signal); text-align: left; font-size: .83rem; font-weight: 610;
+    }
+    #forecastShell[data-view="events"] { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+    html:has(#forecastShell[data-view="events"]) { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+    #forecastShell[data-view="events"] #clubNav {
+        position: fixed; z-index: 8; bottom: max(7px, env(safe-area-inset-bottom)); margin: 0 auto;
+        inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); max-width: 620px;
+        padding: 3px; gap: 2px; border: 1px solid var(--rule); border-radius: 15px;
+        background: var(--surface); box-shadow: 0 4px 20px rgb(9 13 33 / 12%);
+    }
+    #forecastShell[data-view="events"] #clubNav button {
+        flex-direction: column; min-height: 51px; gap: 3px; font-size: .74rem;
+        padding: 2px; overflow-wrap: anywhere; border: none; background: transparent; color: var(--quiet);
+    }
+    #forecastShell[data-view="events"] #clubNav [data-club="ideas"] { background: var(--selection); color: var(--signal); }
+    .forecast-feed-views { justify-content: space-between; gap: 1px; }
+    .forecast-feed-views button { flex: 1 1 auto; padding-inline: 6px; font-size: .85rem; }
+    .forecast-feed-filters { display: grid; grid-column: 1/-1; grid-template-columns: 2fr 3fr; margin: 0; gap: 8px; }
+    .forecast-feed-filters select { width: 100%; padding-inline-start: 10px; font-size: .83rem; }
+    #feedCards { gap: 12px; margin-top: 12px; }
+    #feedCards > .forecast-event-card { padding: 3px 14px 0; border-radius: 14px; }
+    .forecast-event-card h2 { margin: 1px 0 11px; font-size: 1.1rem; }
+    .forecast-event-card .forecast-card-outcomes { margin-bottom: 11px; }
+    .forecast-card-footer { padding-block: 9px 10px; }
+}
+@media (max-width: 500px) {
+    .forecast-feed-views span { display: none; }
+    .forecast-feed-views .feed-short { display: inline; }
+}
+@media (max-width: 365px) {
+    .forecast-feed-views button { padding-inline: 3px; font-size: .755rem; }
+    .forecast-feed-filters select { font-size: .775rem; padding-inline: 8px 23px; }
+    #feedCards > .forecast-event-card { padding-inline: 11px; }
+    .forecast-card-outcomes li { grid-template-columns: minmax(0, 1fr) 40px 3.7rem; gap: 5px; padding-inline: 7px; }
+    .forecast-card-label { font-size: .83rem; }
+    .forecast-card-probability small { font-size: .64rem; }
+    .forecast-card-meta, .forecast-card-footer { font-size: .745rem; gap: 4px 7px; }
+    .forecast-card-meta .forecast-star { margin-inline-end: -7px; }
+}
+@container feed-heading (max-width: 17rem) {
+    #forecastShell[data-view="events"] :is(#rankOpen span, .forecast-hero-actions .forecast-mobile-only) { display: none; }
+}
+@container event-feed (max-width: 18rem) {
+    .forecast-feed-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .forecast-feed-filters { grid-template-columns: minmax(0, 1fr); }
+    .forecast-card-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-block: 6px; justify-items: start; }
+    .forecast-card-meta .forecast-star { grid-area: 1 / 2 / 3; }
+    .forecast-card-outcomes li { grid-template-columns: minmax(0, 1fr) auto; padding-block: 8px; }
+    .forecast-card-label { grid-column: 1 / -1; }
+    .forecast-card-outcomes svg { width: 76px; margin-inline-start: 14px; }
+    .forecast-card-probability { display: flex; align-items: baseline; gap: 6px; }
+}
+@media (forced-colors: active) {
+    .forecast-shell button[aria-pressed="true"], .forecast-card-outcomes .is-winner { outline: 2px solid Highlight; }
+    .forecast-event-card h2 a { color: LinkText; }
+}

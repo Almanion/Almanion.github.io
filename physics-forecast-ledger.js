@@ -130,5 +130,19 @@
         throw Error('Рынок изменился. Проверь состояние и попробуй ещё раз.');
     }
 
-    window.ForecastLedger = { date, time, cutoff, phaseLabel, eventUrl, orderedMarkets, fillPicker, createReader, append };
+    // Legacy events (including the original physics market) carry no topic.
+    function topic(question) {
+        const text = question.toLowerCase().replaceAll('ё', 'е');
+        if (/погод|осадк|осадо|снег|дожд|ливен|градус|температур|мороз|термометр|ветер|ветра|солнц|облач|гроз[ауы]|оттепел/.test(text)) return 'weather';
+        if (/матч|турнир|футбол|волейбол|баскетбол|спорт|забег|хокке|эстафет|трениров|соревнован|чемпион|физкультур/.test(text)) return 'sport';
+        if (/кружок|кружк|концерт|экскурси|праздник|спектакл|репетиц|викторин|фестивал|столов[аоу]|линейк|собрани|поход|перемен[аеуы]/.test(text)) return 'school';
+        if (/урок|домашн|задани|задач|работ[аыуе]|учеб|контрольн|проверочн|олимпиад|экзамен|зачет|физик|геометр|математик|алгебр|хими[ияю]|расписани|диктант|егэ|огэ/.test(text)) return 'study';
+        return /школ|класс|ученик|учител|каникул/.test(text) ? 'school' : 'other';
+    }
+
+    function fillTopics(select) {
+        for (const [value, label] of Object.entries(M.TOPICS)) select.add(new Option(label, value));
+    }
+
+    window.ForecastLedger = { date, time, cutoff, phaseLabel, eventUrl, orderedMarkets, fillPicker, createReader, append, topic, fillTopics };
 }());

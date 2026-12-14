@@ -115,6 +115,8 @@
         return { bins, total, indexAt };
     }
 
+    // Both the full chart and event cards display the same step function.
+    window.ForecastSeries = { pointAt, stepPath };
     window.createPhysicsForecastChart = function (clock) {
         const el = id => document.getElementById(id);
         const card = el('marketChart'), statistics = card.hasAttribute('data-statistics');
@@ -147,17 +149,23 @@
             </div>
             ${statistics ? '' : '<ul id="chartLegend" aria-label="Оценки исходов" hidden></ul>'}
             <div class="forecast-chart-stage">
+                ${statistics ? '' : `<div class="market-modes" role="group" aria-label="Показатель графика">
+                    <button type="button" data-metric="probability" aria-pressed="true">Вероятность</button>
+                    <button type="button" data-metric="price" aria-pressed="false">Цена сделок</button>
+                    <button type="button" data-metric="volume" aria-pressed="false">Объём</button>
+                </div>`}
                 <div class="forecast-plot">
                     <div class="forecast-canvas">
                         <svg id="probChart" viewBox="0 0 560 220" role="img" aria-label="История вероятности" preserveAspectRatio="none">
                             <defs><linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1" gradientUnits="userSpaceOnUse"><stop stop-color="currentColor" stop-opacity=".24"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs>
                             <path class="chart-grid" id="chartGrid"/><path class="chart-grid" id="chartTimeGrid"/>
                             <path id="chartGuide"/>
-                            <g id="chartSeries"><path id="chartArea" fill="url(#chartGradient)"/><path id="chartLine"/>${statistics ? '<path id="chartVolumes"/>' : '<g id="chartComparison"></g>'}</g>
+                            <g id="chartSeries"><path id="chartArea" fill="url(#chartGradient)"/><path id="chartLine"/><path id="chartVolumes"/>${statistics ? '' : '<g id="chartComparison"></g><path id="marketCostLine"/>'}</g>
                             <path id="chartChange" fill="none" stroke="currentColor" opacity="0" stroke-width="4"/>
                             <g id="chartMarker"><circle class="chart-halo" r="7"/><circle class="chart-dot" r="3.6"/></g>
-                            <g id="chartInspection" visibility="hidden"><path id="chartHair"/>${statistics ? '<path id="chartActiveVolume"/>' : '<g id="chartComparisonDots"></g>'}<circle id="chartDot" class="chart-dot" r="4"/></g>
+                            <g id="chartInspection" visibility="hidden"><path id="chartHair"/><path id="chartActiveVolume"/>${statistics ? '' : '<g id="chartComparisonDots"></g>'}<circle id="chartDot" class="chart-dot" r="4"/></g>
                         </svg>
+                        ${statistics ? '' : '<div id="marketPins"></div><span id="marketEmpty" hidden>По этому исходу ещё не было сделок</span>'}
                     </div>
                     <div class="forecast-scale-column" aria-hidden="true"><div id="chartScale" class="forecast-scale"><span></span><span></span><span></span><span></span><span></span></div><b id="chartPriceTag"></b>${statistics ? '<small>доли</small>' : ''}</div>
                 </div>
@@ -178,6 +186,10 @@
                         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h12m-5-5 5 5-5 5m6-10v10"/></svg><span class="chart-return-full">К текущей цене</span><span class="chart-return-short" aria-hidden="true">Сейчас</span>
                     </button>
                 </div>
+                ${statistics ? '' : `<div class="market-summary">
+                    <span id="marketChange"></span><span id="marketVolume"></span><span id="marketAverage"></span>
+                </div>
+                <div id="marketDetails" hidden><div role="status"></div><button type="button" aria-label="Закрыть сведения">×</button></div>`}
             </div>
             <span class="forecast-sr" id="chartAnnouncement" role="status" aria-live="polite" aria-atomic="true"></span>
             ${statistics ? `
@@ -197,6 +209,12 @@
         let market = null, online = false, lastSeen = 0, range = 'all', side = 'yes', frame = null, inView = true;
         let pinnedAt = null, pinnedEnd = null, hoverAt = null, pointer = null, previousPrice = null, previousTrades = 0, reveal = true;
         let scheduledReading = 0, comparisonRows = [];
+        let metric = 'probability', personal = [], lots = {}, prices = {}, events = [], selectedPin = null, tapePoint = null;
+        const metrics = [...card.querySelectorAll('[data-metric]')];
+        const money = n => (n / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const format = n => metric === 'price' ? money(n) : metric === 'volume' ? fmt.format(n) : percent(n);
+        const deltaText = d => (d > 0 ? '+' : d < 0 ? '−' : '') + fmt.format(Math.abs(d)) + ' п. п.';
+        const seriesFor = id => metric === 'price' && prices[id]?.length ? prices[id] : market.series[id];
         spacer.className = 'forecast-chart-space';
         spacer.setAttribute('aria-hidden', 'true');
         if (!statistics) {
@@ -220,12 +238,125 @@
                 line.dataset.outcomeLine = id;
                 dot.setAttribute('r', '3.5');
                 name.textContent = m.answers[id];
-                item.append(name, value);
-                return { id, item, value, line, dot };
+                const delta = document.createElement('small'), numbers = document.createElement('div');
+                numbers.append(value, delta);
+                item.append(name, numbers);
+                return { id, item, value, delta, line, dot };
             });
             legend.replaceChildren(...comparisonRows.map(row => row.item));
             comparison.replaceChildren(...comparisonRows.map(row => row.line));
             comparisonDots.replaceChildren(...comparisonRows.map(row => row.dot));
+        }
+
+        function setMetric(next) {
+            metric = card.dataset.metric = next;
+            pinnedAt = pinnedEnd = hoverAt = null;
+            for (const button of metrics) button.setAttribute('aria-pressed', String(button.dataset.metric === metric));
+            const price = next === 'price', volume = next === 'volume';
+            const title = price ? 'Цена сделки, оч.' : volume ? 'Объём, доли' : 'Оценка рынка';
+            el('chartTitle').textContent = title;
+            slider.setAttribute('aria-label', title + ' по времени');
+            sides[2].hidden = price;
+            if (sideSelect.options.length) sideSelect.options[0].disabled = price;
+            if (market) selectSide(price && side === 'all' ? market.sides.find(id => prices[id].length) || 'yes' : side);
+        }
+        for (const button of metrics) button.addEventListener('click', () => {
+            if (!market || button.dataset.metric === metric) return;
+            setMetric(button.dataset.metric);
+            refresh();
+        });
+
+        function readHistory(uid) {
+            const M = window.PhysicsForecast;
+            personal = M.participantTrades(market, uid);
+            lots = window.ForecastAnalytics.averages(personal);
+            prices = Object.fromEntries(market.sides.map(id => [id, []]));
+            for (const t of market.trades) {
+                prices[t.side].push({ at: t.at, p: t.price, qty: t.qty });
+                // A complementary match trades two different contracts. Count it once per side.
+                if (t.side !== t.makerSide) prices[t.makerSide].push({ at: t.at, p: t.makerPrice, qty: t.qty });
+            }
+            events = [{ at: market.openedAt, text: 'Торги открыты' }, ...market.updates.map(item => ({
+                at: item.at, text: item.text || 'Новое время закрытия · ' + dated.format(item.endAt) + ' мск'
+            }))];
+            const close = market.closedAt ?? market.endAt;
+            if (close <= clock()) events.push({ at: close, text: 'Торги закрыты' });
+            if (market.resolution) {
+                const title = market.phase === 'void' ? 'Событие отменено' : 'Итог · ' + market.answers[market.phase];
+                events.push({ at: market.resolution.at, text: [title, market.resolution.note].filter(Boolean).join(' · ') });
+            }
+        }
+
+        function clearDetails() {
+            if (statistics) return;
+            el('marketDetails').hidden = true;
+            el('marketDetails').firstElementChild.replaceChildren();
+            selectedPin?.setAttribute('aria-expanded', 'false');
+            selectedPin = null;
+        }
+        el('marketDetails')?.querySelector('button').addEventListener('click', () => {
+            selectedPin?.focus({ preventScroll: true });
+            clearDetails(); pin(null);
+        });
+
+        function showDetails(button) {
+            const close = selectedPin === button;
+            clearDetails();
+            if (close) { pin(null); return; }
+            selectedPin = button;
+            button.setAttribute('aria-expanded', 'true');
+            const panel = el('marketDetails');
+            panel.hidden = false;
+            for (const t of button.items) {
+                const p = document.createElement('p'), b = document.createElement('b');
+                b.textContent = dated.format(t.at) + ' мск · ' + (t.text ? 'Событие' : t.action === 'buy' ? 'Покупка' : 'Продажа');
+                p.append(b, document.createElement('br'), t.text || ('«' + market.answers[t.side] + '» · ' + t.qty
+                    + ' × ' + money(t.price) + ' = ' + money(t.price * t.qty) + ' оч.'));
+                panel.firstElementChild.append(p);
+            }
+            pin(Math.min(button.items[0].at, frame.end));
+            if (mobileChart()) panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        }
+
+        function drawPins() {
+            const { x, y, w, h, start, end } = frame;
+            const groups = [], layer = el('marketPins');
+            function group(items, news) {
+                let prev = null;
+                for (const t of items) {
+                    if (t.at < start || (t.at > end && (!news || t.at !== market.resolution?.at))) continue;
+                    if (!news && side !== 'all' && t.side !== side) continue;
+                    const left = clamp(x(Math.min(end, t.at)), 14, w - 14);
+                    if (prev && left - prev.left < 29) { prev.items.push(t); continue; }
+                    const p = news ? 0 : market.series[t.side][pointAt(market.series[t.side], t.at)].p;
+                    const top = news ? 14 : clamp(y(metric === 'price' ? t.price : p), 43, h - 18);
+                    prev = { items: [t], left, top, news };
+                    groups.push(prev);
+                }
+            }
+            if (metric !== 'volume' && !frame.empty) group(personal, false);
+            group(events, true);
+            while (layer.childElementCount > groups.length) layer.lastChild.remove();
+            groups.forEach(({ items, left, top, news }, index) => {
+                let button = layer.children[index];
+                if (!button) {
+                    button = document.createElement('button');
+                    button.type = 'button';
+                    button.setAttribute('aria-controls', 'marketDetails');
+                    button.setAttribute('aria-expanded', 'false');
+                    button.addEventListener('click', () => showDetails(button));
+                    layer.append(button);
+                }
+                const t = items[0], count = items.length;
+                button.items = items;
+                button.dataset.pin = news ? 'event' : t.action;
+                button.textContent = count > 1 ? String(count) : news ? 'i' : t.action === 'buy' ? '+' : '−';
+                button.style.left = left + 'px'; button.style.top = top + 'px';
+                const title = count > 1 ? (news ? 'События' : 'Мои сделки') + ' · ' + count
+                    : news ? t.text : (t.action === 'buy' ? 'Покупка' : 'Продажа') + ' · ' + market.answers[t.side];
+                button.title = title + ' · ' + dated.format(t.at) + ' мск';
+                button.setAttribute('aria-label', button.title);
+            });
         }
 
         function motionLevel() {
@@ -242,18 +373,20 @@
         reduced.addEventListener('change', () => { if (reduced.matches) cancelTransitions(); });
 
         function selectRange(next) {
+            tapePoint = null;
             cancelTransitions();
-            range = next; pinnedAt = pinnedEnd = hoverAt = null; reveal = true;
+            clearDetails(); range = next; pinnedAt = pinnedEnd = hoverAt = null; reveal = true;
             for (const button of periodButtons) button.setAttribute('aria-pressed', String(button.dataset.range === next));
         }
 
         function selectSide(next) {
             cancelTransitions();
-            side = next; card.dataset.side = next; previousPrice = null; reveal = true;
+            tapePoint = null;
+            clearDetails(); side = next; card.dataset.side = next; previousPrice = null; reveal = true;
             sideSelect.value = next;
             sideLabel.textContent = sideSelect.selectedOptions[0]?.textContent ?? '';
-            probability.hidden = next === 'all';
-            if (legend) legend.hidden = next !== 'all';
+            probability.hidden = next === 'all' && metric !== 'volume';
+            if (legend) legend.hidden = next !== 'all' || metric !== 'probability';
             for (const button of sides) button.setAttribute('aria-pressed', String(button.dataset.chartSide === next));
         }
 
@@ -298,11 +431,16 @@
         function reset() {
             closeExpanded(false);
             market = frame = pointer = previousPrice = null; previousTrades = lastSeen = 0; online = false;
+            metric = 'probability'; prices = {}; lots = {}; personal = events = [];
+            if (!statistics) {
+                el('marketPins').replaceChildren();
+                setMetric(metric);
+            }
             selectRange('all'); selectSide('yes'); tip.hidden = true;
             svg.dataset.live = 'false'; el('chartDialogQuestion').textContent = '';
             el('chartAnnouncement').textContent = '';
             svg.setAttribute('aria-label', 'История вероятности');
-            for (const id of ['chartReadout', 'chartPriceTag', 'probability', 'chartState', 'chartDelta', 'chartLow', 'chartHigh', 'chartVolume']) {
+            for (const id of ['chartReadout', 'chartPriceTag', 'probability', 'chartState', 'chartDelta', 'chartLow', 'chartHigh', 'chartVolume', 'marketChange', 'marketAverage', 'marketVolume']) {
                 const label = el(id);
                 if (label) label.textContent = '';
             }
@@ -316,15 +454,24 @@
             if (!frame) return;
             const { start, end, x, y, h, w, volume, barPaths, live, current } = frame;
             const inspected = hoverAt ?? pinnedAt, at = clamp(inspected ?? end, start, end);
-            const all = side === 'all', line = market.series[side];
-            const price = all ? null : line[pointAt(line, at)].p;
+            const all = side === 'all', line = seriesFor(side);
+            // A single order can fill at several prices in the same millisecond.
+            // Keep the chosen fill until the reader moves the cursor.
+            const price = all ? null : tapePoint && hoverAt === null && pinnedAt === at && tapePoint.at === at
+                ? tapePoint.price : line[pointAt(line, at)].p;
             const position = inspected === null || start === end ? 100 : 100 * (at - start) / (end - start);
             const sameDay = window.PhysicsForecast.dayKey(at) === window.PhysicsForecast.dayKey(end);
             const timeText = (sameDay ? seconds : dated).format(at);
             const qty = volume ? volume.bins[volume.indexAt(at)] : 0;
             const mobile = mobileChart();
             let description;
-            if (all) {
+            if (metric === 'volume') {
+                probability.textContent = fmt.format(inspected === null ? volume.total : qty);
+                description = 'Объём за интервал · ' + fmt.format(qty);
+            } else if (frame.empty) {
+                probability.textContent = '—';
+                description = 'Нет сделок';
+            } else if (all) {
                 description = comparisonRows.map(({ id, value, dot }) => {
                     const series = market.series[id], p = series[pointAt(series, at)].p;
                     const label = percent(p);
@@ -335,15 +482,16 @@
                     return market.answers[id] + ' ' + label;
                 }).join(', ');
             } else {
-                const headline = percent(mobile && inspected !== null ? price : current);
+                const headline = format(mobile && inspected !== null ? price : current);
                 if (probability.textContent !== headline) probability.textContent = headline;
-                description = '«' + market.answers[side] + '» ' + percent(price);
+                description = '«' + market.answers[side] + '» ' + format(price) + (metric === 'price' ? ' оч.' : '');
             }
             slider.value = String(position);
             slider.style.setProperty('--cursor-position', position + '%');
             slider.setAttribute('aria-valuetext', timeText + ' по Москве, ' + description + (statistics ? ', объём за интервал ' + fmt.format(qty) : ''));
-            el('chartReadout').textContent = timeText + ' мск' + (inspected === null || all ? '' : ' · ' + percent(price));
-            const beforeFirstTrade = !statistics && (!market.trades.length || market.trades[0].at > at);
+            el('chartReadout').textContent = timeText + ' мск' + (inspected === null || frame.empty ? '' : metric === 'volume' ? ' · ' + fmt.format(qty) : all ? '' : ' · ' + format(price));
+            const trades = statistics || all ? market.trades : prices[side];
+            const beforeFirstTrade = !statistics && (!trades.length || trades[0].at > at);
             el('chartState').textContent = inspected !== null ? 'История' : !online ? 'Нет связи'
                 : beforeFirstTrade ? 'До первой сделки' : live ? 'Сейчас' : 'При закрытии';
             el('chartState').dataset.state = inspected === null && live && !beforeFirstTrade ? 'live' : 'idle';
@@ -354,13 +502,13 @@
             el('chartInspection').setAttribute('visibility', inspected === null ? 'hidden' : 'visible');
             tip.hidden = inspected === null;
             if (inspected === null) return;
-            const px = x(at), py = all ? 8 : y(price);
+            const px = x(at), py = metric === 'volume' ? y(qty) : all || frame.empty ? 8 : y(price);
             el('chartHair').setAttribute('d', 'M' + px + ' 3V' + (h - 2));
             el('chartDot').setAttribute('cx', px); el('chartDot').setAttribute('cy', py);
-            tip.children[0].textContent = mobile ? 'История' : all ? 'Все исходы' : market.answers[side] + ' · ' + percent(price);
+            tip.children[0].textContent = mobile ? 'История' : metric === 'volume' || frame.empty ? description : all ? 'Все исходы' : market.answers[side] + ' · ' + format(price);
             tip.children[1].textContent = timeText + ' мск';
+            el('chartActiveVolume').setAttribute('d', barPaths[volume.indexAt(at)]);
             if (statistics) {
-                el('chartActiveVolume').setAttribute('d', barPaths[volume.indexAt(at)]);
                 tip.children[2].textContent = 'Объём за интервал · ' + fmt.format(qty);
             }
             if (compact.matches) return;
@@ -371,14 +519,16 @@
 
         function draw(at) {
             if (!market || !svg.clientWidth || !svg.clientHeight) return;
-            const all = side === 'all', lines = displayedSides().map(id => market.series[id]);
+            const all = side === 'all', lines = displayedSides().map(seriesFor);
+            const bars = metric === 'volume', empty = metric === 'price' && !prices[side].length;
+            const cost = !bars && !empty && !all && lots[side]?.qty ? lots[side].average : null;
             const lastMark = Math.max(...lines.map(line => line.at(-1).at));
             const latest = Math.max(market.openedAt, Math.min(online ? Math.max(at, lastMark) : lastSeen, market.closedAt ?? market.endAt));
             const span = rangeSpans[range];
             // Keep a point and its time window steady while a phone user reads or drags the history.
             const frozenEnd = mobileChart() ? pointer?.end ?? pinnedEnd : null;
             const end = Math.min(latest, frozenEnd ?? (pinnedAt === null ? latest : pinnedAt + span));
-            const start = Math.max(market.openedAt, end - span);
+            const start = Math.max(market.openedAt, end - span, metric === 'price' && !empty ? Math.min(end, lines[0][0].at) : 0);
             const indices = lines.map(points => [pointAt(points, start), pointAt(points, end)]);
             const [points] = lines, [[first, last]] = indices;
             const lastPrice = points[last].p, current = all ? null : points[pointAt(points, latest)].p;
@@ -390,17 +540,25 @@
                     low = Math.min(low, p); high = Math.max(high, p);
                 }
             }
-            const { bottom, top, step } = scaleFor(low, high);
+            if (tapePoint && pinnedAt === tapePoint.at) {
+                low = Math.min(low, tapePoint.price);
+                high = Math.max(high, tapePoint.price);
+            }
             const w = svg.clientWidth, h = svg.clientHeight, right = w - pad, plotWidth = right - pad;
-            const band = statistics ? clamp(h * .12, 16, 32) : 0, floor = h - band - 12;
+            const volume = statistics
+                ? tradeVolume(market.trades, start, end, plotWidth, market.sides.length > 2 ? side : null)
+                : tradeVolume(all ? market.trades : prices[side], start, end, plotWidth);
+            const maxBin = Math.max(1, ...volume.bins), tick = Math.ceil(maxBin / 4);
+            const { bottom, top, step } = bars ? { bottom: 0, top: tick * 4, step: tick }
+                : cost === null ? scaleFor(low, high) : scaleFor(Math.min(low, cost), Math.max(high, cost));
+            const band = bars ? 0 : clamp(h * .12, 16, 32), floor = h - band - 12;
             const x = t => end === start ? right : pad + plotWidth * (t - start) / (end - start);
             const y = p => pad + (top - p) / (top - bottom) * (floor - pad);
-            const volume = statistics ? tradeVolume(market.trades, start, end, plotWidth, market.sides.length > 2 ? side : null) : null;
             const live = online && market.phase === 'open' && at < market.endAt;
             const barPaths = [];
-            frame = { start, end, x, y, h, w, volume, live, barPaths, current };
-            previousPoint.hidden = nextPoint.hidden = indices.every(([from, to]) => from === to);
-            const returnLabel = live ? 'К текущей цене' : 'К последней цене';
+            frame = { start, end, x, y, h, w, volume, live, barPaths, current, empty };
+            previousPoint.hidden = nextPoint.hidden = bars || empty || indices.every(([from, to]) => from === to);
+            const returnLabel = bars ? 'В конец периода' : live ? 'К текущей цене' : 'К последней цене';
             if (returnButton.getAttribute('aria-label') !== returnLabel || !returnButton.title) {
                 returnButton.querySelector('.chart-return-full').textContent = returnLabel;
                 returnButton.querySelector('.chart-return-short').textContent = live ? 'Сейчас' : 'В конец';
@@ -413,9 +571,9 @@
             const ticks = el('chartScale').children;
             for (let i = 0; i < ticks.length; i++) {
                 const value = top - i * step, py = y(value);
-                ticks[i].textContent = percent(value);
+                ticks[i].textContent = format(value);
                 ticks[i].style.top = py + 'px';
-                ticks[i].style.visibility = !all && Math.abs(py - y(lastPrice)) < 16 ? 'hidden' : '';
+                ticks[i].style.visibility = empty || !bars && !all && Math.abs(py - y(lastPrice)) < 16 ? 'hidden' : '';
                 grid += 'M' + pad + ' ' + py + 'H' + right;
             }
             el('chartGrid').setAttribute('d', grid);
@@ -430,33 +588,36 @@
             });
             el('chartTimeGrid').setAttribute('d', timeGrid);
             let labels;
-            if (all) {
-                labels = comparisonRows.map(({ id, line }, i) => {
+            if (bars) labels = 'Объём · ' + fmt.format(volume.total);
+            else if (empty) labels = 'Нет сделок';
+            else if (all) {
+                labels = comparisonRows.map(({ id, line, delta }, i) => {
                     const [from, to] = indices[i];
+                    delta.textContent = deltaText(lines[i][to].p - lines[i][from].p);
                     line.setAttribute('d', stepPath(lines[i], from, to, x, y, start, end, plotWidth));
                     return market.answers[id] + ' ' + percent(lines[i][to].p);
                 }).join(', ');
             } else {
-                labels = '«' + market.answers[side] + '» ' + percent(lastPrice);
+                labels = '«' + market.answers[side] + '» ' + format(lastPrice);
                 const path = stepPath(points, first, last, x, y, start, end, plotWidth);
                 el('chartLine').setAttribute('d', path);
                 el('chartArea').setAttribute('d', path + 'V' + floor + 'H' + x(start) + 'Z');
                 el('chartGuide').setAttribute('d', 'M' + pad + ' ' + y(lastPrice) + 'H' + right);
                 el('chartMarker').setAttribute('transform', 'translate(' + right + ' ' + y(lastPrice) + ')');
-                el('chartPriceTag').textContent = percent(lastPrice); el('chartPriceTag').style.top = y(lastPrice) + 'px';
+                el('chartPriceTag').textContent = format(lastPrice); el('chartPriceTag').style.top = y(lastPrice) + 'px';
             }
-            if (statistics) {
-                const maxBin = Math.max(1, ...volume.bins), binWidth = plotWidth / volume.bins.length;
+            {
+                const binWidth = plotWidth / volume.bins.length;
                 volume.bins.forEach((qty, i) => {
-                    const height = Math.max(1, band * qty / maxBin);
+                    const height = bars ? floor - y(qty) : Math.max(1, band * qty / maxBin);
                     const left = pad + i * binWidth + 1;
-                    barPaths.push(qty ? 'M' + left + ' ' + (h - 2) + 'v-' + height + 'h' + Math.max(1, binWidth - 2) + 'v' + height + 'Z' : '');
+                    barPaths.push(qty ? 'M' + left + ' ' + (bars ? floor : h - 2) + 'v-' + height + 'h' + Math.max(1, binWidth - 2) + 'v' + height + 'Z' : '');
                 });
                 el('chartVolumes').setAttribute('d', barPaths.join(''));
             }
             svg.dataset.live = String(live && end === latest);
-            svg.setAttribute('aria-label', market.question + ' Оценка в конце графика — ' + labels
-                + '. Шкала от ' + percent(bottom) + ' до ' + percent(top) + '.');
+            svg.setAttribute('aria-label', market.question + ' · ' + labels
+                + (empty ? '' : '. Шкала от ' + format(bottom) + ' до ' + format(top) + '.'));
             if (statistics) {
                 el('chartLow').textContent = percent(low); el('chartHigh').textContent = percent(high);
                 el('chartVolume').textContent = fmt.format(volume.total);
@@ -464,6 +625,16 @@
                 el('chartDelta').hidden = !delta;
                 el('chartDelta').dataset.direction = delta > 0 ? 'up' : 'down';
                 el('chartDelta').textContent = (delta > 0 ? '+' : '−') + fmt.format(Math.abs(delta)) + ' п. п.';
+            }
+            if (!statistics) {
+                card.toggleAttribute('data-empty', empty);
+                el('marketEmpty').hidden = !(empty || bars && !volume.total);
+                el('marketEmpty').textContent = empty ? 'По этому исходу ещё не было сделок' : 'За период не было сделок';
+                el('marketChange').textContent = metric === 'probability' && !all ? 'За период ' + deltaText(lastPrice - points[first].p) : '';
+                el('marketVolume').textContent = (bars ? 'За период' : 'Объём') + ' · ' + fmt.format(volume.total) + ' дол.';
+                el('marketAverage').textContent = cost === null ? '' : 'Средняя покупка · ' + money(cost) + ' оч.';
+                el('marketCostLine').setAttribute('d', cost === null ? '' : 'M' + pad + ' ' + y(cost) + 'H' + right);
+                drawPins();
             }
             readPoint();
             const motion = motionLevel();
@@ -495,7 +666,7 @@
             previousPrice = current; previousTrades = market.trades.length; reveal = false;
         }
 
-        function update(next, connected) {
+        function update(next, connected, uid) {
             if (market?.id !== next.id) {
                 reset();
                 const compactChoices = next.sides.length === 2 && next.sides.every(id => next.answers[id].length <= 12);
@@ -511,7 +682,9 @@
             const lastMark = Math.max(...next.sides.map(id => next.series[id].at(-1).at));
             if (connected || online) lastSeen = Math.max(at, lastMark);
             else if (!lastSeen) lastSeen = lastMark;
-            market = next; online = connected; refresh();
+            market = next; online = connected;
+            if (!statistics) readHistory(uid);
+            refresh();
         }
         function tick(at) { if (frame?.live && inView) draw(at); }
         function refresh() {
@@ -530,7 +703,9 @@
             if (button.dataset.chartSide !== side) { selectSide(button.dataset.chartSide); refresh(); }
         });
         sideSelect.addEventListener('change', () => { selectSide(sideSelect.value); refresh(); });
-        function pin(at, announce = true) {
+        function pin(at, announce = true, trade = null) {
+            tapePoint = trade;
+            if (at === null || !selectedPin?.items.some(t => Math.min(t.at, frame.end) === at)) clearDetails();
             hoverAt = null; pinnedAt = at;
             pinnedEnd = at === null ? null : frame.end;
             if (at === null) draw(clock()); else readPoint();
@@ -538,7 +713,7 @@
         }
         function step(forward) {
             if (!frame) return;
-            const times = displayedSides().map(id => adjacentTime(market.series[id], frame.start, frame.end, pinnedAt ?? frame.end, forward))
+            const times = displayedSides().map(id => adjacentTime(seriesFor(id), frame.start, frame.end, pinnedAt ?? frame.end, forward))
                 .filter(time => time !== null);
             const at = times.length ? (forward ? Math.min(...times) : Math.max(...times)) : null;
             if (at !== null) pin(forward && at === frame.end ? null : at);
@@ -596,6 +771,22 @@
             inView = entry.isIntersecting; svg.dataset.visible = String(inView);
             if (inView) draw(clock());
         }).observe(card);
-        return { update, tick, reset };
+        // An explicit choice in the ticket follows through to the chart. Browsing
+        // the chart itself must never change an order that is being prepared.
+        function followOutcome(id) {
+            if (!market?.sides.includes(id) || id === side) return;
+            selectSide(id);
+            refresh();
+        }
+        function inspectTrade(trade) {
+            if (!market || statistics || !market.sides.includes(trade.side)) return;
+            setMetric('price');
+            selectSide(trade.side);
+            if (!frame || trade.at < frame.start || trade.at > frame.end) selectRange('all');
+            refresh();
+            pin(trade.at, true, trade);
+            draw(clock());
+        }
+        return { update, tick, reset, followOutcome, inspectTrade };
     };
 }());
