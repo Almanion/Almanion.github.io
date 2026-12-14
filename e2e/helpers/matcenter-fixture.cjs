@@ -59,7 +59,31 @@ async function setup(page, options = {}) {
         const ref = { once: async () => snapshot(), on(_event, callback) { callbacks.add(callback); setTimeout(() => callback(snapshot()), 0); },
             off() { callbacks.clear(); }, async update(patch) { if(window.__mcFailWrites) throw new Error('Test offline'); Object.assign(data, patch); localStorage.setItem('mc-test-remote', JSON.stringify(data)); callbacks.forEach(c => c(snapshot())); },
             child(key) { return { once: async () => ({ val: () => data[key] }), set: async value => ref.update({ [key]: value }) }; } };
-        const database = () => ({ ref: () => ref });
+        const settingsRef = key => {
+            const name = 'mc-settings-'+key;
+            const read = () => JSON.parse(localStorage.getItem(name) || '{}');
+            const listeners = new Set();
+            const notify = () => listeners.forEach(fn=>fn({val:read}));
+            window.addEventListener('storage',e=>{ if (e.key===name) notify(); });
+            return {
+                once: async()=>({val:read}),
+                on(_event,fn) { listeners.add(fn); notify(); },
+                off(_event,fn) { listeners.delete(fn); },
+                child(id) {
+                    return { transaction:async fn=>{
+                        const next=fn(read()[id] ?? null);
+                        await this.update({[id]:next});
+                        return {snapshot:{val:()=>next}};
+                    }};
+                },
+                async update(patch) {
+                    if (window.__mcFailWrites) throw new Error('Test offline');
+                    localStorage.setItem(name,JSON.stringify({...read(),...patch}));
+                    notify();
+                }
+            };
+        };
+        const database = () => ({ ref: path => path?.startsWith('userSettings/') ? settingsRef(path) : ref });
         database.ServerValue = { TIMESTAMP: 1 };
         const authFactory = () => auth;
         authFactory.Auth = { Persistence: { LOCAL: 'local', SESSION: 'session', NONE: 'none' } };

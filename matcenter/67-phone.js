@@ -113,6 +113,7 @@ export default (() => {
         }
         for (const [id, reset] of [['statusFilter',''], ['mcSubject',''], ['mcSearchScope','section']]) {
             const select = byId(id);
+            if (id==='mcSearchScope' && select.value==='series' && input.value.trim() && MatcenterNavigator) continue;
             if (!select.value || select.value === reset) continue;
             chip(select.selectedOptions[0].textContent, () => {
                 select.value = reset;
@@ -175,7 +176,7 @@ export default (() => {
         const jump = root.querySelector('.mc-number-jump');
         if (jump) return jump.click();
         const tasks = matcenterRenderSessions.get(root)?.tasks;
-        if (tasks?.length === 1 && numeric.test(normalizeSearchText(input.value))) {
+        if (tasks?.length === 1 && numeric.test(MatcenterWorkspaceModel.parseQuery(input.value).text)) {
             goTo(tasks[0]);
         } else {
             input.blur();

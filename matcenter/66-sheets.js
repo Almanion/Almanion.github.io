@@ -292,6 +292,7 @@ const MatcenterSheets = (() => {
 
     function exitFocus() {
         if (!focused) return;
+        MatcenterNavigator?.closeBoard();
         MatcenterNavigator?.schedule();
         const {group,card,nav,wasOpen} = focused;
         focused = null;
@@ -345,6 +346,7 @@ const MatcenterSheets = (() => {
         syncModes();
         header.scrollIntoView({block:'start',behavior:'instant'});
         nav.querySelector('[aria-current]').focus({preventScroll:true});
+        MatcenterNavigator?.openBoard(card,tasks[index]);
     }
 
     function goTo(session, task) {
@@ -392,7 +394,7 @@ const MatcenterSheets = (() => {
     document.addEventListener('touchstart', event => {
         swipe = null;
         if (!focused || event.touches.length !== 1 || !focused.card.contains(event.target) ||
-            event.target.closest('button,a,input,select,.mc-long-formula,.katex-display,.task-hint')) return;
+            event.target.closest('button,a,input,select,.mc-long-formula,.katex-display,.task-hint,.mc-board')) return;
         const area = event.target.closest('.task-description-inner');
         if (area && area.scrollWidth > area.clientWidth + 1) return;
         const {clientX:x,clientY:y} = event.touches[0];

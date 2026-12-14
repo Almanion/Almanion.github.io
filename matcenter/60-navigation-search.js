@@ -301,19 +301,7 @@ function showTaskView(viewId) {
 
 function refreshCurrentView() {
     if (typeof syncMatcenterWorkspace === 'function') syncMatcenterWorkspace();
-    const searchInput = document.getElementById('searchInput');
-    const statusFilterEl = document.getElementById('statusFilter');
-    const hasSearch = searchInput && normalizeSearchText(searchInput.value);
-    // В летних сериях select-фильтр работает как переключатель тем,
-    // его значение уже отражено в currentFilter — повторно не применяем.
-    const hasStatusFilter = !isSummerGrade(currentGrade)
-        && statusFilterEl && statusFilterEl.value;
-
-    if (hasSearch || hasStatusFilter || document.getElementById('mcSubject').value) {
-        runSearch();
-    } else {
-        filterAndDisplayTasks(currentFilter);
-    }
+    runSearch();
 }
 
 function showEmptyGradeMessage(container) {
@@ -326,17 +314,14 @@ function showEmptyGradeMessage(container) {
     `;
 }
 
-function updateStatistics(tasks, { statusOnly = false } = {}) {
+function updateStatistics(tasks, { statusOnly = false, matched = false } = {}) {
     if (typeof matcenterTasksState !== 'undefined' && matcenterTasksState !== 'ready' && !allTasks.length) {
         ['totalTasks', 'toSolveTasks', 'unsolvedTasks', 'currentSeries', 'postponedTasks'].forEach(id => {
             document.getElementById(id).textContent = '—';
         });
         return;
     }
-    if (typeof getSelectedMatcenterSeries === 'function') {
-        const series = getSelectedMatcenterSeries();
-        if (series) tasks = series.tasks;
-    }
+    if (!matched) tasks = matcenterSearchPool(tasks).tasks;
     // Псевдо-задачи (заголовки разделов / вводные тексты) — дробные номера,
     // их в статистике не учитываем.
     const realTasks = tasks.filter(t => Number.isInteger(t.number));
@@ -346,6 +331,7 @@ function updateStatistics(tasks, { statusOnly = false } = {}) {
     const unsolved = current + postponed;
 
     updateToSolveCount(realTasks);
+    MatcenterNavigator?.countFavorites(realTasks);
     document.getElementById('totalTasks').textContent = total;
     document.getElementById('unsolvedTasks').textContent = unsolved;
     document.getElementById('currentSeries').textContent = current;
@@ -475,7 +461,7 @@ function setCurrentFilter(filterId, opts = {}) {
     showTaskView(viewId);
     syncFilterUI();
     updateAllTasksTitleForFilter();
-    refreshCurrentView(); // сам выберет runSearch() или filterAndDisplayTasks()
+    refreshCurrentView();
     if (typeof rememberMatcenterRoute === 'function') rememberMatcenterRoute();
 
     if (opts.scrollTop) {
@@ -498,22 +484,8 @@ function filterTasksByTopic(tasks, topicSection) {
     });
 }
 
-function filterAndDisplayTasks(filterId) {
-    currentFilter = filterId;
-    document.body.classList.remove('mc-global-search');
-    const summary = document.getElementById('mcResultSummary');
-    if (summary) summary.hidden = true;
-    displayTasks(getTasksForCurrentFilter(), getContainerIdForFilter());
-}
-
-// Получить задачи для текущего фильтра
-function getTasksForCurrentFilter({ allSeries = false, source = null } = {}) {
-    let gradeTasks = source || getTasksForCurrentGrade();
-    if (!allSeries && typeof getSelectedMatcenterSeries === 'function') {
-        const series = getSelectedMatcenterSeries();
-        if (series) gradeTasks = series.tasks;
-    }
-
+// Apply the quick buttons after computing the common set of search results.
+function getTasksForCurrentFilter(gradeTasks) {
     if (currentFilter.indexOf('topic-') === 0) {
         const section = getSummerSectionById(currentGrade, currentFilter);
         return section ? filterTasksByTopic(gradeTasks, section) : gradeTasks;
@@ -635,52 +607,42 @@ function getContainerIdForFilter() {
     return map[currentFilter] || 'tasksContainer';
 }
 
-function normalizeSearchText(text) {
-    return String(text || '')
-        .toLowerCase()
-        .replace(/ё/g, 'е')
-        .replace(/\s+/g, ' ')
-        .trim();
+function matcenterSearchPool(gradeTasks = getTasksForCurrentGrade()) {
+    const query = MatcenterWorkspaceModel.parseQuery(document.getElementById('searchInput').value);
+    const scope = document.getElementById('mcSearchScope').value;
+    const series = getSelectedMatcenterSeries();
+    const wholeArchive = !!query.text && scope === 'archive';
+    const acrossSeries = !!query.text && (!series || scope !== 'series');
+    // Summer topics are already handled by getTasksForCurrentFilter.
+    const activeStatus = isSummerGrade(currentGrade) ? '' : document.getElementById('statusFilter').value;
+    const subject = document.getElementById('mcSubject').value;
+    let tasks = wholeArchive ? allTasks.filter(t => Number.isInteger(t.number))
+        : !acrossSeries && series ? series.tasks : gradeTasks;
+    if (activeStatus) tasks = tasks.filter(t => t.status === activeStatus);
+    for (const code of new Set([subject,query.subject])) {
+        if (code) tasks = tasks.filter(t => MatcenterWorkspaceModel.subject(t) === code);
+    }
+    if (query.text) tasks = tasks.filter(t => MatcenterWorkspaceModel.matches(t,query.text));
+    return {tasks,query,series,wholeArchive,acrossSeries,activeStatus,subject};
 }
 
 function runSearch({ statusChange } = {}) {
-    const searchInput = document.getElementById('searchInput');
-    const statusFilterEl = document.getElementById('statusFilter');
-    const searchTerm = searchInput ? searchInput.value : '';
-    const query = MatcenterWorkspaceModel.parseQuery(searchTerm);
+    const pool = matcenterSearchPool();
+    const {tasks,query,series,wholeArchive,acrossSeries,activeStatus,subject} = pool;
     const normalizedTerm = query.text;
-    // В летних сериях значение select — это topic-id, а не статус.
-    // Тематический фильтр применяется через currentFilter в getTasksForCurrentFilter().
-    const activeStatus = !isSummerGrade(currentGrade) && statusFilterEl
-        ? statusFilterEl.value
-        : '';
-
-    const scope = document.getElementById('mcSearchScope')?.value;
-    const wholeArchive = scope === 'archive' && !!normalizedTerm;
-    const acrossSeries = !!normalizedTerm && scope !== 'series';
-    const currentTasksBase = wholeArchive ? allTasks.filter(t => Number.isInteger(t.number)) : null;
-    let currentTasks = getTasksForCurrentFilter({ allSeries:acrossSeries, source:currentTasksBase });
-    document.body.classList.toggle('mc-global-search', wholeArchive);
-    const subject = document.getElementById('mcSubject').value;
-    if (subject) currentTasks = currentTasks.filter(t => MatcenterWorkspaceModel.subject(t) === subject);
-
-    if (activeStatus) {
-        currentTasks = currentTasks.filter(t => t.status === activeStatus);
-    }
-
-    if (query.subject) currentTasks = currentTasks.filter(t => MatcenterWorkspaceModel.subject(t) === query.subject);
-    if (normalizedTerm) currentTasks = currentTasks.filter(task => MatcenterWorkspaceModel.matches(task, normalizedTerm));
-
+    const currentTasks = getTasksForCurrentFilter(tasks);
     const containerId = getContainerIdForFilter();
+    document.body.classList.toggle('mc-global-search',wholeArchive);
     MatcenterNavigator?.sync();
     MatcenterPhone?.syncFilters();
+    updateStatistics(tasks,{statusOnly:true,matched:true});
     const summary = document.getElementById('mcResultSummary');
     if (summary) {
         summary.hidden = !normalizedTerm && !activeStatus && !subject;
-        const compact = MatcenterPhone?.enabled();
-        const scope = wholeArchive ? 'Весь архив' : (!acrossSeries && getSelectedMatcenterSeries()?.title) || getGradeTitle(currentGrade);
+        const scope = wholeArchive ? 'Весь архив' : (!acrossSeries && series?.title) || getGradeTitle(currentGrade);
         const count = currentTasks.filter(t => Number.isInteger(t.number)).length;
-        summary.textContent = [scope, !compact && MatcenterWorkspaceModel.subjects[subject || query.subject], 'Найдено: ' + count].filter(Boolean).join(' · ');
+        summary.textContent = [scope, !MatcenterPhone?.enabled() && MatcenterWorkspaceModel.subjects[subject || query.subject], 'Найдено: ' + count].filter(Boolean).join(' · ');
+        MatcenterNavigator?.searchActions(summary,pool);
     }
 
     if (statusChange && currentTasks.length) {
