@@ -150,6 +150,27 @@ for (const { width, theme, columns } of [
     });
 }
 
+test('the narrow contents sheet leaves separate touch targets for search, home, profile and settings', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    await page.addInitScript(mockAvatarAccount, 'light');
+    await page.goto('/physics-10.html');
+    await page.locator('.exp-reader-topic').click();
+    const sidebar = page.locator('#sidebar');
+    await expect(sidebar.locator('#accountBtn.signed-in')).toBeInViewport();
+    await expect(sidebar.locator('#searchInput')).toHaveAttribute('placeholder', 'Поиск');
+    let right = 0;
+    for (const selector of ['#searchInput', '.sidebar-header h2', '#accountBtn', '#settingsButtonSidebar']) {
+        const box = await sidebar.locator(selector).boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(right);
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        right = box.x + box.width;
+    }
+    expect(right).toBeLessThanOrEqual(320);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(sidebar.locator('#searchInput')).toHaveAttribute('placeholder', 'Поиск по предмету');
+});
+
 for (const width of [390, 1440]) {
     test('signed-in avatars stay rounded squares across headers at ' + width + 'px', async ({ page }) => {
         await page.setViewportSize({ width, height: 840 });

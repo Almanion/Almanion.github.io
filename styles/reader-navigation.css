@@ -428,10 +428,11 @@
     .reader-page #sidebar .sidebar-header h2 { margin: 0; width: 44px; flex: none; }
     .reader-page #sidebar .sidebar-header h2 a:has(.almanion-wordmark) { width: 44px; overflow: hidden; }
     .reader-page #sidebar .sidebar-header h2 .almanion-wordmark { width: 108px; max-width: none; margin-left: 10px; clip-path: inset(0 78% 0 0); }
-    .reader-page #sidebar .sidebar-header-buttons .account-btn { display: none; }
-    .reader-page #sidebar .sidebar-header-buttons .settings-button-sidebar { width: 44px; height: 44px; }
+    .reader-page #sidebar .sidebar-header-buttons .account-btn:not(.signed-in) { display: none; }
+    .reader-page #sidebar .sidebar-header-buttons :is(.settings-button-sidebar, .account-btn.signed-in) { width: 44px; height: 44px; }
     .reader-page #sidebar > .search-box { display: block; margin: 0 104px 10px 16px; }
-    .reader-page #sidebar #searchInput { height: 44px; padding-right: 8px; background: var(--exp-surface-2); border: 0; }
+    .reader-page #sidebar:has(.sidebar-header .account-btn.signed-in) > .search-box { margin-right: 149px; }
+    .reader-page #sidebar #searchInput { height: 44px; padding-right: 8px; text-overflow: ellipsis; background: var(--exp-surface-2); border: 0; }
     .reader-page #sidebar .search-box kbd, .reader-page #sidebar .sidebar-actions { display: none; }
     .reader-page #sidebar > .nav-menu { scroll-padding-top: 54px; }
     .reader-page #sidebar .nav-section:first-child:not(.other-subjects) > h3 { display: none; }

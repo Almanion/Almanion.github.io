@@ -97,7 +97,14 @@
         }
         const search = sidebar.querySelector('#searchInput');
         if (search) {
-            search.placeholder = english ? 'Search this subject' : 'Поиск по предмету';
+            const narrow = matchMedia('(max-width: 359px)');
+            function labelSearch() {
+                search.placeholder = narrow.matches
+                    ? (english ? 'Search' : 'Поиск')
+                    : (english ? 'Search this subject' : 'Поиск по предмету');
+            }
+            labelSearch();
+            narrow.addEventListener('change', labelSearch);
             const hint = document.createElement('kbd');
             hint.textContent = /Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
             hint.setAttribute('aria-hidden', 'true');
