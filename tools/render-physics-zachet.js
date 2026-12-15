@@ -15,7 +15,7 @@ function prepareSheets() {
     const contents = document.createElement('section');
     contents.id = 'p1';
     contents.innerHTML = String.raw`<h1>Физика зачёт 16.12</h1>
-        <p class="subtitle">10 класс · Молекулярная физика, термодинамика и измерения<br>8 класс · Тепловые явления</p>
+        <p class="subtitle">10 класс · Молекулярная физика и термодинамика<br>8 класс · Тепловые явления</p>
         <div class="toc"><div></div><div></div></div>
         <div class="key">
             <h3>Обозначения и постоянные</h3>

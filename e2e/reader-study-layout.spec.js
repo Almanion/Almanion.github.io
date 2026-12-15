@@ -10,6 +10,9 @@ test('physics study guide keeps experiments, definitions and derivations indepen
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/physics-zachet.html');
     await expect(page.locator('a[download]')).toHaveCount(4);
+    await expect(page.locator('main')).not.toContainText(/энтропи|Раул[ьяю]|ДВС|карбюратор|паровая (машина|турбина)|Стирлинг|погрешност|коэффициент Стьюдента/i);
+    await expect(page.locator('article.topic .topic-title').last()).toContainText('Подъём жидкости в капилляре');
+    await expect(page.locator('main a[href*="physics-10.html#teplovye-mashiny-kpd"]').first()).toBeAttached();
     await page.locator('#expBottomNav').getByRole('button', { name: 'Учить' }).click();
     const kinds = page.locator('#kcPrimaryTypeList [data-kind]');
     await expect(kinds).toHaveCount(4);
@@ -25,7 +28,7 @@ test('physics study guide keeps experiments, definitions and derivations indepen
             figures: cards.filter(card => card.kind !== 'formula').reduce((n, card) => n + (card.backHTML.match(/<figure/g) || []).length, 0)
         };
     });
-    expect(stats).toEqual({ covered: 59, unique: true, complete: true, experiments: 41, definitions: 163, figures: 56 });
+    expect(stats).toEqual({ covered: 54, unique: true, complete: true, experiments: 41, definitions: 137, figures: 52 });
     for (const kind of ['definition', 'formula', 'derivation']) {
         await page.locator('#kcPrimaryTypeList [data-kind="' + kind + '"]').click();
     }
