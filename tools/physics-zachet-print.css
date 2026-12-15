@@ -29,6 +29,7 @@ h1, h2 { font-size: 1.82em; line-height: 1.15; letter-spacing: -.025em; margin-b
 h1 { font-size: 2.45em; margin-bottom: .28em; }
 h3 { font-size: 1.12em; color: var(--accent); margin: 1.05em 0 .48em; line-height: 1.24; }
 p { margin: .72em 0; }
+section ul, section ol { margin: .2em 0; padding-left: 1.35em; }
 .subtitle { color: var(--faint); margin: 0 0 1.2em; }
 .kicker { font-weight: 650; font-size: .86em; color: var(--accent); margin-bottom: .5em; }
 .toc { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; font-size: .93em; }

@@ -80,6 +80,17 @@ assert.deepEqual(classify(["game-source/signal-frontier/README.md"]), {
 });
 const fs = require("node:fs");
 const note = "content/physics-10/sections/optika.json";
+const physicsGuide = [
+  "physics-zachet.html", "physics-zachet.pdf", "physics-zachet-definitions.pdf",
+  "physics-zachet-experiments.pdf", "physics-zachet-derivations.pdf",
+  "tools/render-physics-zachet.js", "tools/physics-zachet-print.css", "e2e/reader-study-layout.spec.js",
+];
+assert.deepEqual(classify(physicsGuide), { suite: "content", campaign: false });
+assert.deepEqual(classify(["e2e/reader-study-layout.spec.js"]), { suite: "reader", campaign: false });
+assert.deepEqual(classify([...physicsGuide, "script.js"]), { suite: "all", campaign: true });
+assert.deepEqual(classify([...physicsGuide, "games/signal-frontier/engine.js"]), { suite: "all", campaign: true });
+assert.deepEqual(classify(physicsGuide, { known: false }), { suite: "all", campaign: true });
+assert.deepEqual(classify(physicsGuide, { forceCampaign: true }), { suite: "all", campaign: true });
 assert.deepEqual(classify([note, "images/notes/physics-10/optika.svg"]), { suite: "content", campaign: false });
 assert.deepEqual(classify([note, "note-filter.js"]), { suite: "reader", campaign: false });
 assert.deepEqual(classify([note], { forceCampaign: true }), { suite: "all", campaign: true });

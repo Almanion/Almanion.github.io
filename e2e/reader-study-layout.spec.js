@@ -6,6 +6,73 @@ test.beforeEach(async ({ page }) => {
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
 });
 
+test('physics study guide keeps the original wording of the course definitions and laws', async ({ page }) => {
+    // Compare the published text and TeX before KaTeX adds its accessibility copies.
+    const files = ['physics-zachet.html', 'physics-10.html', 'physics-8.html'];
+    const html = await Promise.all(files.map(async file => {
+        const response = await page.request.get('/' + file);
+        expect(response.ok(), file).toBeTruthy();
+        return response.text();
+    }));
+    const audit = await page.evaluate(sources => {
+        const [guide, senior, junior] = sources.map(s => new DOMParser().parseFromString(s, 'text/html'));
+        const normalized = value => value.replace(/\s+/g, '');
+        const blocks = [...guide.querySelectorAll('[data-part="definitions"] .definition-box')];
+        const answers = blocks.map(el => normalized(el.textContent)).join('\n');
+        const missing = [];
+        function compare(el) {
+            const text = normalized(el.textContent);
+            if (!text || !answers.includes(text)) missing.push(el.dataset.noteBlock || text.slice(0, 60));
+        }
+        const lessons = [...senior.querySelectorAll('article.topic')];
+        const last = lessons.findIndex(topic => topic.id === 'davlenie-laplasa');
+        const definitions = lessons.slice(0, last + 1)
+            .filter(topic => !['entropiya', 'statisticheskoe-tolkovanie-entropii'].includes(topic.id))
+            .flatMap(topic => [...topic.querySelectorAll('.definition-box')]);
+        for (const el of definitions) {
+            // The methods and states lists are separate answers in the guide.
+            if (['molekulyarnaya-fizika-definition', 'teplovoe-dvizhenie'].includes(el.dataset.noteBlock)) {
+                const copy = el.cloneNode(true);
+                copy.querySelectorAll('p, ul').forEach(child => {
+                    compare(child);
+                    child.remove();
+                });
+                compare(copy);
+            } else compare(el);
+        }
+        function checkNamed(doc, names) {
+            for (const id of names) {
+                const el = doc.querySelector('[data-note-block="' + id + '"]');
+                if (el) compare(el);
+                else missing.push(id);
+            }
+        }
+        checkNamed(senior, [
+            'polozheniya-mkt-list', 'zakon-kratnyh-otnosheniy', 'zakon-avogadro', 'avogadro-law',
+            'zakon-daltona-definition', 'boyle-mariotte-law', 'gay-lussac-law', 'charles-law',
+            'thermo-postulates', 'thermo-equipartition', 'thermo-first-law', 'thermo-second-law-clausius',
+            'thermo-second-law-thomson', 'thermo-carnot-first-theorem', 'thermo-carnot-second-theorem',
+            'surface-energy-definition', 'surface-force-definition', 'surface-capillary-definition',
+            'surface-energy-coefficient', 'surface-pressure-comparison',
+        ]);
+        checkNamed(junior, [
+            'p8-temperatura-1', 'p8-temperatura-2', 'p8-temperatura-10', 'p8-teplovoy-balans-2',
+            'p8-teplovoy-balans-6', 'p8-teplovoy-balans-9', 'p8-teplovoy-balans-11', 'p8-teploprovodnost-1',
+            'p8-teploprovodnost-7', 'p8-teploprovodnost-9', 'p8-konvektsiya-1', 'p8-izluchenie-1',
+            'p8-par-1', 'p8-par-3', 'p8-par-6', 'p8-par-12', 'p8-par-15', 'p8-vlazhnost-1',
+            'p8-vlazhnost-2', 'p8-teplovoy-dvigatel-8',
+            ...[2, 4, 6, 45, 48, 49, 69, 70, 81, 84, 93, 95, 96, 99, 101, 102, 106, 108, 110, 126, 128, 135]
+                .map(n => 'p8-term-' + n),
+        ]);
+        const macro = guide.querySelector('[data-note-block="study-p2-block-3"]');
+        const original = senior.querySelector('[data-note-block="macroscopic-system"]');
+        return { missing, count: definitions.length, macro: normalized(macro.textContent) === normalized(original.textContent) };
+    }, html);
+    expect(audit.missing).toEqual([]);
+    expect(audit.count).toBeGreaterThanOrEqual(76);
+    expect(audit.macro).toBe(true);
+});
+
 test('physics study guide keeps experiments, definitions and derivations independently reviewable', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/physics-zachet.html');
@@ -30,7 +97,7 @@ test('physics study guide keeps experiments, definitions and derivations indepen
             figures: cards.filter(card => card.kind !== 'formula').reduce((n, card) => n + (card.backHTML.match(/<figure/g) || []).length, 0)
         };
     });
-    expect(stats).toEqual({ covered: 52, unique: true, complete: true, experiments: 37, definitions: 137, figures: 48 });
+    expect(stats).toEqual({ covered: 57, unique: true, complete: true, experiments: 37, definitions: 137, figures: 48 });
     for (const kind of ['definition', 'formula', 'derivation']) {
         await page.locator('#kcPrimaryTypeList [data-kind="' + kind + '"]').click();
     }

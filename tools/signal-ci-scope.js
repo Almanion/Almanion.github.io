@@ -93,6 +93,14 @@ function isReaderFile(file) {
 }
 const routing = new Set([".github/workflows/pages.yml", "tools/signal-ci-scope.js", "tests/signal-ci-scope.test.js", "tools/run-tests.js"]);
 const offlineFiles = new Set(["sw.js", "performance/sw-shell.json", "tests/service-worker-resilience.test.js"]);
+// The exam reader and its four print exports contain lesson content only.
+// Shared reader scripts, CSS and any other changes keep their normal coverage.
+const physicsGuideFiles = new Set([
+  "physics-zachet.html", "physics-zachet.pdf", "physics-zachet-definitions.pdf",
+  "physics-zachet-experiments.pdf", "physics-zachet-derivations.pdf",
+  "tools/render-physics-zachet.js", "tools/physics-zachet-print.css",
+  "e2e/reader-study-layout.spec.js",
+]);
 function isNoteContent(file) {
   return /^content\/[\w-]+\/(?:manifest\.json|sections\/[\w-]+\.json)$/.test(file)
     || /^images\/notes\/.+\.(?:svg|png|jpe?g|webp)$/.test(file);
@@ -205,7 +213,10 @@ function classify(files, { known = true, forceCampaign = false, appearanceEdit =
     homeFiles.has(file) || (file === "performance/sw-shell.json" && homeShellEdit()))) {
     return { suite: "home", campaign: false };
   }
-  if (changed.every(isNoteContent)) return { suite: "content", campaign: false };
+  if (changed.every(isNoteContent) ||
+      (changed.includes("physics-zachet.html") && changed.every(file => physicsGuideFiles.has(file)))) {
+    return { suite: "content", campaign: false };
+  }
   const readerOnly = changed.every(file => isReaderFile(file) || isNoteContent(file));
   if (readerOnly) return { suite: "reader", campaign: false };
   if (changed.every(file => isReaderFile(file) || isNoteContent(file) || offlineFiles.has(file))) return { suite: "web", campaign: false };
