@@ -817,6 +817,13 @@ test.describe('touch study', () => {
         await expect(answer.locator('.katex-error')).toHaveCount(0);
         await expect(ratings.getByRole('button')).toHaveCount(4);
         await expect(ratings).toBeInViewport({ ratio: 1 });
+        const colors = await ratings.evaluate(row => ({
+            panel: getComputedStyle(row.closest('#kcReviewModal')).backgroundColor,
+            footer: getComputedStyle(row.closest('.kc-review-actions')).backgroundColor,
+            buttons: Array.from(row.querySelectorAll('button'), button => getComputedStyle(button).backgroundColor),
+        }));
+        expect(['rgba(0, 0, 0, 0)', colors.panel]).toContain(colors.footer);
+        expect(new Set(colors.buttons).size).toBe(4);
         await expect(equation).toHaveAttribute('tabindex', '0');
         await equation.scrollIntoViewIfNeeded();
         const offset = await content.evaluate(node => node.scrollTop);

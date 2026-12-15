@@ -343,6 +343,7 @@ body.kc-dialog-open { overflow: hidden; }
 #kcReviewModal > .kc-progress-track { flex: 0 0 3px; margin: 0; }
 #kcReviewModal .kc-content {
     padding: .7rem .15rem .85rem;
+    scrollbar-gutter: auto;
     overflow-anchor: none;
     scroll-padding: .75rem 0;
 }
@@ -462,27 +463,57 @@ body.kc-dialog-open { overflow: hidden; }
 
 .kc-review-actions {
     flex: 0 0 auto;
-    padding-block-start: .5rem;
-    border-block-start: 1px solid var(--kc-rule);
-    background: var(--bg-primary);
+    padding: .45rem .15rem 0;
 }
 .kc-review-actions:not(:has(> :not([hidden]))) { display: none; }
 #kcFront { inline-size: 100%; min-block-size: 48px; }
 #kcReviewModal #kcGrades {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: .375rem;
+    gap: clamp(.35rem, 1.5vw, .625rem);
     border: 0;
     padding: 0;
     margin: 0;
 }
 #kcReviewModal .kc-grade {
+    --kc-tint: 10%;
+    --kc-edge: 27%;
     min-inline-size: 0;
-    min-block-size: 55px;
-    padding: .4rem .16rem;
+    min-block-size: clamp(56px, 8vw, 64px);
+    justify-content: center;
+    gap: .22rem;
+    padding: .5rem .125rem;
+    border-radius: clamp(11px, 2vw, 14px);
+    line-height: 1.25;
+    background: color-mix(in srgb, var(--kc-grade-tone) var(--kc-tint), var(--bg-secondary));
+    border-color: color-mix(in srgb, var(--kc-grade-tone) var(--kc-edge), var(--bg-secondary));
 }
-#kcReviewModal .kc-grade-lbl { font-size: clamp(.75rem, 2.7vw, .9rem); }
-#kcReviewModal .kc-grade-iv { font-size: .75rem; }
+#kcReviewModal .kc-grade-lbl {
+    color: color-mix(in srgb, var(--kc-grade-tone) 82%, var(--text-primary));
+    font-size: clamp(.75rem, 3.5vw, .95rem);
+}
+#kcReviewModal .kc-grade-iv {
+    color: color-mix(in srgb, var(--kc-muted) 82%, var(--text-primary));
+    font-size: clamp(.72rem, 3.1vw, .8125rem);
+    font-weight: 500;
+}
+@media (hover: hover) {
+    :where(body:not(.no-hover)) #kcReviewModal .kc-grade:hover {
+        --kc-tint: 15%;
+        --kc-edge: 52%;
+    }
+}
+#kcReviewModal .kc-grade:focus-visible {
+    outline-color: var(--kc-grade-tone);
+}
+#kcReviewModal .kc-grade:active {
+    --kc-tint: 17%;
+    --kc-edge: 60%;
+}
+@media (prefers-reduced-motion: reduce) {
+    #kcReviewModal .kc-grade { transition: none; }
+    #kcReviewModal .kc-grade:active { transform: none; }
+}
 
 .kc-return {
     position: fixed;
@@ -510,7 +541,6 @@ body.experimental .kc-return { color: var(--exp-accent-contrast); }
         border: 0;
         border-radius: 0;
     }
-    #kcReviewModal .kc-content { scrollbar-gutter: auto; }
     #kcReviewModal .kc-card-wrap { gap: .45rem; }
     #kcReviewModal .kc-definition { padding: .72rem .65rem; }
     #kcReviewModal .kc-card-context { gap: 0 .55rem; }

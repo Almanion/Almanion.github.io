@@ -23,7 +23,7 @@
         search: 'search.js?v=20261208-1',
         print: 'print-export.js?v=20261215-1',
         knowledge: 'knowledge-check.js?v=20261215-2',
-        knowledgeStyles: 'styles/knowledge-check.css?v=20261127-study-setup-2',
+        knowledgeStyles: 'styles/knowledge-check.css?v=20261216-ratings',
         studyInk: 'study-ink.js?v=2',
         newyear: 'newyear.js?v=20261210-home',
         firebaseApp: 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app-compat.js',
