@@ -83,7 +83,8 @@ const note = "content/physics-10/sections/optika.json";
 const physicsGuide = [
   "physics-zachet.html", "physics-zachet.pdf", "physics-zachet-definitions.pdf",
   "physics-zachet-experiments.pdf", "physics-zachet-derivations.pdf",
-  "tools/render-physics-zachet.js", "tools/physics-zachet-print.css", "e2e/reader-study-layout.spec.js",
+  "tools/render-physics-zachet.js", "tools/physics-zachet-print.css",
+  "e2e/reader-study-layout.spec.js", "e2e/experiment-notebook.spec.js",
 ];
 assert.deepEqual(classify(physicsGuide), { suite: "content", campaign: false });
 assert.deepEqual(classify(["e2e/reader-study-layout.spec.js"]), { suite: "reader", campaign: false });

@@ -99,7 +99,7 @@ const physicsGuideFiles = new Set([
   "physics-zachet.html", "physics-zachet.pdf", "physics-zachet-definitions.pdf",
   "physics-zachet-experiments.pdf", "physics-zachet-derivations.pdf",
   "tools/render-physics-zachet.js", "tools/physics-zachet-print.css",
-  "e2e/reader-study-layout.spec.js",
+  "e2e/reader-study-layout.spec.js", "e2e/experiment-notebook.spec.js",
 ]);
 function isNoteContent(file) {
   return /^content\/[\w-]+\/(?:manifest\.json|sections\/[\w-]+\.json)$/.test(file)

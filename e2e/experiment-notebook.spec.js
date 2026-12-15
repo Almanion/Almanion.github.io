@@ -45,8 +45,12 @@ test.describe('ordinary notes',()=>{
         await expect(root.locator('.experiment-notebook .katex-display')).toHaveCount(1);
         await expect(root).not.toContainText('Оригинал:');
         await figureUnchanged(page,root);
-        await expect(root.locator('.copy-block-btn')).toBeVisible();
-        await root.locator('.copy-block-btn').click({clickCount:3});
+        const copyButton = root.locator('.copy-block-btn');
+        await expect(copyButton).toBeVisible();
+        // The test replaces the whole article, including its heading. Move the
+        // injected control clear of the sticky reader bar after the math reflows.
+        await copyButton.evaluate(button => button.scrollIntoView({block:'center', behavior:'instant'}));
+        await copyButton.click({clickCount:3});
         await expect(root).toHaveAttribute('data-experiment-mode','notebook');
         await root.locator('img').click({clickCount:3});
         await expect(root).toHaveAttribute('data-experiment-mode','notebook');
