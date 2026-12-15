@@ -6,6 +6,36 @@ test.beforeEach(async ({ page }) => {
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
 });
 
+test('long topic headings keep the whole number on the first line in both reading styles', async ({ page }) => {
+    await page.goto('/physics-10.html#davlenie-laplasa');
+    const heading = page.locator('#davlenie-laplasa .topic-title');
+    await expect(heading.locator('.reader-topic-number')).toHaveText('1.41');
+    await page.waitForFunction(() => window.AlmanionSettings?.ready);
+    for (const quietBlocks of [false, true]) {
+        await page.evaluate(value => window.AlmanionSettings.update({ quietBlocks: value }), quietBlocks);
+        if (quietBlocks) await expect(page.locator('body')).toHaveAttribute('data-quiet-blocks', '');
+        for (const width of [320, 390, 820, 1366]) {
+            await page.setViewportSize({ width, height: 844 });
+            const layout = await heading.evaluate(async title => {
+                await document.fonts.ready;
+                const number = title.querySelector('.reader-topic-number');
+                const range = document.createRange();
+                range.selectNodeContents(number);
+                const parts = range.getClientRects();
+                range.selectNodeContents(title);
+                range.setStartAfter(number);
+                const firstLine = range.getClientRects()[0];
+                return {
+                    numberLines: parts.length,
+                    sharesLine: parts[0].top < firstLine.bottom && parts[0].bottom > firstLine.top,
+                    overflow: title.scrollWidth - title.clientWidth
+                };
+            });
+            expect(layout, `width=${width}, quietBlocks=${quietBlocks}`).toEqual({ numberLines: 1, sharesLine: true, overflow: 0 });
+        }
+    }
+});
+
 test('tablet contents overlay preserves reading width and the desktop preference', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1000 });
     await page.goto('/physics-10.html');

@@ -990,6 +990,15 @@ body[data-note-subject] .main-content > .exp-reader-footer {
     gap: 0.5rem;
 }
 
+/* Keep the number in the line of text instead of a shrinking flex item. */
+.topic-title:has(> .reader-topic-number) {
+    display: block;
+}
+
+.topic-title > .reader-topic-number {
+    white-space: nowrap;
+}
+
 .topic-title::before {
     content: '';
     width: 22px;
