@@ -22,7 +22,7 @@
         searchText: 'search-text.js?v=20261208-1',
         search: 'search.js?v=20261208-1',
         print: 'print-export.js?v=20261215-1',
-        knowledge: 'knowledge-check.js?v=20261204-10',
+        knowledge: 'knowledge-check.js?v=20261215-2',
         knowledgeStyles: 'styles/knowledge-check.css?v=20261127-study-setup-2',
         studyInk: 'study-ink.js?v=2',
         newyear: 'newyear.js?v=20261210-home',
@@ -341,6 +341,13 @@
             if (feature === 'knowledge') {
                 button.dataset.learnLauncher = '';
                 button.addEventListener('click', () => openLearning(button));
+                container.appendChild(button);
+                return button;
+            }
+            const guidePdf = feature === 'print' && document.getElementById('guidePdf');
+            if (guidePdf) {
+                button.removeAttribute('aria-haspopup');
+                button.addEventListener('click', () => guidePdf.click());
                 container.appendChild(button);
                 return button;
             }

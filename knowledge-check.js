@@ -430,6 +430,7 @@
     let waitTimer = null;
     let dialogInerted = [];
 
+    const studyGuide = document.body?.hasAttribute?.('data-study-guide');
     const CARD_TYPES = [
         { selector: '.accent-word-card', kind: 'stress', label: 'Ударения', singular: 'слово', prompt: 'Поставьте ударение' },
         { selector: '.definition-box', kind: 'definition', label: 'Определения', singular: 'определение', prompt: 'Дайте определение' },
@@ -442,7 +443,7 @@
         { selector: '.corollary-box', kind: 'corollary', label: 'Следствия', singular: 'следствие', prompt: 'Сформулируйте следствие' },
         { selector: '.properties-box', kind: 'properties', label: 'Свойства', singular: 'свойства', prompt: 'Воспроизведите свойства' },
         { selector: '.proof-box', kind: 'proof', label: 'Доказательства', singular: 'доказательство', prompt: 'Воспроизведите доказательство' },
-        { selector: '.experiment-box', kind: 'experiment', label: 'Эксперименты', singular: 'эксперимент', prompt: 'Опишите эксперимент' },
+        { selector: '.experiment-box', kind: 'experiment', label: studyGuide ? 'Опыты' : 'Эксперименты', singular: 'эксперимент', prompt: 'Опишите эксперимент' },
         { selector: '.example-box', kind: 'example', label: 'Примеры', singular: 'пример', prompt: 'Воспроизведите пример' },
         { selector: 'table', kind: 'table', label: 'Таблицы', singular: 'строку', prompt: 'Восстановите строку таблицы' }
     ];
@@ -456,6 +457,7 @@
         .filter(({ kind }) => kind !== 'table' && (!mergedKinds.has(kind) || Object.hasOwn(MERGED_TYPES, kind)))
         .map(({ kind, label }) => ({ kind, label, kinds: MERGED_TYPES[kind] || [kind] }));
     const PRIMARY_TYPE_KINDS = new Set(['definition', 'formula', 'derivation', 'stress']);
+    if (studyGuide) PRIMARY_TYPE_KINDS.add('experiment');
 
     const GENERIC_TITLES = new Set([
         'определение', 'definition', 'формула', 'formula', 'вывод', 'derivation',
@@ -663,6 +665,12 @@
 
     function promptContext(box, kind) {
         if (!PROMPT_CONTEXT_TYPES.has(kind)) return null;
+        // In a study guide illustrations can contain the answer. Only show
+        // the problem statement and diagrams explicitly marked as givens.
+        if (studyGuide) {
+            const given = box.querySelectorAll('[data-kc-setup]');
+            return given.length ? { title: '', html: Array.from(given, el => el.outerHTML).join('') } : null;
+        }
         const parent = box.parentElement?.closest?.(PROMPT_CONTEXT_PARENT);
         const example = box.matches?.(PROMPT_CONTEXT_PARENT) ? box : parent;
         if (!example) return null;
@@ -1560,7 +1568,7 @@
         });
         document.getElementById('kcSelectAll').addEventListener('click', toggleSelectAll);
         document.getElementById('kcTopicSearch').addEventListener('input', renderDeckList);
-        document.getElementById('kcStart').addEventListener('click', event => requestStart(selected, selectedKinds, sessionLimit, event.currentTarget));
+        document.getElementById('kcStart').addEventListener('click', event => requestStart(selectedTopics(), selectedKinds, sessionLimit, event.currentTarget));
         document.getElementById('kcCancelStart').addEventListener('click', cancelStart);
         document.getElementById('kcConfirmStart').addEventListener('click', confirmStart);
         document.querySelectorAll('#kcStudySections [data-section]').forEach(button => {
@@ -1922,10 +1930,21 @@
         return value.toLocaleLowerCase('ru-RU').replace(/ё/g, 'е').trim();
     }
 
+    // In a guide each part is a separate set of topics. Keep the saved choices
+    // for other parts, but only offer and count topics matching the current kinds.
+    function matchesKinds(topic) {
+        return !studyGuide || !selectedKinds.length || selectedKinds.some(kind => topic.counts[kind]);
+    }
+
+    function selectedTopics() {
+        return studyGuide ? sectionTopics().filter(t => selected.includes(t.id) && matchesKinds(t)).map(t => t.id) : selected;
+    }
+
     function matchingTopics() {
         const query = normalizeTopicQuery(document.getElementById('kcTopicSearch').value);
         const words = query.split(/\s+/).filter(Boolean);
         return sectionTopics().filter(topic => {
+            if (!matchesKinds(topic)) return false;
             const label = normalizeTopicQuery(topic.group + ' ' + topic.name);
             return words.every(word => label.includes(word));
         });
@@ -1980,7 +1999,7 @@
         });
         if (focusedTopic) list.querySelector('[data-topic="' + CSS.escape(focusedTopic) + '"]')?.focus({ preventScroll: true });
         document.getElementById('kcNoTopics').hidden = topics.length > 0;
-        const selectedCount = selected.length;
+        const selectedCount = selectedTopics().length;
         document.getElementById('kcTopicCount').textContent = 'Выбрано ' + selectedCount + ' ' + plural(selectedCount, 'тема', 'темы', 'тем');
         updateStartBtn();
         const selectAll = document.getElementById('kcSelectAll');
@@ -1992,7 +2011,7 @@
 
     function updateStartBtn() {
         const now = Date.now();
-        const selectedCards = selectedKinds.length ? extractCards(selected, selectedKinds) : [];
+        const selectedCards = selectedKinds.length ? extractCards(selectedTopics(), selectedKinds) : [];
         const plan = buildRecommendation(selectedCards, now, { limit: sessionLimit, kinds: selectedKinds });
         const count = plan.queue.length;
         const badge = document.getElementById('kcStartCount');

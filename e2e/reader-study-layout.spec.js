@@ -6,6 +6,48 @@ test.beforeEach(async ({ page }) => {
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
 });
 
+test('physics study guide keeps experiments, definitions and derivations independently reviewable', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/physics-zachet.html');
+    await expect(page.locator('a[download]')).toHaveCount(4);
+    await page.locator('#expBottomNav').getByRole('button', { name: 'Учить' }).click();
+    const kinds = page.locator('#kcPrimaryTypeList [data-kind]');
+    await expect(kinds).toHaveCount(4);
+    const stats = await page.evaluate(() => {
+        const topics = Array.from(document.querySelectorAll('article.topic'), el => el.id);
+        const cards = window.__kcFSRS.extractCards(topics, ['definition', 'experiment', 'derivation', 'formula']);
+        return {
+            covered: new Set(cards.map(card => card.topicId)).size,
+            unique: new Set(cards.map(card => card.id)).size === cards.length,
+            complete: cards.every(card => card.term && card.backHTML && !card.term.includes('\\(')),
+            experiments: cards.filter(card => card.kind === 'experiment').length,
+            definitions: cards.filter(card => card.kind === 'definition').length,
+            figures: cards.filter(card => card.kind !== 'formula').reduce((n, card) => n + (card.backHTML.match(/<figure/g) || []).length, 0)
+        };
+    });
+    expect(stats).toEqual({ covered: 59, unique: true, complete: true, experiments: 41, definitions: 163, figures: 56 });
+    for (const kind of ['definition', 'formula', 'derivation']) {
+        await page.locator('#kcPrimaryTypeList [data-kind="' + kind + '"]').click();
+    }
+    await expect(page.locator('#kcStartCount')).toHaveText('41');
+    await expect(page.locator('#kcDeckList .kc-topic-group')).toHaveCount(1);
+    await page.locator('#kcSelectAll').click();
+    await page.locator('[data-topic="study-p25"]').click();
+    await expect(page.locator('#kcStartCount')).toHaveText('2');
+    await page.locator('#kcStart').click();
+    await expect(page.locator('#kcQuestionTitle')).toHaveText(/Опыт (Штерна|Ламмерта)/);
+    await expect(page.locator('#kcBack')).toBeHidden();
+    await page.locator('#kcFront').click();
+    await page.locator('#kcBack figure img').first().click();
+    await expect(page.locator('#lightboxOverlay .lightbox-img')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.locator('#kcGrades [data-g="3"]').click();
+    await expect(page.locator('#kcFront')).toBeVisible();
+    await page.reload();
+    await page.locator('#expBottomNav').getByRole('button', { name: 'Учить' }).click();
+    await expect(page.locator('#kcResumeSession')).toContainText('Осталось 1');
+});
+
 test('long topic headings keep the whole number on the first line in both reading styles', async ({ page }) => {
     await page.goto('/physics-10.html#davlenie-laplasa');
     const heading = page.locator('#davlenie-laplasa .topic-title');

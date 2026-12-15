@@ -1,0 +1,90 @@
+* { box-sizing: border-box; }
+body {
+    --ink: #192d44;
+    --accent: #145978;
+    --faint: #526880;
+    --border: #d7e2eb;
+    --paper: #fff;
+    --wash: #eff6f9;
+    --ground: #f2f5f9;
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font: 17px/1.53 "Segoe UI", Arial, sans-serif;
+    overflow-wrap: break-word;
+}
+a { text-decoration: none; color: var(--accent); }
+a:hover { text-decoration: underline; }
+main, section, .toc > div { min-width: 0; }
+section {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    margin: 0 0 24px;
+    padding: clamp(24px, 5vw, 60px);
+    scroll-margin-top: 89px;
+}
+h1, h2, h3, p, figure { margin: 0; }
+h1, h2 { font-size: 1.82em; line-height: 1.15; letter-spacing: -.025em; margin-bottom: .67em; }
+h1 { font-size: 2.45em; margin-bottom: .28em; }
+h3 { font-size: 1.12em; color: var(--accent); margin: 1.05em 0 .48em; line-height: 1.24; }
+p { margin: .72em 0; }
+.subtitle { color: var(--faint); margin: 0 0 1.2em; }
+.kicker { font-weight: 650; font-size: .86em; color: var(--accent); margin-bottom: .5em; }
+.toc { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; font-size: .93em; }
+.toc a { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--ink); border-bottom: 1px solid var(--border); }
+.toc b { color: var(--faint); font-size: .92em; font-weight: 500; }
+.toc h3:first-child { margin-top: 0; }
+.key { margin: 1.5em 0 0; font-size: .96em; }
+figure { margin: 1.15em auto; }
+.art { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.art img { min-width: 0; width: auto; max-width: 100%; max-height: calc(var(--height) * 1.32); object-fit: contain; background: white; border-radius: 8px; }
+figcaption { margin-top: .55em; color: var(--faint); font-size: .87em; line-height: 1.4; }
+figcaption a { font-weight: 700; }
+table { width: 100%; border-collapse: collapse; font-size: .92em; line-height: 1.36; }
+.matrix, .math { overflow-x: auto; margin: .9em 0; scrollbar-width: thin; }
+td, th { text-align: left; vertical-align: middle; padding: .5em .7em; border-bottom: 1px solid var(--border); }
+th { background: var(--wash); color: var(--accent); }
+.math { padding: .3em 0; color: var(--accent); }
+section .katex-display { margin: 0; }
+section .katex { font-size: 1.06em; }
+section .math .katex { font-size: 1.19em; }
+footer { margin-top: 1.65em; color: var(--faint); padding-top: .64em; border-top: 1px solid var(--border); display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font-size: .82em; }
+footer a { white-space: nowrap; }
+.folio { font-variant-numeric: tabular-nums; font-weight: 650; }
+@page { size: A4; margin: 0; }
+@media print {
+    body { background: white; font-size: 11.6pt; line-height: 1.39; print-color-adjust: exact; }
+    section {
+        display: flex;
+        flex-direction: column;
+        width: 210mm;
+        height: 296.5mm;
+        border: none;
+        border-radius: 0;
+        margin: 0;
+        padding: 15mm 17mm 10.5mm;
+        break-before: page;
+    }
+    section.compact { font-size: 11pt; line-height: 1.36; }
+    section.compact figure { margin: .28em 0; }
+    section.compact h3 { margin-top: .55em; }
+    section.compact p { margin: .27em 0; }
+    section.roomy { font-size: 12.1pt; line-height: 1.43; }
+    section > * { flex: none; }
+    h1 { font-size: 2.5em; }
+    h2 { margin-bottom: .36em; font-size: 1.83em; }
+    h3 { margin: .72em 0 .22em; }
+    p { margin: .32em 0; }
+    .key { margin: .65em 0; font-size: .92em; }
+    .key h3 { margin-top: 0; }
+    .toc { font-size: 10.3pt; gap: 8mm; }
+    .toc a { padding: .1em 0; }
+    .toc h3 { margin: .86em 0 .34em; }
+    .math, .matrix { overflow: visible; margin: .36em 0; padding: .1em 0; }
+    td, th { padding: .42em .54em; }
+    figure { width: 100%; margin: .55em 0; }
+    figcaption { margin: .35em 0 0; font-size: .84em; }
+    .art img { max-height: var(--height); border-radius: 0; }
+    footer { margin-top: auto; font-size: 9.3pt; }
+}
