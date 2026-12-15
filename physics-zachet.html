@@ -24,6 +24,87 @@
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
  <link rel="stylesheet" href="styles/physics-zachet.css?v=20261215-2">
+ <style>
+  /* Keep a quantity, its exponent and its units together. */
+  [data-study-guide] :not(.katex-display) > .katex:not(.kc-math-inline) {
+   display: inline-block;
+   white-space: nowrap;
+  }
+  [data-study-guide] .katex-display > .katex > .katex-html {
+   display: inline-block;
+   width: max-content;
+   white-space: nowrap !important;
+  }
+  [data-study-guide] .katex-display {
+   overflow-x: auto;
+   padding-block: .3em;
+  }
+  [data-study-guide] .katex-display > .katex {
+   min-width: 100%;
+   width: max-content;
+  }
+ </style>
+<style id="study-mobile-tables">
+@media screen and (max-width: 768px) {
+  body[data-study-guide] .guide-table {
+    max-width: 100%; min-width: 0; width: 100%; box-sizing: border-box;
+  }
+  body[data-study-guide] .guide-table table {
+    min-width: 0 !important; width: 100%; max-width: 100%; margin: 0;
+  }
+  body[data-study-guide] .guide-table table[data-study-table="numbers"] {
+    table-layout: auto; font-size: .88em;
+  }
+  body[data-study-guide] .guide-table table[data-study-table="numbers"] :is(td, th) {
+    padding: .48em .3em !important; line-height: 1.35; vertical-align: middle;
+    white-space: normal; text-align: center; hyphens: auto; overflow-wrap: anywhere;
+  }
+  body[data-study-guide] .guide-table table[data-study-table="numbers"] :is(td, th):first-child {
+    text-align: left;
+  }
+  body[data-study-guide] .guide-table table[data-study-table="numbers"] .katex {
+    white-space: nowrap;
+  }
+}
+@media screen and (max-width: 420px) {
+  body[data-study-guide] .guide-table table[data-study-table="numbers"] :is(td, th) {
+    padding-inline: .17em !important;
+  }
+  body[data-study-guide] #study-p14 .guide-table table[data-study-table="numbers"],
+  body[data-study-guide] #study-p52 .guide-table table[data-study-table="numbers"] {
+    font-size: .84em;
+  }
+}
+@media screen and (max-width: 600px) {
+  body[data-study-guide] .guide-table table[data-study-table="rows"],
+  body[data-study-guide] .guide-table table[data-study-table="rows"] :is(tbody, tr, td) {
+    display: block; width: 100%; min-width: 0; box-sizing: border-box;
+    border: 0; white-space: normal;
+  }
+  body[data-study-guide] .guide-table table[data-study-table="rows"] tr:first-child {
+    position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden;
+  }
+  body[data-study-guide] .guide-table table[data-study-table="rows"] tr + tr {
+    border: 1px solid var(--border-color); border-radius: .55rem;
+  }
+  body[data-study-guide] .guide-table table[data-study-table="rows"] tr + tr + tr {
+    margin-top: .65rem;
+  }
+  body[data-study-guide] .guide-table table[data-study-table="rows"] td {
+    padding: .42rem .65rem !important; text-align: left; line-height: 1.45;
+  }
+  body[data-study-guide] .guide-table table[data-study-table="rows"] td:first-child {
+    background: var(--bg-secondary); font-weight: 600; border-radius: .55rem .55rem 0 0;
+  }
+  body[data-study-guide] .guide-table table[data-study-table="rows"] td + td {
+    border-top: 1px solid var(--border-color);
+  }
+  body[data-study-guide] .guide-table table[data-study-table="rows"] td::before {
+    content: attr(data-label); display: block; font-size: .86em; line-height: 1.4;
+    font-weight: 500; color: var(--text-secondary); margin-bottom: .12rem;
+  }
+}
+</style>
 </head>
 <body data-study-guide data-note-subject="physics-zachet" data-quiet-blocks-stylesheet="styles/quiet-blocks.css?v=20261215-1">
  <script>window.AlmanionThemeBootstrap.applyBody();</script>
@@ -203,12 +284,12 @@
      <p><strong>Концентрация раствора</strong> — скалярная физическая величина, равная отношению массы вещества к массе раствора:</p>
      <div class="guide-math">\[\omega=\frac{m_{\text{вещества}}}{m_{\text{раствора}}}.\]</div>
      <strong data-subheading="">Состав раствора и газовой смеси</strong>
-     <div class="table-wrapper guide-table"><table>
+     <div class="table-wrapper guide-table"><table data-study-table="rows">
       <tbody><tr><th>Величина</th><th>Выражение</th><th>Что стоит в знаменателе</th></tr>
-      <tr><td>Массовая доля \(\omega_i\)</td><td>\(m_i/m\)</td><td>Масса всей смеси</td></tr>
-      <tr><td>Молярная доля \(x_i\)</td><td>\(\nu_i/\sum_j\nu_j\)</td><td>Количество вещества смеси</td></tr>
-      <tr><td>Молярная концентрация \(c_i\)</td><td>\(\nu_i/V\)</td><td>Объём раствора</td></tr>
-      <tr><td>Моляльность \(b\)</td><td>\(\nu_{\text{в-ва}}/m_{\text{растворителя}}\)</td><td>Масса растворителя в кг</td></tr>
+      <tr><td data-label="Величина">Массовая доля \(\omega_i\)</td><td data-label="Выражение">\(m_i/m\)</td><td data-label="Что стоит в знаменателе">Масса всей смеси</td></tr>
+      <tr><td data-label="Величина">Молярная доля \(x_i\)</td><td data-label="Выражение">\(\nu_i/\sum_j\nu_j\)</td><td data-label="Что стоит в знаменателе">Количество вещества смеси</td></tr>
+      <tr><td data-label="Величина">Молярная концентрация \(c_i\)</td><td data-label="Выражение">\(\nu_i/V\)</td><td data-label="Что стоит в знаменателе">Объём раствора</td></tr>
+      <tr><td data-label="Величина">Моляльность \(b\)</td><td data-label="Выражение">\(\nu_{\text{в-ва}}/m_{\text{растворителя}}\)</td><td data-label="Что стоит в знаменателе">Масса растворителя в кг</td></tr>
      </tbody></table></div>
     </div>
     <div class="definition-box" data-note-block="study-p3-block-8">
@@ -461,12 +542,12 @@
      <p><strong>Адиабатный процесс</strong> — термодинамический процесс, происходящий при неизменных массе и составе газа и без теплообмена.</p>
     </div>
     <div class="definition-box" data-note-block="study-p9-block-6" data-kc-title="Работа, теплота и изменение энергии в изопроцессах и при адиабатном процессе">
-     <div class="table-wrapper guide-table"><table>
+     <div class="table-wrapper guide-table"><table data-study-table="rows">
       <tbody><tr><th>Условие</th><th>Работа газа \(A'\)</th><th>Изменение \(\Delta U\)</th><th>Теплота \(Q\)</th></tr>
-      <tr><td>\(V=\text{const}\)</td><td>\(0\)</td><td>\(\nu c_V\Delta T\)</td><td>\(\Delta U\)</td></tr>
-      <tr><td>\(p=\text{const}\)</td><td>\(p\Delta V=\nu R\Delta T\)</td><td>\(\nu c_V\Delta T\)</td><td>\(\nu c_p\Delta T\)</td></tr>
-      <tr><td>\(T=\text{const}\)</td><td>\(\nu RT\ln(V_2/V_1)\)</td><td>\(0\)</td><td>\(A'\)</td></tr>
-      <tr><td>\(Q=0\)</td><td>\(-\Delta U\)</td><td>\(\nu c_V\Delta T\)</td><td>\(0\)</td></tr>
+      <tr><td data-label="Условие">\(V=\text{const}\)</td><td data-label="Работа газа A′">\(0\)</td><td data-label="Изменение ΔU">\(\nu c_V\Delta T\)</td><td data-label="Теплота Q">\(\Delta U\)</td></tr>
+      <tr><td data-label="Условие">\(p=\text{const}\)</td><td data-label="Работа газа A′">\(p\Delta V=\nu R\Delta T\)</td><td data-label="Изменение ΔU">\(\nu c_V\Delta T\)</td><td data-label="Теплота Q">\(\nu c_p\Delta T\)</td></tr>
+      <tr><td data-label="Условие">\(T=\text{const}\)</td><td data-label="Работа газа A′">\(\nu RT\ln(V_2/V_1)\)</td><td data-label="Изменение ΔU">\(0\)</td><td data-label="Теплота Q">\(A'\)</td></tr>
+      <tr><td data-label="Условие">\(Q=0\)</td><td data-label="Работа газа A′">\(-\Delta U\)</td><td data-label="Изменение ΔU">\(\nu c_V\Delta T\)</td><td data-label="Теплота Q">\(0\)</td></tr>
      </tbody></table></div>
      <p>Для расширения с работой при \(Q=0\) температура падает, для адиабатного сжатия растёт. При свободном расширении идеального газа в пустоту в изолированном сосуде \(A'=0\), поэтому \(T\) не меняется.</p>
     </div>
@@ -506,11 +587,11 @@
      <p>Для калории при 20 °C используется такой ориентир. 1 калория — энергия, которую надо сообщить для нагревания 1 грамма воды с 19,5 до 20,5 градусов Цельсия.</p>
     </div>
     <div class="definition-box" data-note-block="study-p10-block-7" data-kc-title="Теплота при нагревании и фазовых переходах">
-     <div class="table-wrapper guide-table"><table>
+     <div class="table-wrapper guide-table"><table data-study-table="rows">
       <tbody><tr><th>Процесс</th><th>Теплота, полученная телом</th><th>Условие</th></tr>
-      <tr><td>Нагревание или охлаждение</td><td>\(Q=mc_{\text{уд}}(t_2-t_1)\)</td><td>Фаза не меняется, \(c_{\text{уд}}\) постоянно</td></tr>
-      <tr><td>Плавление / кристаллизация</td><td>\(Q=+\lambda m\) / \(-\lambda m\)</td><td>При температуре плавления</td></tr>
-      <tr><td>Парообразование / конденсация</td><td>\(Q=+Lm\) / \(-Lm\)</td><td>При одной температуре перехода</td></tr>
+      <tr><td data-label="Процесс">Нагревание или охлаждение</td><td data-label="Теплота, полученная телом">\(Q=mc_{\text{уд}}(t_2-t_1)\)</td><td data-label="Условие">Фаза не меняется, \(c_{\text{уд}}\) постоянно</td></tr>
+      <tr><td data-label="Процесс">Плавление / кристаллизация</td><td data-label="Теплота, полученная телом">\(Q=+\lambda m\) / \(-\lambda m\)</td><td data-label="Условие">При температуре плавления</td></tr>
+      <tr><td data-label="Процесс">Парообразование / конденсация</td><td data-label="Теплота, полученная телом">\(Q=+Lm\) / \(-Lm\)</td><td data-label="Условие">При одной температуре перехода</td></tr>
      </tbody></table></div>
     </div>
     <div class="definition-box" data-note-block="study-p10-block-8">
@@ -628,7 +709,7 @@
       <figcaption><a href="https://almanion.github.io/physics-10.html#statisticheskoe-tolkovanie-vtorogo-nachala">Рис. 1.</a> Все четыре молекулы слева. Это один из 16 равновероятных вариантов.</figcaption>
      </figure>
      <p>Пусть каждая молекула независимо от остальных с равной вероятностью находится в одной из двух половин сосуда. Для четырёх молекул возможны \(z=2^4=16\) равновероятных размещений. Только в одном из них все молекулы слева. Вероятность этого события \(W=1/16\).</p>
-     <div class="table-wrapper guide-table"><table>
+     <div class="table-wrapper guide-table"><table data-study-table="numbers">
       <tbody><tr><th>Число слева \(j\)</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
       <tr><td>Число вариантов</td><td>1</td><td>4</td><td>6</td><td>4</td><td>1</td></tr>
       <tr><td>Вероятность</td><td>\(1/16\)</td><td>\(4/16\)</td><td>\(6/16\)</td><td>\(4/16\)</td><td>\(1/16\)</td></tr>
@@ -755,10 +836,10 @@
      <p>Если молекулы жидкости притягиваются друг к другу сильнее, чем к молекулам твёрдого тела, силы притяжения молекул жидкости собирают её в капельку. Жидкость не смачивает поверхность.</p>
      <p>Если молекулы жидкости притягиваются друг к другу слабее, чем к молекулам твёрдого тела, жидкость стремится притянуться к поверхности, расплыться по ней. Жидкость смачивает поверхность.</p>
      <p><strong>Краевой угол</strong> \(\theta\) измеряют внутри жидкости между поверхностью твёрдого тела и касательной к свободной поверхности жидкости у линии контакта.</p>
-     <div class="table-wrapper guide-table"><table>
+     <div class="table-wrapper guide-table"><table data-study-table="rows">
       <tbody><tr><th>Явление</th><th>Угол</th><th>В узкой трубке</th></tr>
-      <tr><td>Смачивание</td><td>\(0\leq\theta&lt;90^\circ\)</td><td>Вогнутый мениск, подъём</td></tr>
-      <tr><td>Несмачивание</td><td>\(90^\circ&lt;\theta\leq180^\circ\)</td><td>Выпуклый мениск, понижение</td></tr>
+      <tr><td data-label="Явление">Смачивание</td><td data-label="Угол">\(0\leq\theta&lt;90^\circ\)</td><td data-label="В узкой трубке">Вогнутый мениск, подъём</td></tr>
+      <tr><td data-label="Явление">Несмачивание</td><td data-label="Угол">\(90^\circ&lt;\theta\leq180^\circ\)</td><td data-label="В узкой трубке">Выпуклый мениск, понижение</td></tr>
      </tbody></table></div>
      <p>Полное смачивание — \(\theta=0^\circ\). Полное несмачивание — \(\theta=180^\circ\).</p>
     </div>
@@ -1203,11 +1284,11 @@
     </div></div>
     <div class="derivation-box" data-note-block="study-p39-block-2" data-kc-title="Графики трёх изопроцессов" data-kc-formulas="exclude"><div class="derivation-content show">
      <strong data-subheading>Как построить график при заданном количестве газа</strong>
-     <div class="table-wrapper guide-table"><table>
+     <div class="table-wrapper guide-table"><table data-study-table="rows">
       <tr><th>Процесс</th><th>\(p(V)\)</th><th>\(p(T)\)</th><th>\(V(T)\)</th></tr>
-      <tr><td>Изотерма</td><td>Гипербола \(p=\nu RT/V\)</td><td>Вертикаль</td><td>Вертикаль</td></tr>
-      <tr><td>Изобара</td><td>Горизонталь</td><td>Горизонталь</td><td>Прямая \(V=(\nu R/p)T\)</td></tr>
-      <tr><td>Изохора</td><td>Вертикаль</td><td>Прямая \(p=(\nu R/V)T\)</td><td>Горизонталь</td></tr>
+      <tr><td data-label="Процесс">Изотерма</td><td data-label="p(V)">Гипербола \(p=\nu RT/V\)</td><td data-label="p(T)">Вертикаль</td><td data-label="V(T)">Вертикаль</td></tr>
+      <tr><td data-label="Процесс">Изобара</td><td data-label="p(V)">Горизонталь</td><td data-label="p(T)">Горизонталь</td><td data-label="V(T)">Прямая \(V=(\nu R/p)T\)</td></tr>
+      <tr><td data-label="Процесс">Изохора</td><td data-label="p(V)">Вертикаль</td><td data-label="p(T)">Прямая \(p=(\nu R/V)T\)</td><td data-label="V(T)">Горизонталь</td></tr>
      </table></div>
      <p>При одном объёме изотерма с большей температурой лежит выше. У изобары в координатах \(V(T)\) наклон тем больше, чем меньше \(p\). У изохоры на графике \(p(T)\) наклон тем больше, чем меньше \(V\).</p>
     </div></div>
@@ -1295,7 +1376,7 @@
      <p>Для идеального газа с постоянным числом активных степеней свободы \(dU=\tfrac i2\nu R\,dT\). При \(V=\text{const}\) работа равна нулю. Делим \(\delta Q=dU\) на \(\nu\,dT\) и получаем \(c_V=iR/2\).</p>
      <p>На изобаре \(p\,dV=\nu R\,dT\). Помимо приращения внутренней энергии надо обеспечить работу расширения. Подставляем в первое начало и делим на \(\nu\,dT\).</p>
      <div class="guide-math">\[\nu c_p\,dT=\nu c_V\,dT+\nu R\,dT,\qquad c_p-c_V=R,\qquad \gamma=1+\frac R{c_V}.\]</div>
-     <div class="table-wrapper guide-table"><table>
+     <div class="table-wrapper guide-table"><table data-study-table="numbers">
       <tr><th>Газ без учёта колебаний</th><th>\(i\)</th><th>\(c_V\)</th><th>\(c_p\)</th><th>\(\gamma\)</th></tr>
       <tr><td>Одноатомный</td><td>3</td><td>\(3R/2\)</td><td>\(5R/2\)</td><td>\(5/3\)</td></tr>
       <tr><td>Двухатомный</td><td>5</td><td>\(5R/2\)</td><td>\(7R/2\)</td><td>\(7/5\)</td></tr>
@@ -1371,7 +1452,7 @@
      <strong data-subheading>Расчёт каждого участка</strong>
      <p>Примем за единицу энергии \(E_0=p_0V_0\). Для каждого перехода \(\Delta U=\tfrac32\Delta(pV)\) и \(Q=\Delta U+A'\). На прямой \(2\to3\) давление линейно зависит от объёма, поэтому для работы берём среднее арифметическое давлений на концах.</p>
      <div class="guide-math">\[A'_{23}=\frac{2p_0+p_0}{2}(V_0-3V_0)=-3E_0.\]</div>
-     <div class="table-wrapper guide-table"><table>
+     <div class="table-wrapper guide-table"><table data-study-table="numbers">
       <tr><th>Участок</th><th>\(A'/E_0\)</th><th>\(\Delta U/E_0\)</th><th>\(Q/E_0\)</th></tr>
       <tr><td>\(1\to2\) · изобара</td><td>\(4\)</td><td>\(6\)</td><td>\(10\)</td></tr>
       <tr><td>\(2\to3\) · сжатие</td><td>\(-3\)</td><td>\(-15/2\)</td><td>\(-21/2\)</td></tr>
@@ -1481,7 +1562,7 @@
      </figure>
      <strong data-subheading>Работа, внутренняя энергия и теплота</strong>
      <p>На изохоре \(Q=\tfrac32V\Delta p\). На изобаре \(Q=\tfrac32p\Delta V+p\Delta V=\tfrac52p\Delta V\). Знаки определяем по направлению обхода.</p>
-     <div class="table-wrapper guide-table"><table>
+     <div class="table-wrapper guide-table"><table data-study-table="numbers">
       <tr><th>Участок</th><th>Процесс</th><th>\(A'/E_0\)</th><th>\(\Delta U/E_0\)</th><th>\(Q/E_0\)</th></tr>
       <tr><td>\(1\to2\)</td><td>Нагревание при \(V_0\)</td><td>\(0\)</td><td>\(3/2\)</td><td>\(3/2\)</td></tr>
       <tr><td>\(2\to3\)</td><td>Расширение при \(2p_0\)</td><td>\(2\)</td><td>\(3\)</td><td>\(5\)</td></tr>
@@ -1664,5 +1745,79 @@
  <script defer src="experimental-reader.js?v=20261215-1"></script>
  <script defer src="kc-storage.js?v=20260911-1"></script>
  <script defer src="note-runtime.js?v=20261215-2"></script>
+ <script>
+ (() => {
+  // Break chains at complete steps. Keep the original TeX and MathML for
+  // copying, accessibility, study cards and the full-width layout.
+  const breaks = [
+   '\\approx\\frac{p_{\\text{п}}}', '=\\nu RT\\ln', '+\\frac apV',
+   '=\\frac1{12}m_{0C}=1', '=1{,}38\\cdot10^{-23}', '=4\\pi\\left(',
+   '< \\overline v=', '< v_{\\text{кв}}', '=-\\frac{A}{6r^6}',
+   '=2\\pi\\int', '=\\frac{C}{2a^2}',
+   '=\\frac{p_2V_2-p_1V_1}', '=\\frac32Mgh', '=\\frac52(p_0S',
+   '=\\frac{23}2 E_0', '+\\frac{2+3-x}', '=-2x^2', '=\\frac{16}{97}',
+   '+\\frac a{p_c}V', '=V^3-3V_c', '=2\\pi r\\sigma\\cos',
+   '\\approx C_{\\text{кал+вода}}', '=\\sum_i x_iM_i'
+  ];
+  function stack(tex) {
+   if (tex.includes('\\begin{gathered}')) return '';
+   let rows = tex.trim()
+    .replace(/\\(?:begin|end)\{aligned\}|&/g, '')
+    .replace(/\\\\\[\d+pt\]|\\quad\\Rightarrow\\quad|\\qquad\s*|\\quad\s+/g,
+     token => token.includes('Rightarrow') ? '\n\\Rightarrow ' : '\n');
+   for (const step of breaks) rows = rows.replace(step, '\n' + step);
+   if (!rows.includes('\n')) return '';
+   return '\\begin{gathered}' + rows.split('\n').map(s => s.trim()).filter(Boolean).join('\\\\[5pt]') + '\\end{gathered}';
+  }
+
+  const layouts = new WeakMap();
+  function fit(display) {
+   const width = display.clientWidth - 5;
+   if (width <= 0 || !window.katex) return;
+   const math = display.firstElementChild;
+   const html = math?.querySelector('.katex-html');
+   if (!html) return;
+   const size = getComputedStyle(math).fontSize;
+   let layout = layouts.get(display);
+   if (!layout || layout.size !== size || layout.math !== math) {
+    if (layout?.short === html) html.replaceWith(layout.full);
+    const full = math.querySelector('.katex-html');
+    layout = {math, size, full};
+    layouts.set(display, layout);
+   }
+   if (layout.full.isConnected) layout.width = layout.full.offsetWidth;
+   if (layout.width > width && layout.short === undefined) {
+    const tex = stack(math.querySelector('annotation')?.textContent || '');
+    layout.short = null;
+    if (tex) {
+     const node = document.createElement('span');
+     katex.render(tex, node, {displayMode:true, output:'html', throwOnError:false});
+     layout.short = node.querySelector('.katex-html');
+     layout.short?.setAttribute('aria-hidden', 'true');
+    }
+   }
+   const next = layout.width > width && layout.short ? layout.short : layout.full;
+   const current = math.querySelector('.katex-html');
+   if (current !== next) current.replaceWith(next);
+  }
+  // The reader renders topics lazily. Cards and the reading pane can be
+  // different widths even on the same screen.
+  const resize = new ResizeObserver(entries => entries.forEach(entry => fit(entry.target)));
+  function watch(node) {
+   if (node.nodeType !== 1) return;
+   if (node.matches('.katex-display')) resize.observe(node);
+   else node.querySelectorAll('.katex-display').forEach(el => resize.observe(el));
+  }
+  new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(watch)))
+   .observe(document.body, {subtree:true, childList:true});
+  document.fonts.addEventListener('loadingdone', () => {
+   document.querySelectorAll('.katex-display').forEach(el => {
+    const layout = layouts.get(el);
+    if (layout) layout.size = '';
+    fit(el);
+   });
+  });
+ })();
+ </script>
 </body>
 </html>
