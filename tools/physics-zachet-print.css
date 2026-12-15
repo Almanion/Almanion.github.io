@@ -72,6 +72,8 @@ footer a { white-space: nowrap; }
     section.compact figure { margin: .28em 0; }
     section.compact h3 { margin-top: .55em; }
     section.compact p { margin: .27em 0; }
+    section.compact-table p { margin: .17em 0; }
+    section.compact-table :is(td, th) { padding-block: .24em; }
     section.roomy { font-size: 12.1pt; line-height: 1.43; }
     section > * { flex: none; }
     h1 { font-size: 2.5em; }
