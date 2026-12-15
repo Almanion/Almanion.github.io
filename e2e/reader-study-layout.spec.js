@@ -860,6 +860,8 @@ test.describe('touch reader', () => {
         const style = quietBlocks ? 'experimental' : 'standard';
         test(`a fresh upward pull at the bottom advances exactly once in the ${style} reading style`, async ({ page, browserName }) => {
             test.skip(browserName !== 'chromium', 'Native touch input below uses the Chromium debugging protocol');
+            // Both layouts need room for a scroll that starts above the bottom.
+            await page.setViewportSize({ width: 390, height: 640 });
             await page.goto('/physics-10.html');
             await page.waitForFunction(() => window.AlmanionSettings?.ready);
             if (quietBlocks) {
@@ -895,7 +897,7 @@ test.describe('touch reader', () => {
             const preview = page.locator('.reader-pull-preview');
             const title = preview.locator('strong');
             await expect(current).toHaveAttribute('id', ids[0]);
-            await scrollToBottom(page, 65);
+            expect(await scrollToBottom(page, 65)).toBeGreaterThan(0);
             await pull(285);
             await expect(current).toHaveAttribute('id', ids[0]);
             const origin = await scrollToBottom(page);

@@ -261,7 +261,9 @@ function initSettingsButton() {
         sidebarButton.id = 'settingsButtonSidebar';
         sidebarButton.className = 'settings-button-sidebar';
         sidebarButton.setAttribute('aria-label', 'Настройки');
-        sidebarButton.innerHTML = '<svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+        sidebarButton.innerHTML = document.body.hasAttribute('data-quiet-blocks-stylesheet')
+            ? '<svg class="settings-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>'
+            : '<svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
         sidebarButton.title = 'Настройки сайта';
         
         sidebarButton.addEventListener('click', openSettingsModal);
@@ -281,7 +283,7 @@ function initSettingsButton() {
 // ============================================
 
 function renderSettingsContents() {
-    const showPhysicsStyle = document.body.hasAttribute('data-quiet-blocks-stylesheet') || document.body.classList.contains('home-page');
+    const showBlockStyle = document.body.hasAttribute('data-quiet-blocks-stylesheet') || document.body.classList.contains('home-page');
     const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
     const device = icon('<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M9 21h6m-3-3v3"/>');
     const sun = icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>');
@@ -366,9 +368,9 @@ function renderSettingsContents() {
                     </div>
                     ${row('prefsMotion', 'Анимации', 'data-level', [['max', 'Полные'], ['medium', 'Умеренные'], ['off', 'Минимум']])}
                     ${row('prefsLayout', 'Вид конспектов', 'data-reader-layout', [['sections', 'По разделам', pages], ['feed', 'Общая лента', feed]])}
-                    ${showPhysicsStyle ? `<label class="prefs-hover prefs-block-style">
+                    ${showBlockStyle ? `<label class="prefs-hover prefs-block-style">
                         <span><span id="quietBlocksLabel">Экспериментальный стиль блоков</span>
-                            <small id="quietBlocksHint">В конспектах по физике. Цветная полоса у текста, копирование и пометки в меню «···».</small></span>
+                            <small id="quietBlocksHint">Текст без рамок, рисунки рядом с пояснениями на широком экране и общие блоки формул. Копирование и пометки в меню «···».</small></span>
                         <input id="quietBlocksToggle" type="checkbox" role="switch" aria-labelledby="quietBlocksLabel" aria-describedby="quietBlocksHint">
                     </label>` : ''}
                 </div>
@@ -424,8 +426,8 @@ function refreshSettingsControls() {
     modal.querySelector('.prefs-preview').disabled = siteSettings.animationLevel === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const hover = modal.querySelector('#hoverToggle');
     if (hover) hover.checked = siteSettings.hoverEffects;
-    const physicsStyle = modal.querySelector('#quietBlocksToggle');
-    if (physicsStyle) physicsStyle.checked = siteSettings.quietBlocks;
+    const blockStyle = modal.querySelector('#quietBlocksToggle');
+    if (blockStyle) blockStyle.checked = siteSettings.quietBlocks;
     const percent = Math.round(normalizeNoteScale(siteSettings.noteScale) * 100);
     const number = modal.querySelector('#noteScaleInput');
     const range = modal.querySelector('#noteScaleRange');

@@ -118,7 +118,7 @@ test('picker closes on Escape, outside click and keyboard focus exit', async ({ 
     await expect(page.locator('.note-filter-popover')).toBeHidden();
     await expect(page.locator('.topic.exp-reader-current')).toHaveAttribute('id', topic);
     await trigger.click();
-    await page.locator('.page-header h1').click();
+    await page.locator('.exp-reader-current .topic-title').click();
     await expect(page.locator('.note-filter-popover')).toBeHidden();
     await trigger.click();
     await page.locator('.note-filter-done').focus();

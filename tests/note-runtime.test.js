@@ -6,11 +6,11 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const runtime = fs.readFileSync(path.join(root, 'note-runtime.js'), 'utf8');
-const pages = ['physics.html', 'chemistry.html', 'math.html', 'geometry.html', 'likbez.html', 'physics-10.html', 'chemistry-10.html', 'literature-10.html', 'russian-ege.html'];
+const pages = ['physics.html', 'chemistry.html', 'math.html', 'geometry.html', 'likbez.html', 'physics-8.html', 'physics-10.html', 'chemistry-10.html', 'literature-10.html', 'russian-ege.html'];
 
 pages.forEach(function (page) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
-    assert.match(html, /styles\/site\/reader\.css\?v=20260929-2/, page + ' must use the reader-first stylesheet');
+    assert.match(html, /styles\/site\/reader\.css\?v=20261215-1/, page + ' must use the reader-first stylesheet');
     assert.match(html, /note-runtime\.js\?v=[^"']+/, page + ' must use the progressive runtime');
     assert.doesNotMatch(html, /gstatic\.com\/firebasejs/, page + ' must not block first paint on Firebase');
     assert.ok(html.indexOf('kc-storage.js') < html.indexOf('note-runtime.js'), page + ' must prepare scoped storage first');

@@ -25,8 +25,8 @@
     function arrowIcon(path) {
         return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
     }
-    const ICON_LEFT = arrowIcon('m15 18-6-6 6-6');
-    const ICON_RIGHT = arrowIcon('m9 18 6-6-6-6');
+    const ICON_LEFT = arrowIcon('M15 5l-7 7 7 7');
+    const ICON_RIGHT = arrowIcon('M9 5l7 7-7 7');
     const SWIPE_BLOCK_SELECTOR = 'a, button, input, textarea, select, option, label, [contenteditable="true"], img, figure, table, pre, code, .katex-display, .chem-table-wrap, .table-wrapper, [data-no-reader-swipe]';
 
     function initExperimentalReader() {
@@ -34,21 +34,37 @@
         if (!main || document.body.classList.contains('matcenter-page')) return;
 
         state.topics = Array.from(main.querySelectorAll('.content-section > .topic[id]'));
-        if (state.topics.length < 2) return;
+        const subject = prepareContents(main);
+        if (!state.topics.length) return;
 
         state.sections = Array.from(new Set(state.topics.map(topic => topic.closest('.content-section'))));
         document.querySelectorAll('.nav-link[href^="#"]').forEach(link => {
             const id = decodeURIComponent(link.getAttribute('href').slice(1));
-            if (id) state.sidebarLinks.set(id, link);
+            if (!id) return;
+            state.sidebarLinks.set(id, link);
+            const topic = document.getElementById(id);
+            if (!topic?.matches('.topic')) return;
+            const number = getTopicTitle(topic).match(/^\d+(?:\.\d+)*\.?(?=\s)/)?.[0];
+            if (number && !/^\d+\./.test(link.textContent.trim())) link.dataset.readerNumber = number;
+            const first = topic.querySelector('.topic-title')?.firstChild;
+            if (number && first?.nodeType === Node.TEXT_NODE && first.data.startsWith(number + ' ')) {
+                const index = document.createElement('span');
+                index.className = 'reader-topic-number';
+                index.textContent = number;
+                first.deleteData(0, number.length);
+                first.before(index);
+            }
         });
-        buildReaderUi(main);
+        buildReaderUi(main, subject);
         if (location.pathname.split('/').pop() === 'likbez.html') buildCourseSwitcher();
         const titleButton = state.toolbar.querySelector('.exp-reader-topic');
         titleButton.addEventListener('click', () => {
             if (window.innerWidth <= 768) {
                 openMobileMenu(titleButton);
                 revealCurrentNav(document.getElementById('sidebar'), true);
-            } else expandSidebar(titleButton);
+            } else {
+                expandSidebar(titleButton);
+            }
         });
         bindReaderEvents(main);
 
@@ -61,7 +77,36 @@
         syncExperimentalReader();
     }
 
-    function buildReaderUi(main) {
+    function prepareContents(main) {
+        const sidebar = document.getElementById('sidebar');
+        const title = normalizeText(main.querySelector('.page-header h1')?.textContent);
+        if (!sidebar) return title;
+        document.body.classList.add('reader-page');
+        const english = document.documentElement.lang === 'en';
+        const heading = sidebar.querySelector('.nav-section:not(.other-subjects) > h3');
+        const section = normalizeText(heading?.textContent);
+        const subject = title && section.startsWith(title) ? section : title;
+        if (heading && section === subject) heading.textContent = english ? 'Contents' : 'Содержание';
+        // Older notes include an external course link in the original subtitle.
+        const subtitle = main.querySelector('.page-header .subtitle');
+        if (state.topics.length && subtitle?.querySelector('a')) {
+            const meta = subtitle.cloneNode(true);
+            meta.className = 'reader-source';
+            sidebar.querySelector('.nav-menu')?.append(meta);
+            subtitle.querySelectorAll('a').forEach(link => { link.tabIndex = -1; });
+        }
+        const search = sidebar.querySelector('#searchInput');
+        if (search) {
+            search.placeholder = english ? 'Search this subject' : 'Поиск по предмету';
+            const hint = document.createElement('kbd');
+            hint.textContent = /Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
+            hint.setAttribute('aria-hidden', 'true');
+            search.after(hint);
+        }
+        return subject;
+    }
+
+    function buildReaderUi(main, subject) {
         const anchor = document.createElement('span');
         anchor.className = 'exp-reader-anchor';
         anchor.setAttribute('aria-hidden', 'true');
@@ -71,22 +116,24 @@
         toolbar.hidden = true;
         toolbar.setAttribute('aria-label', 'Навигация по разделам конспекта');
         toolbar.innerHTML = `
-            <button class="exp-reader-arrow" type="button" data-reader-action="prev" aria-label="Предыдущий раздел">
-                ${ICON_LEFT}
-            </button>
             <div class="exp-reader-status" aria-live="polite">
-                <div class="exp-reader-status-line">
-                    <span class="exp-reader-part"></span>
-                    <button type="button" class="exp-reader-topic" aria-controls="sidebar" aria-expanded="false"></button>
-                    <span class="exp-reader-count"></span>
-                </div>
+                <button type="button" class="exp-reader-topic" aria-controls="sidebar" aria-expanded="false">
+                    <span class="reader-subject"></span>
+                    ${ICON_RIGHT}<span class="reader-context"></span>
+                </button>
+                <span class="exp-reader-part"></span>
                 <div class="exp-reader-progress" role="progressbar" aria-label="Прогресс по подразделам текущего раздела" aria-valuemin="1">
                     <span></span>
                 </div>
             </div>
+            <button class="exp-reader-arrow" type="button" data-reader-action="prev" aria-label="Предыдущий раздел">
+                ${ICON_LEFT}
+            </button>
+            <span class="exp-reader-count"><b></b> / <span></span></span>
             <button class="exp-reader-arrow" type="button" data-reader-action="next" aria-label="Следующий раздел">
                 ${ICON_RIGHT}
             </button>`;
+        toolbar.querySelector('.reader-subject').textContent = subject;
 
         const footer = document.createElement('nav');
         footer.className = 'exp-reader-footer';
@@ -129,7 +176,7 @@
         firstTopics.forEach(topic => select.add(new Option(getPartTitle(topic).replace(/^\d+\.\s*/, ''), topic.id)));
         select.addEventListener('change', () => goToId(select.value, { source: 'course' }));
         label.append(select);
-        state.anchor.before(label);
+        state.controls.after(label);
         state.courseSelect = select;
     }
 
@@ -144,11 +191,22 @@
         });
 
         window.addEventListener('experimental-mode-changed', syncExperimentalReader);
-        window.addEventListener('almanion-block-style-changed', watchTopicHeading);
+        window.addEventListener('almanion-block-style-changed', () => {
+            if (document.body.hasAttribute('data-quiet-blocks')) {
+                // Hydrate only groups whose members already have individual copy controls.
+                main.querySelectorAll('.topic:has(.formula-group .copy-block-btn)').forEach(addCopyButtons);
+            } else {
+                main.querySelectorAll('.formula-group[data-copy-ready]').forEach(group => {
+                    group.querySelector(':scope > .copy-block-btn')?.remove();
+                    group.classList.remove('copyable-block');
+                    delete group.dataset.copyReady;
+                });
+            }
+        });
         if ('ResizeObserver' in window) {
             new ResizeObserver(() => {
                 updateFragmentInset();
-                if (document.body.hasAttribute('data-quiet-blocks')) watchTopicHeading();
+                watchTopicHeading();
             }).observe(state.controls);
         }
         window.addEventListener('resize', updateFragmentInset, { passive: true });
@@ -567,7 +625,7 @@
         state.active = true;
         history.scrollRestoration = 'manual';
         state.toolbar.hidden = false;
-        state.footer.hidden = false;
+        state.footer.hidden = state.topics.length < 2;
         document.body.classList.add('exp-reader-active');
         document.body.classList.toggle('exp-reader-feed', state.feed);
 
@@ -742,7 +800,8 @@
 
         state.toolbar.querySelector('.exp-reader-part').textContent = part;
         watchTopicHeading();
-        state.toolbar.querySelector('.exp-reader-count').textContent = `${currentNumber} / ${total}`;
+        state.toolbar.querySelector('.exp-reader-count b').textContent = currentNumber;
+        state.toolbar.querySelector('.exp-reader-count span').textContent = total;
 
         const progress = state.toolbar.querySelector('.exp-reader-progress');
         progress.hidden = !total || !currentNumber;
@@ -764,18 +823,20 @@
         if (!state.toolbar || !current) return;
         const entry = state.toolbar.querySelector('.exp-reader-topic');
         const topic = getTopicTitle(current);
-        entry.textContent = topic;
-        const quiet = document.body.hasAttribute('data-quiet-blocks');
-        const section = quiet ? getPartTitle(current).replace(/^\d+\.\s+/, '') : '';
-        entry.title = 'Открыть оглавление · ' + (section && section !== topic ? section + ' · ' : '') + topic;
+        const context = entry.querySelector('.reader-context');
+        const section = getPartTitle(current).replace(/^\d+\.\s+/, '');
+        current.dataset.readerSection = section;
+        context.textContent = topic;
+        entry.title = [document.documentElement.lang === 'en' ? 'Open contents' : 'Открыть оглавление',
+            entry.querySelector('.reader-subject').textContent, section !== topic && section, topic].filter(Boolean).join(' · ');
         entry.setAttribute('aria-label', entry.title);
-        if (!quiet || !('IntersectionObserver' in window)) return;
+        if (!('IntersectionObserver' in window)) return;
         const heading = current.querySelector('.topic-title');
         if (!heading) return;
         const inset = Math.ceil(state.controls.getBoundingClientRect().height + (parseFloat(getComputedStyle(state.controls).top) || 0));
         state.headingObserver = new IntersectionObserver(([record], observer) => {
-            if (observer === state.headingObserver && document.body.hasAttribute('data-quiet-blocks')) {
-                entry.textContent = record.isIntersecting ? section : topic;
+            if (observer === state.headingObserver) {
+                context.textContent = record.isIntersecting ? section : topic;
             }
         }, { rootMargin: '-' + Math.max(0, inset) + 'px 0px 0px' });
         state.headingObserver.observe(heading);
@@ -824,7 +885,12 @@
             nextLink.setAttribute('aria-current', 'location');
         }
         state.activeSidebarLink = nextLink;
-        if (nextLink && window.innerWidth > 1050 && typeof revealCurrentNav === 'function') revealCurrentNav(nextLink.closest('.sidebar'));
+        // Measure wrapped rows once the navigation fonts and fixed tools are in place.
+        if (nextLink && window.innerWidth > 1050 && typeof revealCurrentNav === 'function') {
+            document.fonts.ready.then(() => {
+                if (state.activeSidebarLink === nextLink) revealCurrentNav(nextLink.closest('.sidebar'));
+            });
+        }
     }
 
     // Each explicit choice owns a history entry. Ordinary page turns update that entry.

@@ -144,7 +144,7 @@ body[data-note-subject] .main-content > .note-filter { zoom: var(--note-scale, 1
 /* The floating top button must not cover the popover's Done action. */
 body[data-note-subject]:has(.note-filter[open]) .scroll-to-top { visibility: hidden; pointer-events: none; }
 
-/* A single compact reading bar, with one shared scale and sticky boundary. */
+/* Block picker in the shared reader bar. */
 @media screen {
     body[data-note-subject] .main-content > .page-header {
         padding: 1rem 1.4rem !important;
@@ -152,32 +152,6 @@ body[data-note-subject]:has(.note-filter[open]) .scroll-to-top { visibility: hid
     }
     body[data-note-subject] .page-header h1 { font-size: 1.65rem; }
     body[data-note-subject] .page-header .subtitle { margin: 0; }
-    body.experimental.exp-reader-active .note-reader-controls {
-        position: sticky;
-        top: 1rem;
-        z-index: 45;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        width: var(--exp-reader-shell);
-        max-width: 100%;
-        box-sizing: border-box;
-        margin: 0 auto 0.85rem;
-        border: 1px solid var(--exp-border);
-        border-radius: var(--exp-reader-radius);
-        color: var(--exp-text);
-        background: var(--exp-surface);
-        box-shadow: 0 2px 8px color-mix(in srgb, var(--exp-text) 4%, transparent);
-    }
-    body.experimental.exp-reader-active .note-reader-controls > .exp-reader-toolbar {
-        position: static;
-        min-width: 0;
-        width: 100%;
-        margin: 0;
-        border: 0;
-        border-radius: inherit;
-        box-shadow: none;
-        background: transparent;
-    }
     body.experimental.exp-reader-active .note-reader-controls > .note-filter {
         --filter-surface: var(--exp-surface);
         --filter-border: var(--exp-border);
@@ -202,42 +176,6 @@ body[data-note-subject]:has(.note-filter[open]) .scroll-to-top { visibility: hid
         padding: 0.7rem var(--m-pad, 1rem) !important;
         margin-bottom: 0.5rem !important;
     }
-    body.experimental.exp-reader-active .note-reader-controls {
-        top: 0;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
-        padding: 2px 4px;
-        border-right: 0;
-        border-left: 0;
-        border-radius: 0;
-        margin-bottom: 0.5rem;
-    }
-    body.experimental.exp-reader-active .note-reader-controls > .note-filter {
-        position: static;
-        align-self: center;
-        padding: 0 0 0 4px;
-        border-left: 1px solid var(--exp-border);
-        border-top: 0;
-        font-size: 0.82rem;
-    }
-    .note-reader-controls .note-filter summary { min-height: 40px; padding: 0 4px; }
-    body.experimental.exp-reader-active .note-reader-controls > .exp-reader-toolbar {
-        grid-template-columns: max(36px, calc(44px / var(--note-scale, 1))) minmax(0, 1fr) max(36px, calc(44px / var(--note-scale, 1)));
-        gap: 4px;
-        padding: 0;
-    }
-    body.experimental.exp-reader-active .note-reader-controls .exp-reader-arrow,
-    body.experimental.exp-reader-active .note-reader-controls .note-filter summary {
-        box-sizing: border-box;
-        width: max(36px, calc(44px / var(--note-scale, 1)));
-        height: max(36px, calc(44px / var(--note-scale, 1)));
-        min-height: 0;
-        padding: 0;
-        justify-content: center;
-        border-radius: 8px;
-    }
-    body.experimental.exp-reader-active .note-reader-controls .exp-reader-arrow svg { width: 17px; height: 17px; }
-    body.experimental.exp-reader-active .note-reader-controls .exp-reader-status-line { gap: 5px; margin-bottom: 4px; }
     body.experimental.exp-reader-active .note-reader-controls .note-filter :is(.note-filter-title, .note-filter-count) {
         position: absolute;
         width: 1px;
@@ -312,32 +250,6 @@ html body .main-content [data-note-filter-shell]::after { display: none !importa
     overscroll-behavior: contain;
 }
 .tablet-reader-layout .nav-group.open > .nav-submenu { max-height: none; }
-@media screen and (max-width: 1050px), screen and (pointer: coarse) {
-    .exp-reader-status-line .exp-reader-part { display: none; }
-    .exp-reader-topic {
-        display: block;
-        min-width: 0;
-        padding: 4px 0;
-        border: 0;
-        background: transparent;
-        color: var(--text-primary);
-        font-family: inherit;
-        font-size: .85rem;
-        font-weight: 600;
-        line-height: 1.25;
-        text-align: start;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        cursor: pointer;
-    }
-}
-@media screen and (max-width: 768px) {
-    .exp-reader-status { position: relative; }
-    .exp-reader-topic { flex: 1; }
-    .exp-reader-topic::after { content: ''; position: absolute; inset: -6px 0; }
-    .exp-reader-topic:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
-}
 ::highlight(note-search-match) { background-color: #ffdf85; color: #251b03; }
 @media screen and (min-width: 1051px) {
     .main-content .topic :where(p, li, blockquote):not(:has(table, figure, img, svg, pre, .katex-display, .formula-display)):not(:where(table *, figure *)) {

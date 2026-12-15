@@ -246,7 +246,7 @@ test('bookmarks stay usable offline and behave as a responsive library', async f
     await expectNoHorizontalOverflow(page);
 });
 
-test('the mobile Menu button toggles the drawer without a separate close icon', async function ({ page }) {
+test('the mobile Menu button opens the full sheet and tapping the backdrop restores the trigger', async function ({ page }) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/physics.html', { waitUntil: 'domcontentloaded' });
 
@@ -257,8 +257,10 @@ test('the mobile Menu button toggles the drawer without a separate close icon', 
     await expect(page.locator('#sidebar')).toHaveClass(/open/);
     await expect(page.locator('#sidebar')).toBeVisible();
     await expect(page.locator('#closeSidebar')).toHaveCount(0);
-    await expect(mobileMenuButton).toHaveAttribute('aria-expanded', 'true');
-    await mobileMenuButton.click();
+    const opener = page.locator('#expBottomNav [aria-controls="sidebar"]');
+    await expect(opener).toHaveAttribute('aria-expanded', 'true');
+    await expect(opener).toBeHidden();
+    await page.locator('.sidebar-overlay').click({ position: { x: 120, y: 30 } });
     await expect(page.locator('#sidebar')).not.toHaveClass(/open/);
     await expect(mobileMenuButton).toHaveAttribute('aria-expanded', 'false');
     await expect(mobileMenuButton).toBeFocused();

@@ -767,7 +767,9 @@ function openMobileMenu(opener) {
         document.body.classList.add('sidebar-open');
     }
     syncSidebarVisibility(sidebar);
-    const first = [...sidebar.querySelectorAll('button, a[href], input')].find(el => !el.disabled && el.getClientRects().length);
+    // Focusing the mobile search input would open a second sheet immediately.
+    const first = sidebar.querySelector('.nav-link[aria-current="location"]') ||
+        [...sidebar.querySelectorAll('button, a[href]')].find(el => !el.disabled && el.getClientRects().length);
     first?.focus({ preventScroll: true });
     revealCurrentNav(sidebar);
 }
@@ -784,9 +786,24 @@ function revealCurrentNav(sidebar, focusLink = false) {
     const scroller = menu && menu.clientHeight < menu.scrollHeight ? menu : sidebar;
     const rect = link.getBoundingClientRect();
     const offset = rect.top - scroller.getBoundingClientRect().top;
-    const head = scroller === sidebar ? sidebar.querySelector('.sidebar-header')?.offsetHeight || 0 : 0;
+    const head = scroller === sidebar ? sidebar.querySelector('.sidebar-header')?.offsetHeight || 0
+        : parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
     if (offset < head + 24 || offset + rect.height > scroller.clientHeight - 24) {
-        scroller.scrollTop += offset - head - (scroller.clientHeight - head - rect.height) / 2;
+        const middle = Math.max(0, (scroller.clientHeight - head - rect.height) / 2);
+        // Keep the first visible entry whole below the sticky section heading.
+        let space = middle;
+        if (head && scroller === menu) {
+            let tolerance = Math.min(42, middle / 2);
+            for (let row = link.closest('li')?.previousElementSibling; row; row = row.previousElementSibling) {
+                const gap = rect.top - row.getBoundingClientRect().top;
+                if (Math.abs(gap - middle) < tolerance) {
+                    space = gap;
+                    tolerance = Math.abs(gap - middle);
+                }
+                if (gap >= middle) break;
+            }
+        }
+        scroller.scrollTop += offset - head - space;
     }
     if (focusLink) link.focus({ preventScroll: true });
 }
@@ -867,7 +884,7 @@ function initSidebarCollapse() {
         collapseBtn.className = 'sidebar-collapse-btn';
         collapseBtn.title = 'Свернуть меню (горячая клавиша [)';
         collapseBtn.setAttribute('aria-label', 'Свернуть меню навигации');
-        collapseBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
+        collapseBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4H21V20H3ZM9 4V20"/></svg>';
         
         // Вставляем в контейнер кнопок если он уже есть, иначе в хедер
         // (settings.js позже подхватит кнопку в контейнер)
@@ -1027,6 +1044,7 @@ document.addEventListener('keydown', (e) => {
 // ============================================
 
 const COPYABLE_BLOCK_SELECTOR = [
+    'body[data-quiet-blocks] .formula-group',
     '.properties-box',
     '.topic',
     '.definition-box',
@@ -1068,8 +1086,8 @@ function addCopyButtons(root = document) {
         copyBtn.type = 'button';
         copyBtn.className = 'copy-block-btn';
         copyBtn.innerHTML = COPY_ICONS.copy;
-        copyBtn.title = 'Скопировать блок для Word';
-        copyBtn.setAttribute('aria-label', 'Скопировать блок для Word');
+        copyBtn.title = block.classList.contains('formula-group') ? 'Скопировать формулы' : 'Скопировать блок для Word';
+        copyBtn.setAttribute('aria-label', copyBtn.title);
 
         copyBtn.addEventListener('click', async event => {
             event.preventDefault();
@@ -1393,12 +1411,13 @@ function initExpBottomNav() {
     if (!document.getElementById('sidebar')) return; // только страницы с меню
     const isMatcenter = document.body.classList.contains('matcenter-page');
 
+    const icon = shapes => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + shapes + '</svg>';
     const ICONS = {
-        menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
-        search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
-        bm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
-        kc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>',
-        acc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
+        menu: icon('<path d="M3 6h18M3 12h18M3 18h18"/>'),
+        search: icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+        bm: icon('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>'),
+        kc: icon('<path d="M3 6l9-4 9 4-9 5zM6 9v6q6 5 12 0V9M21 6v8"/>'),
+        acc: icon('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>')
     };
 
     function clickById(id) { const el = document.getElementById(id); if (el) el.click(); }

@@ -267,7 +267,8 @@ for (const width of [390, 820]) {
         await page.goto(physicsUrl('entropiya'));
         await expect(current(page)).toHaveAttribute('id', 'entropiya');
         const opener = page.locator('.exp-reader-topic');
-        await expect(opener).toContainText('Энтропия');
+        await expect(opener.locator('.reader-subject')).toHaveText('Физика · 10 класс');
+        await expect(opener).toHaveAccessibleName(/Открыть оглавление.*Энтропия/);
         await opener.click();
         const sidebar = page.locator('#sidebar');
         const entry = sidebar.locator('.nav-link[aria-current="location"]');

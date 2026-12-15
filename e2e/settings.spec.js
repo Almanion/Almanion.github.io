@@ -59,43 +59,97 @@ test('reading style is opt-in, keeps block actions working and restores the orig
     expect(await block.evaluate(el => getComputedStyle(el, '::before').textTransform)).toBe('uppercase');
 });
 
-test('the saved experiment applies to both physics readers and stays out of other subjects', async ({ page }) => {
+test('the saved experiment applies across subject pages', async ({ page }) => {
     await page.evaluate(() => window.AlmanionSettings.update({ quietBlocks: true }));
-    for (const target of ['/physics.html', '/geometry.html', '/physics-10.html']) {
+    for (const target of ['/physics.html', '/geometry.html', '/physics-8.html', '/physics-10.html']) {
         await page.goto(target);
         await page.waitForFunction(() => window.AlmanionSettings?.ready);
         await page.evaluate(() => openSettingsModal());
-        const toggle = page.getByRole('switch', { name: 'Экспериментальный стиль блоков' });
-        if (target === '/geometry.html') {
-            await expect(page.locator('#quietBlocksStyles')).toHaveCount(0);
-            await expect(toggle).toHaveCount(0);
-            await expect(page.locator('body')).not.toHaveAttribute('data-quiet-blocks');
-        } else {
-            await expect(toggle).toBeChecked();
-            await expect(page.locator('body')).toHaveAttribute('data-quiet-blocks', '');
-        }
+        await expect(page.getByRole('switch', { name: 'Экспериментальный стиль блоков' })).toBeChecked();
+        await expect(page.locator('#quietBlocksStyles')).toHaveCount(1);
+        await expect(page.locator('body')).toHaveAttribute('data-quiet-blocks', '');
     }
 });
 
-test('the mobile toolbar names the section until its topic scrolls past', async ({ page }) => {
+test('the toolbar keeps the subject on phones and adds the section or scrolled topic on desktop', async ({ page }) => {
     await page.setViewportSize({ width: 384, height: 824 });
     await page.goto('/physics-10.html#opytnye-obosnovaniya-mkt');
     const topic = page.locator('.exp-reader-current .topic-title');
-    const toolbarTitle = page.locator('.exp-reader-topic');
+    const opener = page.locator('.exp-reader-topic');
+    const subject = opener.locator('.reader-subject');
+    const context = opener.locator('.reader-context');
     await expect(topic).toBeInViewport();
-    const fullTitle = (await topic.innerText()).replace(/\s+/g, ' ').trim();
-    await expect(toolbarTitle).toHaveText(fullTitle);
+    const fullTitle = (await topic.textContent()).replace(/\s+/g, ' ').trim();
+    await expect(subject).toHaveText('Физика · 10 класс');
+    await expect(context).toBeHidden();
     await expect(page.locator('#quietBlocksStyles')).toHaveCount(0);
 
-    await page.evaluate(() => window.AlmanionSettings.update({ quietBlocks: true }));
-    await expect(toolbarTitle).toHaveText('Молекулярная физика');
-    await expect(toolbarTitle).toHaveAccessibleName(/Открыть оглавление.*Молекулярная физика/);
-    await topic.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().bottom + 100, behavior: 'instant' }));
-    await expect(toolbarTitle).toHaveText(fullTitle);
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await expect(toolbarTitle).toHaveText('Молекулярная физика');
+    for (const quietBlocks of [true, false]) {
+        await page.evaluate(value => window.AlmanionSettings.update({ quietBlocks: value }), quietBlocks);
+        await expect(subject).toBeVisible();
+        await expect(opener).toHaveAccessibleName(/Открыть оглавление.*Молекулярная физика/);
+        await page.setViewportSize({ width: 1366, height: 720 });
+        await expect(context).toBeVisible();
+        await expect(context).toHaveText('Молекулярная физика');
+        await topic.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().bottom + 100, behavior: 'instant' }));
+        await expect(context).toHaveText(fullTitle);
+        await page.setViewportSize({ width: 384, height: 824 });
+        await expect(context).toBeHidden();
+        await expect(subject).toBeInViewport();
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await expect(context).toHaveText('Молекулярная физика');
+    }
+});
+
+test('the subject bar and contents stay put while the film derivation switches style', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/physics-10.html#poverkhnostnoe-natyazhenie');
+    const bar = page.locator('.note-reader-controls');
+    const contents = bar.locator('.exp-reader-topic');
+    const sidebar = page.locator('#sidebar');
+    const group = page.locator('[data-note-block="surface-film-derivation"] .formula-group');
+    const formulas = group.locator('annotation[encoding="application/x-tex"]');
+    const copy = group.getByRole('button', { name: 'Скопировать формулы' });
+    await expect(bar.locator('.exp-reader-count')).toHaveText('38 / 42');
+    await expect(bar).toHaveCSS('height', '50px');
+    await expect(page.locator('body')).not.toHaveAttribute('data-quiet-blocks');
+    await expect(copy).toHaveCount(0);
+
+    await contents.click();
+    await expect(sidebar.locator('[aria-current="location"]')).toHaveAttribute('data-reader-number', '1.38');
+    await sidebar.locator('#searchInput').click();
+    await expect(page.locator('#readerSearchDialog #searchInput')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#readerSearchDialog')).toHaveCount(0);
+    await contents.click();
+    await sidebar.locator('#settingsButtonSidebar').click();
+    await page.getByRole('switch', { name: 'Экспериментальный стиль блоков' }).check();
+    await page.locator('#settingsDoneBtn').click();
+    if (await page.locator('#sidebar.open').count()) await page.keyboard.press('Escape');
+    await group.scrollIntoViewIfNeeded();
+    await expect(formulas).toHaveCount(4);
+    const original = await formulas.allTextContents();
+    await expect(copy).toBeVisible();
+    await copy.click();
+    const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+    for (const formula of original) expect(clipboard.replace(/\r\n/g, '\n')).toContain(formula.trim());
+    await expect(contents.locator('.reader-subject')).toHaveText('Физика · 10 класс');
+    await expect(bar).toHaveCSS('height', '50px');
+    await expect.poll(async () => (await bar.boundingBox()).y).toBe(0);
+    await page.setViewportSize({ width: 1366, height: 860 });
+    await expect(bar).toHaveCSS('height', '64px');
+    const diagram = page.locator('[data-note-block="surface-film-derivation"] figure');
+    await expect.poll(async () => {
+        const image = await diagram.boundingBox(), math = await group.boundingBox();
+        return image.x + image.width <= math.x && image.y < math.y + math.height && image.y + image.height > math.y;
+    }).toBe(true);
     await page.evaluate(() => window.AlmanionSettings.update({ quietBlocks: false }));
-    await expect(toolbarTitle).toHaveText(fullTitle);
+    await expect(copy).toHaveCount(0);
+    await expect(group.locator('.formula-box > .copy-block-btn').first()).toBeVisible();
+    expect(await formulas.allTextContents()).toEqual(original);
+    await expect(bar.locator('.exp-reader-count')).toHaveText('38 / 42');
+    await expect(sidebar.locator('[aria-current="location"]')).toHaveAttribute('href', '#poverkhnostnoe-natyazhenie');
 });
 
 test('block filter follows reader width at every scale and viewport', async ({ page }) => {
@@ -285,9 +339,9 @@ for (const width of [390, 1366]) test(`switching note layout preserves reading p
     const id = await topics.nth(3).getAttribute('id');
     await page.evaluate(async id => {
         await document.fonts.ready;
-        const settled = new Promise(resolve => document.addEventListener('scrollend', resolve, { once: true }));
         experimentalReader.goToId(id, { animate: false });
-        await settled;
+        // The fixed header may already be at the top, with no scrollend event.
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     }, id);
     await expect(current).toHaveAttribute('id', id);
     const chrome = () => page.locator('.note-reader-controls, .sidebar-header, .mobile-bottom-nav').evaluateAll(elements =>

@@ -24,10 +24,9 @@
         .reminder-box, .exercise-box, .properties-box, .system-box) {
         background: transparent !important;
         border: 0 !important;
-        border-inline-start: 2px solid color-mix(in srgb, var(--reading-ink) 38%, var(--exp-border)) !important;
         border-radius: 0 !important;
         box-shadow: none !important;
-        padding: 0 0 .25rem clamp(.68rem, 2vw, 1rem) !important;
+        padding: 0 !important;
     }
     html body.experimental[data-quiet-blocks] .main-content :is(.definition-box, .formula-box, .formula-group, .theorem-box, .lemma-box,
         .statement-box, .corollary-box, .proof-box, .derivation-box, .example-box, .experiment-box, .remark-box,
@@ -123,3 +122,326 @@
     }
 }
 @media print { #noteBlockActions { display: none !important; } }
+
+/* Editorial layout. The source order, image viewer and math nodes stay intact. */
+@media screen {
+    body.reader-page[data-quiet-blocks] .main-content {
+        background: var(--exp-surface);
+        color: var(--reader-ink);
+        --block-gap: 28px;
+        --figure-gap: 36px;
+        --block-heading: 23px;
+        --derivation-heading: 29px;
+    }
+    body.reader-page[data-quiet-blocks] .main-content > .note-reader-controls { margin-bottom: 0; }
+    html body.reader-page[data-quiet-blocks] .main-content .content-section > .topic[aria-hidden=false] {
+        container-type: inline-size;
+        width: min(94%, 890px);
+        padding: 36px 0 !important;
+        margin-inline: auto;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0;
+        color: var(--reader-ink);
+        font: 17.5px/1.6 var(--reader-font);
+    }
+    body.reader-page[data-quiet-blocks] .main-content .topic > .topic-title {
+        display: block;
+        margin: 0 0 34px !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        color: var(--reader-ink);
+        font: 700 38px/1.25 var(--reader-font);
+        border: 0 !important;
+        letter-spacing: -.037em;
+        text-wrap: pretty;
+    }
+    .reader-page[data-quiet-blocks] .reader-topic-number {
+        color: var(--reader-link);
+        margin-right: .15em;
+        font-size: .83em;
+        font-weight: 600;
+        letter-spacing: -.025em;
+    }
+    .reader-page[data-quiet-blocks] .main-content .topic p {
+        font: inherit;
+        line-height: 1.6;
+        text-wrap: pretty;
+        margin-block: 13px 0;
+    }
+    .reader-page[data-quiet-blocks] .main-content .topic p .katex { font-size: 1.04em; }
+    .reader-page[data-quiet-blocks] .main-content .topic > :is(.experiment-box, .properties-box, .derivation-box,
+        .definition-box, .example-box, .theorem-box, .proof-box, .remark-box, .statement-box, .exercise-box,
+        .corollary-box, .reminder-box, .lemma-box, .system-box) {
+        min-width: 0;
+        margin-block: 0 var(--block-gap) !important;
+        display: flow-root;
+        position: relative;
+    }
+    .reader-page[data-quiet-blocks] .main-content .topic > :is(.experiment-box, .properties-box, .derivation-box,
+        .definition-box, .example-box, .theorem-box, .proof-box, .remark-box, .statement-box, .exercise-box,
+        .corollary-box, .reminder-box, .lemma-box, .system-box):not(.topic-title + *) {
+        margin-top: calc(2 * var(--block-gap) + 1px) !important;
+    }
+    .reader-page[data-quiet-blocks] .main-content .topic > :is(.experiment-box, .properties-box, .derivation-box,
+        .definition-box, .example-box, .theorem-box, .proof-box, .remark-box, .statement-box, .exercise-box,
+        .corollary-box, .reminder-box, .lemma-box, .system-box):not(.topic-title + *)::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 calc(100% + var(--block-gap));
+        border-top: 1px solid var(--reader-rule);
+        pointer-events: none;
+    }
+    .reader-page[data-quiet-blocks] .main-content .topic > .derivation-box + p {
+        padding-top: calc(var(--block-gap) * .8);
+        border-top: 1px solid var(--reader-rule);
+        max-inline-size: 100%;
+    }
+    .reader-page[data-quiet-blocks] .main-content .constructor-note-image {
+        margin: 18px auto;
+        width: 100%;
+        min-width: 0;
+    }
+    .reader-page[data-quiet-blocks] .main-content .constructor-note-image > img {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+        height: auto;
+        margin-inline: auto;
+        border: 0;
+        box-shadow: none;
+        background: none;
+    }
+    .reader-page[data-quiet-blocks] .main-content .constructor-note-image > figcaption {
+        max-width: 360px;
+        margin: 10px auto 0;
+        color: var(--reader-dim);
+        font: 14px/1.5 var(--reader-font);
+        text-align: center;
+        text-wrap: balance;
+    }
+    .reader-page[data-quiet-blocks] .topic .experiment-box > p { max-inline-size: 76ch; }
+    html body.reader-page[data-quiet-blocks] .main-content .constructor-topic > :is(.experiment-box,.properties-box):has(> strong:first-child + :is(p,figure))::before {
+        display: none;
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .constructor-topic > :is(.experiment-box,.properties-box) > strong:first-child:has(+ :is(p,figure)) {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-sizing: border-box;
+        padding: 0 calc(2 * var(--reading-action-size)) 0 0;
+        min-height: 34px;
+        margin: 0 0 15px;
+        color: var(--reader-ink);
+        font: 650 var(--block-heading)/1.28 var(--reader-font);
+        letter-spacing: -.02em;
+        text-wrap: pretty;
+    }
+    .reader-page[data-quiet-blocks] .constructor-topic > .experiment-box {
+        --reader-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 3H16M10 3V10L4 19Q3 21 6 21H18Q21 21 20 19L14 10V3M8 14H16' stroke='black' fill='none' stroke-linecap='round' stroke-width='1.7'/%3E%3C/svg%3E");
+        --symbol-color: var(--t-experiment);
+    }
+    .reader-page[data-quiet-blocks] .constructor-topic > .properties-box {
+        --reader-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5' stroke='black' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E");
+        --symbol-color: var(--t-properties);
+    }
+    .reader-page.exp-prism:not(.exp-dark)[data-quiet-blocks] .constructor-topic > .properties-box { --symbol-color: #087c77; }
+    .reader-page.exp-prism:not(.exp-dark)[data-quiet-blocks] .constructor-topic > .experiment-box { --symbol-color: #7454c2; }
+    .reader-page[data-quiet-blocks] .constructor-topic > :is(.experiment-box,.properties-box) > strong:first-child:has(+ :is(p,figure))::before {
+        content: "";
+        flex: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--symbol-color) 10%, var(--exp-surface));
+    }
+    .reader-page[data-quiet-blocks] .constructor-topic > :is(.experiment-box,.properties-box) > strong:first-child:has(+ :is(p,figure))::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 34px;
+        height: 34px;
+        background: var(--symbol-color);
+        mask: var(--reader-symbol) center / 21px 21px no-repeat;
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .constructor-topic > .derivation-box::before {
+        min-height: 0;
+        margin: 0 0 6px !important;
+        font: 650 14px/1.5 var(--reader-font) !important;
+        color: var(--reader-link);
+        padding: 0;
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .constructor-topic > .derivation-box:has(> .derivation-content > strong:first-child) > :is(.bookmark-btn, .personal-note-btn) {
+        top: 25px !important;
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .constructor-topic > .derivation-box > .derivation-content > strong:first-child {
+        display: block;
+        margin: 0 0 15px;
+        padding: 0 calc(2 * var(--reading-action-size)) 0 0;
+        min-height: var(--reading-action-size);
+        color: var(--reader-ink);
+        font: 650 var(--derivation-heading)/1.28 var(--reader-font);
+        letter-spacing: -.02em;
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .constructor-topic .derivation-content.show { margin: 0 !important; padding: 0 !important; border: 0; }
+    .reader-page[data-quiet-blocks] .constructor-topic .derivation-content > strong:first-child + br { display: none; }
+    .reader-page[data-quiet-blocks] .constructor-topic .derivation-content > p { margin-block: 18px; }
+    .reader-page[data-quiet-blocks] .constructor-topic .derivation-content > strong:first-child + figure { max-width: 390px; }
+}
+
+
+@media screen {
+    html body.reader-page[data-quiet-blocks] .main-content .topic .formula-group {
+        position: relative;
+        margin: 18px 0 0 !important;
+        padding: 8px 20px 16px !important;
+        border-radius: 13px !important;
+        background: color-mix(in srgb, var(--reader-link) 6%, var(--exp-surface)) !important;
+        min-width: 0;
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .topic .formula-group::before {
+        display: block;
+        max-width: calc(100% - 115px);
+        font: 600 14px/1.35 var(--reader-font) !important;
+        padding: 0;
+        color: var(--reader-link);
+        margin: 0 !important;
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .topic .formula-group > .formula-box {
+        margin: 9px 0 0;
+        padding: 0;
+        min-width: 0;
+        background: none;
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .topic .formula-group > .formula-box:not(:has(~ .formula-box)) {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-radius: 0;
+        border-top: 1px solid color-mix(in srgb, var(--reader-link) 17%, transparent);
+        color: var(--reader-link);
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .topic .formula-group > .copy-block-btn {
+        display: flex !important;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        top: 8px !important;
+        right: 15px !important;
+        width: auto !important;
+        min-width: 44px;
+        padding-inline: 5px !important;
+        opacity: 1;
+        visibility: visible;
+        background: none;
+        color: var(--reader-dim);
+        font: 500 13px/1.25 var(--reader-font);
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .formula-group > .formula-box:not(:has(~ .formula-box)) .katex { color: var(--reader-link) !important; }
+    .reader-page[data-quiet-blocks] .formula-group > .copy-block-btn::after { content: "Скопировать"; }
+    .reader-page[data-quiet-blocks] .formula-group > .copy-block-btn.is-copied::after { content: "Скопировано"; }
+    .reader-page[data-quiet-blocks] .formula-group > .copy-block-btn.is-error::after { content: "Ошибка"; }
+    html body.reader-page[data-quiet-blocks] .main-content .formula-group[data-copy-ready] > .formula-box > .copy-block-btn,
+    html body.reader-page[data-quiet-blocks] .main-content .constructor-topic .derivation-content > .formula-box:not(.has-bookmark-action)::before {
+        display: none !important;
+    }
+    .reader-page[data-quiet-blocks] .main-content .constructor-topic .derivation-content > .formula-box:not(.has-bookmark-action) {
+        margin: 9px 0 !important;
+        padding-inline: var(--reading-action-size) !important;
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .topic .formula-box .katex-display {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow-x: auto;
+        max-width: 100%;
+        scrollbar-width: thin;
+    }
+    .reader-page[data-quiet-blocks] .main-content .topic .formula-box .katex-display > .katex {
+        font-size: 1.13em;
+        padding-block: 2px;
+    }
+
+    /* Use the actual space left after the navigation rail and reading zoom. */
+    @container (min-width: 740px) {
+        body.reader-page[data-quiet-blocks] .main-content .constructor-topic > :is(.properties-box,.experiment-box):has(> strong:first-child + p + figure + p):not(:has(> figure ~ figure)),
+        body.reader-page[data-quiet-blocks] .main-content .constructor-topic > .derivation-box > .derivation-content.show:has(> strong:first-child + figure + .formula-box + p + .formula-group):not(:has(> figure ~ figure)) {
+            display: grid;
+            grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+            column-gap: var(--figure-gap);
+            align-items: start;
+            grid-template-rows: auto auto auto 1fr;
+        }
+        .reader-page[data-quiet-blocks] .constructor-topic > :is(.properties-box,.experiment-box) > strong:first-child {
+            grid-column: 1 / -1;
+        }
+        .reader-page[data-quiet-blocks] .constructor-topic > :is(.properties-box,.experiment-box):has(> strong:first-child + p + figure + p) > figure:only-of-type {
+            grid-column: 2;
+            grid-row: 2 / span 3;
+            margin: 3px 0 0 !important;
+        }
+        .reader-page[data-quiet-blocks] .main-content .constructor-topic > :is(.properties-box,.experiment-box) > strong:first-child + p { margin-top: 0; }
+        body.reader-page[data-quiet-blocks] .main-content .constructor-topic > .derivation-box > .derivation-content.show:has(> strong:first-child + figure + .formula-box + p + .formula-group):not(:has(> figure ~ figure)) {
+            grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+        }
+        .reader-page[data-quiet-blocks] .constructor-topic .derivation-content > strong:first-child { grid-column: 1 / -1; }
+        .reader-page[data-quiet-blocks] .constructor-topic .derivation-content > strong:first-child + figure:only-of-type:has(+ .formula-box + p + .formula-group) {
+            grid-column: 1;
+            grid-row: 2 / span 3;
+            margin: 44px 0 0;
+        }
+        .reader-page[data-quiet-blocks] .main-content .constructor-topic .derivation-content > figure:only-of-type + .formula-box:has(+ p + .formula-group) { margin: 9px 0 0 !important; }
+        .reader-page[data-quiet-blocks] .main-content .constructor-topic .derivation-content > figure:only-of-type + .formula-box + p:has(+ .formula-group) { margin: 18px 0 0; }
+    }
+}
+@media screen and (max-width: 768px) {
+    body.reader-page[data-quiet-blocks] .main-content {
+        --block-gap: 20px;
+        --block-heading: 19px;
+        --derivation-heading: 19px;
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .content-section > .topic[aria-hidden=false] {
+        width: 100%;
+        padding: 21px 18px !important;
+        font-size: 16px;
+    }
+    .reader-page[data-quiet-blocks] .main-content .constructor-topic > :is(.experiment-box, .properties-box) > strong:first-child + p { margin-top: 0; }
+    .reader-page[data-quiet-blocks] .main-content .topic[data-reader-section]::before {
+        content: attr(data-reader-section);
+        display: block;
+        color: var(--reader-dim);
+        font: 500 13px/1.5 var(--reader-font);
+        margin: 0 0 5px;
+    }
+    body.reader-page[data-quiet-blocks] .main-content .topic > .topic-title {
+        font-size: 23.5px;
+        margin-bottom: 20px !important;
+    }
+    html body.reader-page[data-quiet-blocks] .main-content .constructor-topic > :is(.experiment-box,.properties-box) > strong:first-child:has(+ :is(p,figure)) {
+        gap: 9px;
+        margin-bottom: 11px;
+        min-height: 29px;
+    }
+    .reader-page[data-quiet-blocks] .constructor-topic > :is(.experiment-box,.properties-box) > strong:first-child:has(+ :is(p,figure))::before,
+    .reader-page[data-quiet-blocks] .constructor-topic > :is(.experiment-box,.properties-box) > strong:first-child:has(+ :is(p,figure))::after {
+        width: 29px;
+        height: 29px;
+        mask-size: 18px;
+        border-radius: 8px;
+    }
+    .reader-page[data-quiet-blocks] .main-content .topic .constructor-note-image { margin-block: 12px; }
+    .reader-page[data-quiet-blocks] .main-content .topic .constructor-note-image > figcaption { font-size: 13px; margin-top: 6px; }
+    .reader-page[data-quiet-blocks] .main-content .topic .derivation-content > strong:first-child + figure { max-width: 264px; }
+    .reader-page[data-quiet-blocks] .main-content .topic .derivation-content > p { margin: 12px 0; }
+    html body.reader-page[data-quiet-blocks] .main-content .constructor-topic > .derivation-box::before { font-size: 13px !important; }
+    html body.reader-page[data-quiet-blocks] .main-content .topic .formula-group { padding: 0 12px 13px !important; margin: 12px -4px 0 !important; max-width: none; }
+    html body.reader-page[data-quiet-blocks] .main-content .topic .formula-group > .copy-block-btn { right: 7px !important; top: 0 !important; }
+    html body.reader-page[data-quiet-blocks] .main-content .topic .formula-group > .formula-box { margin-top: 3px; }
+    html body.reader-page[data-quiet-blocks] .main-content .topic .formula-group > .formula-box:not(:has(~ .formula-box)) { margin-top: 12px; padding-top: 12px; }
+    .reader-page[data-quiet-blocks] .main-content .topic .formula-group .katex-display > .katex { font-size: 1.12em; }
+}
+@media screen and (max-width: 359px) {
+    .reader-page[data-quiet-blocks] .main-content .topic .formula-group .katex-display > .katex { font-size: 1.02em; }
+}

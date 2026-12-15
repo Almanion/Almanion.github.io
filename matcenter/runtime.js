@@ -4,7 +4,7 @@
     const sources = Object.freeze({
         hints: 'matcenter/70-hints.js?v=20260911-2',
         print: 'matcenter/75-print.js?v=20261129-1',
-        settings: 'settings.js?v=20261214-2',
+        settings: 'settings.js?v=20261215-1',
         analytics: 'firebase-analytics.js?v=20261009-4',
         newyear: 'newyear.js?v=20261210-home'
     });
