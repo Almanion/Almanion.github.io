@@ -91,13 +91,17 @@ test('physics study guide keeps experiments, definitions and derivations indepen
         return {
             covered: new Set(cards.map(card => card.topicId)).size,
             unique: new Set(cards.map(card => card.id)).size === cards.length,
-            complete: cards.every(card => card.term && card.backHTML && !card.term.includes('\\(')),
+            complete: cards.every(card => card.term && card.backHTML && !card.term.includes('\\(') && !card.term.includes('\\boxed{')),
+            laws: cards.filter(card => card.kind === 'formula' && card.topicId === 'study-p6b').map(card => card.term),
             experiments: cards.filter(card => card.kind === 'experiment').length,
             definitions: cards.filter(card => card.kind === 'definition').length,
             figures: cards.filter(card => card.kind !== 'formula').reduce((n, card) => n + (card.backHTML.match(/<figure/g) || []).length, 0)
         };
     });
-    expect(stats).toEqual({ covered: 57, unique: true, complete: true, experiments: 37, definitions: 137, figures: 48 });
+    expect(stats).toEqual({
+        covered: 57, unique: true, complete: true, experiments: 37, definitions: 137, figures: 48,
+        laws: ['Закон Дальтона', 'Закон Бойля — Мариотта', 'Закон Гей-Люссака', 'Закон Шарля'],
+    });
     for (const kind of ['definition', 'formula', 'derivation']) {
         await page.locator('#kcPrimaryTypeList [data-kind="' + kind + '"]').click();
     }
