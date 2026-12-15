@@ -48,7 +48,7 @@ test('physics study guide keeps the original wording of the course definitions a
             }
         }
         checkNamed(senior, [
-            'polozheniya-mkt-list', 'zakon-kratnyh-otnosheniy', 'zakon-avogadro', 'avogadro-law',
+            'polozheniya-mkt-list', 'teplovoe-dvizhenie-states', 'zakon-kratnyh-otnosheniy', 'zakon-avogadro', 'avogadro-law',
             'zakon-daltona-definition', 'boyle-mariotte-law', 'gay-lussac-law', 'charles-law',
             'thermo-postulates', 'thermo-equipartition', 'thermo-first-law', 'thermo-second-law-clausius',
             'thermo-second-law-thomson', 'thermo-carnot-first-theorem', 'thermo-carnot-second-theorem',
@@ -60,10 +60,20 @@ test('physics study guide keeps the original wording of the course definitions a
             'p8-teplovoy-balans-6', 'p8-teplovoy-balans-9', 'p8-teplovoy-balans-11', 'p8-teploprovodnost-1',
             'p8-teploprovodnost-7', 'p8-teploprovodnost-9', 'p8-konvektsiya-1', 'p8-izluchenie-1',
             'p8-par-1', 'p8-par-3', 'p8-par-6', 'p8-par-12', 'p8-par-15', 'p8-vlazhnost-1',
-            'p8-vlazhnost-2', 'p8-teplovoy-dvigatel-8',
+            'p8-par-centry', 'p8-par-mehanizm', 'p8-vlazhnost-2', 'p8-vlazhnost-nasyschenie', 'p8-teplovoy-dvigatel-8',
             ...[2, 4, 6, 45, 48, 49, 69, 70, 81, 84, 93, 95, 96, 99, 101, 102, 106, 108, 110, 126, 128, 135]
                 .map(n => 'p8-term-' + n),
         ]);
+        // These sentences are part of longer explanations in the course.
+        for (const [id, sentence] of [
+            ['vdw-gas-and-vapour', 'Под газом понимают газообразное состояние, которое не может сконденсироваться.'],
+            ['vdw-gas-and-vapour', 'Под паром понимают газ, который может сконденсироваться.'],
+            ['thermo-clausius-inequality', 'Для обратимого цикла получается равенство, для необратимого — строгое неравенство.'],
+        ]) {
+            const source = senior.querySelector('[data-note-block="' + id + '"]');
+            const text = normalized(sentence);
+            if (!source || !normalized(source.textContent).includes(text) || !answers.includes(text)) missing.push(sentence);
+        }
         const macro = guide.querySelector('[data-note-block="study-p2-block-3"]');
         const original = senior.querySelector('[data-note-block="macroscopic-system"]');
         return { missing, count: definitions.length, macro: normalized(macro.textContent) === normalized(original.textContent) };
