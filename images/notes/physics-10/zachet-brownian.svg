@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="160" viewBox="0 0 600 160" font-family="Arial,sans-serif" font-size="15" fill="#192d44">
+  <rect x="46" y="4" width="508" height="120" stroke="#99b8c2" fill="none" stroke-width="1.5"/>
+  <polyline stroke="#007f83" stroke-width="2.5" fill="none" points="80,92 141,58 197,100 259,28 317,54 343,18 433,83 509,43"/>
+  <g fill="#007f83"><circle cx="80" cy="92" r="3.7"/><circle cx="141" cy="58" r="3.7"/><circle cx="197" cy="100" r="3.7"/><circle cx="259" cy="28" r="3.7"/><circle cx="317" cy="54" r="3.7"/><circle cx="343" cy="18" r="3.7"/><circle cx="433" cy="83" r="3.7"/><circle cx="509" cy="43" r="3.7"/></g>
+  <g text-anchor="middle"><text x="80" y="109">0</text><text x="141" y="75">1</text><text x="197" y="117">2</text><text x="259" y="45">3</text><text x="317" y="71">4</text><text x="343" y="35">5</text><text x="433" y="100">6</text><text x="509" y="60">7</text>
+    <text x="300" y="148">Отметки сделаны через равные интервалы времени</text>
+  </g>
+</svg>

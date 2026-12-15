@@ -25,3 +25,5 @@ literature/oblomov/index.html text eol=lf whitespace=-blank-at-eol
 /games/signal-frontier/assets/menu/*.webp -text
 /game-source/signal-frontier/**/*.png -text
 /game-source/signal-frontier/**/*.zip -text
+
+/physics-zachet*.pdf binary
