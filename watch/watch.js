@@ -74,6 +74,7 @@
     function navigateBack() {
         const [view, id] = route();
         if (view === 'read') go('#topics/' + encodeURIComponent(id));
+        else if (view === 'learn') go((route()[2] ? '#learn/' : '#topics/') + encodeURIComponent(id));
         else if (view === 'topics') go('#home');
         else if (view === 'settings' || view === 'media') go(returnTo);
         else go('#home');
@@ -139,6 +140,7 @@
     function screen(title, reading) {
         reader?.observer?.disconnect(); reader?.loader?.disconnect(); reader = null; swipe = null;
         document.body.dataset.pairing = 'false';
+        document.body.classList.remove('watch-study');
         heading.textContent = title; back.hidden = route()[0] === 'home'; controls.hidden = !reading; document.body.dataset.reading = String(!!reading); main.replaceChildren();
     }
     function home() {
@@ -147,7 +149,7 @@
         const last = preferences.last;
         if (last && catalogue.subjects.some(item => item.id === last.id)) main.append(link('Продолжить', readHash(last.id, last.topic, last.index), last.title));
         main.append(link('Избранное','#favorites'));
-        const order = ['physics-8','physics-10','physics','math','geometry','chemistry','russian-ege','chemistry-10','literature-10'];
+        const order = ['physics-8','physics-10','physics-zachet','physics','math','geometry','chemistry','russian-ege','chemistry-10','literature-10'];
         for (const item of catalogue.subjects.filter(item => !item.extra && item.grades.includes(preferences.grade)).sort((a,b) => order.indexOf(a.id) - order.indexOf(b.id))) main.append(link(item.title.replace(/\s*[·|]\s*.*/, ''), '#topics/' + item.id));
         main.append(element('p', 'Дополнительно', 'watch-heading'));
         for (const item of catalogue.subjects.filter(item => item.extra)) main.append(link(item.title, '#topics/' + item.id));
@@ -157,26 +159,124 @@
         const full = element('a', 'Обычная версия', 'watch-home-link'); full.href = '../index.html'; main.append(full);
     }
     function grades() { screen('Класс'); for (const grade of gradesAvailable) button(grade + ' класс', () => { preferences.grade = grade; save(); go('#home'); }, main).className = 'watch-link'; }
+    function studyTabs(data, learning) {
+        document.body.classList.add('watch-study');
+        const tabs = element('nav', undefined, 'watch-modes');
+        tabs.setAttribute('aria-label','Режим зачёта');
+        tabs.append(link('Читать','#topics/' + data.id),link('Учить','#learn/' + data.id));
+        tabs.children[learning ? 1 : 0].setAttribute('aria-current','page');
+        main.append(tabs);
+    }
     function topicList(data) {
         screen(data.title.replace(/\s*[·|]\s*.*/, ''));
+        if (data.studyGuide) studyTabs(data, false);
         const input = element('input', undefined, 'watch-search'); input.type = 'search'; input.placeholder = 'Раздел или термин'; input.setAttribute('aria-label', 'Поиск раздела или термина');
-        const list = element('div'); main.append(input); filterButtons(main,show); main.append(list);
+        const list = element('div'); main.append(input);
+        const filters = filterButtons(main,show);
+        main.append(list);
+        if (data.studyGuide && !preferences.favoritesOnly) main.append(filters);
         function show() {
             const q = input.value.trim().toLocaleLowerCase().replace(/ё/g,'е'); let count = 0, group = '';
             const records = favorites();
             list.replaceChildren();
+            let section = list;
             for (const topic of data.topics) {
                 const matches = value => value.toLocaleLowerCase().replace(/ё/g,'е').includes(q);
                 const indexes = (topic.ids || []).flatMap((id,index) => isFavorite(data.id,id,records) ? [index] : []);
                 if (preferences.favoritesOnly && !indexes.length) continue;
                 const hit = q && topic.terms?.find(item => matches(item.term) && (!preferences.favoritesOnly || indexes.includes(item.index)));
                 if (q && !matches(topic.title + ' ' + topic.group) && !hit) continue;
-                if (topic.group && group !== topic.group) { group = topic.group; list.append(element('p', group, 'watch-heading')); }
-                list.append(link(topic.title, readHash(data.id, topic.id, hit ? hit.index : preferences.favoritesOnly ? indexes[0] : 0), hit ? hit.term : undefined)); count++;
+                if (topic.group && group !== topic.group) {
+                    group = topic.group;
+                    if (data.studyGuide && !q && !preferences.favoritesOnly) {
+                        section = element('details', undefined, 'watch-chapter');
+                        section.open = active?.data.id === data.id && active.topic.group === group;
+                        section.append(element('summary', group.replace(/^\d+\.\s*/, '')));
+                        list.append(section);
+                    } else list.append(element('p', group, 'watch-heading'));
+                }
+                section.append(link(topic.title, readHash(data.id, topic.id, hit ? hit.index : preferences.favoritesOnly ? indexes[0] : 0), hit ? hit.term : undefined)); count++;
             }
             if (!count) list.append(note(q ? 'Не найдено' : preferences.favoritesOnly ? 'Избранных блоков пока нет' : 'Не найдено'));
         }
         input.addEventListener('input', show); show();
+    }
+    // A short, device-local self-test. No changes to the full reader's spaced repetition history.
+    const decks = {definition:'Определения и законы', formula:'Формулы', experiment:'Опыты', derivation:'Выводы и доказательства'};
+    let studyReturn;
+    function studyDeck(data, kind) {
+        const cards = new Map(), key = data.id + '/' + kind;
+        for (const topic of data.topics) for (const card of topic.cards) {
+            if (card.kind !== kind) continue;
+            const id = topic.ids[card.index] + (kind === 'formula' ? '/' + card.formula : '');
+            cards.set(id,{...card,topic});
+        }
+        const saved = preferences.study?.[key];
+        const queue = Array.isArray(saved) ? saved.filter(id => cards.has(id)) : [...cards.keys()];
+        return {key, cards, queue, progress:(cards.size - queue.length) + ' / ' + cards.size};
+    }
+    async function learn(data, kind, token) {
+        if (!data.studyGuide) return go('#topics/' + data.id, true);
+        if (!Object.hasOwn(decks,kind)) {
+            screen(data.title);
+            studyTabs(data,true);
+            for (const [type,label] of Object.entries(decks)) {
+                const deck = studyDeck(data,type);
+                if (deck.cards.size) main.append(link(label,'#learn/' + data.id + '/' + type,deck.progress));
+            }
+            return;
+        }
+        const {key,cards,queue,progress} = studyDeck(data,kind);
+        screen(TYPES[kind]);
+        document.body.classList.add('watch-study');
+        media = [];
+        main.append(element('p',progress,'watch-counter'));
+        const menu = link('К разделам','#learn/' + data.id);
+        if (!queue.length) {
+            main.append(note('Все карточки пройдены'));
+            button('Начать заново',() => { delete preferences.study[key]; save(); render(); },main).className = 'watch-link';
+            main.append(menu);
+            return;
+        }
+        const {topic,index,title,formula} = cards.get(queue[0]);
+        const block = await blockAt(data,topic,index);
+        if (token !== generation) return;
+        const template = document.createElement('template');
+        template.innerHTML = block.html;
+        const restore = studyReturn?.hash === location.hash ? studyReturn : null;
+        studyReturn = null;
+        const state = {token, study:true, shown:!!restore?.shown};
+        const html = !state.shown ? Array.from(template.content.querySelectorAll('[data-kc-setup]'), node => node.outerHTML).join('')
+            : kind === 'formula' ? template.content.querySelectorAll('.formula-box,.guide-math')[formula].outerHTML : block.html;
+        const card = cleanContent(html,data);
+        if (card.firstElementChild) card.firstElementChild.removeAttribute('data-watch-type');
+        if (!state.shown || kind === 'formula') card.prepend(element('h1',title,'watch-topic'));
+        main.append(card);
+        await typeset(card,state);
+        if (token !== generation) return;
+        enhanceGraphics(card,state);
+        if (!state.shown) {
+            button('Показать ответ',() => {
+                studyReturn = {hash:location.hash,shown:true,top:0};
+                render();
+            },main).className = 'watch-link watch-reveal';
+        } else {
+            const row = element('div',undefined,'watch-grid watch-rating');
+            function rate(again) {
+                if (token !== generation) return;
+                const id = queue.shift();
+                if (again) queue.push(id);
+                preferences.study ||= {};
+                preferences.study[key] = queue;
+                save(); render();
+            }
+            button('Снова',() => rate(true),row);
+            button('Знаю',() => rate(false),row);
+            main.append(row,link('К теме',readHash(data.id,topic.id,index)),menu);
+        }
+        if (restore?.top) requestAnimationFrame(() => {
+            if (token === generation) window.scrollTo(0,restore.top);
+        });
     }
     function favoritesView() {
         screen('Избранное');
@@ -206,8 +306,10 @@
         }
         card.innerHTML = window.AlmanionSafeHtml.sanitize(template.innerHTML);
         for (const node of card.querySelectorAll('a[href]')) {
-            const url = new URL(node.href), subject = catalogue.subjects.find(item => url.origin === location.origin && url.pathname === '/' + item.page);
-            if (subject) node.href = '#topics/' + subject.id;
+            const url = new URL(node.href);
+            if (url.origin !== location.origin && !(data.studyGuide && url.origin === 'https://almanion.github.io')) continue;
+            const subject = catalogue.subjects.find(item => url.pathname === '/' + item.page);
+            if (subject) node.href = data.studyGuide && url.hash ? readHash(subject.id,url.hash.slice(1),0) : '#topics/' + subject.id;
         }
         labelTypes(card); return card;
     }
@@ -258,6 +360,7 @@
         if (indexes.length && !indexes.includes(index)) index = indexes.find(value => value >= index) ?? indexes[0];
         if (token !== generation) return;
         screen(data.title.replace(/\s*[·|]\s*.*/, ''),true); back.hidden = true; media = [];
+        document.body.classList.toggle('watch-study', !!data.studyGuide);
         active = {data,topic,index,block:null};
         const titleRow = element('div',undefined,'watch-reader-heading'), titles = element('div');
         const counter = element('p','', 'watch-counter'); titles.append(element('h1',topic.title,'watch-topic-heading'),counter); titleRow.append(titles);
@@ -301,6 +404,7 @@
                 if (state !== reader || state.token !== generation) return;
                 const node = element('article',undefined,'watch-block'); node.dataset.index = index; node.dataset.blockId = block.id;
                 node.setAttribute('aria-label','Блок ' + (index + 1));
+                if (block.subheading) node.append(element('h2',block.subheading,'watch-topic'));
                 const tools = element('div',undefined,'watch-block-heading');
                 if (TYPES[block.type]) { const label = element('p',TYPES[block.type],'watch-type'); label.dataset.kind = block.type; tools.append(label); }
                 favoriteButton(tools,{data:state.data,topic:state.topic,index,block},true); node.append(tools);
@@ -320,6 +424,39 @@
         if (state === reader && state.token === generation && state.ready && !state.sentinel.hidden && !state.sentinel.querySelector('button') && state.sentinel.getBoundingClientRect().top < innerHeight + 120) requestAnimationFrame(() => appendBlocks(state));
         return true;
     }
+    // Stack complete expressions separated by explicit TeX spacing. Preserve
+    // the original annotation and MathML, even when the visible rows change.
+    function stackStudyMath(display) {
+        const tex = display.querySelector('annotation')?.textContent || '';
+        if (!/\\q?quad\b/.test(tex) || tex.includes('\\begin{') || display.scrollWidth <= display.clientWidth) return;
+        const rows = tex.replace(/\\quad\\Rightarrow\\quad/g,'\\quad\\Rightarrow ').split(/\\q?quad\b\s*/);
+        const holder = element('span');
+        try {
+            window.katex.render('\\begin{gathered}' + rows.join('\\\\[5pt]') + '\\end{gathered}',holder,{displayMode:true,output:'html',trust:false});
+            const visual = holder.querySelector('.katex-html');
+            visual.setAttribute('aria-hidden','true');
+            display.querySelector('.katex-html').replaceWith(visual);
+        } catch (_) { /* Keep the scrollable original if a group cannot be separated. */ }
+    }
+    async function typeset(card,state) {
+        if (!/\\\(|\\\[|\$\$/.test(card.textContent)) return;
+        try {
+            if (state.mathFailed) throw new Error('Math unavailable');
+            await loadMath();
+            if (state.token !== generation) return;
+            window.renderMathInElement(card, { throwOnError:false, trust:false, delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}] });
+            if (state.study || state.data.studyGuide) card.querySelectorAll('.katex-display').forEach(stackStudyMath);
+        } catch (_) {
+            if (state.token !== generation) return;
+            state.mathFailed = true;
+            card.append(note('Формулы пока в текстовом виде'));
+            button('Повторить формулы', () => {
+                if (state.study) studyReturn = {hash:location.hash,shown:state.shown,top:scrollY};
+                else rememberScroll();
+                render();
+            },card).className = 'watch-magnify';
+        }
+    }
     async function enhanceCard(card,state,index) {
         const {block} = state.rows.get(index);
         const primary = card.firstElementChild;
@@ -327,11 +464,7 @@
             if (block.type === 'experiment') primary.setAttribute('data-experiment','');
             primary.classList.remove(block.type + '-box'); primary.removeAttribute('data-watch-type');
         }
-        if (/\\\(|\\\[|\$\$/.test(card.textContent)) {
-            try { if (state.mathFailed) throw new Error('Math unavailable'); await loadMath(); if (state !== reader || state.token !== generation) return;
-                window.renderMathInElement(card, { throwOnError:false, trust:false, delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}] });
-            } catch (_) { if (state === reader && state.token === generation) { state.mathFailed = true; card.append(note('Формулы пока в текстовом виде')); button('Повторить формулы', () => { rememberScroll(); render(); },card).className = 'watch-magnify'; } }
-        }
+        await typeset(card,state);
         if (state !== reader || state.token !== generation) return;
         enhanceGraphics(card,state,index);
         for (const experiment of card.querySelectorAll('.experiment-box,[data-experiment]')) {
@@ -349,7 +482,15 @@
             media.push(node);
             if (node.matches('table,.katex-display')) { const wrap = element('div', undefined, 'watch-scroll'); node.before(wrap); wrap.append(node); }
             const enlarge = element('button', node.matches('img,svg') ? 'Увеличить рисунок' : 'Увеличить'); enlarge.type = 'button'; enlarge.className = 'watch-magnify';
-            enlarge.addEventListener('click', () => { selectBlock(index); returnTo = readHash(state.data.id,state.topic.id,index); rememberScroll(); go('#media/' + media.indexOf(node)); });
+            enlarge.addEventListener('click', () => {
+                if (state.study) {
+                    returnTo = location.hash;
+                    studyReturn = {hash:returnTo,shown:state.shown,top:scrollY};
+                } else {
+                    selectBlock(index); returnTo = readHash(state.data.id,state.topic.id,index); rememberScroll();
+                }
+                go('#media/' + media.indexOf(node));
+            });
             const wrapper = node.closest('.watch-scroll'); if (wrapper) wrapper.after(enlarge); else node.after(enlarge);
         }
     }
@@ -490,6 +631,7 @@
             else if (view === 'grades') grades();
             else if (view === 'favorites') favoritesView();
             else if (view === 'topics') { const data = await subject(id); if (token !== generation) return; topicList(data); }
+            else if (view === 'learn') { const data = await subject(id); if (token !== generation) return; await learn(data,topic,token); }
             else if (view === 'bookmark') {
                 const data = await subject(id), target = data.topics.find(item => item.ids?.includes(topic));
                 if (token !== generation) return;

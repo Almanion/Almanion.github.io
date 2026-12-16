@@ -50,17 +50,27 @@ function extract(html, page) {
         while (parent && !parent.classes.has('content-section')) parent = parent.parent;
         const group = parent?.children.find(node => node.classes.has('part-title') || /^h[12]$/.test(node.tag));
         const blocks = [], used = new Map();
+        let subheading;
         function add(fragment, node) {
             fragment = fragment.trim();
             if (!readable(fragment) && !/<(?:img|svg)\b/.test(fragment)) return;
             const base = node?.blockId || node?.id || 'block-' + hash(fragment);
             const occurrence = used.get(base) || 0; used.set(base, occurrence + 1);
-            blocks.push({ id: base + (occurrence ? '-' + occurrence : ''), type: node ? kind(node) : 'text', html: fragment });
+            blocks.push({ id: base + (occurrence ? '-' + occurrence : ''), type: node ? kind(node) : 'text', html: fragment, subheading });
+            subheading = undefined;
         }
         function visit(container) {
             let cursor = container.inner;
             for (const node of container.children) {
                 add(html.slice(cursor, node.start)); cursor = node.end;
+                if (page?.studyGuide) {
+                    if (node.classes.has('guide-downloads') || node.classes.has('guide-sources')) continue;
+                    // Headings belong with the following answer, not in the deck or favorites on their own.
+                    if (node.classes.has('subsection-title')) {
+                        subheading = readable(html.slice(node.inner, node.close));
+                        continue;
+                    }
+                }
                 if (node === heading || node.classes.has('topic-title') || node.classes.has('part-title') || ['script', 'style', 'button', 'noscript', 'template', 'form', 'input', 'label', 'textarea', 'select'].includes(node.tag)) continue;
                 if (kind(node) !== 'text' || SEMANTIC.has(node.tag) || VOID.has(node.tag)) add(html.slice(node.start, node.end), node);
                 else if (node.children.length) visit(node);
@@ -72,6 +82,42 @@ function extract(html, page) {
         return { id: topic.id, title: heading ? readable(html.slice(heading.inner, heading.close)) : topic.id,
             group: group ? readable(html.slice(group.inner, group.close)) : '', blocks };
     }).filter(topic => topic.blocks.length);
+}
+// Keep answers in the original reading chunks. The watch only needs titles and
+// pointers to load one question, including formulas inside a definition.
+function studyIndex(blocks) {
+    const cards = [], terms = [];
+    blocks.forEach(({ html, type, subheading }, index) => {
+        const root = tree(html), box = root.children[0];
+        if (!box || type === 'text') return;
+        const titleOf = node => attr(html.slice(node.start, node.inner), 'data-kc-title');
+        const strong = all(box, node => node.tag === 'strong')
+            .sort((a,b) => Number(b.parent === box) - Number(a.parent === box))
+            .map(node => readable(html.slice(node.inner, node.close)));
+        const title = titleOf(box) || strong[0]?.replace(/\\\(.*?\\\)/g,'').trim();
+        if (!title) throw new Error('Missing study card title: ' + box.blockId);
+        const labels = new Set([title, subheading, ...strong]);
+        cards.push({ index, title, kind: type });
+        const policy = attr(html.slice(box.start, box.inner), 'data-kc-formulas');
+        if (policy !== 'exclude') {
+            all(box, node => node.classes.has('formula-box') || node.classes.has('guide-math')).forEach((node, formula) => {
+                const text = readable(html.slice(node.inner, node.close));
+                // Match knowledge-check.js: multiline calculations stay with the full answer.
+                if (!node.classes.has('formula-box') && policy !== 'include' && /\\begin\{(?:aligned|align\*?|gathered|split|eqnarray\*?)\}/.test(text)) return;
+                const name = titleOf(node);
+                labels.add(name);
+                // Distinguish equations sharing the same heading by their left-hand side.
+                const left = !name && text.match(/^\\\[([^=]{1,90})=/)?.[1];
+                const hint = left ? ' · \\(' + left.trim() + '\\)' : '';
+                cards.push({ index, title: name || title + hint, kind: 'formula', formula });
+            });
+        }
+        for (const label of labels) {
+            const term = label?.replace(/\\\((.*?)\\\)/g,'$1');
+            if (term && term.length <= 120) terms.push({ term, index });
+        }
+    });
+    return { terms, cards };
 }
 function build({ root, site }) {
     fs.copyFileSync(require.resolve('qrcode-generator'),path.join(site,'watch','qr.js'));
@@ -91,6 +137,8 @@ function build({ root, site }) {
         }
     }
     const publicPages = Search.publicPages(root), subjects = [];
+    // The collection is already published, but intentionally not duplicated in global search.
+    publicPages.push({ path:'physics-zachet.html', label:'Физика зачёт 16.12', grade:10, studyGuide:true });
     for (const page of publicPages) {
         if (!/^[a-z0-9-]+\.html$/.test(page.path)) throw new Error('Unsafe watch source: ' + page.path);
         const topics = extract(fs.readFileSync(path.join(site, page.path), 'utf8'), page);
@@ -114,17 +162,17 @@ function build({ root, site }) {
                 chunk.push(block);
             }
             flush();
-            const terms = topic.blocks.flatMap((block, index) => {
+            const indexData = page.studyGuide ? studyIndex(topic.blocks) : { terms: topic.blocks.flatMap((block, index) => {
                 const strong = block.html.match(/<(?:strong|b)\b[^>]*>([\s\S]*?)<\/(?:strong|b)>/i);
                 const term = strong ? readable(strong[1]) : '';
                 return term && term.length <= 120 ? [{ term, index }] : [];
-            });
-            summary.push({ id: topic.id, title: topic.title, group: topic.group, count: topic.blocks.length, ids:topic.blocks.map(block => block.id), parts, terms });
+            }) };
+            summary.push({ id: topic.id, title: topic.title, group: topic.group, count: topic.blocks.length, ids:topic.blocks.map(block => block.id), parts, ...indexData });
         }
-        const content = JSON.stringify({ schemaVersion: 1, id, page: page.path, title: page.label, topics: summary });
+        const content = JSON.stringify({ schemaVersion: 1, id, page: page.path, title: page.label, studyGuide:page.studyGuide, topics: summary });
         const file = id + '-' + hash(content) + '.json'; fs.writeFileSync(path.join(directory, file), content + '\n');
         subjects.push({ id, title: page.label, page: page.path, path: 'data/' + file, topics: topics.length,
-            grades: id === 'russian-ege' ? [10, 11] : id === 'physics-exam' ? [11] : [Number(id.match(/-(8|10)$/)?.[1] || 9)],
+            grades: id === 'russian-ege' ? [10, 11] : id === 'physics-exam' ? [11] : [page.grade || Number(id.match(/-(8|10)$/)?.[1] || 9)],
             extra: ['likbez', 'geometry-formulas'].includes(id) });
     }
     const schedule = require(path.resolve(root, 'duty.js'));

@@ -29,6 +29,38 @@ a { color:var(--accent); text-decoration:none; }
 .watch-favorite[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
 .watch-grade { width:100%; margin-bottom:12px; }
 .watch-search { width:100%; height:48px; border:1px solid var(--border); border-radius:20px; background:var(--surface); color:var(--text); padding:10px 12px; margin:0 0 12px; font-size:16px; }
+.watch-study .watch-header { display:flex; align-items:center; gap:7px; max-width:420px; margin:0 auto 10px; padding-inline:4% 0; }
+.watch-study .watch-header button { flex-shrink:0; margin:0; }
+.watch-study .watch-header p { text-align:left; font-size:15px; line-height:1.25; margin:0; text-wrap:balance; }
+.watch-study .watch-topic { text-wrap:balance; }
+.watch-study .watch-topic-heading { display:block; overflow:visible; overflow-wrap:anywhere; }
+@media (max-width:199px) {
+    .watch-study .watch-header { padding:0; gap:5px; }
+    .watch-study .watch-header p { font-size:13px; }
+}
+.watch-modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; background:var(--surface); border-radius:28px; padding:3px; margin:0 0 12px; }
+.watch-modes .watch-link { font-size:14px; padding:8px 0; border-color:transparent; color:var(--muted); margin:0; }
+.watch-modes [aria-current] { background:var(--accent); color:var(--bg); }
+.watch-study .watch-search { font-size:14px; border-radius:24px; }
+.watch-chapter { margin-bottom:9px; }
+.watch-chapter summary { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:48px; padding:12px 15px; background:var(--surface); border:1px solid var(--border); border-radius:22px; font-size:15px; font-weight:650; list-style:none; cursor:pointer; }
+.watch-chapter summary::-webkit-details-marker { display:none; }
+.watch-chapter summary::after { content:''; flex-shrink:0; width:7px; height:7px; border:solid var(--accent); border-width:0 2px 2px 0; transform:rotate(45deg); }
+.watch-chapter[open] summary { color:var(--accent); border-color:currentColor; margin-bottom:9px; }
+.watch-chapter[open] summary::after { transform:rotate(225deg); }
+.watch-chapter .watch-link { font-weight:500; font-size:15px; }
+.watch-study .watch-reveal { color:var(--bg); background:var(--accent); }
+.watch-rating button { font-size:14px; font-weight:650; color:var(--remark); border-color:currentColor; }
+.watch-rating button + button { color:var(--definition); }
+.watch-study .watch-card > :is(.definition-box,.experiment-box,.derivation-box,.formula-box) { padding:0; border:none; }
+.watch-study .watch-card .formula-box { padding:0; border:0; }
+.watch-study .watch-card .formula-box::before { display:none; }
+.watch-study .watch-card .guide-images img { width:100%; }
+.watch-study .watch-scroll .katex-display,.watch-media-inner .katex-display { width:max-content; min-width:100%; }
+.watch-study .watch-scroll table,.watch-media-inner table { overflow-wrap:normal; }
+.watch-study .watch-scroll .katex { max-width:none; font-size:.95em; }
+.watch-media-inner table { border-collapse:collapse; font-size:calc(14px * var(--media-size,1)); }
+.watch-media-inner :is(th,td) { padding:6px; border:1px solid var(--border); }
 body[data-reading="true"] { padding-top:10vmin; }
 body[data-reading="true"] .watch-header { display:none; }
 body[data-reading="true"] .watch-header p { font-size:14px; }
@@ -72,6 +104,9 @@ body[data-reading="true"] .watch-filter { margin:6px 0 14px; }
 .watch-controls { display:flex; gap:6px; padding:4px; width:fit-content; margin:18px auto 0; border-radius:32px; background:var(--bg); }
 .watch-controls button { width:48px; height:48px; padding:0; font-size:30px; border-radius:50%; }
 .watch-controls #watchTools { font-size:17px; }
+@media (max-width:196px) {
+    .watch-controls { padding:0; gap:2px; }
+}
 .watch-media { overflow:auto; max-width:100%; max-height:70vmin; overscroll-behavior:contain; border-radius:12px; margin:12px 0 20px; }
 .watch-media-inner { width:calc(100% * var(--media-size,1)); min-width:100%; }
 .watch-media-inner img { width:100%; height:auto; display:block; }

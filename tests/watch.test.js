@@ -29,6 +29,29 @@ if (site) {
     assert.ok(catalogue.subjects.some(subject => subject.id === 'physics-10'));
     assert.deepEqual(catalogue.subjects.find(subject => subject.id === 'physics-8').grades, [8]);
     assert.deepEqual(catalogue.subjects.find(subject => subject.id === 'russian-ege').grades, [10,11]);
+    const exam = catalogue.subjects.find(subject => subject.id === 'physics-zachet');
+    assert.deepEqual(exam.grades, [10]);
+    const readWatch = file => JSON.parse(fs.readFileSync(path.join(site, 'watch', file)));
+    const guide = readWatch(exam.path);
+    const original = Watch.extract(fs.readFileSync(path.join(site, exam.page),'utf8'), {});
+    assert.deepEqual(guide.topics.map(t => t.id), original.map(t => t.id));
+    assert.equal(guide.topics.length,57);
+    const counts = {};
+    for (const [i, topic] of guide.topics.entries()) {
+        const source = original[i].blocks.filter(b => ['definition','experiment','derivation'].includes(b.type));
+        const blocks = topic.parts.flatMap(part => readWatch(part.path).blocks);
+        assert.deepEqual(topic.ids,source.map(b => b.id));
+        assert.deepEqual(blocks.map(b => b.html),source.map(b => b.html),'preserve full answers, figures and original TeX');
+        for (const card of topic.cards) {
+            assert.ok(card.title && blocks[card.index]);
+            counts[card.kind] = (counts[card.kind] || 0) + 1;
+            if (card.kind === 'formula') {
+                assert.ok(!blocks[card.index].html.includes('data-kc-formulas="exclude"'));
+                assert.ok(card.formula < blocks[card.index].html.match(/class="(?:formula-box|guide-math)"/g).length);
+            }
+        }
+    }
+    assert.deepEqual(counts,{definition:137,experiment:37,derivation:36,formula:48});
     assert.ok(!catalogue.subjects.some(subject => /english|planner|sport|admin|matcenter/.test(subject.id)), 'no private data in public watch catalogue');
     for (const subject of catalogue.subjects) {
         const data = JSON.parse(fs.readFileSync(path.join(site, 'watch', subject.path)));
