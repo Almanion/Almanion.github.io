@@ -187,9 +187,19 @@ function build({ root, site }) {
             }) };
             summary.push({ id: topic.id, title: topic.title, group: topic.group, count: topic.blocks.length, ids:topic.blocks.map(block => block.id), parts, ...indexData });
         }
-        const content = JSON.stringify({ schemaVersion: 1, id, page: page.path, title: page.label, studyGuide:page.studyGuide, topics: summary });
+        const index = { schemaVersion: 1, id, page: page.path, title: page.label, studyGuide:page.studyGuide, topics: summary };
+        const content = JSON.stringify(index);
         const file = id + '-' + hash(content) + '.json'; fs.writeFileSync(path.join(directory, file), content + '\n');
-        subjects.push({ id, title: page.label, page: page.path, path: 'data/' + file, topics: topics.length,
+        // Keep the small index and parts for existing readers. The exam can also
+        // be saved in one request, including the text of every notebook answer.
+        let bundle;
+        if (page.studyGuide) {
+            const packed = JSON.stringify({ ...index, topics: summary.map((t, i) => ({ ...t, blocks: topics[i].blocks })) });
+            const name = id + '-full-' + hash(packed) + '.json';
+            fs.writeFileSync(path.join(directory, name), packed + '\n');
+            bundle = 'data/' + name;
+        }
+        subjects.push({ id, title: page.label, page: page.path, path: 'data/' + file, bundle, topics: topics.length,
             grades: id === 'russian-ege' ? [10, 11] : id === 'physics-exam' ? [11] : [page.grade || Number(id.match(/-(8|10)$/)?.[1] || 9)],
             extra: ['likbez', 'geometry-formulas'].includes(id) });
     }

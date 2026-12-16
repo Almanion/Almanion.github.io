@@ -80,32 +80,80 @@
         else if (view === 'settings' || view === 'media') go(returnTo);
         else go('#home');
     }
-    async function json(source) {
-        if (!/^(?:catalogue\.json|data\/[a-z0-9-]+\.json)$/.test(source)) throw new Error('Некорректный адрес материала');
-        if (requests.has(source)) return requests.get(source);
-        const promise = (async () => {
-            const url = new URL(source, location.href.split('#')[0]), controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 9000);
+    const cataloguePath = 'catalogue.json', readingCache = 'almanion-watch-readings';
+    function parseMaterial(text, source) {
+        const data = JSON.parse(text);
+        if (data?.schemaVersion !== 1 || !(source === cataloguePath ? Array.isArray(data.subjects)
+            : Array.isArray(data.topics) || Array.isArray(data.blocks) || Array.isArray(data.entries))) {
+            throw new Error('Некорректный материал');
+        }
+        return data;
+    }
+    async function savedMaterial(url, source) {
+        try {
+            const response = await caches.match(url, {cacheName:readingCache}) ||
+                (source === cataloguePath && await caches.match(url));
+            if (response?.ok) return parseMaterial(await response.text(), source);
+        } catch (_) { /* A missing or unreadable cache does not prevent an online read. */ }
+    }
+    async function saveMaterial(url, text) {
+        try {
+            const cache = await caches.open(readingCache);
+            await cache.put(url, new Response(text,{headers:{'Content-Type':'application/json; charset=utf-8'}}));
+            const keys = await cache.keys(), metadata = key => /\/data\/[a-z][a-z0-9-]*-[a-f0-9]{16}\.json$/.test(new URL(key.url).pathname);
+            const expendable = keys.filter(key => !/catalogue\.json$/.test(new URL(key.url).pathname) && !metadata(key)).concat(keys.filter(metadata));
+            await Promise.all(expendable.slice(0, Math.max(0, keys.length - 80)).map(key => cache.delete(key)));
+        } catch (_) { /* Reading also works without persistent storage. */ }
+    }
+    async function loadMaterial(source, refresh) {
+        const url = new URL(source, location.href.split('#')[0]);
+        const saved = await savedMaterial(url,source);
+        const immutable = /[/-][a-f0-9]{16}\.json$/.test(source);
+        if (saved && (immutable || navigator.onLine === false)) return saved;
+        const started = Date.now();
+        for (let attempt = 0; ; attempt++) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), saved ? 2200 : 12000);
             try {
-                const response = await fetch(url, { signal:controller.signal });
-                if (!response.ok) throw new Error('Материал не загрузился');
-                const data = await response.clone().json();
-                if (data.schemaVersion !== 1) throw new Error('Обнови страницу');
-                if (window.caches) try {
-                    const cache = await caches.open('almanion-watch-readings'); await cache.put(url, response);
-                    const keys = await cache.keys(), metadata = key => /\/data\/[a-z][a-z0-9-]*-[a-f0-9]{16}\.json$/.test(new URL(key.url).pathname);
-                    const expendable = keys.filter(key => !/catalogue\.json$/.test(new URL(key.url).pathname) && !metadata(key)).concat(keys.filter(metadata));
-                    await Promise.all(expendable.slice(0, Math.max(0, keys.length - 80)).map(key => cache.delete(key)));
-                } catch (_) {}
+                const cache = refresh || attempt ? 'reload' : immutable ? 'default' : 'no-cache';
+                const response = await fetch(url, { signal:controller.signal, cache });
+                if (!response.ok) throw Object.assign(new Error('Материал не загрузился'),{status:response.status});
+                const text = await response.text(), data = parseMaterial(text,source);
+                saveMaterial(url,text);
                 return data;
             } catch (error) {
-                if (window.caches) { const response = await caches.match(url); if (response) return response.json(); }
-                throw error;
+                if (saved) return saved;
+                if (attempt || error.status === 404 || navigator.onLine === false || Date.now()-started > 5000) throw error;
             } finally { clearTimeout(timer); }
-        })();
+            await new Promise(resolve => setTimeout(resolve,250));
+        }
+    }
+    async function json(source, refresh = false) {
+        if (!/^(?:catalogue\.json|data\/[a-z0-9-]+\.json)$/.test(source)) throw new Error('Некорректный адрес материала');
+        if (!refresh && requests.has(source)) return requests.get(source);
+        const promise = loadMaterial(source,refresh);
         requests.set(source, promise);
         if (requests.size > 12) requests.delete(requests.keys().next().value);
-        try { return await promise; } catch (error) { requests.delete(source); throw error; }
+        try { return await promise; } catch (error) {
+            if (requests.get(source) === promise) requests.delete(source);
+            throw error;
+        }
+    }
+    // A tab can outlive a deployment. Retry the current route once, and only
+    // when the new catalogue actually points at a different set of files.
+    let recoveredGeneration;
+    async function recoverSubject(id, token) {
+        const item = catalogue?.subjects.find(value => value.id === id);
+        if (!item || token !== generation || token === recoveredGeneration || navigator.onLine === false) return false;
+        let next;
+        try { next = await json(cataloguePath,true); } catch (_) { return false; }
+        const updated = next.subjects.find(value => value.id === id);
+        if (token !== generation || !updated || (updated.path === item.path && updated.bundle === item.bundle)) return false;
+        if (reader?.token === token) rememberScroll();
+        catalogue = next;
+        recoveredGeneration = generation + 1;
+        render();
+        return true;
     }
     function loadMath() {
         if (window.renderMathInElement && document.querySelector('[data-watch-math]')?.sheet) return Promise.resolve();
@@ -128,9 +176,14 @@
     async function subject(id) {
         const item = catalogue.subjects.find(value => value.id === id);
         if (!item) throw new Error('Предмет не найден');
+        if (item.bundle) {
+            try { return await json(item.bundle); }
+            catch (_) { /* Fall back to the small index and individual sections. */ }
+        }
         return json(item.path);
     }
     async function blockAt(data, topic, index) {
+        if (topic.blocks?.[index]) return topic.blocks[index];
         let cursor = 0;
         for (const part of topic.parts) {
             if (index < cursor + part.count) return (await json(part.path)).blocks[index - cursor];
@@ -468,7 +521,7 @@
             }
             state.sentinel.hidden = state.rows.size === state.indexes.length;
         } catch (_) {
-            if (state !== reader || state.token !== generation) return;
+            if (await recoverSubject(state.data.id,state.token) || state !== reader || state.token !== generation) return;
             state.sentinel.replaceChildren(note('Не загрузились следующие блоки'));
             button('Повторить', () => { state.ready = true; appendBlocks(state).then(() => state.loader.observe(state.sentinel)); },state.sentinel);
             return false;
@@ -708,7 +761,7 @@
     async function render() {
         const token = ++generation, [view,id,topic,index] = route();
         try {
-            if (!catalogue) catalogue = await json('catalogue.json');
+            if (!catalogue) catalogue = await json(cataloguePath);
             if (token !== generation) return;
             if (view === 'home') home();
             else if (view === 'grades') grades();
@@ -730,8 +783,10 @@
             else go('#home',true);
             if (token === generation && view !== 'read') window.scrollTo({top:0,behavior:'instant'});
         } catch (_) {
-            if (token !== generation) return;
-            screen('Не загрузилось'); main.append(note('Проверь соединение и повтори попытку.')); button('Повторить', () => render(), main).className = 'watch-link'; main.append(link('Главная','#home'));
+            if (await recoverSubject(id,token) || token !== generation) return;
+            screen('Не загрузилось'); main.append(note('Проверь соединение и повтори попытку.'));
+            button('Повторить', () => { catalogue = null; requests.delete(cataloguePath); render(); }, main).className = 'watch-link';
+            main.append(link('Главная','#home'));
         }
     }
     back.addEventListener('click', navigateBack);

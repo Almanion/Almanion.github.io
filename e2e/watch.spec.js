@@ -237,6 +237,39 @@ test('inline source diagrams remain decodable images with their SVG styles and m
     expect(results.filter(image => !image.ok)).toEqual([]);
 });
 
+test('a watch with an expired catalogue recovers the requested section after a deployment', async ({ page }) => {
+    await page.setViewportSize({width:204,height:204});
+    let catalogueRequests = 0;
+    await page.route('**/watch/catalogue.json', route => ++catalogueRequests === 1
+        ? route.fulfill({ json:{schemaVersion:1,subjects:[{id:'physics-zachet',path:'data/physics-zachet-expired.json'}]} })
+        : route.continue());
+    await page.route('**/watch/data/physics-zachet-expired.json', route => route.fulfill({status:404}));
+    await page.goto('/watch/#read/physics-zachet/study-p56/0');
+    await expect(page.locator('.watch-card').first()).toContainText('Как читать диаграмму');
+    expect(catalogueRequests).toBe(2);
+});
+
+test('a single dropped request recovers and an unopened exam section works offline', async ({ browser }) => {
+    const context = await browser.newContext({ viewport:{width:204,height:204}, isMobile:true,hasTouch:true,serviceWorkers:'allow' });
+    const page = await context.newPage();
+    const url = test.info().project.use.baseURL + '/watch/';
+    let attempts = 0;
+    try {
+        await page.route('**/watch/data/*', route => ++attempts === 1 ? route.abort() : route.continue());
+        await page.goto(url + '#topics/physics-zachet');
+        await expect(page.locator('.watch-search')).toBeVisible();
+        await expect.poll(() => page.evaluate(async () => !!navigator.serviceWorker.controller &&
+            (await (await caches.open('almanion-watch-readings')).keys()).some(key => key.url.includes('physics-zachet-full-')))).toBe(true);
+        expect(attempts).toBe(2);
+        await context.setOffline(true);
+        await page.reload();
+        await expect(page.locator('.watch-search')).toBeVisible();
+        await page.goto(url + '#read/physics-zachet/study-p56/0');
+        await expect(page.locator('.watch-card').first()).toContainText('Как читать диаграмму');
+        expect(attempts).toBe(2);
+    } finally { await context.close(); }
+});
+
 test('installed watch shell, visited text, formulas and images work after going offline', async ({ browser }) => {
     const context = await browser.newContext({ viewport:{width:216,height:216}, isMobile:true,hasTouch:true,serviceWorkers:'allow' });
     const page = await context.newPage();

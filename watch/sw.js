@@ -6,9 +6,19 @@ self.addEventListener('activate', event => event.waitUntil(caches.keys().then(ke
 self.addEventListener('fetch', event => {
     const request = event.request, url = new URL(request.url);
     if (request.method !== 'GET' || url.origin !== self.location.origin || !/^\/(?:watch\/|vendor\/katex\/|images\/|content\/|safe-html\.js|experiment-notebook\.js|data-sync\.js|firebase-config\.js)/.test(url.pathname)) return;
+    // The reader validates and caches these files itself. Do not cut its
+    // download short or persist an error page as an immutable lesson.
+    if (url.pathname === '/watch/catalogue.json' || url.pathname.startsWith('/watch/data/')) return;
     event.respondWith((async () => {
-        const shell = await caches.open(SHELL), reading = await caches.open(READINGS);
-        if (url.pathname.startsWith('/watch/data/')) { const saved = await reading.match(request); if (saved) return saved; }
+        let shell, reading;
+        try {
+            shell = await caches.open(SHELL);
+            reading = await caches.open(READINGS);
+            if (request.mode !== 'navigate' && url.searchParams.has('v')) {
+                const saved = await shell.match(request);
+                if (saved) return saved;
+            }
+        } catch (_) { return fetch(request); }
         try {
             const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 4500);
             let response; try { response = await fetch(request, { signal:controller.signal }); } finally { clearTimeout(timer); }

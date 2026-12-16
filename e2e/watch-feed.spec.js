@@ -110,7 +110,7 @@ test('failed later batch retains the feed, does not retry forever and can recove
     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
     await expect(page.getByRole('button',{name:'Повторить',exact:true})).toBeVisible();
     await page.waitForTimeout(350);
-    expect(requests).toBe(1);
+    expect(requests).toBe(2); // One automatic retry, then wait for a tap.
     await expect(page.locator('.watch-block')).toHaveCount(8);
     fail=false;
     await page.getByRole('button',{name:'Повторить',exact:true}).tap();

@@ -59,6 +59,8 @@ if (site) {
     assert.deepEqual(exam.grades, [10]);
     const readWatch = file => JSON.parse(fs.readFileSync(path.join(site, 'watch', file)));
     const guide = readWatch(exam.path);
+    const bundle = readWatch(exam.bundle);
+    assert.deepEqual(bundle.topics.map(({blocks, ...topic}) => topic), guide.topics);
     const original = Watch.extract(fs.readFileSync(path.join(site, exam.page),'utf8'), {});
     assert.deepEqual(guide.topics.map(t => t.id), original.map(t => t.id));
     assert.equal(guide.topics.length,56);
@@ -66,6 +68,7 @@ if (site) {
     for (const [i, topic] of guide.topics.entries()) {
         const source = original[i].blocks.filter(b => ['definition','experiment','derivation'].includes(b.type));
         const blocks = topic.parts.flatMap(part => readWatch(part.path).blocks);
+        assert.deepEqual(bundle.topics[i].blocks, blocks, 'all offline answers match the individual sections');
         assert.deepEqual(topic.ids,source.map(b => b.id));
         assert.deepEqual(blocks.map(b => b.html),source.map(b => b.html),'preserve full answers, figures and original TeX');
         for (const card of topic.cards) {
