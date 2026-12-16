@@ -68,6 +68,8 @@ for (const width of [320, 390, 768]) {
             expect(geometry.bar.top).toBeGreaterThanOrEqual(-1);
             expect(geometry.bar.top).toBeLessThan(2);
             expect(geometry.bar.height).toBeLessThan(65);
+            expect(geometry.bar.left).toBeGreaterThanOrEqual(8);
+            expect(geometry.bar.right).toBeLessThanOrEqual(width - 8);
             expect(geometry.filter.left).toBeGreaterThanOrEqual(geometry.toolbar.right - 1);
             expect(geometry.filter.bottom).toBeLessThanOrEqual(geometry.bar.bottom + 1);
             for (const button of [geometry.filter, ...geometry.arrows]) {

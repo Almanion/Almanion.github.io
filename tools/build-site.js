@@ -279,7 +279,7 @@ function build(options) {
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:page-transitions|home-dashboard)\.js|styles\/home-dashboard\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261206-3$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:experimental-reader|search|search-text)\.js|style-new\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261208-1$2')
             .replace(/(src=["'](?:\.\.\/)?(?:english-ui|theme-bootstrap)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261214-2$2')
-            .replace(/(src=["'](?:\.\.\/)?(?:note-runtime|settings|script|experimental-reader|print-export)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261215-1$2');
+            .replace(/(src=["'](?:\.\.\/)?(?:note-runtime|settings|script|experimental-reader|print-export)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261217-1$2');
         // The browser decides whether to take a navigation snapshot before
         // deferred scripts run. Make the opt-in available with the first bytes of HTML.
         const transitionLink = /[ \t]*<link rel="stylesheet" href="styles\/page-transitions\.css[^"]*">\n/;

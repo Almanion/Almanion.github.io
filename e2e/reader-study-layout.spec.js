@@ -245,6 +245,44 @@ test('tablet contents overlay preserves reading width and the desktop preference
     await expect(sidebar).toHaveJSProperty('inert', true);
 });
 
+test('reader header follows the note when the sidebar is collapsed and reopened', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/physics-10.html');
+    const gear = page.locator('#settingsButtonSidebar');
+    const collapse = page.getByRole('button', { name: 'Свернуть меню навигации' });
+    const expand = page.locator('#readerRail .sidebar-expand-btn');
+    const header = page.locator('.main-content > .page-header');
+    const controls = page.locator('.main-content > .note-reader-controls');
+    const topic = page.locator('article.exp-reader-current');
+    await expect(gear.locator('svg circle[r="3"]')).toBeVisible();
+    await expect(collapse.locator('svg polyline')).toBeVisible();
+    await gear.click();
+    await page.locator('#settingsDoneBtn').click();
+    for (const toggle of [collapse, expand]) {
+        await toggle.click();
+        await expect(page.locator('#sidebar')).toHaveJSProperty('inert', toggle === collapse);
+        await expect(toggle === collapse ? expand : gear).toBeInViewport();
+        await expect.poll(async () => {
+            const [title, bar, note] = await Promise.all([header, controls, topic].map(el => el.boundingBox()));
+            return Math.max(...[title, bar].flatMap(rect => [Math.abs(rect.x - note.x), Math.abs(rect.width - note.width)]));
+        }).toBeLessThan(2);
+    }
+    await expect(gear).toBeVisible();
+});
+
+test('menu numbers follow unnumbered sections without changing text or duplicating existing labels', async ({ page }) => {
+    await page.goto('/chemistry-10.html');
+    const links = page.locator('#sidebar .nav-link[data-reader-number]');
+    await expect(links.first()).toHaveAttribute('data-reader-number', '1.1');
+    await expect(links.first()).toHaveText('Электронная конфигурация атома');
+    await expect(page.locator('#sidebar [data-reader-number="2.1"]')).toHaveCount(1);
+    await expect(page.locator('article.exp-reader-current .topic-title')).toHaveText('Электронная конфигурация атома');
+    await page.goto('/likbez.html');
+    await expect(page.locator('article.exp-reader-current')).toBeVisible();
+    await expect(page.locator('#sidebar .nav-link').filter({ hasText: /^1\.1\s/ }).first()).toBeVisible();
+    await expect(page.locator('#sidebar .nav-link[data-reader-number]')).toHaveCount(0);
+});
+
 test('collapsed reader shortcuts have a consistent size and leave room for the note', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('sidebarCollapsed', 'true'));
     await page.goto('/physics-10.html#opytnye-obosnovaniya-mkt');
@@ -259,10 +297,13 @@ test('collapsed reader shortcuts have a consistent size and leave room for the n
         await expect(rail.locator('button > svg')).toHaveCount(5);
         const layout = await rail.evaluate(element => {
             const panel = element.getBoundingClientRect();
-            const note = document.querySelector('.main-content > .page-header').getBoundingClientRect();
+            const note = document.querySelector('article.exp-reader-current').getBoundingClientRect();
+            const bar = document.querySelector('.main-content > .note-reader-controls').getBoundingClientRect();
+            const title = document.querySelector('.main-content > .page-header').getBoundingClientRect();
             const actions = element.querySelector('.reader-rail-actions');
             return {
-                clearance: note.left - panel.right,
+                clearance: Math.min(note.left, bar.left, title.left) - panel.right,
+                rightInset: document.documentElement.clientWidth - Math.max(bar.right, title.right),
                 divider: getComputedStyle(actions).borderBlockStartWidth,
                 buttons: [...element.querySelectorAll('button')].map(button => ({
                     width: button.getBoundingClientRect().width,
@@ -273,6 +314,7 @@ test('collapsed reader shortcuts have a consistent size and leave room for the n
             };
         });
         expect(layout.clearance).toBeGreaterThanOrEqual(8);
+        expect(layout.rightInset).toBeGreaterThanOrEqual(8);
         expect(layout.divider).toBe('1px');
         expect(layout.buttons).toEqual(Array(5).fill({ width: 44, height: 44, icon: 18, text: '' }));
     }

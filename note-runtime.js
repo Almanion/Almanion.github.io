@@ -17,11 +17,11 @@
         offline: 'offline-library.js?v=20261114',
         printStyles: 'styles/print.css?v=20261121-4',
         filterStyles: 'styles/note-filter.css?v=20261215-1',
-        filter: 'note-filter.js?v=20261215-1',
-        settings: 'settings.js?v=20261215-1',
+        filter: 'note-filter.js?v=20261217-1',
+        settings: 'settings.js?v=20261217-1',
         searchText: 'search-text.js?v=20261208-1',
         search: 'search.js?v=20261208-1',
-        print: 'print-export.js?v=20261215-1',
+        print: 'print-export.js?v=20261217-1',
         knowledge: 'knowledge-check.js?v=20261215-2',
         knowledgeStyles: 'styles/knowledge-check.css?v=20261216-ratings',
         studyInk: 'study-ink.js?v=2',
@@ -325,8 +325,8 @@
         if (new URLSearchParams(location.search).has('find')) filterReady.then(loadSearch).catch(function () {});
         window.addEventListener('almanion-load-newyear', function () { ensure('newyear').catch(function () {}); });
         const icons = {
-            knowledge: '<path d="M2 8l10-5 10 5-10 5zM6 10v7l6 3 6-3v-7m4-2v8"/>',
-            print: '<path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h5"/>',
+            knowledge: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',
+            print: '<path d="M7 3h7l3 3v5M14 3v4h3M6 14h12a2 2 0 0 1 2 2v3H4v-3a2 2 0 0 1 2-2ZM7 19v2h10v-2"/>',
             bookmarks: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
             notes: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>'
         };

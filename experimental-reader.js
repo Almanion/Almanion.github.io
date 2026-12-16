@@ -8,6 +8,7 @@
         feedFrame: 0,
         releaseLayoutAnchor: null,
         index: 0,
+        subject: '',
         topics: [],
         sections: [],
         anchor: null,
@@ -34,18 +35,19 @@
         if (!main || document.body.classList.contains('matcenter-page')) return;
 
         state.topics = Array.from(main.querySelectorAll('.content-section > .topic[id]'));
-        const subject = prepareContents(main);
+        prepareContents(main);
         if (!state.topics.length) return;
 
         state.sections = Array.from(new Set(state.topics.map(topic => topic.closest('.content-section'))));
+        const menuNumbers = getMenuNumbers();
         document.querySelectorAll('.nav-link[href^="#"]').forEach(link => {
             const id = decodeURIComponent(link.getAttribute('href').slice(1));
             if (!id) return;
             state.sidebarLinks.set(id, link);
             const topic = document.getElementById(id);
             if (!topic?.matches('.topic')) return;
-            const number = getTopicTitle(topic).match(/^\d+(?:\.\d+)*\.?(?=\s)/)?.[0];
-            if (number && !/^\d+\./.test(link.textContent.trim())) link.dataset.readerNumber = number;
+            const number = menuNumbers.get(topic);
+            if (number && !/^(?:§\s*)?\d+(?:\.|\s)/.test(link.textContent.trim())) link.dataset.readerNumber = number;
             const first = topic.querySelector('.topic-title')?.firstChild;
             if (number && first?.nodeType === Node.TEXT_NODE && first.data.startsWith(number + ' ')) {
                 const index = document.createElement('span');
@@ -55,7 +57,7 @@
                 first.before(index);
             }
         });
-        buildReaderUi(main, subject);
+        buildReaderUi(main);
         if (location.pathname.split('/').pop() === 'likbez.html') buildCourseSwitcher();
         const titleButton = state.toolbar.querySelector('.exp-reader-topic');
         titleButton.addEventListener('click', () => {
@@ -77,43 +79,47 @@
         syncExperimentalReader();
     }
 
+    function getMenuNumbers() {
+        const numbers = new Map();
+        state.sections.forEach((section, index) => {
+            const topics = Array.from(section.querySelectorAll(':scope > .topic[id]'));
+            const titles = topics.map(getTopicTitle);
+            // Only generate positions for a wholly unnumbered series. Leave
+            // appendices, § labels and standalone activities as written.
+            const automatic = topics.length > 1 && !titles.some(title => /^(?:§|\d+(?:\.|\s))/.test(title));
+            const prefix = state.sections.length > 1 ? (index + 1) + '.' : '';
+            topics.forEach((topic, i) => {
+                const number = automatic ? prefix + (i + 1) : titles[i].match(/^\d+(?:\.\d+)*\.?(?=\s)/)?.[0];
+                if (number) numbers.set(topic, number);
+            });
+        });
+        return numbers;
+    }
+
     function prepareContents(main) {
         const sidebar = document.getElementById('sidebar');
-        const title = normalizeText(main.querySelector('.page-header h1')?.textContent);
-        if (!sidebar) return title;
+        if (!sidebar) return;
         document.body.classList.add('reader-page');
         const english = document.documentElement.lang === 'en';
         const heading = sidebar.querySelector('.nav-section:not(.other-subjects) > h3');
-        const section = normalizeText(heading?.textContent);
-        const subject = title && section.startsWith(title) ? section : title;
-        if (heading && section === subject) heading.textContent = english ? 'Contents' : 'Содержание';
-        // Older notes include an external course link in the original subtitle.
-        const subtitle = main.querySelector('.page-header .subtitle');
-        if (state.topics.length && subtitle?.querySelector('a')) {
-            const meta = subtitle.cloneNode(true);
-            meta.className = 'reader-source';
-            sidebar.querySelector('.nav-menu')?.append(meta);
-            subtitle.querySelectorAll('a').forEach(link => { link.tabIndex = -1; });
-        }
+        state.subject = normalizeText(heading?.textContent || main.querySelector('.page-header h1')?.textContent);
         const search = sidebar.querySelector('#searchInput');
         if (search) {
+            const mobile = matchMedia('(max-width: 768px)');
             const narrow = matchMedia('(max-width: 359px)');
+            const original = search.placeholder;
             function labelSearch() {
-                search.placeholder = narrow.matches
-                    ? (english ? 'Search' : 'Поиск')
-                    : (english ? 'Search this subject' : 'Поиск по предмету');
+                if (!mobile.matches) search.placeholder = original;
+                else if (narrow.matches) search.placeholder = english ? 'Search' : 'Поиск';
+                else search.placeholder = english ? 'Search this subject' : 'Поиск по предмету';
             }
             labelSearch();
+            mobile.addEventListener('change', labelSearch);
             narrow.addEventListener('change', labelSearch);
-            const hint = document.createElement('kbd');
-            hint.textContent = /Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
-            hint.setAttribute('aria-hidden', 'true');
-            search.after(hint);
         }
-        return subject;
     }
 
-    function buildReaderUi(main, subject) {
+    function buildReaderUi(main) {
         const anchor = document.createElement('span');
         anchor.className = 'exp-reader-anchor';
         anchor.setAttribute('aria-hidden', 'true');
@@ -123,24 +129,21 @@
         toolbar.hidden = true;
         toolbar.setAttribute('aria-label', 'Навигация по разделам конспекта');
         toolbar.innerHTML = `
+            <button class="exp-reader-arrow" type="button" data-reader-action="prev" aria-label="Предыдущий раздел">
+                ${ICON_LEFT}
+            </button>
             <div class="exp-reader-status" aria-live="polite">
-                <button type="button" class="exp-reader-topic" aria-controls="sidebar" aria-expanded="false">
-                    <span class="reader-subject"></span>
-                    ${ICON_RIGHT}<span class="reader-context"></span>
-                </button>
-                <span class="exp-reader-part"></span>
+                <div class="exp-reader-status-line">
+                    <button type="button" class="exp-reader-topic" aria-controls="sidebar" aria-expanded="false"></button>
+                    <span class="exp-reader-count"><b></b> / <span></span></span>
+                </div>
                 <div class="exp-reader-progress" role="progressbar" aria-label="Прогресс по подразделам текущего раздела" aria-valuemin="1">
                     <span></span>
                 </div>
             </div>
-            <button class="exp-reader-arrow" type="button" data-reader-action="prev" aria-label="Предыдущий раздел">
-                ${ICON_LEFT}
-            </button>
-            <span class="exp-reader-count"><b></b> / <span></span></span>
             <button class="exp-reader-arrow" type="button" data-reader-action="next" aria-label="Следующий раздел">
                 ${ICON_RIGHT}
             </button>`;
-        toolbar.querySelector('.reader-subject').textContent = subject;
 
         const footer = document.createElement('nav');
         footer.className = 'exp-reader-footer';
@@ -794,7 +797,6 @@
     function updateReaderUi() {
         const current = state.topics[state.index];
         if (state.courseSelect) state.courseSelect.selectedIndex = state.sections.indexOf(current.parentElement);
-        const part = getPartTitle(current);
         const sectionTopics = state.topics.filter(topic => topic.parentElement === current.parentElement && hasContent(topic));
         const currentNumber = sectionTopics.indexOf(current) + 1;
         const total = sectionTopics.length;
@@ -805,7 +807,6 @@
         document.body.classList.toggle('exp-reader-at-start', previous < 0);
         document.body.classList.toggle('exp-reader-at-end', atEnd);
 
-        state.toolbar.querySelector('.exp-reader-part').textContent = part;
         watchTopicHeading();
         state.toolbar.querySelector('.exp-reader-count b').textContent = currentNumber;
         state.toolbar.querySelector('.exp-reader-count span').textContent = total;
@@ -830,12 +831,10 @@
         if (!state.toolbar || !current) return;
         const entry = state.toolbar.querySelector('.exp-reader-topic');
         const topic = getTopicTitle(current);
-        const context = entry.querySelector('.reader-context');
         const section = getPartTitle(current).replace(/^\d+\.\s+/, '');
-        current.dataset.readerSection = section;
-        context.textContent = topic;
+        entry.textContent = topic;
         entry.title = [document.documentElement.lang === 'en' ? 'Open contents' : 'Открыть оглавление',
-            entry.querySelector('.reader-subject').textContent, section !== topic && section, topic].filter(Boolean).join(' · ');
+            state.subject, section !== topic && section, topic].filter(Boolean).join(' · ');
         entry.setAttribute('aria-label', entry.title);
         if (!('IntersectionObserver' in window)) return;
         const heading = current.querySelector('.topic-title');
@@ -843,7 +842,7 @@
         const inset = Math.ceil(state.controls.getBoundingClientRect().height + (parseFloat(getComputedStyle(state.controls).top) || 0));
         state.headingObserver = new IntersectionObserver(([record], observer) => {
             if (observer === state.headingObserver) {
-                context.textContent = record.isIntersecting ? section : topic;
+                entry.textContent = record.isIntersecting && section ? section : topic;
             }
         }, { rootMargin: '-' + Math.max(0, inset) + 'px 0px 0px' });
         state.headingObserver.observe(heading);

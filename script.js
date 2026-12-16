@@ -884,7 +884,7 @@ function initSidebarCollapse() {
         collapseBtn.className = 'sidebar-collapse-btn';
         collapseBtn.title = 'Свернуть меню (горячая клавиша [)';
         collapseBtn.setAttribute('aria-label', 'Свернуть меню навигации');
-        collapseBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4H21V20H3ZM9 4V20"/></svg>';
+        collapseBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
         
         // Вставляем в контейнер кнопок если он уже есть, иначе в хедер
         // (settings.js позже подхватит кнопку в контейнер)
@@ -1416,7 +1416,7 @@ function initExpBottomNav() {
         menu: icon('<path d="M3 6h18M3 12h18M3 18h18"/>'),
         search: icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
         bm: icon('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>'),
-        kc: icon('<path d="M3 6l9-4 9 4-9 5zM6 9v6q6 5 12 0V9M21 6v8"/>'),
+        kc: icon('<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>'),
         acc: icon('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>')
     };
 

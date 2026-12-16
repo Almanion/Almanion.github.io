@@ -267,8 +267,7 @@ for (const width of [390, 820]) {
         await page.goto(physicsUrl('entropiya'));
         await expect(current(page)).toHaveAttribute('id', 'entropiya');
         const opener = page.locator('.exp-reader-topic');
-        await expect(opener.locator('.reader-subject')).toHaveText('Физика · 10 класс');
-        await expect(opener).toHaveAccessibleName(/Открыть оглавление.*Энтропия/);
+        await expect(opener).toHaveAccessibleName(/Открыть оглавление.*Физика · 10 класс.*Энтропия/);
         await opener.click();
         const sidebar = page.locator('#sidebar');
         const entry = sidebar.locator('.nav-link[aria-current="location"]');
@@ -280,9 +279,16 @@ for (const width of [390, 820]) {
         });
         expect(room).toBeGreaterThan(25);
         await expect(sidebar.locator('.print-export-menu-slot button')).toHaveCount(3);
-        const boxes = await sidebar.locator('.print-export-menu-slot button').evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()));
+        // Measure the whole sheet in one frame, even during the slide-in.
+        const { boxes, navTop } = await sidebar.evaluate(el => ({
+            boxes: [...el.querySelectorAll('.print-export-menu-slot button')].map(button => button.getBoundingClientRect().toJSON()),
+            navTop: el.querySelector('.nav-menu').getBoundingClientRect().top
+        }));
         expect(Math.max(...boxes.map(r => r.y)) - Math.min(...boxes.map(r => r.y))).toBeLessThan(2);
         expect(boxes.every(r => r.height >= 40 && r.height < 58)).toBe(true);
+        expect(Math.max(...boxes.map(r => r.y + r.height))).toBeLessThanOrEqual(navTop + 1);
+        await expect(entry).toHaveAttribute('data-reader-number', /^1\.\d+$/);
+        await expect(entry).toHaveCSS('box-shadow', /inset/);
     });
 }
 

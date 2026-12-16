@@ -21,11 +21,11 @@ if (process.env.ALMANION_TEST_SITE) {
     }
     for (const [page, script] of [
         ['forecast.html', 'account.js?v=20261204-10'],
-        ['index.html', 'note-runtime.js?v=20261215-1'],
-        ['index.html', 'settings.js?v=20261215-1'],
-        ['matcenter.html', 'matcenter/runtime.js?v=20261215-1'],
-        ['physics-10.html', 'script.js?v=20261215-1'],
-        ['physics-10.html', 'experimental-reader.js?v=20261215-1'],
+        ['index.html', 'note-runtime.js?v=20261217-1'],
+        ['index.html', 'settings.js?v=20261217-1'],
+        ['matcenter.html', 'matcenter/runtime.js?v=20261217-1'],
+        ['physics-10.html', 'script.js?v=20261217-1'],
+        ['physics-10.html', 'experimental-reader.js?v=20261217-1'],
         ['profile.html', 'account.js?v=20261204-10']
     ]) {
         const html = fs.readFileSync(path.join(process.env.ALMANION_TEST_SITE, page), 'utf8');
