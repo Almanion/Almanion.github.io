@@ -90,5 +90,9 @@ footer a { white-space: nowrap; }
     figure { width: 100%; margin: .55em 0; }
     figcaption { margin: .35em 0 0; font-size: .84em; }
     .art img { max-height: var(--height); border-radius: 0; }
+    .guide-phase-comparison .art { margin-block: .4em; }
+    .guide-phase-comparison .art img:first-child { flex: 0 0 44%; }
+    .guide-boiling { display: grid; grid-template-columns: 35% 1fr; column-gap: 5mm; }
+    .guide-boiling figure { grid-row: 1 / 4; align-self: center; }
     footer { margin-top: auto; font-size: 9.3pt; }
 }

@@ -93,6 +93,9 @@ test('physics study guide keeps experiments, definitions and derivations indepen
     await expect(page.locator('[data-note-block="study-p7-block-4"]')).toHaveCount(0);
     await expect(page.locator('#study-p40')).toContainText('шаровой слой');
     await expect(page.locator('#study-p40 figure')).toHaveCount(2);
+    const phases = page.locator('[data-note-block="study-p56-block-1"] figure');
+    await expect(phases.locator('img[src$="/phase-pressure-temperature-types.svg"]')).toHaveCount(1);
+    await expect(phases.locator('img[src$="/phase-water-pressure-temperature.svg"]')).toHaveCount(1);
     await expect(page.locator('main')).toContainText('Постоянная Больцмана');
     await expect(page.locator('a[href*="metody-opredeleniya-poverkhnostnogo-natyazheniya"]')).toHaveCount(0);
     await expect(page.locator('article.topic .topic-title').last()).toContainText('Подъём жидкости в капилляре');
