@@ -408,6 +408,13 @@
         font-size: 16px;
     }
     .reader-page[data-quiet-blocks] .main-content .constructor-topic > :is(.experiment-box, .properties-box) > strong:first-child + p { margin-top: 0; }
+    .reader-page[data-quiet-blocks] .main-content .topic[data-reader-section]::before {
+        content: attr(data-reader-section);
+        display: block;
+        color: var(--reader-dim);
+        font: 500 13px/1.5 var(--reader-font);
+        margin: 0 0 5px;
+    }
     body.reader-page[data-quiet-blocks] .main-content .topic > .topic-title {
         font-size: 23.5px;
         margin-bottom: 20px !important;

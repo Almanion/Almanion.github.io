@@ -267,7 +267,8 @@ for (const width of [390, 820]) {
         await page.goto(physicsUrl('entropiya'));
         await expect(current(page)).toHaveAttribute('id', 'entropiya');
         const opener = page.locator('.exp-reader-topic');
-        await expect(opener).toHaveAccessibleName(/Открыть оглавление.*Физика · 10 класс.*Энтропия/);
+        await expect(opener.locator('.reader-subject')).toHaveText('Физика · 10 класс');
+        await expect(opener).toHaveAccessibleName(/Открыть оглавление.*Энтропия/);
         await opener.click();
         const sidebar = page.locator('#sidebar');
         const entry = sidebar.locator('.nav-link[aria-current="location"]');
@@ -288,7 +289,8 @@ for (const width of [390, 820]) {
         expect(boxes.every(r => r.height >= 40 && r.height < 58)).toBe(true);
         expect(Math.max(...boxes.map(r => r.y + r.height))).toBeLessThanOrEqual(navTop + 1);
         await expect(entry).toHaveAttribute('data-reader-number', /^1\.\d+$/);
-        await expect(entry).toHaveCSS('box-shadow', /inset/);
+        await expect(entry).toHaveCSS('box-shadow', 'none');
+        await expect(entry).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     });
 }
 

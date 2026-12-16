@@ -71,18 +71,17 @@ test('the saved experiment applies across subject pages', async ({ page }) => {
     }
 });
 
-test('compact header shows the subject and tracks the section or scrolled topic', async ({ page }) => {
+test('the toolbar keeps the subject on phones and adds the section or scrolled topic on desktop', async ({ page }) => {
     await page.setViewportSize({ width: 384, height: 824 });
     await page.goto('/physics-10.html#opytnye-obosnovaniya-mkt');
     const topic = page.locator('.exp-reader-current .topic-title');
     const opener = page.locator('.exp-reader-topic');
-    const subject = page.locator('.main-content > .page-header');
+    const subject = opener.locator('.reader-subject');
+    const context = opener.locator('.reader-context');
     await expect(topic).toBeInViewport();
     const fullTitle = (await topic.textContent()).replace(/\s+/g, ' ').trim();
-    await expect(subject.locator('h1')).toHaveText('Физика');
-    await expect(subject.locator('.subtitle')).toContainText('10 класс');
-    await expect(page.locator('.exp-reader-progress')).toBeVisible();
-    await expect(opener).toHaveText('Молекулярная физика');
+    await expect(subject).toHaveText('Физика · 10 класс');
+    await expect(context).toBeHidden();
     await expect(page.locator('#quietBlocksStyles')).toHaveCount(0);
 
     for (const quietBlocks of [true, false]) {
@@ -90,14 +89,15 @@ test('compact header shows the subject and tracks the section or scrolled topic'
         await expect(subject).toBeVisible();
         await expect(opener).toHaveAccessibleName(/Открыть оглавление.*Молекулярная физика/);
         await page.setViewportSize({ width: 1366, height: 720 });
-        await expect(opener).toHaveText('Молекулярная физика');
+        await expect(context).toBeVisible();
+        await expect(context).toHaveText('Молекулярная физика');
         await topic.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().bottom + 100, behavior: 'instant' }));
-        await expect(opener).toHaveText(fullTitle);
+        await expect(context).toHaveText(fullTitle);
         await page.setViewportSize({ width: 384, height: 824 });
-        await expect(opener).toBeInViewport();
-        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await expect(context).toBeHidden();
         await expect(subject).toBeInViewport();
-        await expect(opener).toHaveText('Молекулярная физика');
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await expect(context).toHaveText('Молекулярная физика');
     }
 });
 
@@ -134,7 +134,7 @@ test('the subject bar and contents stay put while the film derivation switches s
     await copy.click();
     const clipboard = await page.evaluate(() => navigator.clipboard.readText());
     for (const formula of original) expect(clipboard.replace(/\r\n/g, '\n')).toContain(formula.trim());
-    await expect(contents).toHaveAccessibleName(/Физика · 10 класс/);
+    await expect(contents.locator('.reader-subject')).toHaveText('Физика · 10 класс');
     await expect(bar).toHaveCSS('height', '50px');
     await expect.poll(async () => (await bar.boundingBox()).y).toBe(0);
     await page.setViewportSize({ width: 1366, height: 860 });

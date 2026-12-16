@@ -129,6 +129,10 @@
         selection.textContent = checked + '/' + inputs.length;
         selection.setAttribute('aria-label', count.getAttribute('aria-label'));
         panel.dataset.active = String(selected !== null);
+        if (panel.closest('.note-reader-controls')) {
+            panel.querySelector('.note-filter-title').textContent = selected === null
+                ? (english ? 'All blocks' : 'Все блоки') : (english ? 'Blocks' : 'Блоки');
+        }
         panel.querySelector('.note-filter-reset').textContent = selected === null ? (english ? 'Hide all' : 'Убрать всё') : (english ? 'Show all' : 'Показать всё');
         window.dispatchEvent(new CustomEvent('almanion:note-filter-changed', { detail: { userChange } }));
     }

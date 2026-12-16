@@ -251,7 +251,6 @@ test('reader header follows the note when the sidebar is collapsed and reopened'
     const gear = page.locator('#settingsButtonSidebar');
     const collapse = page.getByRole('button', { name: 'Свернуть меню навигации' });
     const expand = page.locator('#readerRail .sidebar-expand-btn');
-    const header = page.locator('.main-content > .page-header');
     const controls = page.locator('.main-content > .note-reader-controls');
     const topic = page.locator('article.exp-reader-current');
     await expect(gear.locator('svg circle[r="3"]')).toBeVisible();
@@ -263,8 +262,8 @@ test('reader header follows the note when the sidebar is collapsed and reopened'
         await expect(page.locator('#sidebar')).toHaveJSProperty('inert', toggle === collapse);
         await expect(toggle === collapse ? expand : gear).toBeInViewport();
         await expect.poll(async () => {
-            const [title, bar, note] = await Promise.all([header, controls, topic].map(el => el.boundingBox()));
-            return Math.max(...[title, bar].flatMap(rect => [Math.abs(rect.x - note.x), Math.abs(rect.width - note.width)]));
+            const [bar, note] = await Promise.all([controls.boundingBox(), topic.boundingBox()]);
+            return Math.max(Math.abs(bar.x - note.x), Math.abs(bar.width - note.width));
         }).toBeLessThan(2);
     }
     await expect(gear).toBeVisible();
@@ -299,11 +298,10 @@ test('collapsed reader shortcuts have a consistent size and leave room for the n
             const panel = element.getBoundingClientRect();
             const note = document.querySelector('article.exp-reader-current').getBoundingClientRect();
             const bar = document.querySelector('.main-content > .note-reader-controls').getBoundingClientRect();
-            const title = document.querySelector('.main-content > .page-header').getBoundingClientRect();
             const actions = element.querySelector('.reader-rail-actions');
             return {
-                clearance: Math.min(note.left, bar.left, title.left) - panel.right,
-                rightInset: document.documentElement.clientWidth - Math.max(bar.right, title.right),
+                clearance: Math.min(note.left, bar.left) - panel.right,
+                rightInset: document.documentElement.clientWidth - bar.right,
                 divider: getComputedStyle(actions).borderBlockStartWidth,
                 buttons: [...element.querySelectorAll('button')].map(button => ({
                     width: button.getBoundingClientRect().width,

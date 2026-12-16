@@ -160,15 +160,18 @@ test('the narrow contents sheet leaves separate touch targets for search, home, 
     await expect(sidebar.locator('#accountBtn.signed-in')).toBeInViewport();
     await expect(sidebar.locator('#searchInput')).toHaveAttribute('placeholder', 'Поиск');
     let right = 0;
-    for (const selector of ['#searchInput', '.sidebar-header h2', '#accountBtn', '#settingsButtonSidebar']) {
+    for (const selector of ['.sidebar-header h2 a', '#searchInput', '#accountBtn', '#settingsButtonSidebar']) {
         const box = await sidebar.locator(selector).boundingBox();
         expect(box.x).toBeGreaterThanOrEqual(right);
         expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
         right = box.x + box.width;
     }
     expect(right).toBeLessThanOrEqual(320);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(sidebar.locator('#searchInput')).toHaveAttribute('placeholder', 'Поиск по предмету');
+    await sidebar.locator('#searchInput').click();
+    await expect(page.locator('#readerSearchDialog #searchInput')).toBeFocused();
 });
 
 for (const width of [390, 1440]) {
