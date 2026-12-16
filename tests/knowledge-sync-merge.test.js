@@ -62,6 +62,16 @@ vm.runInNewContext(
 );
 const { mergeStores, mergeReviewEvents, storeUpdatedAt } = sandbox.module.exports;
 
+const oldDeck = { __meta: { updatedAt: 999 }, old: { reps: 12, last: 999 }, reviewEvents: [{ id: 'old' }] };
+const resetDeck = { __meta: { updatedAt: 200, resetAt: 200 } };
+for (const pair of [[oldDeck, resetDeck], [resetDeck, oldDeck]]) {
+    assert.equal(JSON.stringify(mergeStores(...pair)), JSON.stringify(resetDeck), 'late sync must not restore a reset deck');
+}
+const afterReset = { ...resetDeck, a: { reps: 1 } };
+const otherDevice = { ...resetDeck, b: { reps: 1 } };
+assert.equal(mergeStores(afterReset, oldDeck).a.reps, 1);
+assert.equal(mergeStores(afterReset, otherDevice).b.reps, 1);
+
 const equalTimeLeft = {
     __meta: { schema: 2, updatedAt: 100 },
     'card-a': { last: 100, reps: 1, due: 999999 }

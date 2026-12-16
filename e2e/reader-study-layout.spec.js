@@ -139,6 +139,53 @@ test('physics study guide keeps experiments, definitions and derivations indepen
     await expect(page.locator('#kcResumeSession')).toContainText('Осталось 1');
 });
 
+test('physics study guide reset clears grades and unfinished work only after confirmation', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/physics-zachet.html');
+    const launch = page.locator('#expBottomNav').getByRole('button', { name: 'Учить' });
+    const reset = page.getByRole('button', { name: 'Сбросить повторения' });
+    const read = () => page.evaluate(() => ({
+        session: AlmanionKCStorage.get('kc_session_v3_' + location.pathname),
+        grades: JSON.parse(AlmanionKCStorage.get('kc_fsrs_' + location.pathname)),
+        prefs: AlmanionKCStorage.get('kc_preferences_v3_' + location.pathname),
+        other: AlmanionKCStorage.get('kc_fsrs_/physics-10.html')
+    }));
+    await page.evaluate(() => AlmanionKCStorage.set('kc_fsrs_/physics-10.html', '{"other":{"reps":4}}'));
+    await launch.click();
+    await expect(page.locator('#kcStartCount')).toHaveText('255');
+    const box = await reset.boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual((await page.locator('#kcSelectClose').boundingBox()).x);
+    for (const kind of ['definition', 'formula', 'derivation']) {
+        await page.locator('#kcPrimaryTypeList [data-kind="' + kind + '"]').click();
+    }
+    await page.locator('#kcStart').click();
+    await page.locator('#kcFront').click();
+    await page.locator('#kcGrades [data-g="4"]').click();
+    await page.locator('#kcPauseBtn').click();
+    const before = await read();
+    expect(JSON.parse(before.session).reviewed).toBe(1);
+    await expect(page.locator('#kcStartCount')).toHaveText('36');
+    await reset.click();
+    await page.locator('#kcCancelStart').click();
+    expect(await read()).toEqual(before);
+    await reset.click();
+    await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+    await expect(page.locator('#kcStartCount')).toHaveText('37');
+    await expect(page.locator('#kcSessionResume')).toBeHidden();
+    const after = await read();
+    expect(after.session).toBeNull();
+    expect(Object.keys(after.grades)).toEqual(['__meta']);
+    expect(after.grades.__meta.resetAt).toBeGreaterThan(0);
+    expect(after.prefs).toBe(before.prefs);
+    expect(after.other).toBe(before.other);
+    await page.reload();
+    await launch.click();
+    await expect(page.locator('#kcStartCount')).toHaveText('37');
+    await page.locator('#kcStart').click();
+    await expect(page.locator('#kcFront')).toBeVisible();
+    expect(JSON.parse((await read()).session).queue).toHaveLength(37);
+});
+
 test('long topic headings keep the whole number on the first line in both reading styles', async ({ page }) => {
     await page.goto('/physics-10.html#davlenie-laplasa');
     const heading = page.locator('#davlenie-laplasa .topic-title');
@@ -495,6 +542,7 @@ test('starting again needs confirmation and cancelling preserves the saved answe
     const launch = page.locator('#knowledgeCheckBtn');
     const session = () => page.evaluate(() => JSON.parse(AlmanionKCStorage.get('kc_session_v3_' + location.pathname)));
     await launch.click();
+    await expect(page.locator('#kcResetReviews')).toHaveCount(0);
     await startCurrentTopic(page);
     await expect(page.locator('#kcFront')).toBeVisible();
     const firstId = (await session()).queue[0].cardId;

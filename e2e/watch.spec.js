@@ -85,6 +85,30 @@ test('watch review reveals one answer, restores its diagram and keeps a separate
     await expect(page.locator('.katex-display')).toHaveCount(1);
     await expect(page.locator('.katex-error')).toHaveCount(0);
 });
+test('watch review reset restores all guide decks and preserves notebook mode', async ({page}) => {
+    await page.setViewportSize({width:176,height:176});
+    await page.goto('/watch/#learn/physics-zachet');
+    await page.getByRole('switch',{name:'Запись'}).tap();
+    for (const kind of ['experiment','formula']) {
+        await page.locator('a[href="#learn/physics-zachet/' + kind + '"]').tap();
+        await page.getByRole('button',{name:'Показать ответ'}).tap();
+        await page.getByRole('button',{name:'Знаю'}).tap();
+        await expect(page.locator('.watch-counter')).toHaveText(/^1 \/ /);
+        await page.getByRole('button',{name:'Назад'}).tap();
+    }
+    const reset = page.getByRole('button',{name:'Сбросить повторения'});
+    await reset.tap();
+    await page.getByRole('button',{name:'Отмена'}).tap();
+    await expect(page.getByRole('link',{name:/Опыты/})).toContainText('1 / 37');
+    await reset.tap();
+    await page.getByRole('button',{name:'Сбросить',exact:true}).tap();
+    await page.reload();
+    await expect(page.getByRole('link',{name:/Опыты/})).toContainText('0 / 37');
+    await expect(page.getByRole('link',{name:/Формулы/})).toContainText('0 / 47');
+    await expect(page.getByRole('switch',{name:'Запись'})).toHaveAttribute('aria-checked','true');
+    await page.getByRole('link',{name:/Опыты/}).tap();
+    await expect(page.locator('h1')).toHaveText('Диффузия газов');
+});
 test('notebook mode follows the watch reader and revealed answers without changing progress', async ({page}) => {
     await page.setViewportSize({width:176,height:176});
     await page.goto('/watch/');

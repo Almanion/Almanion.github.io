@@ -1368,6 +1368,11 @@
 
     function mergeStores(a, b) {
         a = a || {}; b = b || {};
+        // A confirmed reset starts a new history for this page. A late sync
+        // from the previous history must not put its cards back in the deck.
+        const resetA = Number(a.__meta && a.__meta.resetAt) || 0;
+        const resetB = Number(b.__meta && b.__meta.resetAt) || 0;
+        if (resetA !== resetB) return cloneKcValue(resetA > resetB ? a : b);
         const out = {};
         const keys = new Set(Object.keys(a).concat(Object.keys(b)));
         keys.forEach(function (k) {

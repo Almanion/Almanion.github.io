@@ -12,7 +12,7 @@
     preferences.theme = preferences.theme === 'light' ? 'light' : 'dark';
     preferences.favoritesOnly = preferences.favoritesOnly === true;
     preferences.notebook = preferences.notebook === true;
-    function save() { try { localStorage.setItem(storageKey, JSON.stringify(preferences)); } catch (_) {} }
+    function save() { try { localStorage.setItem(storageKey, JSON.stringify(preferences)); return true; } catch (_) { return false; } }
     function apply() { document.documentElement.dataset.theme = preferences.theme; document.documentElement.style.setProperty('--size', preferences.scale); document.querySelector('meta[name="theme-color"]').content = preferences.theme === 'light' ? '#fbfbfe' : '#000000'; }
     apply();
     let favoriteStore;
@@ -233,6 +233,24 @@
         const queue = Array.isArray(saved) ? saved.filter(id => cards.has(id)) : [...cards.keys()];
         return {key, cards, queue, progress:(cards.size - queue.length) + ' / ' + cards.size};
     }
+    function confirmStudyReset(data) {
+        screen('Сбросить повторения?');
+        main.append(note('Все карточки зачёта на этих часах можно будет пройти заново.'));
+        button('Отмена', () => render(), main).className = 'watch-link';
+        button('Сбросить', () => {
+            const previous = preferences.study;
+            preferences.study = { ...previous };
+            for (const kind of Object.keys(decks)) delete preferences.study[data.id + '/' + kind];
+            if (!save()) {
+                preferences.study = previous;
+                main.querySelector('.watch-status').textContent = 'Не удалось сохранить сброс.';
+                return;
+            }
+            studyReturn = null;
+            render();
+        }, main).className = 'watch-link';
+        window.scrollTo(0,0);
+    }
     async function learn(data, kind, token) {
         if (!data.studyGuide) return go('#topics/' + data.id, true);
         if (!Object.hasOwn(decks,kind)) {
@@ -242,6 +260,7 @@
                 const deck = studyDeck(data,type);
                 if (deck.cards.size) main.append(link(label,'#learn/' + data.id + '/' + type,deck.progress));
             }
+            button('Сбросить повторения', () => confirmStudyReset(data), main).className = 'watch-link';
             return;
         }
         const {key,cards,queue,progress} = studyDeck(data,kind);

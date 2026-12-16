@@ -496,12 +496,13 @@
             return { __meta: { schema: SCHEMA_VERSION, updatedAt: 0 } };
         }
     }
-    function saveStore() {
+    function saveStore(requireLocalWrite = false) {
         if (!store.__meta) store.__meta = {};
         store.__meta.schema = SCHEMA_VERSION;
         store.__meta.updatedAt = Date.now();
         const snapshot = cloneJSON(store);
         const persisted = kcSet(STORE_KEY, JSON.stringify(snapshot)) !== false;
+        if (requireLocalWrite && !persisted) return false;
         // Сигнал для account.js (синхронизация прогресса в облако).
         try {
             window.dispatchEvent(new CustomEvent('kc-store-changed', {
@@ -1104,6 +1105,7 @@
             selectedKinds: Array.isArray(value.selectedKinds) ? value.selectedKinds.slice() : [],
             limit: value.limit == null ? 'all' : value.limit,
             startedAt: finite(value.startedAt, Date.now()),
+            resetAt: finite(value.resetAt, 0),
             updatedAt: finite(value.updatedAt, Date.now()),
             reviewed: Math.max(0, Math.round(finite(value.reviewed, 0))),
             again: Math.max(0, Math.round(finite(value.again, 0))),
@@ -1401,7 +1403,9 @@
         select.innerHTML =
             '<div class="auth-modal kc-modal" id="kcSelectModal" role="dialog" aria-modal="true" aria-labelledby="kcSelectTitle" tabindex="-1">' +
                 '<button class="kc-close" id="kcSelectClose" aria-label="Закрыть">' + IC.close + '</button>' +
-                '<div class="kc-head"><h2 class="kc-title" id="kcSelectTitle">Учить</h2></div>' +
+                '<div class="kc-head"><h2 class="kc-title" id="kcSelectTitle">Учить</h2>' +
+                    (studyGuide ? '<button type="button" class="kc-show-types" id="kcResetReviews">Сбросить повторения</button>' : '') +
+                '</div>' +
                 '<div class="kc-select-scroll">' +
                 '<div id="kcSelectChoices">' +
                 '<div id="kcCustomOptions">' +
@@ -1456,8 +1460,8 @@
                 '</div>' +
                 '</div>' +
                 '<section id="kcStartConfirmation" class="kc-start-confirmation" aria-labelledby="kcConfirmTitle" hidden>' +
-                    '<h3 id="kcConfirmTitle" tabindex="-1">Начать новое занятие?</h3>' +
-                    '<p>Текущее занятие завершится. Уже выставленные оценки учитываются при следующих повторениях.</p>' +
+                    '<h3 id="kcConfirmTitle" tabindex="-1"></h3>' +
+                    '<p id="kcConfirmDetails"></p>' +
                     '<div class="kc-actions">' +
                         '<button type="button" class="kc-btn kc-btn-ghost" id="kcCancelStart">Отмена</button>' +
                         '<button type="button" class="kc-btn kc-btn-primary" id="kcConfirmStart">Начать</button>' +
@@ -1570,6 +1574,8 @@
         document.getElementById('kcTopicSearch').addEventListener('input', renderDeckList);
         document.getElementById('kcStart').addEventListener('click', event => requestStart(selectedTopics(), selectedKinds, sessionLimit, event.currentTarget));
         document.getElementById('kcCancelStart').addEventListener('click', cancelStart);
+        document.getElementById('kcResetReviews')?.addEventListener('click', event =>
+            showConfirmation({ reset: true, opener: event.currentTarget }));
         document.getElementById('kcConfirmStart').addEventListener('click', confirmStart);
         document.querySelectorAll('#kcStudySections [data-section]').forEach(button => {
             button.addEventListener('click', () => {
@@ -1816,6 +1822,7 @@
         showAllTypes = false;
         document.getElementById('kcSelectChoices').hidden = false;
         document.getElementById('kcStartConfirmation').hidden = true;
+        if (studyGuide) document.getElementById('kcResetReviews').hidden = false;
         document.getElementById('kcSelectNotice').hidden = true;
         document.getElementById('kcTopicSearch').value = '';
         document.getElementById('kcSizeOptions').open = false;
@@ -1896,7 +1903,8 @@
 
     function savedSession() {
         const raw = kcGet(SESSION_KEY);
-        return raw ? restoreSession(raw, allPageCards()) : null;
+        const saved = raw ? restoreSession(raw, allPageCards()) : null;
+        return saved && saved.resetAt === (store.__meta.resetAt || 0) ? saved : null;
     }
 
     function itemCount(count, kinds) {
@@ -2050,8 +2058,18 @@
             startSession(ids, kinds, limit);
             return;
         }
+        showConfirmation({ ids: ids.slice(), kinds: kinds.slice(), limit, opener, since: saved.startedAt });
+    }
+
+    function showConfirmation(action) {
         const scroll = document.querySelector('#kcSelectModal .kc-select-scroll');
-        pendingStart = { ids: ids.slice(), kinds: kinds.slice(), limit, opener, scrollTop: scroll.scrollTop, since: saved.startedAt };
+        pendingStart = { ...action, scrollTop: scroll.scrollTop };
+        if (studyGuide) document.getElementById('kcResetReviews').hidden = true;
+        document.getElementById('kcConfirmTitle').textContent = action.reset ? 'Сбросить повторения?' : 'Начать новое занятие?';
+        document.getElementById('kcConfirmDetails').textContent = action.reset
+            ? 'Оценки и расписание повторений всех карточек зачёта будут удалены. Текущее занятие завершится. Выбор тем и настройки сохранятся.'
+            : 'Текущее занятие завершится. Уже выставленные оценки учитываются при следующих повторениях.';
+        document.getElementById('kcConfirmStart').textContent = action.reset ? 'Сбросить' : 'Начать';
         document.getElementById('kcSelectChoices').hidden = true;
         document.getElementById('kcStartConfirmation').hidden = false;
         document.querySelector('#kcSelectModal > .kc-actions').hidden = true;
@@ -2063,6 +2081,7 @@
         if (!pendingStart) return;
         const { opener, scrollTop } = pendingStart;
         pendingStart = null;
+        if (studyGuide) document.getElementById('kcResetReviews').hidden = false;
         document.getElementById('kcStartConfirmation').hidden = true;
         document.getElementById('kcSelectChoices').hidden = false;
         document.querySelector('#kcSelectModal > .kc-actions').hidden = false;
@@ -2072,6 +2091,11 @@
 
     function confirmStart() {
         if (!pendingStart) return;
+        if (pendingStart.reset) {
+            cancelStart();
+            resetGuideReviews();
+            return;
+        }
         const { ids, kinds, limit, since } = pendingStart;
         const saved = savedSession();
         cancelStart();
@@ -2080,6 +2104,29 @@
             return;
         }
         startSession(ids, kinds, limit);
+    }
+
+    function resetGuideReviews() {
+        if (!studyGuide) return;
+        const previous = store;
+        const resetAt = Math.max(Date.now(), (previous.__meta.resetAt || 0) + 1);
+        store = { __meta: { resetAt } };
+        const saved = saveStore(true);
+        if (saved) {
+            storeDirty = false;
+            kcRemove(SESSION_KEY);
+            document.getElementById('kcReturnToCard').hidden = true;
+            document.getElementById('kcManualPause').hidden = true;
+            renderResumeBanner();
+            renderDeckList();
+        } else {
+            store = previous;
+        }
+        const notice = document.getElementById('kcSelectNotice');
+        notice.className = 'kc-session-notice kc-session-notice-' + (saved ? 'success' : 'error');
+        notice.textContent = saved ? 'Повторения сброшены. Можно пройти карточки заново.' : 'Не удалось сохранить сброс. Проверьте доступ к хранилищу браузера.';
+        notice.hidden = false;
+        document.querySelector('#kcSelectModal .kc-select-scroll').scrollTop = 0;
     }
 
     function startSession(topicIds, kinds, limit) {
@@ -2092,6 +2139,7 @@
         if (storeDirty) { saveStore(); storeDirty = false; }
         if (!queue.length) {
             const notice = document.getElementById('kcSelectNotice');
+            notice.className = 'kc-session-notice kc-session-notice-error';
             notice.hidden = false;
             notice.textContent = 'Пока нет карточек к повторению';
             renderResumeBanner();
@@ -2107,6 +2155,7 @@
             selectedKinds: kinds.slice(),
             limit,
             startedAt: now,
+            resetAt: store.__meta.resetAt || 0,
             updatedAt: now,
             reviewed: 0,
             again: 0,
@@ -2677,10 +2726,7 @@
             if (uiInitialized) renderPauseOptions();
             if (session && document.getElementById('kcWaitTime')) showCard();
         }
-        if (detail.key === STORE_KEY) {
-            store = loadStore();
-            cardCache = new Map();
-        }
+        if (detail.key === STORE_KEY) window.KC.reload(STORE_KEY);
     });
 
     // Хук для синхронизации аккаунта (account.js): применить уже объединённый
@@ -2689,10 +2735,24 @@
     window.KC.open = openSelect;
     window.KC.reload = function (key, snapshot) {
         if (key !== STORE_KEY) return;
+        const previousReset = store.__meta.resetAt || 0;
         store = snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)
             ? cloneJSON(snapshot)
             : loadStore();
         if (!store.__meta) store.__meta = { schema: SCHEMA_VERSION, updatedAt: 0 };
         cardCache = new Map();
+        // A reset on a second tab or device invalidates the open queue and undo stack.
+        if (studyGuide && uiInitialized && store.__meta.resetAt > previousReset) {
+            releaseSketch();
+            clearWait();
+            session = null;
+            storeDirty = false;
+            document.getElementById('kcReturnToCard').hidden = true;
+            const review = document.getElementById('kcReviewOverlay');
+            if (!review.classList.contains('hidden') || !document.getElementById('kcSelectOverlay').classList.contains('hidden')) {
+                review.classList.add('hidden');
+                openSelect();
+            }
+        }
     };
 })();
