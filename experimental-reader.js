@@ -137,7 +137,8 @@
                     <button type="button" class="exp-reader-topic" aria-controls="sidebar" aria-expanded="false"></button>
                     <span class="exp-reader-count"><b></b> / <span></span></span>
                 </div>
-                <div class="exp-reader-progress" role="progressbar" aria-label="Прогресс по подразделам текущего раздела" aria-valuemin="1">
+                <span class="exp-reader-part" id="readerCurrentPart" hidden></span>
+                <div class="exp-reader-progress" role="progressbar" aria-label="Прогресс по подразделам текущего раздела" aria-describedby="readerCurrentPart" aria-valuemin="1">
                     <span></span>
                 </div>
             </div>
@@ -807,6 +808,7 @@
         document.body.classList.toggle('exp-reader-at-start', previous < 0);
         document.body.classList.toggle('exp-reader-at-end', atEnd);
 
+        state.toolbar.querySelector('.exp-reader-part').textContent = getPartTitle(current);
         watchTopicHeading();
         state.toolbar.querySelector('.exp-reader-count b').textContent = currentNumber;
         state.toolbar.querySelector('.exp-reader-count span').textContent = total;
