@@ -1534,20 +1534,13 @@
           "id": "maxwell-normalization-derivation",
           "type": "derivation",
           "title": "Условие нормировки",
-          "content": "\\(A\\) находят из условия, что вероятность для скорости молекулы иметь любое значение от нуля до бесконечности должна равняться единице. Это условие называют условием нормировки.\nКаждая проекция скорости может быть как положительной, так и отрицательной, поэтому нормировку в пространстве скоростей записывают по всему трёхмерному пространству:\n\\[\\iiint_{\\mathbb R^3}f(v_x,v_y,v_z)\\,dv_x\\,dv_y\\,dv_z=1.\\]\nОбозначим \\(\\beta=m_0/(2kT)>0\\). Так как \\(v^2=v_x^2+v_y^2+v_z^2\\), экспонента раскладывается в произведение:\n\\[e^{-\\beta v^2}=e^{-\\beta v_x^2}e^{-\\beta v_y^2}e^{-\\beta v_z^2}.\\]\nПоэтому тройной интеграл равен произведению трёх одинаковых одномерных интегралов:\n\\[1=A\\left(\\int_{-\\infty}^{+\\infty}e^{-\\beta u^2}\\,du\\right)^3.\\]",
+          "content": "\\(A\\) находят из условия, что вероятность для скорости молекулы иметь любое значение от нуля до бесконечности должна равняться единице. Это условие называют условием нормировки.\n\\[\\sum_i\\Delta W_i=\\sum_i f(v_{xi},v_{yi},v_{zi})\\,\\Delta v_x\\,\\Delta v_y\\,\\Delta v_z=1.\\]",
           "children": [
-            {
-              "id": "maxwell-gaussian-integral",
-              "type": "derivation",
-              "title": "Вспомогательный интеграл",
-              "content": "Пусть \\(I=\\int_{-\\infty}^{+\\infty}e^{-\\beta u^2}\\,du\\). Квадрат этого интеграла можно записать как интеграл по плоскости:\n\\[I^2=\\iint_{\\mathbb R^2}e^{-\\beta(x^2+y^2)}\\,dx\\,dy.\\]\nПерейдём к полярным координатам: \\(x^2+y^2=r^2\\). Малый элемент площади равен \\(r\\,dr\\,d\\varphi\\), поэтому:\n\\[\\begin{aligned}I^2&=\\int_0^{2\\pi}d\\varphi\\int_0^\\infty re^{-\\beta r^2}\\,dr\\\\[4pt]&=2\\pi\\cdot\\frac{1}{2\\beta}=\\frac{\\pi}{\\beta}.\\end{aligned}\\]\nВ радиальном интеграле замена \\(u=\\beta r^2\\) даёт \\(du=2\\beta r\\,dr\\), поэтому \\(\\int_0^\\infty re^{-\\beta r^2}dr=(2\\beta)^{-1}\\int_0^\\infty e^{-u}du=(2\\beta)^{-1}\\).\nТак как \\(I>0\\), получаем \\(I=\\sqrt{\\pi/\\beta}\\).",
-              "children": []
-            },
             {
               "id": "maxwell-normalization-value",
               "type": "paragraph",
               "title": "Значение коэффициента A",
-              "content": "Подставим вычисленный интеграл:\n\\[1=A\\left(\\frac{\\pi}{\\beta}\\right)^{3/2}.\\]\nОтсюда:\n\\[\\boxed{A=\\left(\\frac{\\beta}{\\pi}\\right)^{3/2}=\\left(\\frac{m_0}{2\\pi kT}\\right)^{3/2}}.\\]\nЧисло молекул в малом элементе пространства скоростей:\n\\[\\begin{aligned}dN&=N\\left(\\frac{m_0}{2\\pi kT}\\right)^{3/2}e^{-\\frac{m_0v^2}{2kT}}\\\\[3pt]&\\qquad\\cdot dv_x\\,dv_y\\,dv_z.\\end{aligned}\\]",
+              "content": "\\[A=\\left(\\frac{m_0}{2\\pi kT}\\right)^{3/2}.\\]\nЧисло молекул в малом элементе пространства скоростей:\n\\[\\begin{aligned}dN&=N\\left(\\frac{m_0}{2\\pi kT}\\right)^{3/2}e^{-\\frac{m_0v^2}{2kT}}\\\\[3pt]&\\qquad\\cdot dv_x\\,dv_y\\,dv_z.\\end{aligned}\\]",
               "children": []
             }
           ]
@@ -1605,27 +1598,6 @@
           "title": "Характерные скорости",
           "children": [],
           "latex": "\\begin{aligned}\nv_{\\text{наиболее вероятная}}&=\\sqrt{\\frac{2kT}{m_0}},\\\\[7pt]\nv_{\\text{средняя квадратичная}}&=\\sqrt{\\overline{v^2}}=\\sqrt{\\frac{3kT}{m_0}},\\\\[7pt]\nv_{\\text{средняя арифметическая}}&=\\sqrt{\\frac{8kT}{\\pi m_0}}.\n\\end{aligned}"
-        },
-        {
-          "id": "maxwell-probable-speed-derivation",
-          "type": "derivation",
-          "title": "Вывод наиболее вероятной скорости",
-          "content": "Наиболее вероятная скорость соответствует максимуму \\(f(v)\\). Обозначим постоянный множитель через \\(C\\), а \\(\\beta=m_0/(2kT)\\). Тогда \\(f(v)=Cv^2e^{-\\beta v^2}\\). Производная:\n\\[f'(v)=2Cve^{-\\beta v^2}(1-\\beta v^2).\\]\nПри \\(v>0\\) условие максимума даёт \\(1-\\beta v^2=0\\). Следовательно:\n\\[\\boxed{v_{\\text{н.в.}}=\\frac{1}{\\sqrt\\beta}=\\sqrt{\\frac{2kT}{m_0}}}.\\]\nФункция сначала растёт, а после этой точки убывает, поэтому найденная скорость соответствует максимуму.",
-          "children": []
-        },
-        {
-          "id": "maxwell-rms-speed-derivation",
-          "type": "derivation",
-          "title": "Вывод средней квадратичной скорости",
-          "content": "Используем найденную ранее среднюю кинетическую энергию поступательного движения:\n\\[\\frac{m_0\\overline{v^2}}{2}=\\frac32kT.\\]\nОтсюда \\(\\overline{v^2}=3kT/m_0\\). Извлекая квадратный корень, получаем:\n\\[\\boxed{v_{\\text{ср.кв.}}=\\sqrt{\\overline{v^2}}=\\sqrt{\\frac{3kT}{m_0}}}.\\]",
-          "children": []
-        },
-        {
-          "id": "maxwell-mean-speed-derivation",
-          "type": "derivation",
-          "title": "Вывод средней арифметической скорости",
-          "content": "Средний модуль скорости находят усреднением с плотностью \\(f(v)\\):\n\\[\\overline v=\\int_0^\\infty vf(v)\\,dv=C\\int_0^\\infty v^3e^{-\\beta v^2}\\,dv,\\]\nгде \\(C=4\\pi(\\beta/\\pi)^{3/2}\\), \\(\\beta=m_0/(2kT)\\). Сделаем замену \\(u=\\beta v^2\\). Тогда \\(v^3dv=u\\,du/(2\\beta^2)\\):\n\\[\\overline v=\\frac{C}{2\\beta^2}\\int_0^\\infty ue^{-u}\\,du.\\]\nИнтегрируя по частям, получаем:\n\\[\\begin{aligned}\\int_0^\\infty ue^{-u}\\,du&=[-ue^{-u}]_0^\\infty\\\\[4pt]&\\quad+\\int_0^\\infty e^{-u}\\,du=1.\\end{aligned}\\]\nПоэтому:\n\\[\\begin{aligned}\\overline v&=\\frac{C}{2\\beta^2}=\\frac{2}{\\sqrt{\\pi\\beta}}\\\\[4pt]&=\\boxed{\\sqrt{\\frac{8kT}{\\pi m_0}}}.\\end{aligned}\\]\nСредний модуль скорости положителен, хотя средние проекции скорости из-за хаотичности движения равны нулю.",
-          "children": []
         },
         {
           "id": "maxwell-characteristic-image",

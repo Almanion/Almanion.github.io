@@ -11,6 +11,7 @@
     preferences.grade = gradesAvailable.includes(preferences.grade) ? preferences.grade : 10;
     preferences.theme = preferences.theme === 'light' ? 'light' : 'dark';
     preferences.favoritesOnly = preferences.favoritesOnly === true;
+    preferences.notebook = preferences.notebook === true;
     function save() { try { localStorage.setItem(storageKey, JSON.stringify(preferences)); } catch (_) {} }
     function apply() { document.documentElement.dataset.theme = preferences.theme; document.documentElement.style.setProperty('--size', preferences.scale); document.querySelector('meta[name="theme-color"]').content = preferences.theme === 'light' ? '#fbfbfe' : '#000000'; }
     apply();
@@ -143,9 +144,25 @@
         document.body.classList.remove('watch-study');
         heading.textContent = title; back.hidden = route()[0] === 'home'; controls.hidden = !reading; document.body.dataset.reading = String(!!reading); main.replaceChildren();
     }
+    function notebookSwitch() {
+        const control = button('Запись', () => {
+            preferences.notebook = !preferences.notebook;
+            save();
+            update();
+        }, main, 'Запись');
+        control.className = 'watch-notebook-switch';
+        control.setAttribute('role','switch');
+        const detail = element('small','Опыты и выводы');
+        detail.id = 'watchNotebookHint';
+        control.setAttribute('aria-describedby',detail.id);
+        control.append(detail);
+        function update() { control.setAttribute('aria-checked', String(preferences.notebook)); }
+        update();
+    }
     function home() {
         screen('Конспекты');
         const grade = button(preferences.grade + ' класс', () => go('#grades'), main); grade.className = 'watch-grade';
+        notebookSwitch();
         const last = preferences.last;
         if (last && catalogue.subjects.some(item => item.id === last.id)) main.append(link('Продолжить', readHash(last.id, last.topic, last.index), last.title));
         main.append(link('Избранное','#favorites'));
@@ -166,6 +183,7 @@
         tabs.append(link('Читать','#topics/' + data.id),link('Учить','#learn/' + data.id));
         tabs.children[learning ? 1 : 0].setAttribute('aria-current','page');
         main.append(tabs);
+        notebookSwitch();
     }
     function topicList(data) {
         screen(data.title.replace(/\s*[·|]\s*.*/, ''));
@@ -248,7 +266,7 @@
         const state = {token, study:true, shown:!!restore?.shown};
         const html = !state.shown ? Array.from(template.content.querySelectorAll('[data-kc-setup]'), node => node.outerHTML).join('')
             : kind === 'formula' ? template.content.querySelectorAll('.formula-box,.guide-math')[formula].outerHTML : block.html;
-        const card = cleanContent(html,data);
+        const card = cleanContent(html,data,state.shown && kind !== 'formula' ? block.notes : null);
         if (card.firstElementChild) card.firstElementChild.removeAttribute('data-watch-type');
         if (!state.shown || kind === 'formula') card.prepend(element('h1',title,'watch-topic'));
         main.append(card);
@@ -293,7 +311,18 @@
         for (const [type, label] of Object.entries(TYPES)) for (const node of card.querySelectorAll('.' + type + '-box')) node.dataset.watchType = label;
         for (const node of card.querySelectorAll('[hidden]')) node.removeAttribute('hidden');
     }
-    function cleanContent(html, data) {
+    function showNotes(card, notes) {
+        for (const box of card.querySelectorAll('.experiment-box,.derivation-box')) {
+            const key = box.dataset.noteBlock || box.dataset.kcId || box.id;
+            if (!card.contains(box) || !Object.hasOwn(notes,key)) continue;
+            const [title,...lines] = notes[key];
+            const figures = [...box.querySelectorAll('figure,table,img,svg')].filter(node => !node.parentElement.closest('figure,table,svg'));
+            // Plain text plus TeX only. Keep the original figures and their zoom targets.
+            box.replaceChildren(element('strong',title,'watch-note-title'), ...lines.map(line => element('p',line)), ...figures);
+            box.classList.add('watch-note');
+        }
+    }
+    function cleanContent(html, data, notes) {
         if (!window.AlmanionSafeHtml) throw new Error('Не загрузилось безопасное отображение');
         const card = element('div', undefined, 'watch-card');
         const template = document.createElement('template'); template.innerHTML = html;
@@ -305,6 +334,7 @@
             if (name === 'src') { node.loading = 'lazy'; node.decoding = 'async'; }
         }
         card.innerHTML = window.AlmanionSafeHtml.sanitize(template.innerHTML);
+        if (preferences.notebook && notes) showNotes(card,notes);
         for (const node of card.querySelectorAll('a[href]')) {
             const url = new URL(node.href);
             if (url.origin !== location.origin && !(data.studyGuide && url.origin === 'https://almanion.github.io')) continue;
@@ -338,6 +368,9 @@
     }
     function selectVisible(state) {
         if (state !== reader || state.token !== generation || !state.ready) return;
+        // A pending hashchange must win over the old card's last scroll event.
+        const [view,id,topic] = route();
+        if (view !== 'read' || id !== state.data.id || topic !== state.topic.id) return;
         const anchor = innerHeight * .25;
         const candidates = [...new Set([...state.visible,active?.index])].map(index => state.rows.get(index)).filter(Boolean).map(entry => {
             const rect = entry.node.getBoundingClientRect();
@@ -408,7 +441,7 @@
                 const tools = element('div',undefined,'watch-block-heading');
                 if (TYPES[block.type]) { const label = element('p',TYPES[block.type],'watch-type'); label.dataset.kind = block.type; tools.append(label); }
                 favoriteButton(tools,{data:state.data,topic:state.topic,index,block},true); node.append(tools);
-                const card = cleanContent(block.html,state.data); card.dataset.kind = block.type; node.append(card); state.feed.append(node);
+                const card = cleanContent(block.html,state.data,block.notes); card.dataset.kind = block.type; node.append(card); state.feed.append(node);
                 state.rows.set(index,{node,index,block});
                 await enhanceCard(card,state,index);
                 if (state !== reader || state.token !== generation) return;
@@ -428,10 +461,24 @@
     // the original annotation and MathML, even when the visible rows change.
     function stackStudyMath(display) {
         const tex = display.querySelector('annotation')?.textContent || '';
-        if (!/\\q?quad\b/.test(tex) || tex.includes('\\begin{') || display.scrollWidth <= display.clientWidth) return;
+        const notebook = display.closest('.watch-note');
+        if (!/\\q?quad\b/.test(tex) || tex.includes('\\begin{') || display.scrollWidth <= display.clientWidth - (notebook ? 8 : 0)) return;
         const rows = tex.replace(/\\quad\\Rightarrow\\quad/g,'\\quad\\Rightarrow ').split(/\\q?quad\b\s*/);
         const holder = element('span');
         try {
+            if (notebook) {
+                // A gathered environment is a single unbreakable box. Keep each
+                // row's KaTeX groups so long equalities can wrap at relations.
+                const lines = rows.map(row => {
+                    const expression = row.replace(/^\s*=/, '\\mathord{=}\\,');
+                    window.katex.render(expression,holder,{displayMode:true,output:'html',trust:false});
+                    const line = element('span',undefined,'watch-math-row');
+                    line.append(...holder.querySelector('.katex-html').childNodes);
+                    return line;
+                });
+                display.querySelector('.katex-html').replaceChildren(...lines);
+                return;
+            }
             window.katex.render('\\begin{gathered}' + rows.join('\\\\[5pt]') + '\\end{gathered}',holder,{displayMode:true,output:'html',trust:false});
             const visual = holder.querySelector('.katex-html');
             visual.setAttribute('aria-hidden','true');
@@ -445,7 +492,9 @@
             await loadMath();
             if (state.token !== generation) return;
             window.renderMathInElement(card, { throwOnError:false, trust:false, delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}] });
-            if (state.study || state.data.studyGuide) card.querySelectorAll('.katex-display').forEach(stackStudyMath);
+            const notebook = card.querySelector('.watch-note');
+            if (notebook && document.fonts) await document.fonts.ready;
+            if (state.study || state.data.studyGuide || notebook) card.querySelectorAll('.katex-display').forEach(stackStudyMath);
         } catch (_) {
             if (state.token !== generation) return;
             state.mathFailed = true;
@@ -491,7 +540,21 @@
                 }
                 go('#media/' + media.indexOf(node));
             });
-            const wrapper = node.closest('.watch-scroll'); if (wrapper) wrapper.after(enlarge); else node.after(enlarge);
+            // In a written calculation each line is itself the zoom target.
+            if (node.matches('.katex-display') && node.closest('.watch-note')) {
+                enlarge.className = 'watch-equation';
+                enlarge.setAttribute('aria-label','Увеличить формулу');
+                node.replaceWith(enlarge);
+                enlarge.replaceChildren(node);
+                const available = enlarge.parentElement.clientWidth;
+                if (available && enlarge.offsetWidth > available) {
+                    // Allow a modest adjustment for a single long term. Keep
+                    // horizontal scrolling and tap-to-zoom for larger ones.
+                    enlarge.style.fontSize = Math.max(.82,(available - 9) / (enlarge.offsetWidth - 8)) + 'em';
+                }
+            } else {
+                const wrapper = node.closest('.watch-scroll'); if (wrapper) wrapper.after(enlarge); else node.after(enlarge);
+            }
         }
     }
     main.addEventListener('almanion:experiment-changed', async event => {
@@ -509,6 +572,7 @@
     });
     function settingsView() {
         screen('Настройки');
+        notebookSwitch();
         filterButtons(main, () => {});
         favoriteButton(main);
         const value = element('p', Math.round(preferences.scale * 100) + '%', 'watch-status'), row = element('div', undefined, 'watch-grid');

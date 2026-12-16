@@ -89,6 +89,11 @@ test('physics study guide keeps experiments, definitions and derivations indepen
     await expect(page.locator('a[download]')).toHaveCount(4);
     await expect(page.locator('main')).not.toContainText(/энтропи|Раул[ьяю]|ДВС|карбюратор|паровая (машина|турбина)|Стирлинг|погрешност|коэффициент Стьюдента/i);
     await expect(page.locator('main')).not.toContainText(/1\.42\b|капиллярный метод|Ребиндера|сталагмометр|отрыв[а]? кольца/i);
+    await expect(page.locator('main')).not.toContainText(/распределени[еяюи]\s+Больцмана|тройной интеграл|полярн[а-я]* координат/i);
+    await expect(page.locator('[data-note-block="study-p7-block-4"]')).toHaveCount(0);
+    await expect(page.locator('#study-p40')).toContainText('шаровой слой');
+    await expect(page.locator('#study-p40 figure')).toHaveCount(2);
+    await expect(page.locator('main')).toContainText('Постоянная Больцмана');
     await expect(page.locator('a[href*="metody-opredeleniya-poverkhnostnogo-natyazheniya"]')).toHaveCount(0);
     await expect(page.locator('article.topic .topic-title').last()).toContainText('Подъём жидкости в капилляре');
     await expect(page.locator('main a[href*="physics-10.html#teplovye-mashiny-kpd"]').first()).toBeAttached();
@@ -109,7 +114,7 @@ test('physics study guide keeps experiments, definitions and derivations indepen
         };
     });
     expect(stats).toEqual({
-        covered: 57, unique: true, complete: true, experiments: 37, definitions: 137, figures: 48,
+        covered: 56, unique: true, complete: true, experiments: 37, definitions: 136, figures: 48,
         laws: ['Закон Дальтона', 'Закон Бойля — Мариотта', 'Закон Гей-Люссака', 'Закон Шарля'],
     });
     for (const kind of ['definition', 'formula', 'derivation']) {

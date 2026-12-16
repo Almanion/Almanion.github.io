@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const katex = require('katex');
 const Watch = require('../tools/build-watch');
 const fixture = '<main class="main-content"><section class="content-section"><h2 class="part-title">Глава</h2><article class="topic" id="one"><h3 class="topic-title">Раздел</h3><div class="definition-box" data-note-block="term"><strong>Термостат</strong> — текст.<div class="formula-box">\\[pV=NkT\\]</div></div><div class="proof-box"><button>Показать</button><div class="proof-content" hidden><p>Доказательство.</p><img src="images/diagram.svg"></div></div><p>Заключение.</p></article></section></main>';
 const topics = Watch.extract(fixture, { path:'physics-10.html' });
@@ -24,6 +25,31 @@ assert.match(worker, /keys.length - 80/);
 assert.match(worker, /4500/);
 assert.match(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8'), /key.startsWith\('almanion-watch-'\)/, 'a main-site update must preserve watch reading caches');
 const site = process.env.ALMANION_TEST_SITE;
+function checkNotebook(block) {
+    if (!/(experiment|derivation)-box/.test(block.html)) {
+        assert.equal(block.notes,undefined);
+        return;
+    }
+    // A calculation can be nested in a definition. A nested step of an
+    // experiment, however, belongs to that experiment's single answer.
+    function keys(node) {
+        if (node.classes.has('experiment-box') || node.classes.has('derivation-box')) return [node.blockId || node.id];
+        return node.children.flatMap(keys);
+    }
+    const expected = keys(Watch.tree(block.html));
+    assert.deepEqual(Object.keys(block.notes || {}), expected,block.id);
+    for (const id of expected) {
+        const lines = block.notes[id];
+        assert.ok(lines.length > 1 && lines.every(line => typeof line === 'string' && line.trim()), id);
+        for (const line of lines) {
+            const plain = line.replace(/\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)/g, (_,display,inline) => {
+                katex.renderToString(display || inline,{displayMode:!!display,throwOnError:true,strict:'ignore'});
+                return '';
+            });
+            assert.doesNotMatch(plain,/[\\$]/,id);
+        }
+    }
+}
 if (site) {
     const catalogue = JSON.parse(fs.readFileSync(path.join(site, 'watch/catalogue.json')));
     assert.ok(catalogue.subjects.some(subject => subject.id === 'physics-10'));
@@ -35,7 +61,7 @@ if (site) {
     const guide = readWatch(exam.path);
     const original = Watch.extract(fs.readFileSync(path.join(site, exam.page),'utf8'), {});
     assert.deepEqual(guide.topics.map(t => t.id), original.map(t => t.id));
-    assert.equal(guide.topics.length,57);
+    assert.equal(guide.topics.length,56);
     const counts = {};
     for (const [i, topic] of guide.topics.entries()) {
         const source = original[i].blocks.filter(b => ['definition','experiment','derivation'].includes(b.type));
@@ -51,7 +77,7 @@ if (site) {
             }
         }
     }
-    assert.deepEqual(counts,{definition:137,experiment:37,derivation:36,formula:48});
+    assert.deepEqual(counts,{definition:136,experiment:37,derivation:35,formula:47});
     assert.ok(!catalogue.subjects.some(subject => /english|planner|sport|admin|matcenter/.test(subject.id)), 'no private data in public watch catalogue');
     for (const subject of catalogue.subjects) {
         const data = JSON.parse(fs.readFileSync(path.join(site, 'watch', subject.path)));
@@ -62,6 +88,7 @@ if (site) {
             for (const part of topic.parts) {
                 assert.match(part.path, /^data\/[a-f0-9]+\.json$/);
                 assert.ok(fs.statSync(path.join(site, 'watch', part.path)).size < 100000);
+                for (const block of readWatch(part.path).blocks) checkNotebook(block);
             }
         }
     }

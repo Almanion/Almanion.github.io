@@ -119,6 +119,23 @@ function studyIndex(blocks) {
     });
     return { terms, cards };
 }
+// Notebook answers live next to their source in the same offline chunk. Some
+// older lessons put a derivation inside a definition; keep the outer text intact.
+function attachNotes(root, id, topics) {
+    const file = path.join(root, 'tools', 'watch-notes', id + '.json');
+    if (!fs.existsSync(file)) return;
+    const notes = JSON.parse(fs.readFileSync(file, 'utf8'));
+    for (const topic of topics) for (const block of topic.blocks) {
+        if (!/(experiment|derivation)-box/.test(block.html)) continue;
+        const boxes = all(tree(block.html), node => ['experiment','derivation'].includes(kind(node)));
+        for (const box of boxes) {
+            const key = box.blockId || box.id;
+            if (!Object.hasOwn(notes, key)) continue;
+            block.notes ||= {};
+            block.notes[key] = notes[key];
+        }
+    }
+}
 function build({ root, site }) {
     fs.copyFileSync(require.resolve('qrcode-generator'),path.join(site,'watch','qr.js'));
     const directory = path.join(site, 'watch', 'data'); fs.mkdirSync(directory, { recursive: true });
@@ -144,6 +161,7 @@ function build({ root, site }) {
         const topics = extract(fs.readFileSync(path.join(site, page.path), 'utf8'), page);
         if (!topics.length) continue;
         const id = page.path.replace('.html', ''), summary = [];
+        attachNotes(root, id, topics);
         if (id === 'russian-ege') {
             const blocks = topics.flatMap(topic => topic.blocks).filter(block => block.type === 'stress').sort((a,b) => Number(a.id.replace('stress-','')) - Number(b.id.replace('stress-','')));
             topics.unshift({ id:'stress-all', title:'Все', group:'Ударения', blocks });

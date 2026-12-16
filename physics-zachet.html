@@ -160,8 +160,7 @@
      <li><a href="#study-p37" class="nav-link">Состояние и смеси газов</a></li>
      <li><a href="#study-p38" class="nav-link">Межмолекулярные силы</a></li>
      <li><a href="#study-p39" class="nav-link">Графики изопроцессов</a></li>
-     <li><a href="#study-p40" class="nav-link">Вывод распределения Максвелла</a></li>
-     <li><a href="#study-p41" class="nav-link">Расчёт трёх скоростей</a></li>
+     <li><a href="#study-p40" class="nav-link">Распределение Максвелла</a></li>
      <li><a href="#study-p42" class="nav-link">Энергия и работа газа</a></li>
      <li><a href="#study-p43" class="nav-link">Майер и Пуассон</a></li>
      <li><a href="#study-p44" class="nav-link">Политропа и тепловой баланс</a></li>
@@ -439,7 +438,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#osnovnoe-uravnenie-mkt" title="1.5 Вывод основного уравнения молекулярно-кинетической теории">1.5</a> · <a href="https://almanion.github.io/physics-10.html#temperatura-i-uravnenie-sostoyaniya" title="1.6 Температура и уравнение состояния идеального газа">1.6</a> · <a href="https://almanion.github.io/physics-10.html#zakon-daltona" title="1.8 Закон Дальтона">1.8</a> · <a href="https://almanion.github.io/physics-10.html#izoprotsessy-gazovye-zakony" title="1.9 Изопроцессы. Газовые законы">1.9</a></small></p>
    </article>
    <article id="study-p7" class="topic constructor-topic" data-note-block="study-p7" data-pdf-layout="compact">
-    <h3 class="topic-title">1.8 Распределения и степени свободы</h3>
+    <h3 class="topic-title">1.8 Распределение Максвелла и степени свободы</h3>
     <div class="definition-box" data-note-block="study-p7-block-1">
      <p><strong>Функция распределения молекул по скоростям</strong> — функция \(f(v_x,v_y,v_z)\), которая представляет собой плотность вероятности: вероятность, отнесённую к единице объёма пространства скоростей.</p>
      <div class="guide-math">\[f(v_x,v_y,v_z)=Ae^{-\frac{m_0v^2}{2kT}}.\]</div>
@@ -453,10 +452,6 @@
      <p><strong>Наиболее вероятная скорость</strong> — это скорость, которую имеют наибольшее число молекул в газе при данной температуре.</p>
      <p><strong>Средняя квадратичная скорость</strong> - это величина, равная квадратному корню из среднего арифметического квадратов скоростей всех молекул в системе.</p>
      <div class="formula-box" data-kc-id="study-p7-block-3-formula" data-kc-title="Три характерные скорости молекул">\[v_{\text{н.в.}}=\sqrt{\frac{2kT}{m_0}} &lt; \overline v=\sqrt{\frac{8kT}{\pi m_0}} &lt; v_{\text{ср.кв.}}=\sqrt{\overline{v^2}}=\sqrt{\frac{3kT}{m_0}}.\]</div>
-    </div>
-    <div class="definition-box" data-note-block="study-p7-block-4" data-kc-title="Распределение Больцмана">
-     <p><strong>Распределение Больцмана</strong> – показывает, как концентрация частиц (число частиц в единице объема) зависит от их потенциальной энергии в силовом поле.</p>
-     <div class="guide-math">\[n=n_0e^{-(U-U_0)/(kT)},\qquad n(h)=n(0)e^{-m_0gh/(kT)}.\]</div>
     </div>
     <h4 class="subsection-title">Степени свободы</h4>
     <div class="definition-box" data-note-block="study-p7-block-5">
@@ -1319,49 +1314,31 @@
    <article id="study-p40" class="topic constructor-topic" data-note-block="study-p40" data-pdf-layout="compact">
     <h3 class="topic-title">3.5 Распределение Максвелла</h3>
     <div class="derivation-box" data-note-block="study-p40-block-1" data-kc-title="Распределение Максвелла по модулю скорости" data-kc-formulas="exclude"><div class="derivation-content show">
-     <strong data-subheading>Плотность вероятности в пространстве скоростей</strong>
-     <p>Скорости \(v_x,v_y,v_z\) задают точку в трёхмерном пространстве. В равновесном идеальном газе при отсутствии направленного движения вероятность определяется энергией \(m_0(v_x^2+v_y^2+v_z^2)/2\). Из распределения Больцмана при \(a=m_0/(2kT)\) получаем</p>
-     <div class="guide-math">\[f(v_x,v_y,v_z)=A e^{-a(v_x^2+v_y^2+v_z^2)}.\]</div>
-     <p>Вероятность найти частицу где-либо в этом пространстве равна единице. Тройной интеграл распадается на произведение трёх одинаковых интегралов.</p>
-     <div class="guide-math">\[1=AI^3,\qquad I=\int_{-\infty}^{+\infty}e^{-ax^2}\,dx.\]</div>
-     <p>Возведём \(I\) в квадрат. В плоскости \((x,y)\) подынтегральная функция постоянна на окружности радиуса \(r\). Площадь кольца равна \(2\pi r\,dr\).</p>
-     <div class="guide-math">\[I^2=\iint_{\mathbb R^2} e^{-a(x^2+y^2)}\,dx\,dy=2\pi\int_0^\infty re^{-ar^2}\,dr=\frac{\pi}{a}.\]</div>
-     <div class="guide-math">\[I=\sqrt{\frac\pi a},\qquad A=\left(\frac a\pi\right)^{3/2}.\]</div>
-     <strong data-subheading>Переход от вектора к модулю скорости</strong>
+     <strong data-subheading>Пространство скоростей</strong>
+     <p>Вектору скорости молекулы соответствует точка \((v_x,v_y,v_z)\). В элементе объёма \(dv_x\,dv_y\,dv_z\) число молекул равно</p>
+     <div class="guide-math">\[dN=Nf(v_x,v_y,v_z)\,dv_x\,dv_y\,dv_z,\qquad dW=\frac{dN}{N}.\]</div>
+     <p>Для \(f(v_x,v_y,v_z)=Ae^{-m_0v^2/(2kT)}\) коэффициент \(A\) находят из условия нормировки. Сумма вероятностей по всем элементам пространства скоростей равна единице.</p>
+     <div class="guide-math">\[\sum_i\Delta W_i=1,\qquad A=\left(\frac{m_0}{2\pi kT}\right)^{3/2}.\]</div>
+     <strong data-subheading>Переход к модулю скорости</strong>
+     <p>Выделим шаровой слой радиуса \(v\) и малой толщины \(\Delta v\). Его объём приближённо равен \(4\pi v^2\Delta v\). Число молекул со скоростями от \(v\) до \(v+\Delta v\) равно</p>
+     <div class="guide-math">\[\Delta N(v)\approx Nf(\vec v)\,4\pi v^2\Delta v.\]</div>
+     <p>Делим на \(N\Delta v\) и переходим к пределу при \(\Delta v\to0\).</p>
+     <div class="guide-math">\[f(v)=4\pi v^2f(\vec v)=4\pi\left(\frac{m_0}{2\pi kT}\right)^{3/2}e^{-\frac{m_0v^2}{2kT}}v^2.\]</div>
      <figure class="constructor-note-image">
-      <div class="guide-images" data-height="200px"><img loading="lazy" decoding="async" src="images/notes/physics-10/velocity-space-shell.svg?v=20261014-2" alt="Центральное сечение шарового слоя в трёхмерном пространстве скоростей"><img loading="lazy" decoding="async" src="images/notes/physics-10/maxwell-temperatures.svg?v=20261013-1" alt="Три кривые распределения Максвелла при температурах T1, T2 и T3"></div>
+      <div class="guide-images" data-height="165px"><img loading="lazy" decoding="async" src="images/notes/physics-10/velocity-space-shell.svg?v=20261014-2" alt="Центральное сечение шарового слоя в трёхмерном пространстве скоростей"><img loading="lazy" decoding="async" src="images/notes/physics-10/maxwell-temperatures.svg?v=20261013-1" alt="Три кривые распределения Максвелла при температурах T1, T2 и T3"></div>
       <figcaption><a href="https://almanion.github.io/physics-10.html#raspredelenie-molekul-po-skorostyam">Рис. 4.</a> Шаровой слой объединяет все направления скорости. С ростом температуры максимум распределения смещается вправо и становится ниже.</figcaption>
      </figure>
-     <p>Векторы с модулями от \(v\) до \(v+dv\) оканчиваются в тонком шаровом слое объёма \(4\pi v^2dv\). Умножая плотность на объём слоя, получаем долю частиц.</p>
-     <div class="guide-math">\[\frac{dN}N=F(v)\,dv,\qquad F(v)=4\pi\left(\frac{m_0}{2\pi kT}\right)^{3/2}v^2e^{-m_0v^2/(2kT)}.\]</div>
-     <p>У \(v=0\) объём слоя обращается в нуль, при больших \(v\) преобладает экспоненциальное убывание. Между этими пределами есть максимум. При любой температуре \(\int_0^\infty F(v)\,dv=1\).</p>
+     <strong data-subheading id="study-p41">Три характерные скорости</strong>
+     <div class="guide-math">\[v_{\text{н.в.}}=\sqrt{\frac{2kT}{m_0}},\qquad \overline v=\sqrt{\frac{8kT}{\pi m_0}},\qquad v_{\text{ср.кв.}}=\sqrt{\overline{v^2}}=\sqrt{\frac{3kT}{m_0}}.\]</div>
+     <figure class="constructor-note-image">
+      <div class="guide-images" data-height="146px"><img loading="lazy" decoding="async" src="images/notes/physics-10/maxwell-characteristic-speeds.svg?v=20261013-1" alt="Положение наиболее вероятной, средней арифметической и средней квадратичной скоростей на кривой Максвелла"></div>
+      <figcaption><a href="https://almanion.github.io/physics-10.html#raspredelenie-molekul-po-skorostyam">Рис. 5.</a> Слева направо — наиболее вероятная, средняя арифметическая и средняя квадратичная скорости.</figcaption>
+     </figure>
     </div></div>
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#raspredelenie-molekul-po-skorostyam" title="1.10 Опыты по измерению скоростей молекул. Распределение Максвелла">1.10</a></small></p>
    </article>
-   <article id="study-p41" class="topic constructor-topic" data-note-block="study-p41">
-    <h3 class="topic-title">3.6 Три характерные скорости</h3>
-    <div class="derivation-box" data-note-block="study-p41-block-1" data-kc-title="Три характерные скорости из распределения Максвелла" data-kc-formulas="exclude"><div class="derivation-content show">
-     <p>При \(a=m_0/(2kT)\) запишем распределение в виде \(F(v)=Cv^2e^{-av^2}\), где \(C=4\pi(a/\pi)^{3/2}\). Учитываем только \(v\geq0\).</p>
-     <figure class="constructor-note-image">
-      <div class="guide-images" data-height="250px"><img loading="lazy" decoding="async" src="images/notes/physics-10/maxwell-characteristic-speeds.svg?v=20261013-1" alt="Положение наиболее вероятной, средней арифметической и средней квадратичной скоростей на кривой Максвелла"></div>
-      <figcaption><a href="https://almanion.github.io/physics-10.html#raspredelenie-molekul-po-skorostyam">Рис. 5.</a> Слева направо — наиболее вероятная, средняя арифметическая и средняя квадратичная скорости.</figcaption>
-     </figure>
-     <strong data-subheading>1. Наиболее вероятная скорость</strong>
-     <p>Ищем максимум плотности распределения по модулю скорости. При \(v&gt;0\) знак производной определяется скобкой \(1-av^2\).</p>
-     <div class="guide-math">\[F'(v)=2Cve^{-av^2}(1-av^2)=0\quad\Rightarrow\quad v_{\text{н.в.}}=\frac1{\sqrt a}=\sqrt{\frac{2kT}{m_0}}.\]</div>
-     <strong data-subheading>2. Средняя арифметическая скорость</strong>
-     <p>Скорости из каждого малого интервала входят в среднее с весом \(F(v)\,dv\). При замене \(u=av^2\) получаем \(v^3dv=u\,du/(2a^2)\).</p>
-     <div class="guide-math">\[\overline v=C\int_0^\infty v^3e^{-av^2}\,dv=\frac{C}{2a^2}\int_0^\infty ue^{-u}\,du.\]</div>
-     <p>Интегрирование по частям даёт \(\int_0^\infty ue^{-u}du=[-(u+1)e^{-u}]_0^\infty=1\). Значит, \(\overline v=2/\sqrt{\pi a}=\sqrt{8kT/(\pi m_0)}\).</p>
-     <strong data-subheading>3. Средняя квадратичная скорость</strong>
-     <p>Средняя кинетическая энергия поступательного движения равна \(3kT/2\). Отсюда</p>
-     <div class="guide-math">\[\frac{m_0\overline{v^2}}2=\frac32kT\quad\Rightarrow\quad v_{\text{ср.кв.}}=\sqrt{\overline{v^2}}=\sqrt{\frac{3kT}{m_0}}.\]</div>
-     <p>Поскольку \(\sqrt2&lt;\sqrt{8/\pi}&lt;\sqrt3\), всегда \(v_{\text{н.в.}}&lt;\overline v&lt;v_{\text{ср.кв.}}\). Так как \(kT/m_0=RT/M\), все три величины растут как \(\sqrt T\) и убывают как \(1/\sqrt M\). В неподвижном газе средний <strong>вектор</strong> скорости равен нулю, средний модуль положителен.</p>
-    </div></div>
-    <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#raspredelenie-molekul-po-skorostyam" title="1.10 Опыты по измерению скоростей молекул. Распределение Максвелла">1.10</a> · <a href="https://almanion.github.io/physics-10.html#vnutrennyaya-energiya" title="1.12 Внутренняя энергия. Способы её изменения">1.12</a></small></p>
-   </article>
    <article id="study-p42" class="topic constructor-topic" data-note-block="study-p42" data-pdf-layout="compact">
-    <h3 class="topic-title">3.7 Работа и изменение энергии газа</h3>
+    <h3 class="topic-title">3.6 Работа и изменение энергии газа</h3>
     <div class="derivation-box" data-note-block="study-p42-block-1" data-kc-title="Внутренняя энергия идеального газа" data-kc-formulas="exclude"><div class="derivation-content show">
      <strong data-subheading>Почему \(U=i\nu RT/2\)</strong>
      <p>При неизменном наборе активных степеней свободы на одну молекулу без учёта колебаний приходится \(ikT/2\). Умножаем на \(N=\nu N_A\) и используем \(N_Ak=R\).</p>
@@ -1386,7 +1363,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#vnutrennyaya-energiya" title="1.12 Внутренняя энергия. Способы её изменения">1.12</a> · <a href="https://almanion.github.io/physics-10.html#rabota-gaza" title="1.13 Работа газа">1.13</a> · <a href="https://almanion.github.io/physics-10.html#kolichestvo-teploty-pervoe-nachalo" title="1.14 Количество теплоты. Первое начало термодинамики">1.14</a> · <a href="https://almanion.github.io/physics-10.html#pervoe-nachalo-izoprotsessy" title="1.15 Применение первого начала термодинамики к изопроцессам">1.15</a></small></p>
    </article>
    <article id="study-p43" class="topic constructor-topic" data-note-block="study-p43">
-    <h3 class="topic-title">3.8 Теплоёмкости и уравнение Пуассона</h3>
+    <h3 class="topic-title">3.7 Теплоёмкости и уравнение Пуассона</h3>
     <div class="derivation-box" data-note-block="study-p43-block-1" data-kc-title="Уравнение Майера" data-kc-formulas="exclude"><div class="derivation-content show">
      <strong data-subheading>Уравнение Майера</strong>
      <p>Для идеального газа с постоянным числом активных степеней свободы \(dU=\tfrac i2\nu R\,dT\). При \(V=\text{const}\) работа равна нулю. Делим \(\delta Q=dU\) на \(\nu\,dT\) и получаем \(c_V=iR/2\).</p>
@@ -1414,7 +1391,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#teploemkost-gaza" title="1.16 Теплоёмкость газа">1.16</a> · <a href="https://almanion.github.io/physics-10.html#adiabatnyy-protsess" title="1.17 Адиабатный процесс">1.17</a> · <a href="https://almanion.github.io/physics-10.html#uravnenie-puassona-politropnyy-protsess" title="1.19 Уравнение Пуассона. Политропный процесс">1.19</a></small></p>
    </article>
    <article id="study-p44" class="topic constructor-topic" data-note-block="study-p44">
-    <h3 class="topic-title">3.9 Политропа и баланс энергии</h3>
+    <h3 class="topic-title">3.8 Политропа и баланс энергии</h3>
     <div class="derivation-box" data-note-block="study-p44-block-1" data-kc-title="Показатель политропы" data-kc-formulas="exclude"><div class="derivation-content show">
      <strong data-subheading>От постоянной теплоёмкости к показателю политропы</strong>
      <p>Пусть \(\nu=\text{const}\), молярная теплоёмкость процесса \(c\) постоянна и \(c_V\) не меняется. Первое начало и дифференциал уравнения состояния дают два соотношения.</p>
@@ -1437,7 +1414,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#uravnenie-puassona-politropnyy-protsess" title="1.19 Уравнение Пуассона. Политропный процесс">1.19</a> · <a href="https://almanion.github.io/physics-10.html#pervoe-nachalo-polnaya-energiya" title="1.20 Полная энергия ТДС и первое начало термодинамики">1.20</a> · <a href="https://almanion.github.io/physics-10.html#kolichestvo-teploty-pervoe-nachalo" title="1.14 Количество теплоты. Первое начало термодинамики">1.14</a> · <a href="https://almanion.github.io/physics-8.html#p8-teplovoy-balans" title="1.3 Количество теплоты. Уравнение теплового баланса">8 кл. · 1.3</a></small></p>
    </article>
    <article id="study-p45" class="topic constructor-topic" data-note-block="study-p45" data-pdf-layout="compact">
-    <h3 class="topic-title">3.10 Газ под тяжёлым поршнем</h3>
+    <h3 class="topic-title">3.9 Газ под тяжёлым поршнем</h3>
     <div class="derivation-box" data-note-block="study-p45-block-1" data-kc-title="Нагревание газа под тяжёлым поршнем" data-kc-formulas="exclude"><div class="derivation-content show">
      <p data-kc-setup>В цилиндре под нетеплопроводным поршнем массы \(M\) и площади \(S\) находится одноатомный идеальный газ. Сначала поршень лежит на упорах на высоте \(h\), давление газа равно атмосферному \(p_0\). Газ медленно нагревают до подъёма поршня на высоту \(H\) от дна. Трением пренебрегаем.</p>
      <figure class="constructor-note-image">
@@ -1458,7 +1435,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#primenenie-pervogo-nachala-zadachi" title="1.22 Применение первого начала термодинамики к задачам">1.22</a> · <a href="https://almanion.github.io/physics-10.html#pervoe-nachalo-izoprotsessy" title="1.15 Применение первого начала термодинамики к изопроцессам">1.15</a></small></p>
    </article>
    <article id="study-p46" class="topic constructor-topic" data-note-block="study-p46" data-pdf-layout="compact">
-    <h3 class="topic-title">3.11 Работа и теплота за цикл</h3>
+    <h3 class="topic-title">3.10 Работа и теплота за цикл</h3>
     <div class="derivation-box" data-note-block="study-p46-block-1" data-kc-title="Работа внешних сил в треугольном цикле со сжатием" data-kc-formulas="exclude"><div class="derivation-content show">
      <p data-kc-setup>Одноатомный идеальный газ расширяется при \(2p_0\), сжимается по прямой и возвращается к исходному давлению при постоянном объёме. От нагревателя за цикл газ получает \(8000\,\text{Дж}\). Требуется работа внешних сил.</p>
      <figure class="constructor-note-image">
@@ -1484,7 +1461,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#primenenie-pervogo-nachala-zadachi" title="1.22 Применение первого начала термодинамики к задачам">1.22</a> · <a href="https://almanion.github.io/physics-10.html#teplovye-mashiny-kpd" title="1.24 Тепловые машины. КПД">1.24</a></small></p>
    </article>
    <article id="study-p47" class="topic constructor-topic" data-note-block="study-p47" data-pdf-layout="compact">
-    <h3 class="topic-title">3.12 Прямой и обратный циклы</h3>
+    <h3 class="topic-title">3.11 Прямой и обратный циклы</h3>
     <div class="derivation-box" data-note-block="study-p47-block-1" data-kc-title="Баланс теплового двигателя" data-kc-formulas="exclude"><div class="derivation-content show">
      <strong data-subheading>Баланс теплового двигателя</strong>
      <p>За цикл рабочее тело получает от нагревателя \(Q_1&gt;0\), отдаёт холодильнику теплоту с модулем \(|Q_2|\) и совершает работу \(A'\). Состояние восстановилось, а \(U\) — функция состояния, поэтому \(\Delta U=0\).</p>
@@ -1508,7 +1485,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#vtoroe-nachalo-termodinamiki" title="1.23 Второе начало термодинамики">1.23</a> · <a href="https://almanion.github.io/physics-10.html#teplovye-mashiny-kpd" title="1.24 Тепловые машины. КПД">1.24</a> · <a href="https://almanion.github.io/physics-10.html#idealnaya-mashina-teoremy-karno" title="1.25 Идеальная тепловая машина. Теоремы Карно">1.25</a></small></p>
    </article>
    <article id="study-p48" class="topic constructor-topic" data-note-block="study-p48" data-pdf-layout="compact">
-    <h3 class="topic-title">3.13 Цикл Карно и его КПД</h3>
+    <h3 class="topic-title">3.12 Цикл Карно и его КПД</h3>
     <div class="derivation-box" data-note-block="study-p48-block-1" data-kc-title="КПД цикла Карно" data-kc-formulas="exclude"><div class="derivation-content show">
      <p>Между нагревателем \(T_1\) и холодильником \(T_2&lt;T_1\) работает идеальный газ. Температуры выражены в кельвинах. На изотермах газ контактирует с соответствующим термостатом, на адиабатах теплоизолирован.</p>
      <figure class="constructor-note-image">
@@ -1529,7 +1506,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#idealnaya-mashina-teoremy-karno" title="1.25 Идеальная тепловая машина. Теоремы Карно">1.25</a> · <a href="https://almanion.github.io/physics-10.html#tsikl-karno" title="1.26 Цикл Карно">1.26</a></small></p>
    </article>
    <article id="study-p49" class="topic constructor-topic" data-note-block="study-p49" data-pdf-layout="compact">
-    <h3 class="topic-title">3.14 Доказательство теорем Карно</h3>
+    <h3 class="topic-title">3.13 Доказательство теорем Карно</h3>
     <div class="derivation-box" data-note-block="study-p49-block-1" data-kc-title="Доказательство обеих теорем Карно" data-kc-formulas="exclude"><div class="derivation-content show">
      <p><strong>Предположение.</strong> Между двумя заданными резервуарами работает двигатель с \(\eta'&gt;\eta_{\text{К}}\). Соединим его с обратимой машиной Карно, запущенной в обратном направлении. На этой странице все количества теплоты взяты по модулю. Штрих у \(Q'_1,Q'_2\) относится к предполагаемому двигателю.</p>
      <figure class="constructor-note-image">
@@ -1548,7 +1525,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#idealnaya-mashina-teoremy-karno" title="1.25 Идеальная тепловая машина. Теоремы Карно">1.25</a> · <a href="https://almanion.github.io/physics-10.html#tsikl-karno" title="1.26 Цикл Карно">1.26</a> · <a href="https://almanion.github.io/physics-10.html#vtoroe-nachalo-termodinamiki" title="1.23 Второе начало термодинамики">1.23</a></small></p>
    </article>
    <article id="study-p50" class="topic constructor-topic" data-note-block="study-p50" data-pdf-layout="compact">
-    <h3 class="topic-title">3.15 Неравенство Клаузиуса</h3>
+    <h3 class="topic-title">3.14 Неравенство Клаузиуса</h3>
     <div class="derivation-box" data-note-block="study-p50-block-1" data-kc-title="Неравенство Клаузиуса для двух и нескольких резервуаров" data-kc-formulas="exclude"><div class="derivation-content show">
      <p>В этой задаче \(Q_i\) берём <strong>со знаком</strong>. Теплота положительна, если рабочее тело получает её от резервуара. Для прямого цикла Карно \(Q_1&gt;0\), \(Q_2&lt;0\). Из \(|Q_2|/Q_1=T_2/T_1\) следует</p>
      <div class="guide-math">\[\frac{Q_1}{T_1}+\frac{Q_2}{T_2}=0.\]</div>
@@ -1569,7 +1546,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#neravenstvo-klauziusa" title="1.28 Приведённое количество теплоты. Неравенство Клаузиуса">1.28</a> · <a href="https://almanion.github.io/physics-10.html#tsikl-karno" title="1.26 Цикл Карно">1.26</a></small></p>
    </article>
    <article id="study-p52" class="topic constructor-topic" data-note-block="study-p52" data-pdf-layout="compact">
-    <h3 class="topic-title">3.16 КПД прямоугольного цикла</h3>
+    <h3 class="topic-title">3.15 КПД прямоугольного цикла</h3>
     <div class="derivation-box" data-note-block="study-p52-block-1" data-kc-title="КПД прямоугольного цикла" data-kc-formulas="exclude"><div class="derivation-content show">
      <p data-kc-setup>Одноатомный идеальный газ проходит две изохоры и две изобары. Положим \(E_0=p_0V_0\). Внутренняя энергия \(U=3pV/2\), работа газа \(A'=\int p\,dV\), полученная газом теплота \(Q=\Delta U+A'\).</p>
      <figure class="constructor-note-image">
@@ -1594,7 +1571,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#razbor-gazovykh-tsiklov" title="1.31 Работа, теплота и КПД газовых циклов">1.31</a> · <a href="https://almanion.github.io/physics-10.html#teplovye-mashiny-kpd" title="1.24 Тепловые машины. КПД">1.24</a></small></p>
    </article>
    <article id="study-p53" class="topic constructor-topic" data-note-block="study-p53" data-pdf-layout="compact">
-    <h3 class="topic-title">3.17 Когда теплота меняет знак</h3>
+    <h3 class="topic-title">3.16 Когда теплота меняет знак</h3>
     <div class="derivation-box" data-note-block="study-p53-block-1" data-kc-title="Максимум температуры, подведённая теплота и КПД треугольного цикла" data-kc-formulas="exclude"><div class="derivation-content show">
      <p data-kc-setup>В цикле одноатомного газа \(1\to2\) — изохора, \(3\to1\) — изобара. На прямой \(2\to3\) газ расширяется, а давление уменьшается. Чтобы определить подведённую теплоту, придётся разделить эту прямую на два участка.</p>
      <figure class="constructor-note-image">
@@ -1615,7 +1592,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#razbor-gazovykh-tsiklov" title="1.31 Работа, теплота и КПД газовых циклов">1.31</a></small></p>
    </article>
    <article id="study-p54" class="topic constructor-topic" data-note-block="study-p54" data-pdf-layout="compact">
-    <h3 class="topic-title">3.18 Газ Ван-дер-Ваальса</h3>
+    <h3 class="topic-title">3.17 Газ Ван-дер-Ваальса</h3>
     <div class="derivation-box" data-note-block="study-p54-block-1" data-kc-title="Поправки к объёму и давлению в уравнении Ван-дер-Ваальса" data-kc-formulas="exclude"><div class="derivation-content show">
      <strong data-subheading>Поправка к объёму</strong>
      <p>В этой главе \(V\) — объём одного моля. Центры молекул конечного размера не могут занимать весь геометрический объём. Обозначим исключённый для одного моля объём через \(b\). Если учесть только эту поправку, получим</p>
@@ -1639,7 +1616,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#uravnenie-van-der-vaalsa" title="1.32 Реальный газ. Уравнение Ван-дер-Ваальса">1.32</a> · <a href="https://almanion.github.io/physics-10.html#izotermy-van-der-vaalsa" title="1.33 Изотермы Ван-дер-Ваальса. Критическая температура">1.33</a></small></p>
    </article>
    <article id="study-p55" class="topic constructor-topic" data-note-block="study-p55" data-pdf-layout="compact">
-    <h3 class="topic-title">3.19 Критические параметры газа</h3>
+    <h3 class="topic-title">3.18 Критические параметры газа</h3>
     <div class="derivation-box" data-note-block="study-p55-block-1" data-kc-title="Критические параметры газа Ван-дер-Ваальса" data-kc-formulas="exclude"><div class="derivation-content show">
      <p>На изотермах модели Ван-дер-Ваальса при \(T&lt;T_{\text{кр}}\) есть минимум и максимум. При приближении к критической температуре они сближаются. В критической точке горизонтальная касательная проходит через точку перегиба.</p>
      <figure class="constructor-note-image">
@@ -1658,7 +1635,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#izotermy-van-der-vaalsa" title="1.33 Изотермы Ван-дер-Ваальса. Критическая температура">1.33</a> · <a href="https://almanion.github.io/physics-10.html#izotermy-endryusa" title="1.34 Опыт Эндрюса. Экспериментальные изотермы">1.34</a> · <a href="https://almanion.github.io/physics-10.html#kriticheskoe-sostoyanie" title="1.35 Критическое состояние. Опыт с эфиром">1.35</a></small></p>
    </article>
    <article id="study-p56" class="topic constructor-topic" data-note-block="study-p56" data-pdf-layout="compact compact-table">
-    <h3 class="topic-title">3.20 Диаграмма состояния и кипение</h3>
+    <h3 class="topic-title">3.19 Диаграмма состояния и кипение</h3>
     <div class="derivation-box" data-note-block="study-p56-block-1" data-kc-title="Границы фаз и особые точки на диаграмме состояния" data-kc-formulas="exclude"><div class="derivation-content show">
      <strong data-subheading>Как читать диаграмму \(p(T)\)</strong>
      <p>Внутри отдельной области устойчива одна фаза. Линии равновесия отвечают сублимации, плавлению и парообразованию. При нагревании под постоянным давлением идём по горизонтали вправо. При изотермическом сжатии — по вертикали вверх.</p>
@@ -1682,7 +1659,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#fazy-i-diagrammy-sostoyaniya" title="1.36 Фазы, фазовые переходы и диаграммы состояния">1.36</a> · <a href="https://almanion.github.io/physics-10.html#isparenie-nasyshchennyy-par-i-kipenie" title="1.37 Испарение, насыщенный пар и кипение">1.37</a> · <a href="https://almanion.github.io/physics-8.html#p8-par" title="1.13 Парообразование и конденсация">8 кл. · 1.13</a> · <a href="https://almanion.github.io/physics-8.html#p8-fazy" title="1.17 Строение вещества. Плавление и кристаллизация">8 кл. · 1.17</a></small></p>
    </article>
    <article id="study-p57" class="topic constructor-topic" data-note-block="study-p57" data-pdf-layout="compact">
-    <h3 class="topic-title">3.21 Плёнка и краевой угол</h3>
+    <h3 class="topic-title">3.20 Плёнка и краевой угол</h3>
     <div class="derivation-box" data-note-block="study-p57-block-1" data-kc-title="Сила поверхностного натяжения из работы при растяжении плёнки" data-kc-formulas="exclude"><div class="derivation-content show">
      <strong data-subheading>Почему плёнка сокращается</strong>
      <p>У молекулы в глубине жидкости притяжение соседей в среднем компенсируется. В поверхностном слое соседей со стороны газа меньше. Чтобы перенести молекулу из глубины к поверхности, против сил притяжения совершают работу.</p>
@@ -1707,7 +1684,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#poverkhnostnoe-natyazhenie" title="1.38 Поверхностное натяжение">1.38</a> · <a href="https://almanion.github.io/physics-10.html#smachivanie-i-nesmachivanie" title="1.39 Смачивание и несмачивание">1.39</a></small></p>
    </article>
    <article id="study-p58" class="topic constructor-topic" data-note-block="study-p58" data-pdf-layout="compact compact-table">
-    <h3 class="topic-title">3.22 Давление Лапласа</h3>
+    <h3 class="topic-title">3.21 Давление Лапласа</h3>
     <div class="derivation-box" data-note-block="study-p58-block-1" data-kc-title="Поправка Лапласа и знак давления под искривлённой поверхностью" data-kc-formulas="exclude"><div class="derivation-content show">
      <p>Увеличим радиус сферической поверхности с \(r\) до \(r+\Delta r\). Обозначим через \(p\) избыток давления над внешним давлением \(p_0\).</p>
      <figure class="constructor-note-image">
@@ -1733,7 +1710,7 @@
     <p class="guide-sources" data-kc-ignore="true"><small>Конспект · <a href="https://almanion.github.io/physics-10.html#davlenie-laplasa" title="1.41 Давление Лапласа под искривлённой поверхностью жидкости">1.41</a> · <a href="https://almanion.github.io/physics-10.html#kapillyary" title="1.40 Капилляры">1.40</a></small></p>
    </article>
    <article id="study-p59" class="topic constructor-topic" data-note-block="study-p59" data-pdf-layout="compact">
-    <h3 class="topic-title">3.23 Подъём жидкости в капилляре</h3>
+    <h3 class="topic-title">3.22 Подъём жидкости в капилляре</h3>
     <div class="derivation-box" data-note-block="study-p59-block-1" data-kc-title="Высота подъёма в капилляре из равновесия сил" data-kc-formulas="exclude"><div class="derivation-content show">
      <strong data-subheading>1. Равновесие сил</strong>
      <p>Цилиндрическая трубка имеет внутренний радиус \(r\). На участок линии контакта длиной \(\Delta l\) действует сила \(\Delta F=\sigma\Delta l\) по касательной к поверхности. Её вертикальная составляющая равна \(\sigma\Delta l\cos\theta\).</p>
