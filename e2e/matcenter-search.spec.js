@@ -34,12 +34,14 @@ for (const width of [320,1280]) test('compact search shows a late match without 
     await expect(cards).toHaveCount(6);
     const first=cards.first(), text=first.locator('.task-description-inner');
     await expect(text.locator('.katex')).toHaveCount(2);
-    const visibleMatch = ()=>text.evaluate(el=>{
+    const visibleMatch = (word='перпендикуляр')=>text.evaluate((el,word)=>{
         const hit=[...(CSS.highlights.get('mc-hit') || [])].find(r=>el.contains(r.startContainer));
-        if (!hit || hit.toString() !== 'перпендикуляр' || getComputedStyle(el).textOverflow !== 'clip') return false;
+        if (!hit || hit.toString() !== word) return false;
         const line=el.getBoundingClientRect(), match=hit.getBoundingClientRect();
-        return match.left > line.left && match.right <= line.right + 1 && el.scrollLeft > 0;
-    });
+        if (match.left < line.left - 1 || match.right > line.right + 1) return false;
+        if (el.scrollLeft > 0) return getComputedStyle(el).textOverflow === 'clip' && match.left >= line.left + 16;
+        return word !== 'перпендикуляр';
+    },word);
     await expect.poll(visibleMatch).toBe(true);
     const original=await text.elementHandle();
     await text.click();
@@ -50,6 +52,10 @@ for (const width of [320,1280]) test('compact search shows a late match without 
     await first.locator('.task-condition-toggle').click();
     await expect.poll(visibleMatch).toBe(true);
     await input.fill('треугольника');
+    // Whether this word needs a horizontal offset depends on the system font.
+    await expect.poll(()=>visibleMatch('треугольника')).toBe(true);
+    await input.fill('Даны');
+    await expect.poll(()=>visibleMatch('Даны')).toBe(true);
     await expect.poll(()=>text.evaluate(el=>el.scrollLeft)).toBe(0);
     expect(await text.evaluate((el,old)=>el===old,original)).toBe(true);
     await input.fill('');
