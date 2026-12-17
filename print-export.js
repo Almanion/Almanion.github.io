@@ -37,6 +37,9 @@
     let lastFocusedElement = null;
     let pdfModulePromise = null;
     let previewUrl = '';
+    let previewKey = '';
+    let noteVersion = 0;
+    const noteChanges = new MutationObserver(function () { noteVersion++; });
 
     function isEnglish() {
         return document.documentElement.lang === 'en' || document.body.dataset.uiLanguage === 'en';
@@ -240,8 +243,7 @@
         if (visibleGroups[0]) visibleGroups[0].setAttribute(FIRST_SECTION_ATTRIBUTE, '');
     }
 
-    function printDocumentTitle() {
-        const selected = selectedItems();
+    function printDocumentTitle(selected = selectedItems()) {
         if (selected.length === 1) return pageTitle() + ' — ' + selected[0].title;
         if (selected.length && selected.length < catalogue.items.length) {
             return pageTitle() + text(' — выбранные разделы', ' — selected sections');
@@ -387,7 +389,7 @@
         if (window.AlmanionPdfDownload) return Promise.resolve();
         if (!pdfModulePromise) pdfModulePromise = new Promise(function (resolve, reject) {
             const script = document.createElement('script');
-            script.src = 'pdf-download.js?v=20261121-2';
+            script.src = 'pdf-download.js?v=20261217-2';
             script.onload = resolve;
             script.onerror = function () { pdfModulePromise = null; script.remove(); reject(new Error('PDF module unavailable')); };
             document.head.appendChild(script);
@@ -397,14 +399,27 @@
 
     async function exportToPDF(mode) {
         if (typeof mode !== 'string') mode = 'download';
-        if (exporting || !selectedItems().length) return;
+        const items = selectedItems();
+        if (exporting || !items.length) return;
+        const title = printDocumentTitle(items);
+        const autoPrint = mode === 'print';
+        const dialog = document.getElementById('printExportDialog');
+        const fromDialog = dialog && !dialog.hidden;
+        // The preview is already the downloadable file. A PDF with an automatic
+        // print action is a different file and must never be offered for saving.
+        if (noteChanges.takeRecords().length) noteVersion++;
+        const key = JSON.stringify([noteVersion, title, autoPrint, items.map(item => item.key)]);
         exporting = true;
         updateBusyState(true);
         try {
-            await loadPdfModule();
-            const blob = await window.AlmanionPdfDownload.generate(selectedItems(), printDocumentTitle(), { autoPrint: mode === 'print' });
-            if (previewUrl) URL.revokeObjectURL(previewUrl);
-            previewUrl = URL.createObjectURL(blob);
+            if (!fromDialog || !previewUrl || previewKey !== key) {
+                await loadPdfModule();
+                const blob = await window.AlmanionPdfDownload.generate(items, title, { autoPrint });
+                if (fromDialog && dialog.hidden) return;
+                if (previewUrl) URL.revokeObjectURL(previewUrl);
+                previewUrl = URL.createObjectURL(blob);
+                previewKey = fromDialog ? key : '';
+            }
             if (mode === 'preview' || mode === 'print') {
                 const frame = document.getElementById('printExportPreviewFrame');
                 // The PDF's standard named Print action runs when its viewer is
@@ -417,7 +432,7 @@
             } else {
                 const link = document.createElement('a');
                 link.href = previewUrl;
-                link.download = printDocumentTitle().replace(/[<>:"/\\|?*]/g, '-') + '.pdf';
+                link.download = title.replace(/[<>:"/\\|?*]/g, '-') + '.pdf';
                 document.body.appendChild(link); link.click(); link.remove();
             }
         } catch (error) {
@@ -549,6 +564,9 @@
         setPreviewBackgroundInert(false);
         overlay.hidden = false;
         document.body.classList.add(DIALOG_CLASS);
+        const notes = document.querySelector('.main-content');
+        if (notes) noteChanges.observe(notes, { subtree: true, childList: true, characterData: true, attributes: true });
+        for (const root of [document.documentElement, document.body]) noteChanges.observe(root, { attributes: true });
         window.requestAnimationFrame(function () {
             overlay.classList.add('is-open');
             const focusTarget = overlay.querySelector('[data-print-preset="all"]');
@@ -561,6 +579,9 @@
         if (!overlay || overlay.hidden) return;
         document.getElementById('printExportPreviewFrame').onload = null;
         document.getElementById('printExportPreviewFrame').src = 'about:blank';
+        noteChanges.disconnect();
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = previewKey = '';
         overlay.classList.remove('is-open');
         overlay.hidden = true;
         document.body.classList.remove(DIALOG_CLASS);

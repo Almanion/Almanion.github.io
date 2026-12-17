@@ -26,18 +26,14 @@
 
     function dependencies() {
         if (!ready) ready = (async () => {
-            await load('pdf-pagination.js?v=20261016-3');
-            await load('pdf-block-frames.js?v=20261016-2');
-            await load('vendor/pdf/pdfmake.min.js');
             window.MathJax = { startup: { typeset: false }, svg: { fontCache: 'none' }, tex: { packages: ['base', 'ams', 'newcommand', 'noundefined', 'textmacros'] } };
-            await load('vendor/pdf/tex-svg.js');
-            await MathJax.startup.promise;
             const fonts = {};
-            await Promise.all([
+            const fontFiles = [
                 ['NotoSans-Regular.ttf', '400', 'normal'], ['NotoSans-Bold.ttf', '700', 'normal'],
                 ['NotoSans-Italic.ttf', '400', 'italic'], ['NotoSans-BoldItalic.ttf', '700', 'italic'],
                 ['KaTeX_Main-Regular.ttf', '400', 'normal', 'AlmanionPDFSymbols', 'vendor/katex/fonts/']
-            ].map(async ([file, weight, style, family = 'AlmanionPDF', directory = 'vendor/pdf/']) => {
+            ];
+            async function loadFont([file, weight, style, family = 'AlmanionPDF', directory = 'vendor/pdf/']) {
                 const response = await fetch(directory + file);
                 if (!response.ok) throw new Error('Не удалось загрузить печатный шрифт.');
                 const buffer = await response.arrayBuffer();
@@ -47,7 +43,14 @@
                 fonts[file] = btoa(binary);
                 const font = new FontFace(family, buffer, { weight, style });
                 document.fonts.add(await font.load());
-            }));
+            }
+            await Promise.all([
+                load('pdf-pagination.js?v=20261217-2'),
+                load('pdf-block-frames.js?v=20261016-2'),
+                load('vendor/pdf/pdfmake.min.js'),
+                load('vendor/pdf/tex-svg.js').then(() => MathJax.startup.promise),
+                ...fontFiles.map(loadFont)
+            ]);
             pdfMake.addVirtualFileSystem(fonts);
             pdfMake.fonts = {
                 NotoSans: { normal: 'NotoSans-Regular.ttf', bold: 'NotoSans-Bold.ttf', italics: 'NotoSans-Italic.ttf', bolditalics: 'NotoSans-BoldItalic.ttf' },
@@ -90,8 +93,9 @@
         });
     }
 
-    async function replaceMath(root, { sumLimits = false } = {}) {
-        restoreMath(root);
+    async function replaceMath(root, measure) {
+        const sumLimits = measure.pdfSumLimits === true;
+        const symbols = measure.pdfSymbols || (measure.pdfSymbols = new Map());
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         const nodes = [];
         while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -107,11 +111,19 @@
                 // Handout sums use limits above/below even in inline formulas.
                 // Keep source conditions and explicitly chosen TeX styles intact.
                 const tex = sumLimits ? source.replace(/\\sum(?![A-Za-z])(?!\s*\\(?:no)?limits(?![A-Za-z]))/g, '\\sum\\limits') : source;
-                const math = await MathJax.tex2svgPromise(tex, { display });
-                if (math.querySelector('[data-mml-node="merror"]')) throw new Error('Не удалось оформить одну из формул. Экспорт остановлен, чтобы не потерять её.');
+                // Repeated variables and short expressions are common in prose.
+                // Keep commands, labels and user-defined macros out of the cache.
+                const cacheable = !display && /^[\p{L}\d +*=.,^_{}()/-]{1,48}$/u.test(tex);
+                let svg = cacheable && symbols.get(tex);
+                if (!svg) {
+                    const math = await MathJax.tex2svgPromise(tex, { display });
+                    if (math.querySelector('[data-mml-node="merror"]')) throw new Error('Не удалось оформить одну из формул. Экспорт остановлен, чтобы не потерять её.');
+                    svg = math.querySelector('svg');
+                    if (cacheable && symbols.size < 128) symbols.set(tex, svg);
+                }
                 const span = document.createElement('span');
                 span.className = display ? 'pdf-math display' : 'pdf-math';
-                span.append(math.querySelector('svg'));
+                span.append(cacheable ? svg.cloneNode(true) : svg);
                 fragment.append(span);
                 cursor = pattern.lastIndex;
             }
@@ -146,7 +158,6 @@
         element.className = 'paragraph';
         element.style.width = width * 4 / 3 + 'px';
         nodes.forEach(node => element.append(node.cloneNode(true)));
-        measure.append(element);
         // A collapsed leading space next to a bold/italic inline can have a
         // zero-width Range in Chromium. Keep one real space at that boundary.
         const spaces = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -156,9 +167,12 @@
             if (/^\s/.test(node.textContent) && /\S$/.test(node.previousSibling?.textContent || '')) node.textContent = node.textContent.replace(/^\s+/, '\u00a0');
             if (/\s$/.test(node.textContent) && /^\S/.test(node.nextSibling?.textContent || '')) node.textContent = node.textContent.replace(/\s+$/, '\u00a0');
         }
-        await replaceMath(element, { sumLimits: measure.pdfSumLimits === true });
+        // Build the subtree offscreen and attach it only once it is ready to measure.
+        await replaceMath(element, measure);
+        measure.append(element);
         const origin = element.getBoundingClientRect();
         const parts = [];
+        const range = document.createRange();
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
             const node = walker.currentNode;
@@ -168,7 +182,6 @@
             let run = null;
             for (let offset = 0; offset < node.length;) {
                 const char = String.fromCodePoint(node.textContent.codePointAt(offset));
-                const range = document.createRange();
                 range.setStart(node, offset); range.setEnd(node, offset + char.length);
                 offset += char.length;
                 const rect = range.getBoundingClientRect();
@@ -277,15 +290,15 @@
         return candidates;
     }
 
-    async function illustration(image, width, measure) {
+    async function illustration(sources, label, width) {
         let response, url;
-        for (const source of measure.pdfImages.get(image) || []) {
+        for (const source of sources) {
             try {
                 const result = await fetch(source, { signal: AbortSignal.timeout(20000) });
                 if (result.ok) { response = result; url = new URL(source); break; }
             } catch (_) { /* Try a picture's fallback after a failed source. */ }
         }
-        if (!response) throw new Error('Не удалось загрузить иллюстрацию: ' + (image.alt || image.getAttribute('src') || 'не указан адрес'));
+        if (!response) throw new Error('Не удалось загрузить иллюстрацию: ' + label);
         const blob = await response.blob();
         if (/svg/.test(blob.type) || /\.svg(?:$|\?)/i.test(url.href)) {
             const source = await blob.text();
@@ -307,6 +320,35 @@
         }
         const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
         return { image: data, fit: figureFit(width), alignment: 'center', margin: [0, 6, 0, 6] };
+    }
+
+    // Reserve the leaf during traversal, then fill it in place. Completion order
+    // must not change captions, nesting, frame ownership or page breaks.
+    function queueIllustration(image, width, measure) {
+        const sources = measure.pdfImages.get(image) || [];
+        const key = JSON.stringify([width, sources]);
+        if (!measure.pictures.has(key)) {
+            const label = image.alt || image.getAttribute('src') || 'не указан адрес';
+            measure.pictures.set(key, { sources, label, width, leaves: [] });
+        }
+        const leaf = { image: true };
+        measure.pictures.get(key).leaves.push(leaf);
+        return leaf;
+    }
+
+    async function fillIllustrations(pictures) {
+        const queue = pictures.values();
+        async function worker() {
+            for (const { sources, label, width, leaves } of queue) {
+                const result = await illustration(sources, label, width);
+                for (const leaf of leaves) {
+                    delete leaf.image; // The selected source may actually be an SVG.
+                    Object.assign(leaf, result);
+                }
+            }
+        }
+        // Limit simultaneous full-resolution decodes on phones.
+        await Promise.all(Array.from({ length: Math.min(4, pictures.size) }, worker));
     }
 
     async function tableContent(table, width, measure, english, depth, ancestors) {
@@ -377,7 +419,7 @@
                     layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => frames.style.paddingX, paddingRight: () => frames.style.paddingX, paddingTop: index => index === 0 ? frames.style.paddingY : 0, paddingBottom: (index, table) => index === table.table.body.length - 1 ? frames.style.paddingY : 0 },
                     pdfBlockBox: true, margin: [0, 0, 0, frames.style.gap]
                 });
-            } else if (node.tagName === 'IMG') output.push(await illustration(node, width, measure));
+            } else if (node.tagName === 'IMG') output.push(queueIllustration(node, width, measure));
             else if (node.localName === 'svg') output.push(svgFigure(node, width));
             else if (node.matches('ul,ol')) {
                 const list = [];
@@ -432,7 +474,14 @@
         const style = document.createElement('style');
         style.textContent = ':host{color:#17191d} .paragraph{font:' + NOTE_FONT_SIZE * 4 / 3 + 'px/1.35 AlmanionPDF,Roboto,sans-serif;white-space:normal;overflow-wrap:anywhere} strong,b{font-weight:700} em,i{font-style:italic} .pdf-math{display:inline-block;vertical-align:middle;line-height:0;margin-inline:.16em}.pdf-math.display{display:block;text-align:center;margin:10px 0}.pdf-math svg{max-width:100%;height:auto}';
         shadow.append(style);
-        const measure = document.createElement('div'); measure.pdfBlockId = 0; measure.pdfLeafCount = 0; measure.pdfHeadings = []; measure.pdfImages = new WeakMap(); measure.pdfBlockColors = new WeakMap(); shadow.append(measure);
+        const measure = document.createElement('div');
+        measure.pdfBlockId = 0;
+        measure.pdfLeafCount = 0;
+        measure.pdfHeadings = [];
+        measure.pdfImages = new WeakMap();
+        measure.pdfBlockColors = new WeakMap();
+        measure.pictures = new Map();
+        shadow.append(measure);
         try {
             const content = [];
             let previousGroup = null;
@@ -474,25 +523,17 @@
                 await new Promise(resolve => setTimeout(resolve, 0));
             }
             if (!content.length) throw new Error('В выбранных разделах нет материала для экспорта.');
+            await fillIllustrations(measure.pictures);
             const pagination = window.AlmanionPdfPagination;
             if (!measure.pdfHeadings.length) content.unshift(pagination.heading(title, 0, measure.pdfHeadings));
-            function definitionFor(locations) { return {
+            const definition = {
                 info: { title, author: '@Almanion239', subject: 'Конспект' }, pageSize: 'A4',
                 pageMargins: [39.69, 42.52, 39.69, 51.02], // 14 / 15 / 14 / 18 mm.
                 defaultStyle: { font: 'NotoSans', fontSize: NOTE_FONT_SIZE, color: INK },
-                content: [pagination.contents(measure.pdfHeadings, locations, document.documentElement.lang === 'en'), ...pagination.copy(content)],
+                content: [pagination.contents(measure.pdfHeadings, document.documentElement.lang === 'en'), ...content],
                 footer: pagination.footer,
                 pageBreakBefore: (node, following) => node.headlineLevel === 1 && node.pageBreak !== 'before' && following.length === 0
-            }; }
-            // First resolve actual heading pages. Fixed-width number cells keep
-            // contents height unchanged when their placeholders are replaced.
-            const draft = pdfMake.createPdf(definitionFor()).getStream({ bufferPages: true });
-            let locations;
-            try { locations = pagination.locate(draft._pdfMakePages, measure.pdfHeadings); }
-            finally {
-                await new Promise((resolve, reject) => { draft.on('error', reject); draft.on('end', resolve); draft.resume(); draft.end(); });
-            }
-            const definition = definitionFor(locations);
+            };
             return await new Promise((resolve, reject) => {
                 let stream;
                 try {
@@ -501,7 +542,7 @@
                     // the callback API otherwise throws in an internal promise
                     // and can leave the export button busy indefinitely.
                     stream = pdfMake.createPdf(definition).getStream({ bufferPages: true, autoPrint: options.autoPrint === true });
-                    pagination.verify(locations, pagination.locate(stream._pdfMakePages, measure.pdfHeadings));
+                    pagination.verify(stream._pdfMakePages, pagination.locate(stream._pdfMakePages, measure.pdfHeadings));
                     const chunks = [];
                     stream.on('data', chunk => chunks.push(chunk));
                     stream.on('error', reject);

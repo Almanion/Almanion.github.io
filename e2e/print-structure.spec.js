@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
     });
     await page.goto('/physics.html');
     await page.addScriptTag({ url: '/pdf-download.js' });
-    // Load the exporter once, then inspect both independent layout passes.
+    // Load the exporter once, then inspect the finished layout.
     await page.evaluate(async () => {
         const warmup = document.createElement('article');
         warmup.textContent = 'Проверка';
@@ -17,9 +17,10 @@ test.beforeEach(async ({ page }) => {
         window.pdfAudit = { leaves: [], frames: [] };
         const pagination = AlmanionPdfPagination;
         window.AlmanionPdfPagination = { ...pagination,
-            contents(entries, locations, english) {
-                if (locations) pdfAudit.toc = entries.map(entry => ({ ...entry, page: locations[entry.id] }));
-                return pagination.contents(entries, locations, english);
+            locate(pages, entries) {
+                const locations = pagination.locate(pages, entries);
+                pdfAudit.toc = entries.map(({ id, text, level }) => ({ id, text, level, page: locations[id] }));
+                return locations;
             }
         };
         const create = pdfMake.createPdf;
@@ -199,6 +200,35 @@ test('native print expands hidden proofs but restores the reading state afterwar
         return { printable, restored: proof.hidden };
     });
     expect(result).toEqual({ printable: true, restored: true });
+});
+
+test('illustrations load concurrently with a limit, deduplicate and keep source order', async ({ page }) => {
+    const result = await page.evaluate(async () => {
+        const fixture = document.createElement('article');
+        fixture.innerHTML = '<h3>Схемы</h3>' + [1, 2, 1, 3, 4, 5, 6].map(n => '<img data-src="/figure-' + n + '.svg">').join('') +
+            '<div data-note-filter-hidden><img data-src="/figure-7.svg"></div>';
+        const fetch = window.fetch;
+        const loads = [];
+        let active = 0, peak = 0;
+        window.fetch = async (url, options) => {
+            const id = Number(String(url).match(/figure-(\d+)\.svg/)?.[1]);
+            if (!id) return fetch(url, options);
+            loads.push(id);
+            peak = Math.max(peak, ++active);
+            await new Promise(resolve => setTimeout(resolve, id === 1 ? 80 : 5));
+            active--;
+            const body = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 40"><path id="figure-' + id + '" d="M1 1L12 12" stroke="black"/></svg>';
+            return new Response(body, { headers: { 'Content-Type': 'image/svg+xml' } });
+        };
+        try {
+            await AlmanionPdfDownload.generate([{ element: fixture }], 'Схемы');
+            return { loads, peak, order: pdfAudit.vectors.map(svg => Number(svg.match(/figure-(\d+)/)?.[1])) };
+        } finally { window.fetch = fetch; }
+    });
+    expect(result.peak).toBeGreaterThan(1);
+    expect(result.peak).toBeLessThanOrEqual(4);
+    expect(result.loads.sort()).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(result.order).toEqual([1, 2, 1, 3, 4, 5, 6]);
 });
 
 test('a silently omitted layout fragment is rejected and a subsequent export still works', async ({ page }) => {

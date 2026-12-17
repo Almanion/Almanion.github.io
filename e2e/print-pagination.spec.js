@@ -16,17 +16,26 @@ test('contents use actual section pages, include only exported headings and keep
         const items = ['selected-first', 'selected-last'].map(id => ({ element: fixture.querySelector('#' + id) }));
         await AlmanionPdfDownload.generate([{ element: fixture.querySelector('#selected-last') }], 'Подготовка');
         const pagination = AlmanionPdfPagination;
-        let headings, locations, actual;
+        let headings, locations, actual, builds = 0;
+        const create = pdfMake.createPdf;
+        pdfMake.createPdf = (...args) => { builds++; return create.apply(pdfMake, args); };
         window.AlmanionPdfPagination = { ...pagination,
-            contents(entries, pages, english) { headings = entries; if (pages) locations = pages; return pagination.contents(entries, pages, english); },
-            locate(pages, entries) { actual = pagination.locate(pages, entries); return actual; }
+            locate(pages, entries) {
+                headings = entries;
+                locations = Object.fromEntries(pages.flatMap(page => page.items
+                    .filter(({ type, item }) => type === 'line' && item.inlines[0]?.linkToDestination && item.inlines[0].alignment === 'right')
+                    .map(({ item }) => [item.inlines[0].linkToDestination, Number(item.inlines[0].text)])));
+                actual = pagination.locate(pages, entries);
+                return actual;
+            }
         };
         const blob = await AlmanionPdfDownload.generate(items, 'Проверка содержания');
-        return { bytes: Array.from(new Uint8Array(await blob.arrayBuffer())), entries: headings.map(entry => ({ ...entry, page: locations[entry.id] })), locations, actual };
+        return { builds, bytes: Array.from(new Uint8Array(await blob.arrayBuffer())), entries: headings.map(({ id, text, level }) => ({ id, text, level, page: locations[id] })), locations, actual };
     });
     fs.writeFileSync(info.outputPath('print-contents.pdf'), Buffer.from(result.bytes));
     fs.writeFileSync(info.outputPath('print-contents.json'), JSON.stringify(result.entries, null, 2));
     expect(result.actual).toEqual(result.locations);
+    expect(result.builds).toBe(1);
     expect(result.entries.map(entry => entry.text)).toEqual(['Первый раздел', 'Первый параграф', 'Первый подраздел', 'Второй подраздел', 'Второй раздел', 'Последний параграф']);
     expect(result.entries[0].page).toBe(1);
     expect(result.entries[3].page).toBeGreaterThan(2);
@@ -45,8 +54,14 @@ test('long contents can continue without orphaned headings or incorrect page ref
         const pagination = AlmanionPdfPagination;
         let title, pages, actual;
         window.AlmanionPdfPagination = { ...pagination,
-            contents(entries, locations, english) { const toc = pagination.contents(entries, locations, english); title = toc.stack[0].text; if (locations) pages = locations; return toc; },
-            locate(layout, entries) { actual = pagination.locate(layout, entries); return actual; }
+            contents(entries, english) { const toc = pagination.contents(entries, english); title = toc.stack[0].text; return toc; },
+            locate(layout, entries) {
+                pages = Object.fromEntries(layout.flatMap(page => page.items
+                    .filter(({ type, item }) => type === 'line' && item.inlines[0]?.linkToDestination && item.inlines[0].alignment === 'right')
+                    .map(({ item }) => [item.inlines[0].linkToDestination, Number(item.inlines[0].text)])));
+                actual = pagination.locate(layout, entries);
+                return actual;
+            }
         };
         const blob = await AlmanionPdfDownload.generate([{ element }], 'Contents test');
         return { title, pages, actual, size: blob.size };
@@ -56,6 +71,43 @@ test('long contents can continue without orphaned headings or incorrect page ref
     expect(Object.values(result.pages)[0]).toBeGreaterThan(1);
     expect(Object.keys(result.pages)).toHaveLength(66);
     expect(result.size).toBeGreaterThan(10000);
+});
+
+test('download reuses the preview until a selection, note or print action changes', async ({ page }) => {
+    await page.keyboard.press('Control+p');
+    await page.locator('[data-print-preset="current"]').click();
+    await page.evaluate(() => {
+        window.pdfRequests = [];
+        window.AlmanionPdfDownload = {
+            async generate(items, title, { autoPrint }) {
+                window.pdfRequests.push({ count: items.length, autoPrint });
+                return new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+            }
+        };
+    });
+    const preview = async button => {
+        await page.locator(button).click();
+        await page.locator('#printExportPreviewClose').click();
+    };
+    const download = async () => {
+        await Promise.all([page.waitForEvent('download'), page.locator('#printExportDownload').click()]);
+    };
+    await preview('#printExportPreview');
+    await download();
+    expect(await page.evaluate(() => pdfRequests)).toEqual([{ count: 1, autoPrint: false }]);
+    await page.locator('[data-print-preset="all"]').click();
+    await download();
+    await page.locator('.main-content .topic').first().evaluate(node => node.append('Изменение'));
+    await download();
+    await preview('#printExportPrint');
+    await download();
+    const requests = await page.evaluate(() => pdfRequests);
+    expect(requests[1].count).toBeGreaterThan(1);
+    expect(requests.map(request => request.autoPrint)).toEqual([false, false, false, true, false]);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+p');
+    await download();
+    expect(await page.evaluate(() => pdfRequests.length)).toBe(6);
 });
 
 test('Ctrl+P loads export on first intent and print uses the generated PDF instead of HTML', async ({ page }, info) => {

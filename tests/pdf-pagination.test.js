@@ -14,24 +14,30 @@ const pages = [{ items: [] }, { items: [line(section)] }, { items: [line(subsect
 const locations = Pagination.locate(pages, entries);
 assert.deepEqual(locations, { [section.id]: 1, [subsection.id]: 2 }, 'a wrapping heading belongs to its first page');
 assert.throws(() => Pagination.locate([{ items: [] }], entries), /определить страницы/);
-assert.doesNotThrow(() => Pagination.verify(locations, { ...locations }));
-assert.throws(() => Pagination.verify(locations, { ...locations, [section.id]: 3 }), /изменились/);
-const toc = Pagination.contents(entries, locations, false);
+const toc = Pagination.contents(entries, false);
 assert.equal(toc.stack[0].text, 'Содержание');
 assert.equal(toc.stack[0].fontSize, 12);
 assert.equal(toc.pageBreak, 'after');
-assert.deepEqual(toc.stack[1].table.body.map(row => row[1].text), ['1', '2']);
+const cells = toc.stack[1].table.body.map(row => row[1]);
+assert.doesNotThrow(() => JSON.stringify(toc), 'a snapshot before layout must not resolve page numbers');
+assert.throws(() => cells[0]._tocItemRef.positions, /определить страницы/);
+section.positions = [{ pageNumber: 2 }];
+subsection.positions = [{ pageNumber: 3 }, { pageNumber: 4 }];
+assert.deepEqual(cells.map(cell => cell._tocItemRef.positions[0].pageNumber), [1, 2]);
+const rendered = cells.map(cell => ({ type: 'line', item: {
+    _pageNodeRef: cell._tocItemRef,
+    inlines: [{ linkToDestination: cell.linkToDestination, text: String(cell._tocItemRef.positions[0].pageNumber) }]
+} }));
+assert.doesNotThrow(() => Pagination.verify([{ items: rendered }], locations));
+assert.throws(() => Pagination.verify([{ items: rendered.slice(1) }], locations), /Не все страницы/);
+assert.throws(() => Pagination.verify([{ items: [...rendered, ...rendered] }], locations), /Неверные номера/);
+rendered[1].item.inlines[0].text = '00000';
+assert.throws(() => Pagination.verify([{ items: rendered }], locations), /Неверные номера/);
 assert.equal(toc.stack[1].table.body[1][0].margin[0], 24);
 assert.equal(toc.stack[1].table.body[0][0].linkToDestination, section.id);
-assert.equal(Pagination.contents(entries, null, true).stack[0].text, 'Contents');
+assert.equal(Pagination.contents(entries, true).stack[0].text, 'Contents');
 for (let page = 1; page <= 20; page++) assert.equal(Pagination.footer(page).columns[1].text, String(page - 1));
-const layout = { paddingLeft: () => 3 };
-const source = { content: [section], layout };
-const copy = Pagination.copy(source);
-copy.content[0].text = 'Changed';
-assert.equal(source.content[0].text, 'Раздел один', 'layout passes must not reuse mutated nodes');
-assert.equal(copy.layout.paddingLeft(), 3, 'layout functions survive cloning');
 const exporter = fs.readFileSync(require('node:path').join(__dirname, '..', 'pdf-download.js'), 'utf8');
 assert.doesNotMatch(exporter, /fillColor:/, 'exported note blocks have no background fill');
 assert.match(exporter, /pagination\.verify/);
-console.log('PDF pagination: actual section pages, page zero, serial footers, contents links and independent layout passes passed');
+console.log('PDF pagination: page zero, serial footers, contents links and final page numbers passed');

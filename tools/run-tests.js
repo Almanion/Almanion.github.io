@@ -23,7 +23,7 @@ function listTests(root, suite = 'all') {
     }
     return fs.readdirSync(testsRoot, { withFileTypes: true })
         .filter(entry => entry.isFile() && entry.name.endsWith('.test.js'))
-        .filter(entry => !['content', 'reader', 'web'].includes(suite) || entry.name === 'signal-ci-scope.test.js' || !/^(?:game[.-]|orbital-|signal-)/.test(entry.name))
+        .filter(entry => !['content', 'study', 'reader', 'web'].includes(suite) || entry.name === 'signal-ci-scope.test.js' || !/^(?:game[.-]|orbital-|signal-)/.test(entry.name))
         .map(entry => path.join('tests', entry.name))
         .sort(compareNames);
 }

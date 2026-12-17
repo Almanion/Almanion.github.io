@@ -123,6 +123,72 @@ assert.deepEqual(classify(["knowledge-check.js", "note-runtime.js", "styles/know
 const brand = ["images/almanion-wordmark.svg", "favicon.ico", "favicons/app-icon-192.png", "tools/build-favicons.js"];
 const fast = { suite: "appearance", campaign: false };
 const full = { suite: "all", campaign: true };
+const { normalizeStudyEdit, studyChecks } = require("../tools/signal-ci-scope");
+const study = { suite: "study", campaign: false };
+const readerMenu = [
+  "e2e/appearance.spec.js", "e2e/matcenter-workspace.spec.js", "e2e/mobile-reading-layout.spec.js",
+  "e2e/reader-study-layout.spec.js", "e2e/reading-navigation.spec.js", "e2e/settings.spec.js",
+  "experimental-reader.js", "matcenter.html", "matcenter/runtime.js", "note-runtime.js", "performance/sw-shell.json",
+  "script.js", "settings.js", "styles/reader-navigation.css", "tests/matcenter-performance.test.js",
+  "tests/site-build.test.js", "tools/build-site.js",
+];
+const verified = { studyEdit: () => true };
+assert.deepEqual(classify(readerMenu, verified), study);
+assert.deepEqual(classify(readerMenu), full);
+assert.deepEqual(classify(readerMenu, { ...verified, forceCampaign: true }), full);
+assert.deepEqual(classify(readerMenu, { ...verified, known: false }), full);
+for (const path of ["settings.js", "tools/build-site.js"]) {
+  assert.deepEqual(classify(readerMenu, { studyEdit: file => file !== path }), full);
+}
+for (const path of ["games/signal-frontier/engine.js", "game-source/orbital-courier/src/levels.js", "package.json",
+  "playwright.config.js", "firebase/database.rules.json", "new.js"]) {
+  assert.deepEqual(classify([...readerMenu, path], verified), full);
+}
+const menuStyles = ["styles/reader-navigation.css", "e2e/mobile-reading-layout.spec.js"];
+const pdf = ["pdf-download.js", "pdf-pagination.js", "print-export.js", "tests/pdf-pagination.test.js", "e2e/print-structure.spec.js"];
+assert.deepEqual(classify(menuStyles), study);
+assert.deepEqual(classify(pdf), study);
+assert.deepEqual(classify([...pdf, "sw.js"]), { suite: "web", campaign: false });
+assert.deepEqual(classify([...pdf, "performance/sw-shell.json"]), { suite: "web", campaign: false });
+assert.deepEqual(classify([...menuStyles, "tools/build-site.js"]), full);
+assert.deepEqual(classify([...menuStyles, "settings.js"]), full);
+assert.ok(studyChecks(menuStyles).includes("e2e/reading-navigation.spec.js"));
+assert.ok(studyChecks(menuStyles).every(path => !/print|pdf|matcenter/.test(path)));
+const checks = studyChecks([...readerMenu, ...pdf]);
+assert.equal(checks.length, new Set(checks).size);
+for (const file of checks) {
+  assert.ok(fs.existsSync(file), file);
+  assert.doesNotMatch(file, /game|signal-|orbital-/);
+}
+assert.ok(studyChecks(pdf).includes("e2e/print-pagination.spec.js"));
+assert.ok(studyChecks(pdf).includes("e2e/matcenter-workspace.spec.js"));
+for (const file of readerMenu.filter(file => file.startsWith("e2e/"))) assert.ok(checks.includes(file));
+assert.ok(!require("../tools/run-tests").listTests(".", "study").some(file => /(?:game[.-]|signal-frontier|orbital-)/.test(file)));
+assert.match(workflow, /if: needs\.scope\.outputs\.suite == 'study'/);
+assert.match(workflow, /STUDY_SPECS: \$\{\{ needs\.scope\.outputs\.study_specs \}\}/);
+const normalized = (file, before, after) => normalizeStudyEdit(file, before) === normalizeStudyEdit(file, after);
+const buildVersion = (names, version) => "    .replace(/(src=[\"'](?:\\.\\.\\/)?" + names +
+  "\\.js)(?:\\?[^\"']*)?([\"'])/g, '$1?v=" + version + "$2')";
+const combined = buildVersion("(?:note-runtime|settings|script|experimental-reader|print-export)", "20261215-1") + ";";
+const split = buildVersion("print-export", "20261215-1") + "\n" +
+  buildVersion("(?:note-runtime|settings|script|experimental-reader)", "20261217-1") + ";";
+assert.ok(normalized("tools/build-site.js", combined, split));
+for (const altered of [split + "\nbuildGame();", split.replace("print-export", "games"), split.replace("|script", ""),
+  split.replace("(?:note-runtime|settings|script|experimental-reader)", "note-runtime|settings|script|experimental-reader"),
+  split.replace("src=", "href="), split.replace("v=20261217-1", "v=20261217-1&x=1")]) {
+  assert.ok(!normalized("tools/build-site.js", combined, altered));
+}
+const icon = "'<svg viewBox=\"0 0 24 24\"><path d=\"M0 0L1 1\"/></svg>'";
+const inlineIcon = "button.innerHTML = " + icon + ";\nsidebarButton.innerHTML = document.body.hasAttribute('data-quiet-blocks-stylesheet')\n" +
+  "  ? " + icon + "\n  : " + icon + ";";
+const sharedIcon = "    const settingsIcon = " + icon + ";\n\nbutton.innerHTML = settingsIcon;\nsidebarButton.innerHTML = settingsIcon;";
+assert.ok(normalized("settings.js", inlineIcon, sharedIcon));
+assert.ok(!normalized("settings.js", sharedIcon, sharedIcon.replace("<svg ", "<svg onload=\"run()\" ")));
+assert.ok(!normalized("settings.js", inlineIcon, sharedIcon + "\nrun();"));
+const previous = '"/script.js?v=20261215-1"';
+assert.ok(normalized("performance/sw-shell.json", previous, '"/script.js?v=20261217-1"'));
+assert.ok(!normalized("performance/sw-shell.json", previous, previous + ',"/other.js"'));
+assert.ok(!normalized("note-runtime.js", "load('print-export.js?v=20261215-1')", "other('print-export.js?v=20261217-2')"));
 assert.deepEqual(classify(brand), fast);
 assert.deepEqual(classify(["styles/home-dashboard.css", "home-stars.js"]), fast);
 assert.deepEqual(classify(brand, { known: false }), full);

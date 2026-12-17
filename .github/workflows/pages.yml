@@ -28,6 +28,7 @@ jobs:
     outputs:
       suite: ${{ steps.scope.outputs.suite }}
       campaign: ${{ steps.scope.outputs.campaign }}
+      study_specs: ${{ steps.scope.outputs.study_specs }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,6 +50,8 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
+    env:
+      INTERFACE_BROWSERS: ${{ contains(fromJSON('["appearance","home","study"]'), needs.scope.outputs.suite) && 'chromium' || 'chromium webkit' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -62,7 +65,7 @@ jobs:
           cache: npm
 
       - name: Set up Java for Firebase rules tests
-        if: needs.scope.outputs.suite != 'content' && needs.scope.outputs.suite != 'appearance' && needs.scope.outputs.suite != 'home'
+        if: contains(fromJSON('["all","web","reader","signal"]'), needs.scope.outputs.suite)
         uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -75,17 +78,17 @@ jobs:
         uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ (needs.scope.outputs.suite == 'appearance' || needs.scope.outputs.suite == 'home') && 'chromium' || 'all' }}-ubuntu24-${{ runner.arch }}-${{ hashFiles('node_modules/playwright-core/package.json') }}
+          key: playwright-${{ env.INTERFACE_BROWSERS == 'chromium' && 'chromium' || 'all' }}-ubuntu24-${{ runner.arch }}-${{ hashFiles('node_modules/playwright-core/package.json') }}
 
       - name: Use upstream Ubuntu packages
         run: bash .github/ubuntu-mirror.sh
 
       - name: Install browser for interface checks
         timeout-minutes: 15
-        run: npx playwright install --with-deps ${{ (needs.scope.outputs.suite == 'appearance' || needs.scope.outputs.suite == 'home') && 'chromium' || 'chromium webkit' }}
+        run: npx playwright install --with-deps $INTERFACE_BROWSERS
 
       - name: Verify Firebase access rules
-        if: needs.scope.outputs.suite != 'content' && needs.scope.outputs.suite != 'appearance' && needs.scope.outputs.suite != 'home'
+        if: contains(fromJSON('["all","web","reader","signal"]'), needs.scope.outputs.suite)
         run: npm run test:rules
 
       - name: Test, build, and validate
@@ -94,7 +97,7 @@ jobs:
         run: npm run ci
 
       - name: Verify native tab navigation
-        if: needs.scope.outputs.suite != 'reader' && needs.scope.outputs.suite != 'content' && needs.scope.outputs.suite != 'appearance' && needs.scope.outputs.suite != 'home'
+        if: contains(fromJSON('["all","web","signal"]'), needs.scope.outputs.suite)
         run: npx playwright test e2e/game-pages.spec.js --grep "Control and middle" --workers 1
 
       - name: Check branding, contrast and appearance on desktop and mobile
@@ -111,6 +114,15 @@ jobs:
         if: needs.scope.outputs.suite == 'signal'
         run: >-
           npx playwright test signal-frontier game-pages --grep-invert "long (siege|infiltration): full operation|Control and middle clicks"
+
+      - name: Check reading, navigation and PDF export
+        if: needs.scope.outputs.suite == 'study'
+        env:
+          STUDY_SPECS: ${{ needs.scope.outputs.study_specs }}
+        run: |
+          read -ra specs <<< "$STUDY_SPECS"
+          test "${#specs[@]}" -gt 0
+          npx playwright test "${specs[@]}"
 
       - name: Check educational pages
         if: needs.scope.outputs.suite == 'reader'

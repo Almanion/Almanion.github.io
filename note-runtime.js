@@ -21,7 +21,7 @@
         settings: 'settings.js?v=20261217-1',
         searchText: 'search-text.js?v=20261208-1',
         search: 'search.js?v=20261208-1',
-        print: 'print-export.js?v=20261215-1',
+        print: 'print-export.js?v=20261217-2',
         knowledge: 'knowledge-check.js?v=20261215-2',
         knowledgeStyles: 'styles/knowledge-check.css?v=20261216-ratings',
         studyInk: 'study-ink.js?v=2',

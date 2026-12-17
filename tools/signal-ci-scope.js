@@ -77,10 +77,85 @@ const matcenterFiles = new Set([
   "styles/matcenter-refresh.css", "styles/matcenter-print.css",
   "e2e/matcenter-workspace.spec.js", "tests/matcenter-performance.test.js",
 ]);
+// Reader releases usually include layout tests and cache revisions as well as CSS.
+// Only reviewed, page-specific assets may enter this subset automatically.
+const navigation = ["reader-tools", "reader-study-layout", "reading-navigation", "mobile-reading-layout", "note-reading"];
+const printing = ["print-colors", "print-structure", "print-pagination", "pdf-block-frames"];
+const studyFiles = new Map();
+function cover(paths, specs) {
+  for (const file of paths) studyFiles.set(file, specs);
+  for (const name of specs) studyFiles.set("e2e/" + name + ".spec.js", [name]);
+}
+cover(["styles/reader-navigation.css", "styles/reader-tools.css", "styles/copy-blocks.css", "tests/reader-tools.test.js"], navigation);
+cover(["experimental-reader.js", "styles/site/reader.css", "styles/quiet-blocks.css", "styles/reader-formulas.css",
+  "styles/chemistry-10-notes.css"], [...navigation, "note-filter", "experiment-notebook", "knowledge-tables", "print-colors"]);
+cover(["note-filter.js", "styles/note-filter.css", "tests/note-filter-ui.test.js"], ["note-filter", "reader-tools", "print-structure"]);
+cover(["pdf-download.js"], [...printing, "matcenter-workspace"]);
+cover(["pdf-pagination.js", "pdf-block-frames.js", "print-export.js", "styles/print.css", "tests/print-export.test.js",
+  "tests/pdf-pagination.test.js", "tests/pdf-block-frames.test.js"], [...printing, "note-filter"]);
+cover(["tests/matcenter-performance.test.js", "tests/matcenter-print.test.js"], ["matcenter-workspace"]);
+cover(["tests/site-build.test.js", "tests/note-runtime.test.js", "tests/note-runtime-loading.test.js"], ["reader-tools", "service-worker-resilience"]);
+// The following files also contain executable code or shared versions.
+// Check the complete diff before including them in the fast path.
+const mixedStudyFiles = new Set([
+  "tools/build-site.js", "performance/sw-shell.json", "script.js", "settings.js", "note-runtime.js",
+  "matcenter.html", "matcenter/runtime.js",
+]);
+cover(["tools/build-site.js", "performance/sw-shell.json", "note-runtime.js"], ["reader-tools", "service-worker-resilience"]);
+cover(["script.js"], navigation);
+cover(["settings.js"], ["appearance", "settings"]);
+cover(["matcenter.html", "matcenter/runtime.js"], ["matcenter-workspace"]);
+
+function studyChecks(files) {
+  const names = new Set(files.flatMap(file => studyFiles.get(file) || []));
+  return [...names].map(name => "e2e/" + name + ".spec.js");
+}
+
+// Recognise only the literal reader cache-buster calls. Grouping a list of
+// scripts into two adjacent calls must preserve all targets and surrounding JS.
+function normalizeReaderBuild(source) {
+  const prefix = ".replace(/(src=[\"'](?:\\.\\.\\/)?";
+  const suffix = "\\.js)(?:\\?[^\"']*)?([\"'])/g, '$1?v=VERSION$2')";
+  const lines = [];
+  let names = [];
+  for (const line of source.split("\n")) {
+    const call = line.trim().replace(/\?v=\d{8}-\d+(?=\$2'\);?$)/, "?v=VERSION").replace(/;$/, "");
+    if (call.startsWith(prefix) && call.endsWith(suffix)) {
+      const target = call.slice(prefix.length, -suffix.length);
+      const assets = target.startsWith("(?:") && target.endsWith(")") ? target.slice(3, -1).split("|") : [target];
+      if (assets.every(name => /^(?:note-runtime|settings|script|experimental-reader|print-export)$/.test(name))) {
+        names.push(...assets);
+        if (!line.endsWith(";")) continue;
+        lines.push(names.sort().join(",") + ";");
+        names = [];
+        continue;
+      }
+    }
+    if (names.length) lines.push(names.sort().join(","));
+    names = [];
+    lines.push(line);
+  }
+  return lines.concat(names).join("\n");
+}
+
+function normalizeStudyEdit(file, source) {
+  if (file === "tools/build-site.js") return normalizeReaderBuild(source);
+  if (file === "performance/sw-shell.json") return source.replace(/"\/script\.js\?v=\d{8}-\d+"/g, '"/script.js"');
+  if (file === "script.js" || file === "settings.js") {
+    // Static inline icons only. Do not elide callbacks or interpolated markup.
+    const literal = /'<svg [^'<>\n]*>(?:<(?:circle|path|polyline|line|rect)\b[^'<>\n]*\/>)+<\/svg>'/g;
+    return source.replace(literal, icon => /\bon\w+\s*=|href\s*=|javascript:|style\s*=/i.test(icon) ? icon : "STATIC_ICON")
+      .replace(/^    const settingsIcon = STATIC_ICON;\n\n/m, "")
+      .replace(/((?:button|sidebarButton)\.innerHTML = )settingsIcon;/g, "$1STATIC_ICON;")
+      .replace(/document\.body\.hasAttribute\('data-quiet-blocks-stylesheet'\)\s+\? STATIC_ICON\s+: STATIC_ICON;/g, "STATIC_ICON;");
+  }
+  return source.replace(/((?:note-runtime|settings|script|experimental-reader|print-export|note-filter|matcenter\/runtime)\.js|styles\/(?:reader-navigation|note-filter|print|quiet-blocks)\.css)\?v=\d{8}-\d+(?=["'])/g, "$1?v=VERSION");
+}
+
 // These sources only feed the educational pages. A new or shared path falls
 // back to the full suite until its dependencies have been reviewed.
 function isReaderFile(file) {
-  return adminFiles.has(file) || matcenterFiles.has(file) || file === "tests/user-data-sync-integration.test.js"
+  return adminFiles.has(file) || matcenterFiles.has(file) || (studyFiles.has(file) && !mixedStudyFiles.has(file)) || file === "tests/user-data-sync-integration.test.js"
     || /^content\/(?:subjects\.json$|[\w-]+\/(?:manifest\.json$|sections\/[\w-]+\.json$))/.test(file)
     || /^(?:physics(?:-10|-exam)?|chemistry(?:-10)?|math|geometry(?:-formulas)?|russian-ege|likbez|literature-10|duty-10-1|offline|contests)\.html$/.test(file)
     || /^(?:script|note-runtime|experimental-reader|search(?:-text)?|offline-library|russian-ege|english-ui|duty|note-filter|experiment-notebook|knowledge-check|bookmarks|print-export|pdf-download)\.js$/.test(file)
@@ -203,9 +278,14 @@ function sameOutsideEdits(base, file, normalize) {
   }
 }
 
-function classify(files, { known = true, forceCampaign = false, appearanceEdit = () => false, homeShellEdit = () => false } = {}) {
+function classify(files, { known = true, forceCampaign = false, appearanceEdit = () => false, homeShellEdit = () => false, studyEdit = () => false } = {}) {
   const changed = files.filter(file => !routing.has(file));
   if (forceCampaign || !known || !changed.length) return { suite: "all", campaign: true };
+  const reviewed = new Set(changed.filter(file => mixedStudyFiles.has(file) && studyEdit(file)));
+  if (changed.some(file => !file.startsWith("tests/") && !file.startsWith("e2e/")) &&
+      changed.every(file => mixedStudyFiles.has(file) ? reviewed.has(file) : studyFiles.has(file))) {
+    return { suite: "study", campaign: false };
+  }
   if (changed.every(file => isAppearanceAsset(file) || appearanceEdit(file))) {
     return { suite: "appearance", campaign: false };
   }
@@ -217,13 +297,13 @@ function classify(files, { known = true, forceCampaign = false, appearanceEdit =
       (changed.includes("physics-zachet.html") && changed.every(file => physicsGuideFiles.has(file)))) {
     return { suite: "content", campaign: false };
   }
-  const readerOnly = changed.every(file => isReaderFile(file) || isNoteContent(file));
-  if (readerOnly) return { suite: "reader", campaign: false };
-  if (changed.every(file => isReaderFile(file) || isNoteContent(file) || offlineFiles.has(file))) return { suite: "web", campaign: false };
+  const educational = file => isReaderFile(file) || isNoteContent(file) || reviewed.has(file);
+  if (changed.every(educational)) return { suite: "reader", campaign: false };
+  if (changed.every(file => educational(file) || offlineFiles.has(file))) return { suite: "web", campaign: false };
   const signalOnly = changed.every(signalFile);
   // Worker changes can affect the games' offline navigation, but do not
   // change a campaign's rules. Keep their normal browser and unit coverage.
-  const needsReplay = changed.some(file => !isReaderFile(file) && !isNoteContent(file) && !classifyPresentation([file]) && !offlineFiles.has(file));
+  const needsReplay = changed.some(file => !educational(file) && !classifyPresentation([file]) && !offlineFiles.has(file));
   return { suite: signalOnly ? "signal" : "all", campaign: needsReplay };
 }
 async function publishedBase(env, fetcher = fetch) {
@@ -282,14 +362,16 @@ async function run() {
   const scope = classify(files, {
     known,
     forceCampaign: process.env.SCOPE_FORCE_CAMPAIGN === "true",
+    studyEdit: file => sameOutsideEdits(base, file, normalizeStudyEdit),
     appearanceEdit: file => mayReferenceAppearance(file) && sameOutsideEdits(base, file, normalizeAppearanceReferences),
     homeShellEdit: () => sameOutsideEdits(base, "performance/sw-shell.json", withoutHomeShellAssets),
   });
-  console.log(JSON.stringify({ ...scope, changedFiles: files.length, known }));
+  console.log(JSON.stringify({ ...scope, base, changedFiles: files.length, known }));
+  if (scope.campaign) console.log("Full replay:", !known ? "unknown baseline" : files.join(", ") || "no changed paths");
   if (process.env.GITHUB_OUTPUT)
     fs.appendFileSync(
       process.env.GITHUB_OUTPUT,
-      `suite=${scope.suite}\ncampaign=${scope.campaign}\n`,
+      `suite=${scope.suite}\ncampaign=${scope.campaign}\nstudy_specs=${studyChecks(files).join(" ")}\n`,
     );
   return scope;
 }
@@ -298,4 +380,4 @@ if (require.main === module)
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { classify, publishedBase, normalizeAppearanceReferences, withoutHomeShellAssets };
+module.exports = { classify, publishedBase, normalizeAppearanceReferences, withoutHomeShellAssets, normalizeStudyEdit, studyChecks };
