@@ -334,8 +334,7 @@ function paintTaskStatus(card, task) {
     const label = getStatusText(status) || 'Без статуса';
     badge.querySelector('.mc-status-flag path').setAttribute('d', matcenterStatusIcons[status] || 'M5 12h14M12 5v14');
     badge.classList.toggle('empty', !status);
-    const text = status ? label : '+ статус';
-    badge.querySelector('.mc-status-text').textContent = status === 'П' ? '' : text;
+    badge.querySelector('.mc-status-text').textContent = label;
     badge.title = label + (saving ? ' · Сохраняется…' : ' · Изменить статус');
     badge.setAttribute('aria-busy', String(saving));
 }
@@ -417,8 +416,8 @@ function createTaskElement(task) {
             <svg class="mc-status-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path/></svg>
             <span class="mc-status-text"></span>
         </button>`;
-    } else if (!isSummerTask && task.status && task.status !== 'П') {
-        statusBadgeHTML = `<div class="task-status-badge">
+    } else if (!isSummerTask && task.status) {
+        statusBadgeHTML = `<div class="task-status-badge" title="${escapeHtml(getStatusText(task.status))}">
             <svg class="mc-status-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${matcenterStatusIcons[task.status] || ''}"/></svg>
             ${escapeHtml(getStatusText(task.status))}</div>`;
     }

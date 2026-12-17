@@ -200,12 +200,6 @@ body.matcenter-page .task-card:is(.open,.hint-open) { content-visibility:visible
 body.matcenter-page :is(.task-card.open .task-description,.task-hint,.mc-question-text) .katex {
     cursor:zoom-in;
 }
-body.matcenter-page .mc-task-tools div.task-status-badge {
-    display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px;
-    font-size:0; gap:0; padding:0; background:none !important; border:0 !important;
-    color:color-mix(in srgb,var(--mc-status-accent,var(--mc-muted)) 75%,var(--mc-ink)) !important;
-}
-body.matcenter-page .mc-task-tools div.task-status-badge .mc-status-flag { display:block; width:17px; height:17px; }
 @media (max-width:360px) {
     body.matcenter-page .task-card .task-header { column-gap:4px !important; }
     body.matcenter-page .task-card .mc-task-tools { gap:0; }

@@ -527,7 +527,7 @@ for (const dark of [false,true]) test(`new-year series and independent part prog
             for (const [status,color] of [['solved',dark?'rgb(74, 222, 128)':'rgb(20, 117, 56)'],['postponed','rgb(239, 68, 68)'],['current-series',dark?'rgb(251, 146, 60)':'rgb(180, 64, 8)']]) {
                 const sample = page.locator('.task-card.'+status);
                 await expect.poll(()=>sample.evaluate(el=>getComputedStyle(el).borderLeftColor)).toBe(color);
-                expect(await sample.evaluate(el=>getComputedStyle(el).backgroundImage)).not.toBe('none');
+                expect(await sample.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe('none');
             }
         }
         await page.screenshot({path:info.outputPath(`year-series-parts-${width}.png`)});
@@ -552,7 +552,10 @@ for (const dark of [false,true]) test(`all four status accents survive compact a
                 const card=page.locator('.task-card.'+status);
                 await expect.poll(()=>card.evaluate(el=>getComputedStyle(el).borderLeftColor)).toBe(colors[index]);
                 expect(await card.evaluate(el=>getComputedStyle(el).borderLeftWidth)).toBe('3px');
-                expect(await card.evaluate(el=>getComputedStyle(el).backgroundImage)).not.toBe('none');
+                expect(await card.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe('none');
+                await expect(card.locator('.mc-status-flag')).toBeVisible();
+                await expect(card.locator('.task-status-badge')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+                await expect(card.locator('.task-status-badge')).toHaveAttribute('title',['Разобрано','Серия','Подсказка','Отложена'][index]);
             }
         }
     }
@@ -1521,7 +1524,7 @@ for (const dark of [false, true]) test(`camp menu order and proportional three-d
         await page.setViewportSize({width,height:844});
         await page.goto('/matcenter.html?grade=grade-camp-2026');
         await ready(page);
-        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261217-2');
+        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261217-3');
         expect(await page.locator('#gradeSwitcher [data-grade]').evaluateAll(els=>els.map(el=>el.dataset.grade))).toEqual(order);
         expect(await page.locator('#mcSidebarGrade option').evaluateAll(els=>els.map(el=>el.value))).toEqual(order);
         const active = page.locator('#gradeSwitcher [data-grade="grade-camp-2026"]');

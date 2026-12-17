@@ -51,6 +51,9 @@ for (const q of ['1–11, 13', '112, 213','12–15abc','10, 112–120']) {
 }
 assert.equal(model.matches({ number:12.5 }, '12.5'), true);
 assert.equal(model.matches({ number:12.5 }, '12-13'), false);
+for (const q of ['250–270','№№ 250–270','с 250 по 270','задачи 250-270','270 — 250']) {
+    assert.deepEqual([249,250,263,270,271].filter(number => model.matches({number},q)), [250,263,270], q);
+}
 assert.deepEqual(model.parseQuery('  Г  Окружность '), {subject:'Г', text:'окружность'});
 assert.deepEqual(model.parseQuery('матан ПРЕДЕЛ'), {subject:'МатАн', text:'предел'});
 assert.deepEqual(model.parseQuery('к прямой'), {subject:'', text:'к прямой'});

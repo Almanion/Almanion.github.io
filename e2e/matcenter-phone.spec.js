@@ -92,6 +92,37 @@ test('one tap reveals the preview without a ring and a double tap opens focus',a
     expect(errors).toEqual([]);
 });
 
+test('mobile search history can recall and delete a range by touch at 320px',async ({page})=>{
+    const errors = await open(page,320,false);
+    const input = page.locator('#searchInput');
+    const menu = page.locator('#mcRecentSearches');
+    const choices = menu.locator('.mc-recent-query');
+    const cards = page.locator('#tasksContainer .task-card');
+    await page.locator('#mcOpenSearch').tap();
+    await input.fill('280–282');
+    await expect(cards).toHaveCount(3);
+    await page.locator('#mcCloseSearch').tap();
+    await page.locator('#mcOpenSearch').tap();
+    await expect(choices).toHaveText(['280–282']);
+    await expect(menu).toBeInViewport({ratio:0.99});
+    await choices.first().tap();
+    await expect(input).toHaveValue('280–282');
+    await expect(cards).toHaveCount(3);
+    await expect(menu).toBeHidden();
+    await input.fill('Найдите');
+    await expect(cards).toHaveCount(1);
+    await page.locator('#mcCloseSearch').tap();
+    await page.locator('#mcOpenSearch').tap();
+    await expect(choices).toHaveText(['Найдите','280–282']);
+    await menu.getByLabel('Удалить запрос «280–282»').tap();
+    await expect(choices).toHaveText(['Найдите']);
+    await menu.getByLabel('Очистить историю поиска').tap();
+    await input.tap();
+    await expect(menu).toBeVisible();
+    await expect(choices).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
 test('closing search restores the original batch, disclosures, hint, filter and pixel offset',async ({page})=>{
     await page.setViewportSize({width:390,height:744});
     const errors = await setup(page);

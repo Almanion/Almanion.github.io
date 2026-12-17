@@ -78,7 +78,7 @@
         lastQuery = q;
         ranges = [];
         for (const item of q.split(',')) {
-            const m = item.trim().match(/^(?:№\s*|#\s*|задача\s+)?(\d+(?:\.\d+)?)(?:\s*[-–—−]\s*[№#]?\s*(\d+(?:\.\d+)?))?$/);
+            const m = item.trim().match(/^(?:с\s+(?=\d+\s+по\s+)|№№?\s*|#\s*|задач[аи]\s+)?(\d+(?:\.\d+)?)(?:\s*(?:[-–—−]|\sпо\s)\s*[№#]?\s*(\d+(?:\.\d+)?))?$/);
             if (!m) return ranges = null;
             const a = +m[1], b = +(m[2] || m[1]);
             ranges.push([Math.min(a,b), Math.max(a,b)]);
@@ -158,7 +158,7 @@
             (key.length > 1 && normalize(key) === normalize(prefix[1])));
         return {subject:code || '', text:normalize(code ? prefix[2] : raw)};
     }
-    const api = { series, seriesKey, identity, seriesList, initialGrade, matches, parseQuery, normalize, date, parts, subjects, subject, autoSubject, stem };
+    const api = { series, seriesKey, identity, seriesList, initialGrade, matches, numberRanges, parseQuery, normalize, date, parts, subjects, subject, autoSubject, stem };
     root.MatcenterWorkspaceModel = api;
     if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

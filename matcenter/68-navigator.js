@@ -2,6 +2,7 @@
 // task identities, including when two series share a task number.
 import {onHold} from './70-hold.js?v=20261214-13';
 import {createFavorites} from './69-favorites.js?v=20261214-1';
+import {installHistory, showMatches} from './80-search.js?v=20261217-3';
 const $ = id => document.getElementById(id);
 const model = MatcenterWorkspaceModel;
 const container = () => $(getContainerIdForFilter());
@@ -17,7 +18,7 @@ const favorites = createFavorites(key => {
     else countFavorites(matcenterSearchPool().tasks);
 });
 let lastPlace = {}, series = [], current, drawn, mapTasks = [];
-let frame, highlighter, undoTimer, desktopBar, scale, openMap, gradeButton;
+let frame, highlighter, undoTimer, desktopBar, scale, openMap, gradeButton, recent;
 let indexedTasks, dirty = true;
 const numeric = /^(?:№\s*|#\s*|задача\s+)?\d+$/;
 
@@ -66,6 +67,7 @@ function installBoardSettings() {
 
 function changeUser() {
     const owner=personalSolvedUser?.uid || null;
+    recent?.changeUser(owner && !personalSolvedUser.isAnonymous ? storage('queries') : null);
     if (owner!==boardOwner) {
         boardOwner=owner;
         boardRequest++;
@@ -247,6 +249,7 @@ function layout() {
 }
 
 function init() {
+    recent = installHistory($('searchInput'));
     installBoardSettings();
     window.addEventListener('almanion-settings-ready',installBoardSettings);
     const controls = $('mcNavigatorControls').content;
@@ -329,6 +332,7 @@ function init() {
         if (event.target.closest('.task-card[data-task-key]')) track();
     });
     window.addEventListener('resize',schedule,{passive:true});
+    window.addEventListener('resize',highlightSoon,{passive:true});
     window.addEventListener('pagehide',savePlace);
     document.addEventListener('visibilitychange',()=>{ if (document.hidden) savePlace(); });
 }
@@ -344,6 +348,7 @@ function sync() {
     if (!phone()) $('mcFilterToggle').classList.toggle('mc-filtered',!!active);
     const input = $('searchInput');
     $('searchClearBtn').classList.toggle('visible',!!input.value);
+    if (input.value) recent.close();
     const searching = input.value.trim() && scope.value !== 'series';
     document.body.classList.toggle('mc-cross-series',!!searching);
     if (indexedTasks !== allTasks) {
@@ -380,7 +385,7 @@ function sync() {
     highlightSoon();
 }
 
-let placeTimer, highlightTerms = '';
+let placeTimer;
 function track() {
     schedule(false);
     clearTimeout(placeTimer);
@@ -564,37 +569,16 @@ function submit() {
     }
 }
 
-// Ranges do not split text nodes or modify the source used by KaTeX, printing and copying.
 function highlightSoon() {
-    if (!window.CSS?.highlights || highlighter) return;
+    if (highlighter) return;
     highlighter = requestAnimationFrame(()=>{
         highlighter = 0;
-        const phrase = model.parseQuery($('searchInput').value).text;
-        if (!phrase && !highlightTerms) return;
-        highlightTerms = phrase;
-        CSS.highlights.delete('mc-hit');
-        if (!authToken || !phrase || numeric.test(phrase)) return;
-        const words = new Set((phrase.match(/[а-яa-z]{2,}/g)||[]).map(model.stem));
-        if (!words.size) return;
-        const hits = new Highlight();
-        for (const inner of container().querySelectorAll('.task-description-inner')) {
-            const walker = document.createTreeWalker(inner,NodeFilter.SHOW_TEXT);
-            for (let text; (text=walker.nextNode());) {
-                if (text.parentElement.closest('.katex,math')) continue;
-                for (const match of text.data.toLowerCase().replaceAll('ё','е').matchAll(/[а-яa-z]+/g)) {
-                    if (!words.has(model.stem(match[0])) && !Array.from(words).some(w=>match[0].includes(w))) continue;
-                    const range = new Range();
-                    range.setStart(text,match.index);
-                    range.setEnd(text,match.index+match[0].length);
-                    hits.add(range);
-                }
-            }
-        }
-        CSS.highlights.set('mc-hit',hits);
+        showMatches(container(), authToken ? model.parseQuery($('searchInput').value).text : '');
     });
 }
 
 function reset() {
+    recent?.reset();
     preview?.close();
     boardRequest++;
     board?.reset();
@@ -609,7 +593,7 @@ function reset() {
     $('mcMapTitle').textContent = $('mcRange').textContent = '';
     $('mcSeriesSelect').replaceChildren();
     delete $('mcSeriesSelect').dataset.options;
-    window.CSS?.highlights?.delete('mc-hit');
+    showMatches(container(), '');
     series = []; mapTasks = []; current = drawn = indexedTasks = null;
     byKey.clear();
 }

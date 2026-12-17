@@ -14,14 +14,14 @@ let MatcenterNavigator = null;
 async function initMatcenterNavigator() {
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = 'styles/matcenter-navigator.css?v=20261217-2';
+    style.href = 'styles/matcenter-navigator.css?v=20261217-3';
     const ready = new Promise((resolve, reject) => {
         style.onload = resolve;
         style.onerror = reject;
     });
     document.head.append(style);
     try {
-        const [module] = await Promise.all([import('./68-navigator.js?v=20261217-2'), ready]);
+        const [module] = await Promise.all([import('./68-navigator.js?v=20261217-3'), ready]);
         MatcenterNavigator = module.default;
         MatcenterNavigator.init();
     } catch (error) {
@@ -37,7 +37,7 @@ function initPhoneLayout() {
     async function load() {
         const style = document.createElement('link');
         style.rel = 'stylesheet';
-        style.href = 'styles/matcenter-phone.css?v=20261217-2';
+        style.href = 'styles/matcenter-phone.css?v=20261217-3';
         style.media = 'not all';
         const ready = new Promise((resolve, reject) => {
             style.onload = resolve;
@@ -45,7 +45,7 @@ function initPhoneLayout() {
         });
         document.head.append(style);
         try {
-            const [module] = await Promise.all([import('./67-phone.js?v=20261217-2'), ready]);
+            const [module] = await Promise.all([import('./67-phone.js?v=20261217-3'), ready]);
             MatcenterPhone = module.default;
             MatcenterPhone.init();
             style.media = 'screen and ' + phone.media;
@@ -111,6 +111,7 @@ function setMatcenterReadingCard(card, open) {
         toggle.setAttribute('aria-label', (open ? 'Скрыть' : 'Показать') + ' условие задачи № ' + card.dataset.number);
     }
     if (open) MatcenterSheets.typeset(card);
+    MatcenterNavigator?.highlightSoon();
 }
 
 function setMatcenterReadingMode(value) {
