@@ -39,18 +39,7 @@ function restoreTaskCardUiState(container, uiState) {
         const key = card.dataset.solvedKey;
         if (!key) return;
 
-        if (uiState.open.has(key)) {
-            card.classList.add('open');
-            const toggleBtn = card.querySelector('.task-condition-toggle');
-            if (toggleBtn) {
-                toggleBtn.innerHTML = '<span class="toggle-icon">▲</span> Скрыть условие';
-                toggleBtn.setAttribute('aria-expanded', 'true');
-            }
-            const descEl = card.querySelector('.task-description');
-            if (descEl && typeof renderLatexInElement === 'function') {
-                renderLatexInElement(descEl);
-            }
-        }
+        if (uiState.open.has(key)) setMatcenterReadingCard(card, true);
 
         if (uiState.hintOpen.has(key)) setTaskHintExpanded(card, true);
     });
@@ -447,16 +436,13 @@ function createTaskElement(task) {
                 </button>
                 <span class="task-number">
                     <span class="task-number-label"><span class="mc-num-prefix">Задача </span>${displayNumber}</span>
+                    <button type="button" class="task-condition-toggle" aria-label="Показать условие задачи № ${escapeHtml(numberText)}" aria-expanded="false" aria-controls="description-${taskDomKey}"></button>
                 </span>
                 <span class="task-solved-caption" ${personallySolved ? '' : 'hidden'}>решено</span>
             </div>
-            <div class="mc-task-tools">${statusBadgeHTML}<div class="mc-task-actions">${hintToggleHTML}${adminButtonHTML}</div></div>
+            <div class="mc-task-tools">${statusBadgeHTML}<div class="mc-task-actions" hidden>${hintToggleHTML}${adminButtonHTML}</div></div>
         </div>
         <div class="mc-condition-row">
-        <button type="button" class="task-toggle task-condition-toggle" aria-expanded="false" aria-controls="description-${taskDomKey}">
-            <span class="toggle-icon">▼</span>
-            Показать условие
-        </button>
         <div class="task-description" id="description-${taskDomKey}">
             <div class="task-description-inner">${escapeHtml(description)}</div>
         </div>
@@ -465,32 +451,6 @@ function createTaskElement(task) {
     `;
     if (!isSummerTask) paintTaskStatus(taskCard, task);
     if (typeof decoratePersonalTaskParts === 'function') decoratePersonalTaskParts(taskCard, task);
-    
-    // Обработчик раскрытия/скрытия условия
-    const toggleBtn = taskCard.querySelector('.task-condition-toggle');
-
-    if (toggleBtn) {
-        // On wide screens the disclosure is in the toolbar. Keep the
-        // one-line preview clickable without intercepting text selection.
-        taskCard.querySelector('.task-description').addEventListener('click', () => {
-            if (!taskCard.classList.contains('open') && window.getSelection()?.isCollapsed) toggleBtn.click();
-        });
-        toggleBtn.addEventListener('click', () => {
-            const isOpen = taskCard.classList.toggle('open');
-            toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-            toggleBtn.innerHTML = isOpen
-                ? '<span class="toggle-icon">▲</span> Скрыть условие'
-                : '<span class="toggle-icon">▼</span> Показать условие';
-
-            // Рендерим LaTeX-формулы при первом раскрытии условия
-            if (isOpen) {
-                const descEl = taskCard.querySelector('.task-description');
-                if (descEl && !descEl.dataset.latexRendered && typeof renderLatexInElement === 'function') {
-                    renderLatexInElement(descEl);
-                }
-            }
-        });
-    }
     
     // Обработчик раскрытия/скрытия подсказки
     taskCard.querySelector('.mc-task-hint-toggle')?.addEventListener('click', () => {

@@ -14,14 +14,14 @@ let MatcenterNavigator = null;
 async function initMatcenterNavigator() {
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = 'styles/matcenter-navigator.css?v=20261214-14';
+    style.href = 'styles/matcenter-navigator.css?v=20261217-2';
     const ready = new Promise((resolve, reject) => {
         style.onload = resolve;
         style.onerror = reject;
     });
     document.head.append(style);
     try {
-        const [module] = await Promise.all([import('./68-navigator.js?v=20261214-13'), ready]);
+        const [module] = await Promise.all([import('./68-navigator.js?v=20261217-2'), ready]);
         MatcenterNavigator = module.default;
         MatcenterNavigator.init();
     } catch (error) {
@@ -37,7 +37,7 @@ function initPhoneLayout() {
     async function load() {
         const style = document.createElement('link');
         style.rel = 'stylesheet';
-        style.href = 'styles/matcenter-phone.css?v=20261214-13';
+        style.href = 'styles/matcenter-phone.css?v=20261217-2';
         style.media = 'not all';
         const ready = new Promise((resolve, reject) => {
             style.onload = resolve;
@@ -45,7 +45,7 @@ function initPhoneLayout() {
         });
         document.head.append(style);
         try {
-            const [module] = await Promise.all([import('./67-phone.js?v=20261214-13'), ready]);
+            const [module] = await Promise.all([import('./67-phone.js?v=20261217-2'), ready]);
             MatcenterPhone = module.default;
             MatcenterPhone.init();
             style.media = 'screen and ' + phone.media;
@@ -108,7 +108,7 @@ function setMatcenterReadingCard(card, open) {
     const toggle = card.querySelector('.task-condition-toggle');
     if (toggle) {
         toggle.setAttribute('aria-expanded', String(open));
-        toggle.textContent = open ? 'Скрыть условие' : 'Показать условие';
+        toggle.setAttribute('aria-label', (open ? 'Скрыть' : 'Показать') + ' условие задачи № ' + card.dataset.number);
     }
     if (open) MatcenterSheets.typeset(card);
 }
@@ -141,20 +141,8 @@ function decorateMatcenterTaskCard(card, task) {
     card.tabIndex = -1;
     const series = MatcenterWorkspaceModel.series(task);
     if (series) card.classList.add('mc-has-series');
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.className = 'mc-task-link';
-    link.title = 'Скопировать ссылку на задачу';
-    link.setAttribute('aria-label', `Скопировать ссылку на задачу ${task.numberText || task.number}`);
-    link.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m10 13 4-4m-6 6-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 2 2-2a4 4 0 0 0-6-6l-2 2" transform="translate(3 2)"/></svg>';
-    link.addEventListener('click', async () => {
-        const ok = await copySolvedShareText(matcenterTaskUrl(task));
-        showPersonalSolvedNotice(ok ? 'Ссылка скопирована' : 'Не удалось скопировать ссылку');
-    });
-    card.querySelector('.mc-task-actions').append(link);
     MatcenterSheets.decorate(card, task);
     MatcenterNavigator?.decorate(card);
-    MatcenterPhone?.decorate(card);
     if (matcenterReadingMode) setMatcenterReadingCard(card, true);
 }
 

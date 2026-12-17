@@ -160,7 +160,7 @@ function decorate(card) {
     check.setAttribute('class','mc-bookmark-check');
     icon.append(check);
     mark.append(icon);
-    card.querySelector('.mc-task-tools').append(mark);
+    card.querySelector('.mc-task-actions').append(mark);
 }
 
 function clearUndo() {

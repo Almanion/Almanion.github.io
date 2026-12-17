@@ -769,16 +769,19 @@ test('compact layout, opt-in series, legacy progress, reading and exact archive 
     await expect(firstFormula).toBeVisible();
     await expect(firstFormula.locator('annotation')).toHaveText('r=2');
     const firstTask = page.locator('#tasksContainer .task-card').first();
-    const hintButton = firstTask.getByRole('button', { name: 'Показать подсказку' });
+    const more = firstTask.locator('.mc-task-more');
+    await more.press('Enter');
+    const hintButton = page.locator('#mcTaskPanel').getByRole('button', { name: 'Показать подсказку' });
     await expect(hintButton).toHaveAttribute('aria-expanded', 'false');
     await expect(firstTask.locator('.task-hint')).toBeHidden();
-    await expect(firstTask.locator('.mc-task-hint-toggle + .mc-task-link')).toHaveCount(1);
+    await expect(page.locator('#mcTaskPanel').getByText('Скопировать ссылку')).toBeVisible();
     await hintButton.press('Enter');
     await expect(firstTask.locator('.task-hint')).toHaveText('Не открывать автоматически');
     await expect(firstTask.locator('.task-hint')).toBeVisible();
     await page.locator('#mcDesktopModes [data-mode=compact]').click();
     await expect(page.locator('#tasksContainer .task-card.open')).toHaveCount(0);
-    await firstTask.getByRole('button', { name: 'Скрыть подсказку' }).click();
+    await more.click();
+    await page.locator('#mcTaskPanel').getByRole('button', { name: 'Скрыть подсказку' }).click();
     await expect(firstTask.locator('.task-hint')).toBeHidden();
     await page.locator('#searchInput').fill('№12');
     await page.locator('#mcFilterToggle').click();
@@ -811,6 +814,43 @@ test('compact layout, opt-in series, legacy progress, reading and exact archive 
     expect(errors).toEqual([]);
 });
 
+test('card click and double click keep the toolbar compact and keyboard focus visible', async ({page})=>{
+    await page.setViewportSize({width:1280,height:850});
+    const errors = await setup(page,{admin:true,dark:true});
+    await page.goto('/matcenter.html?grade=grade-9&view=compact');
+    await ready(page);
+    const card = page.locator('#tasksContainer .task-card').first();
+    const text = card.locator('.task-description-inner');
+    const number = card.locator('.task-condition-toggle');
+    const more = card.locator('.mc-task-more');
+    await expect(card.locator('.mc-task-tools button:visible:not(.task-status-badge)')).toHaveCount(2);
+    for (const selector of ['.mc-subject','.task-status-badge','.task-condition-toggle']) {
+        expect(await card.locator(selector).evaluate(node=>getComputedStyle(node,'::after').content)).toBe('none');
+    }
+    await text.click({position:{x:9,y:11}});
+    await expect(card).toHaveClass(/\bopen\b/);
+    await expect(card).not.toHaveClass(/mc-focused/);
+    await expect(card).toHaveCSS('outline-style','none');
+    await expect(card).toHaveCSS('box-shadow','none');
+    await number.click();
+    await expect(number).toHaveAttribute('aria-expanded','false');
+    await text.dblclick({position:{x:9,y:11}});
+    await expect(card).toHaveClass(/mc-focused/);
+    await more.click();
+    const panel = page.locator('#mcTaskPanel');
+    await expect(panel).toBeInViewport({ratio:1});
+    await expect(panel.getByText('Скопировать ссылку')).toBeVisible();
+    await page.mouse.click(5,5);
+    await expect(panel).toBeHidden();
+    await expect(card).toHaveClass(/mc-focused/);
+    await page.keyboard.press('Escape');
+    await expect(card.locator('.mc-focus-open')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(more).toBeFocused();
+    await expect(more).toHaveCSS('outline-style','solid');
+    expect(errors).toEqual([]);
+});
+
 test('mobile task sheet keeps admin actions and a direct status control', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     const errors = await setup(page, { admin: true, dark: true, tasks: [
@@ -824,7 +864,7 @@ test('mobile task sheet keeps admin actions and a direct status control', async 
     const sheet = page.locator('#mcTaskPanel');
     const more = firstTask.locator('.mc-task-more');
     await expect(firstTask.locator('.mc-task-actions')).toBeHidden();
-    await expect(firstTask.locator('.mc-save-task')).toBeVisible();
+    await expect(firstTask.locator('.mc-focus-open')).toBeVisible();
     const status = firstTask.getByRole('button', { name: 'Изменить статус задачи 2' });
     await status.press('Enter');
     await expect(page.locator('.status-dropdown')).toBeVisible();
@@ -1063,7 +1103,8 @@ test('admin status changes immediately, coalesces choices and rolls back only th
     await page.goto('/matcenter.html?grade=grade-10&view=reading');
     await ready(page);
     const card = page.locator('#tasksContainer .task-card').first();
-    await card.locator('.mc-task-hint-toggle').click();
+    await card.locator('.mc-task-more').click();
+    await page.locator('#mcTaskPanel').getByText('Показать подсказку').click();
     const original = await card.elementHandle();
     const status = card.locator('button.task-status-badge');
     const cached = () => page.evaluate(() => readTasksCache().tasks.find(t => t.taskId === 'new-1-1').status);
@@ -1238,9 +1279,9 @@ for (const width of [320,390,1440]) test('series, types, previews, progress and 
     expect(await cards.first().locator('.task-condition-toggle').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
     if (desktop) {
         const expand=await cards.first().locator('.mc-focus-open').boundingBox();
-        const disclosure=await cards.first().locator('.task-condition-toggle').boundingBox();
-        expect(Math.abs(expand.y-disclosure.y)).toBeLessThan(2);
-        expect(disclosure.x).toBeGreaterThanOrEqual(expand.x+expand.width);
+        const more=await cards.first().locator('.mc-task-more').boundingBox();
+        expect(Math.abs(expand.y-more.y)).toBeLessThan(2);
+        expect(more.x).toBeGreaterThanOrEqual(expand.x+expand.width);
         await preview.click();
         await expect(cards.first()).toHaveClass(/\bopen\b/);
         await cards.first().locator('.task-condition-toggle').click();
@@ -1251,7 +1292,7 @@ for (const width of [320,390,1440]) test('series, types, previews, progress and 
     await head.locator('.mc-series-divider button').click();
     await expect(root.locator('.task-card:visible')).toHaveCount(0);
     await head.locator('.mc-series-divider button').click();
-    await cards.nth(1).locator(desktop ? '.mc-focus-open' : '.mc-number-focus').click();
+    await cards.nth(1).locator('.mc-focus-open').click();
     await expect(root.locator('.task-card:visible')).toHaveCount(1);
     await expect(cards.nth(1)).toBeVisible();
     await expect(cards.nth(1).locator('.mc-task-part').first()).toHaveAttribute('aria-pressed','true');
@@ -1480,7 +1521,7 @@ for (const dark of [false, true]) test(`camp menu order and proportional three-d
         await page.setViewportSize({width,height:844});
         await page.goto('/matcenter.html?grade=grade-camp-2026');
         await ready(page);
-        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261214-13');
+        await expect(page.locator('link[href*="styles/matcenter-refresh.css"]')).toHaveAttribute('href', 'styles/matcenter-refresh.css?v=20261217-2');
         expect(await page.locator('#gradeSwitcher [data-grade]').evaluateAll(els=>els.map(el=>el.dataset.grade))).toEqual(order);
         expect(await page.locator('#mcSidebarGrade option').evaluateAll(els=>els.map(el=>el.value))).toEqual(order);
         const active = page.locator('#gradeSwitcher [data-grade="grade-camp-2026"]');
@@ -1699,7 +1740,8 @@ test('navigator jumps by number within the series and preserves local favorites'
     await card.locator('.mc-task-part').first().click();
     await expect(target).toHaveClass(/mc-partial/);
     await expect(target).toHaveAccessibleName(/50%/);
-    await card.locator('.mc-save-task').click();
+    await card.locator('.mc-task-more').click();
+    await page.locator('#mcTaskPanel button[aria-pressed]').click();
     await page.locator('#mcFavorites').click();
     await expect(page.locator('#tasksContainer .task-card')).toHaveCount(1);
     await expect(card.locator('.mc-save-task')).toHaveAttribute('aria-pressed','true');
@@ -1707,7 +1749,8 @@ test('navigator jumps by number within the series and preserves local favorites'
     await ready(page);
     await expect(page.locator('#mcFavorites')).toHaveAttribute('aria-pressed','true');
     await expect(page.locator('#tasksContainer .task-card')).toHaveCount(1);
-    await card.locator('.mc-save-task').click();
+    await card.locator('.mc-task-more').click();
+    await page.locator('#mcTaskPanel button[aria-pressed]').click();
     await expect(page.locator('#tasksContainer .task-card')).toHaveCount(0);
     await expect(page.locator('#tasksContainer')).toContainText('нет избранных задач');
     expect(errors).toEqual([]);
@@ -1807,7 +1850,7 @@ test('navigator phone map, type size and focus swipes work together', async ({pa
     await page.locator('#mcViewPanel .mc-type-scale button').last().click();
     await expect(page.locator('#mcViewPanel .mc-type-scale')).toContainText('105%');
     await page.keyboard.press('Escape');
-    await card.locator('.mc-number-focus').click();
+    await card.locator('.mc-focus-open').click();
     await card.locator('.task-description-inner').evaluate(el=>{
         for (const [type,x] of [['touchstart',245],['touchend',60]]) {
             const event = new Event(type,{bubbles:true});

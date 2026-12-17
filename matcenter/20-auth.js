@@ -379,6 +379,7 @@ function logout() {
     matcenterFieldsSavedDuringLoad.clear();
     closeMatcenterStatusMenu();
     window.MatcenterSeriesPrint?.reset();
+    MatcenterSheets.closeActions();
     MatcenterPhone?.reset();
     MatcenterNavigator?.reset();
     document.getElementById('mcPrintButton').disabled = true;

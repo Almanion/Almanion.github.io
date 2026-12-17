@@ -17,7 +17,8 @@ const MatcenterSheets = (() => {
         reading: 'M12 5Q8 2 2 4v15q6-2 10 1 4-3 10-1V4q-6-2-10 1v15',
         compact: 'M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13',
         focus: 'M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3',
-        expand: 'M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7'
+        expand: 'M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7',
+        shrink: 'M20 10h-6V4m0 6 7-7M4 14h6v6m0-6-7 7'
     };
 
     function icon(name) {
@@ -175,25 +176,75 @@ const MatcenterSheets = (() => {
         }
     }
 
+    let actions;
+    async function showActions(card, more, task) {
+        try {
+            actions ??= await import('./79-task-actions.js?v=20261217-2');
+            if (authToken && card.isConnected && card.getClientRects().length) actions.showActions(card, more, task);
+        } catch (error) {
+            showPersonalSolvedNotice('Не удалось открыть меню задачи');
+        }
+    }
+
+    function paintFocusButton(card, active) {
+        const expand = card.querySelector('.mc-focus-open');
+        expand.innerHTML = icon(active ? 'shrink' : 'expand');
+        expand.title = active ? 'Вернуться к серии' : 'Открыть задачу № ' + card.dataset.number + ' в фокусе';
+        expand.setAttribute('aria-label',expand.title);
+    }
+
+    // The preview reflows on the first tap, so the second can land on a
+    // different text node. Match the card, not the exact element.
+    let lastTap;
+    function cardSurface(target) {
+        if (target.closest('button:not(.task-condition-toggle),a,input,select,textarea,.task-hint,.mc-board,dialog')) return;
+        return target.closest('.task-card[data-task-key]:not(.mc-focused)');
+    }
+    document.addEventListener('mousedown', event => {
+        if (event.detail === 2 && cardSurface(event.target)) event.preventDefault();
+    });
+    document.addEventListener('click', event => {
+        const prev = lastTap;
+        lastTap = null;
+        const card = cardSurface(event.target);
+        if (!card || event.defaultPrevented || !event.detail) return;
+        const touch = event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents ||
+            (!event.pointerType && matchMedia('(pointer:coarse)').matches);
+        if (prev?.card === card && (event.detail === 2 || (touch && event.timeStamp - prev.time < 340 &&
+            Math.hypot(event.clientX - prev.x, event.clientY - prev.y) < 26))) {
+            event.preventDefault();
+            focusCard(card);
+        } else {
+            lastTap = {card,time:event.timeStamp,x:event.clientX,y:event.clientY};
+        }
+    }, true);
+
     function decorate(card, task) {
         card.dataset.number = task.number;
-        const label = card.querySelector('.task-number-label');
-        const open = button('', () => {
+        card.addEventListener('click', event => {
+            if (event.defaultPrevented || matcenterReadingMode || cardSurface(event.target) !== card) return;
+            const open = card.classList.contains('open');
+            if (event.target.closest('.task-header') || (!open && window.getSelection()?.isCollapsed)) {
+                setMatcenterReadingCard(card, !open);
+            }
+        });
+        const expand = button('', () => {
             if (focused?.card === card) {
                 exitFocus();
                 card.scrollIntoView({block:'center',behavior:'instant'});
             }
             else focusCard(card);
         });
-        open.className = 'mc-number-focus';
-        open.setAttribute('aria-label','Открыть задачу № ' + task.number + ' в фокусе');
-        label.after(open);
-        const expand = button('', () => focusCard(card));
         expand.className = 'mc-focus-open';
-        expand.innerHTML = icon('expand');
-        expand.title = 'Фокус на задаче № ' + task.number;
-        expand.setAttribute('aria-label',expand.title);
-        card.querySelector('.mc-task-tools').append(expand);
+        const more = button('', () => showActions(card,more,task));
+        more.className = 'mc-task-more';
+        more.setAttribute('aria-label','Действия с задачей № ' + task.number);
+        more.setAttribute('aria-haspopup','dialog');
+        more.setAttribute('aria-controls','mcTaskPanel');
+        more.title = card.querySelector('.mc-task-hint-toggle') ? 'Действия · Есть подсказка' : 'Действия';
+        more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+        card.querySelector('.mc-task-tools').append(expand,more);
+        paintFocusButton(card,false);
         const tag = isAdmin ? button('', event => {
             event.stopPropagation();
             showStatusDropdown(tag, task, 'subject');
@@ -308,7 +359,7 @@ const MatcenterSheets = (() => {
         group.session.container.classList.remove('mc-focusing');
         group.header.classList.remove('mc-focused');
         card.classList.remove('mc-focused');
-        card.querySelector('.mc-number-focus').setAttribute('aria-label','Открыть задачу № ' + card.dataset.number + ' в фокусе');
+        paintFocusButton(card,false);
         nav.remove();
         if (!wasOpen) setMatcenterReadingCard(card,false);
         syncModes();
@@ -332,7 +383,7 @@ const MatcenterSheets = (() => {
         MatcenterNavigator?.schedule();
         header.classList.add('mc-focused');
         card.classList.add('mc-focused');
-        card.querySelector('.mc-number-focus').setAttribute('aria-label','Вернуться к серии');
+        paintFocusButton(card,true);
         session.container.classList.add('mc-focusing');
         setMatcenterReadingCard(card,true);
         const add = (i, label, name) => {
@@ -371,6 +422,7 @@ const MatcenterSheets = (() => {
     }
 
     function removed(session, card, index) {
+        actions?.closeActions(card);
         groups.get(card)?.nodes.delete(card);
         session.previewObserver?.unobserve(card);
         if (focused?.group.session === session) {
@@ -381,6 +433,8 @@ const MatcenterSheets = (() => {
     }
 
     function clean(session) {
+        actions?.closeActions(session.container);
+        lastTap = null;
         chosenCards.delete(session.container);
         session.previewObserver?.disconnect();
         if (focused?.group.session === session) exitFocus();
@@ -397,7 +451,7 @@ const MatcenterSheets = (() => {
         if (e.key === 'Escape') {
             const {card} = focused;
             exitFocus();
-            card.querySelector('.mc-number-focus').focus();
+            card.querySelector('.mc-focus-open').focus();
         }
     });
     let swipe;
@@ -419,5 +473,5 @@ const MatcenterSheets = (() => {
             goTo(focused.group.session,focused.tasks[focused.index + (dx < 0 ? 1 : -1)]);
         }
     }, {passive:true});
-    return {heading,decorate,paintSubject,typeset,attach,removed,clean,syncModes,focusCard,exitFocus,updateProgress,reveal,goTo,createModes,selectMode,captureReadingState};
+    return {heading,decorate,closeActions:() => actions?.closeActions(),paintSubject,typeset,attach,removed,clean,syncModes,focusCard,exitFocus,updateProgress,reveal,goTo,createModes,selectMode,captureReadingState};
 })();

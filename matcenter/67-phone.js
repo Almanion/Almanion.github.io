@@ -13,8 +13,7 @@ export default (() => {
     const view = byId('mcViewPanel');
     const chips = byId('mcActiveFilters');
     const taskPanel = byId('mcTaskPanel');
-    const options = taskPanel.querySelector('.mc-task-options');
-    let searchOrigin, last = 0;
+    let searchOrigin, formulaTimer, last = 0;
     const enabled = () => phone.matches;
     const height = () => enabled() ? bar.getBoundingClientRect().height : 0;
     const slots = new Map();
@@ -47,10 +46,7 @@ export default (() => {
             toggle.setAttribute('aria-haspopup','dialog');
             sync(getSelectedMatcenterSeries());
             MatcenterSheets.syncModes();
-            document.querySelectorAll('.task-card[data-task-key]').forEach(decorate);
         } else {
-            taskPanel.close();
-            document.querySelectorAll('.mc-task-more').forEach(button => button.remove());
             filters.close();
             view.close();
             for (const [control, slot] of slots) slot.replaceWith(control);
@@ -121,61 +117,29 @@ export default (() => {
         if (enabled()) bar.classList.toggle('mc-short', short && last > 112);
     }
 
-    function decorate(card) {
-        if (!enabled() || card.querySelector('.mc-task-more')) return;
-        const more = document.createElement('button');
-        more.type = 'button';
-        more.className = 'mc-task-more';
-        more.setAttribute('aria-label', 'Действия с задачей № ' + card.dataset.number);
-        more.setAttribute('aria-haspopup','dialog');
-        more.setAttribute('aria-controls',taskPanel.id);
-        if (card.querySelector('.mc-task-hint-toggle')) more.title = 'Есть подсказка';
-        more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
-        card.querySelector('.mc-task-actions').before(more);
-        more.addEventListener('click', () => showActions(card,more));
-    }
-
-    // Keep the original handlers for permissions, copying, focus and hints.
-    function showActions(card, more) {
-        closeMatcenterStatusMenu();
-        byId('mcTaskTitle').textContent = 'Задача № ' + card.dataset.number;
-        options.replaceChildren();
-        function row(selector, label, icon) {
-            const action = card.querySelector(selector);
-            if (!action) return;
-            const item = document.createElement('button');
-            item.type = 'button';
-            item.append((icon || action.querySelector('svg')).cloneNode(true), label || action.title);
-            item.onclick = () => {
-                taskPanel.close();
-                if (!card.isConnected || !authToken) return;
-                more.focus({preventScroll:true});
-                action.click();
-            };
-            options.append(item);
-        }
-        row('.mc-number-focus', card.classList.contains('mc-focused') ? 'Вернуться к серии' : 'Открыть в фокусе',
-            byId('mcPhoneView').querySelector('svg'));
-        row('.mc-task-hint-toggle');
-        row('.mc-task-link','Скопировать ссылку');
-        row('.mc-task-hint-edit');
-        taskPanel.showModal();
-    }
-
     function reset() {
         searchOrigin = null;
+        clearTimeout(formulaTimer);
         clearTimeout(matcenterQueryTimer);
-        taskPanel.close();
-        options.replaceChildren();
-        byId('mcTaskTitle').textContent = '';
         byId('mcFormulaViewer')?.close();
     }
 
-    async function enlargeFormula(event) {
+    function enlargeFormula(event) {
+        clearTimeout(formulaTimer);
         if (!enabled() || event.defaultPrevented || !window.getSelection()?.isCollapsed) return;
         const formula = event.target.closest('.katex') ||
             event.target.closest('.mc-long-formula, .katex-display')?.querySelector('.katex');
         if (!formula?.closest('.task-card.open .task-description, .task-hint, .mc-question-text')) return;
+        // Only a formula in an expanded list card competes with double-tap focus.
+        const card = formula.closest('.task-card.open:not(.mc-focused) .task-description');
+        if (card) {
+            formulaTimer = setTimeout(() => {
+                if (card.closest('.task-card.open:not(.mc-focused)') && card.getClientRects().length) openFormula(formula);
+            }, 340);
+        } else openFormula(formula);
+    }
+
+    async function openFormula(formula) {
         const owner = formula.closest('dialog');
         try {
             const {showFormula} = await import('./78-formula-viewer.js?v=20261214-13');
@@ -303,9 +267,6 @@ export default (() => {
             canStart: target => !target.closest('button'),
             close: () => taskPanel.close()
         });
-        taskPanel.addEventListener('close', () => {
-            if (!taskPanel.open) options.replaceChildren();
-        });
         bar.querySelector('.mc-phone-top').addEventListener('click', event => {
             if (!event.target.matches('.mc-phone-top,#mcPhonePath') && !event.target.closest('#mcPhoneTop')) return;
             window.scrollTo({top:0, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
@@ -328,7 +289,7 @@ export default (() => {
                 openSearch();
             }
         }, true);
-        for (const panel of [filters,view,taskPanel,byId('mcNumbersPanel')]) {
+        for (const panel of [filters,view,byId('mcNumbersPanel')]) {
             panel.addEventListener('click', event => {
                 if (event.target !== panel) return;
                 const rect = panel.getBoundingClientRect();
@@ -364,5 +325,5 @@ export default (() => {
             last = y;
         }, {passive:true});
     }
-    return {init,enabled,height,sync,syncMode,syncFilters,openSearch,openFilters,submit,suggest,decorate,restoreHeader,reset};
+    return {init,enabled,height,sync,syncMode,syncFilters,openSearch,openFilters,submit,suggest,restoreHeader,reset};
 })();

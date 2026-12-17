@@ -13,17 +13,22 @@ const first={...yearTasks[2],_endpointIdx:3};
 const url='/matcenter.html?grade=grade-10&series='+encodeURIComponent(model.seriesKey(first))+'&view=reading';
 const card=(p,n)=>p.locator('#tasksContainer .task-card[data-number="'+n+'"]');
 const mark=(p,n)=>card(p,n).locator('.mc-save-task');
+async function toggleFavorite(p,n) {
+    await card(p,n).locator('.mc-task-more').click();
+    await p.locator('#mcTaskPanel button[aria-pressed]').click();
+}
 const cloud='mc-settings-userSettings/mc-test';
 const readRemote=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)||'{}'),cloud);
 async function open(p,width=1280) {
     await p.setViewportSize({width,height:865});
     const errors=await setup(p,{tasks:[],yearTasks,dark:width>768});
     await p.goto(url);
-    await expect(mark(p,279)).toBeVisible();
+    await expect(mark(p,279)).toBeAttached();
+    await expect(card(p,279).locator('.mc-focus-open')).toBeVisible();
     return errors;
 }
 async function focus(p,n=279) {
-    await card(p,n).locator(p.viewportSize().width<=768?'.mc-number-focus':'.mc-focus-open').click();
+    await card(p,n).locator('.mc-focus-open').click();
     await expect(card(p,n).locator('.mc-board-tools button').first()).toBeVisible();
 }
 const canvas=p=>p.locator('.mc-board canvas');
@@ -40,7 +45,7 @@ const saved=p=>expect(p.locator('.mc-board-label')).toHaveText(/На устро�
 for (const width of [320,1440]) {
     test('search counts, map and one-tap scope agree at '+width, async({page:p})=>{
         const errors=await open(p,width);
-        await mark(p,279).click();
+        await toggleFavorite(p,279);
         if (width===320) await p.locator('#mcOpenSearch').click();
         await p.locator('#searchInput').fill('Г окружность');
         await expect(p.locator('#totalTasks')).toHaveText('4');
@@ -59,7 +64,7 @@ for (const width of [320,1440]) {
         await expect(p.locator('#totalTasks')).toHaveText('4');
         await p.locator('#mcFavorites').click();
         await expect(p.locator('#tasksContainer .task-card')).toHaveCount(1);
-        await mark(p,279).click();
+        await toggleFavorite(p,279);
         await expect(p.locator('#mcFavoriteCount')).toHaveText('0');
         await expect(p.locator('#tasksContainer .task-card')).toHaveCount(0);
         await expect(p.locator('#totalTasks')).toHaveText('4');
@@ -103,8 +108,8 @@ test('migrates existing favorites and syncs changes and deletions between indepe
         await other.addInitScript(({cloud,remote})=>localStorage.setItem(cloud,JSON.stringify(remote)),{cloud,remote});
         const otherErrors=await open(other);
         await expect(mark(other,279)).toHaveAttribute('aria-pressed','true');
-        await mark(other,279).click();
-        await mark(other,280).click();
+        await toggleFavorite(other,279);
+        await toggleFavorite(other,280);
         await expect.poll(async()=>Object.keys(await readRemote(other))).toHaveLength(3);
         const change=await readRemote(other);
         await p.evaluate(({cloud,change})=>{
@@ -116,7 +121,7 @@ test('migrates existing favorites and syncs changes and deletions between indepe
         await p.evaluate(()=>handlePersonalSolvedUser({uid:'another-test'}));
         await expect(mark(p,280)).toHaveAttribute('aria-pressed','false');
         await p.evaluate(()=>handlePersonalSolvedUser({uid:'guest-test',isAnonymous:true}));
-        await mark(p,281).click();
+        await toggleFavorite(p,281);
         expect(await p.evaluate(()=>localStorage.getItem('mc-settings-userSettings/guest-test'))).toBeNull();
         expect(await readRemote(p)).toEqual(change);
         expect([...errors,...otherErrors]).toEqual([]);
@@ -126,12 +131,12 @@ test('migrates existing favorites and syncs changes and deletions between indepe
 test('favorites retry offline edits and a stale local list cannot resurrect a removed bookmark',async({page:p})=>{
     const errors=await open(p);
     await p.evaluate(()=>{ window.__mcFailWrites=true; });
-    await mark(p,279).click();
+    await toggleFavorite(p,279);
     await expect(mark(p,279)).toHaveAttribute('aria-pressed','true');
     expect(await readRemote(p)).toEqual({});
     await p.evaluate(()=>{ window.__mcFailWrites=false; window.dispatchEvent(new Event('online')); });
     await expect.poll(async()=>Object.keys(await readRemote(p))).toHaveLength(1);
-    await mark(p,279).click();
+    await toggleFavorite(p,279);
     await expect.poll(async()=>Object.values(await readRemote(p))[0].__sync.deleted).toBe(true);
     await p.evaluate(task=>{
         localStorage.removeItem('matcenter_favorites_sync_v2_mc-test');
@@ -398,20 +403,24 @@ for (const width of [320,1280]) {
         } else await p.locator('#mcDesktopModes [data-mode=compact]').click();
         const star=mark(p,279);
         await expect(star).toHaveAttribute('title','Добавить в избранное');
-        await expect(star.locator('.mc-bookmark-check')).toBeHidden();
-        const box=await star.boundingBox();
-        if (width===320) {
-            // Tap the extended target on the right, outside the visible tile.
-            await p.mouse.click(box.x+box.width+4,box.y+box.height/2);
-        } else await star.press('Space');
+        const more=card(p,279).locator('.mc-task-more');
+        const option=p.locator('#mcTaskPanel button[aria-pressed]');
+        if (width===320) await more.click();
+        else await more.press('Space');
+        await expect(option).toHaveText('Добавить в избранное');
+        await expect(option.locator('.mc-bookmark-check')).toBeHidden();
+        await option.press('Enter');
         await expect(star).toHaveAttribute('aria-pressed','true');
         await expect(star).toHaveAttribute('title','Убрать из избранного');
-        await expect(star.locator('.mc-bookmark-check')).toBeVisible();
-        await expect(star).not.toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+        await more.click();
+        await expect(option).toHaveText('Убрать из избранного');
+        await expect(option.locator('.mc-bookmark-check')).toBeVisible();
+        await p.keyboard.press('Escape');
+        await expect(more).toBeFocused();
         await expect(card(p,279)).not.toHaveClass(/\bopen\b|mc-focused|user-solved/);
         await expect(p.locator('#mcFavoriteCount')).toHaveText('1');
         await p.locator('#mcFavorites').click();
-        await star.click();
+        await toggleFavorite(p,279);
         await expect(star).toHaveCount(0);
         const undo=p.locator('#mcUndo');
         await expect(undo).toContainText('Закладка № 279 снята');
@@ -428,7 +437,7 @@ for (const width of [320,1280]) {
 
     test('map previews, favorite flags and mixed numeric queries at '+width,async({page:p})=>{
         const errors=await open(p,width);
-        await mark(p,279).click();
+        await toggleFavorite(p,279);
         if (width===320) await p.locator('#mcChooseNumber').click();
         const grid=p.locator('#mcNumbers');
         await expect(grid.locator('.mc-starred')).toHaveText('279');

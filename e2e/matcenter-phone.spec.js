@@ -17,7 +17,7 @@ async function open(page,width,admin) {
     const errors = await setup(page,{tasks:[],yearTasks,admin,dark:admin});
     await page.goto('/matcenter.html?grade=grade-10&view=compact');
     await expect(card(page,289).locator('.mc-task-more')).toBeVisible();
-    await expect(card(page,289).locator('.mc-save-task')).toBeVisible();
+    await expect(card(page,289).locator('.mc-save-task')).toBeAttached();
     return errors;
 }
 
@@ -28,9 +28,9 @@ for (const width of [320,390]) test('phone task actions, copy, focus and scroll 
     await task.scrollIntoViewIfNeeded();
     const tools = task.locator('.mc-task-tools');
     const more = task.locator('.mc-task-more');
-    await expect(tools.locator('.mc-task-link')).toBeHidden();
+    await expect(tools.locator('.mc-task-actions')).toBeHidden();
     const aligned = () => task.evaluate(el=>{
-        const nodes = el.querySelectorAll('.task-number,.mc-task-part,.mc-subject,.task-status-badge,.mc-task-more,.mc-save-task');
+        const nodes = el.querySelectorAll('.task-number,.mc-task-part,.mc-subject,.task-status-badge,.mc-task-more,.mc-focus-open');
         const centers = Array.from(nodes,n=>{const r=n.getBoundingClientRect();return r.top+r.height/2;});
         return Math.max(...centers)-Math.min(...centers);
     });
@@ -41,11 +41,9 @@ for (const width of [320,390]) test('phone task actions, copy, focus and scroll 
     await expect(sheet).toBeHidden();
     const copied = new URL(await page.evaluate(()=>window.copied));
     expect(copied.searchParams.get('task')).toBe(model.identity({...yearTasks[10],_endpointIdx:3}));
-    await more.tap();
-    await sheet.getByText('Открыть в фокусе').tap();
+    await task.locator('.mc-focus-open').tap();
     await expect(task).toHaveClass(/mc-focused/);
-    await more.tap();
-    await sheet.getByText('Вернуться к серии').tap();
+    await task.getByLabel('Вернуться к серии').tap();
     await expect(task).not.toHaveClass(/mc-focused/);
     await page.evaluate(()=>window.scrollTo({top:5000,behavior:'instant'}));
     await expect(page.locator('#scrollToTop')).toBeHidden();
@@ -56,8 +54,41 @@ for (const width of [320,390]) test('phone task actions, copy, focus and scroll 
     await card(page,279).locator('.mc-task-more').tap();
     await page.setViewportSize({width:1100,height:800});
     await expect(sheet).toBeHidden();
-    await expect(more).toHaveCount(0);
-    await expect(tools.locator('.mc-task-link')).toBeVisible();
+    await expect(more).toBeVisible();
+    await more.click();
+    await expect(sheet.getByText('Скопировать ссылку')).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
+test('one tap reveals the preview without a ring and a double tap opens focus',async ({page})=>{
+    const errors = await open(page,390,true);
+    const task = card(page,279);
+    const text = task.locator('.task-description-inner');
+    const tap = () => text.tap({position:{x:12,y:12}});
+    await tap();
+    await expect(task).toHaveClass(/\bopen\b/);
+    await expect(task).not.toHaveClass(/mc-focused/);
+    await expect(task).toHaveCSS('outline-style','none');
+    await expect(task).toHaveCSS('box-shadow','none');
+    await task.locator('.mc-subject').tap();
+    await expect(page.locator('.mc-subject-dropdown')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await task.locator('.task-condition-toggle').tap();
+    await expect(task).not.toHaveClass(/\bopen\b/);
+    await tap();
+    await tap();
+    await expect(task).toHaveClass(/mc-focused/);
+    await expect(task.locator('.mc-board')).toBeVisible();
+    await task.getByLabel('Вернуться к серии').tap();
+    await expect(task).not.toHaveClass(/mc-focused/);
+    const formula = text.locator('.katex .katex-html .base').first();
+    await formula.tap();
+    await expect(page.locator('#mcFormulaViewer')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await formula.tap();
+    await formula.tap();
+    await expect(task).toHaveClass(/mc-focused/);
+    await expect(page.locator('#mcFormulaViewer')).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 
@@ -110,7 +141,7 @@ test('closing search restores the original batch, disclosures, hint, filter and 
 test('phone formulas support pinch, drag, fit, rotation and return to focus',async ({page})=>{
     const errors = await open(page,390,false);
     const task = card(page,289);
-    await task.locator('.mc-number-focus').tap();
+    await task.locator('.mc-focus-open').tap();
     const original = task.locator('.task-description .katex').first();
     await expect(original).toBeVisible();
     await original.tap();
@@ -161,7 +192,7 @@ test('phone formulas support pinch, drag, fit, rotation and return to focus',asy
     await expect(task).toHaveCount(0);
     await page.locator('#mcCloseSearch').tap();
     await expect(task).toHaveClass(/mc-focused/);
-    await task.locator('.mc-number-focus').tap();
+    await task.locator('.mc-focus-open').tap();
     await expect(task.locator('.task-condition-toggle')).toHaveAttribute('aria-expanded','false');
     expect(errors).toEqual([]);
 });
