@@ -17,22 +17,20 @@
     <link rel="stylesheet" href="style-new.css?v=20260929-2">
     <link rel="stylesheet" href="styles/typography.css">
     <link rel="stylesheet" href="styles/profile-covers.css?v=20261127-5">
-    <link rel="stylesheet" href="styles/profile.css?v=20261204-2">
+    <link rel="stylesheet" href="styles/profile.css?v=20261219-1">
     <link rel="stylesheet" href="styles/profile-motion.css?v=20261126-3" data-profile-motion>
     <link rel="stylesheet" href="styles/profile-crop.css?v=20261126-2">
 </head>
 <body class="profile-page" data-no-math>
     <script>window.AlmanionThemeBootstrap.applyBody();</script>
     <header class="profile-topbar sidebar-header">
-        <a href="index.html" aria-label="Almanion · На главную"><img class="almanion-wordmark" src="images/almanion-wordmark.svg?v=20261210-winter" width="106" height="22" alt="Almanion"></a>
+        <a href="index.html" aria-label="На главную" title="На главную"><img class="almanion-wordmark" src="images/almanion-wordmark.svg?v=20261210-winter" width="106" height="22" alt="Almanion"></a>
+        <h1>Мой профиль</h1>
         <div class="sidebar-header-buttons"></div>
     </header>
     <main class="profile-shell">
-        <div class="profile-page-heading">
-            <a class="profile-back" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 7-5 5 5 5"/></svg>На главную</a>
-            <h1>Мой профиль</h1>
-        </div>
         <section class="profile-gate" id="profileGate" aria-live="polite">
+            <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21v-2a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v2"/></svg>
             <p id="profileGateMessage">Загружаем профиль…</p>
             <button class="profile-primary" id="profileGateAction" type="button" hidden>Войти</button>
         </section>
@@ -40,113 +38,167 @@
         <div class="profile-layout" id="profileEditor" hidden>
             <div class="profile-overview">
                 <section class="profile-card" id="profileCard" aria-label="Предпросмотр профиля" data-profile-color="iris" data-cover="orbit" tabindex="-1">
-                    <div class="profile-cover" id="profileCoverArt" aria-hidden="true"></div>
+                    <button type="button" class="profile-cover-edit" data-edit="cover" aria-label="Изменить обложку" title="Изменить обложку">
+                        <span class="profile-cover" id="profileCoverArt" aria-hidden="true"></span>
+                        <span class="profile-edit-badge"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m6 20 8-8a2 2 0 0 1 3 0l4 4"/></svg></span>
+                    </button>
                     <div class="profile-card-body">
-                        <div id="profilePreviewAvatar"></div>
-                        <h2 id="profilePreviewName"></h2>
-                        <p id="profileEmail"></p>
-                        <a class="profile-telegram-preview" id="profilePreviewTelegram" target="_blank" rel="noopener noreferrer" hidden></a>
+                        <button type="button" class="profile-avatar-edit" data-edit="avatar" aria-label="Изменить аватар" title="Изменить аватар">
+                            <span id="profilePreviewAvatar"></span>
+                            <span class="profile-edit-badge"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+                        </button>
+                        <div class="profile-identity">
+                            <h2 id="profilePreviewName" dir="auto"></h2>
+                            <p id="profileEmail" dir="auto"></p>
+                            <a class="profile-telegram-preview" id="profilePreviewTelegram" target="_blank" rel="noopener noreferrer" hidden></a>
+                        </div>
                     </div>
-                </section>
-                <a class="profile-secondary profile-inbox-link" id="profileInboxLink" href="forecast.html">Уведомления</a>
-                <section class="profile-verification" id="email" aria-labelledby="emailTitle" hidden>
-                    <h2 id="emailTitle">Подтверждение почты</h2>
-                    <p id="emailState" role="status"></p>
-                    <form id="emailCodeForm" hidden>
-                        <label for="emailCode">Код из письма</label>
-                        <input id="emailCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-                        <button class="profile-primary" type="submit">Подтвердить</button>
-                    </form>
-                    <div class="email-code-actions"><button id="emailSend" type="button" class="profile-secondary">Получить код</button><button id="emailHaveCode" type="button">У меня есть код</button></div>
-                    <p class="profile-error" id="emailError" role="alert" hidden></p>
+                    <section class="profile-verification" id="email" aria-labelledby="emailTitle" hidden>
+                        <h2><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 6v5c0 5-4 8.5-8 10.5C8 19.5 4 16 4 11V6Z"/><path class="profile-verified" d="m8.6 11.6 2.3 2.3 4.7-5"/><path class="profile-unverified" d="M12 8.3v4m0 3v.1"/></svg><span id="emailTitle">Подтверждение почты</span></h2>
+                        <p id="emailState" role="status"></p>
+                        <form id="emailCodeForm" hidden>
+                            <label for="emailCode">Код из письма</label>
+                            <input id="emailCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="emailError">
+                            <button class="profile-primary" type="submit">Подтвердить</button>
+                        </form>
+                        <div class="email-code-actions"><button id="emailSend" type="button" class="profile-secondary">Получить код</button><button id="emailHaveCode" class="profile-link" type="button">У меня есть код</button></div>
+                        <p class="profile-error" id="emailError" role="alert" hidden></p>
+                    </section>
+                    <a class="profile-inbox-link" id="profileInboxLink" href="forecast.html">
+                        <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 17c-1 0-1.6-1.1-.9-2C5.4 12.6 6 11.8 6 8a6 6 0 1 1 12 0c0 3.8.6 4.6 2.4 7 .7.9.1 2-.9 2Zm5 3a3 3 0 0 0 5 0"/></svg>
+                        <span data-inbox-label>Уведомления</span>
+                        <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+                    </a>
                 </section>
             </div>
             <form id="profileForm" class="profile-form" novalidate>
-                <div class="profile-compact" id="profileCompact" data-profile-color="iris">
-                    <div class="profile-compact-cover" id="profileCompactCover" data-profile-cover-live aria-hidden="true"></div>
-                    <div id="profileCompactAvatar" aria-hidden="true"></div>
-                    <span id="profileCompactName" aria-hidden="true"></span>
-                    <button type="button" id="profileShowPreview" class="profile-preview-button" aria-label="Показать профиль" title="Показать профиль">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="3"/></svg>
+                <div class="profile-tabs" role="tablist" aria-label="Настройки профиля">
+                    <button id="profileDataTab" type="button" role="tab" aria-selected="true" aria-controls="profileDataPanel" data-tab="data">
+                        <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1"/></svg>
+                        Данные
+                    </button>
+                    <button id="profileAvatarTab" type="button" role="tab" aria-selected="false" aria-controls="profileAvatarPanel" data-tab="avatar" tabindex="-1">
+                        <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8.5 14a4.2 4.2 0 0 0 7 0M9 9.5v.5m6-.5v.5"/></svg>
+                        Аватар
+                    </button>
+                    <button id="profileCoverTab" type="button" role="tab" aria-selected="false" aria-controls="profileCoverPanel" data-tab="cover" tabindex="-1">
+                        <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m6 20 8-8a2 2 0 0 1 3 0l4 4"/></svg>
+                        Обложка
                     </button>
                 </div>
                 <fieldset id="profileFields">
                     <legend class="profile-sr">Настройки профиля</legend>
-                    <section class="profile-section" aria-labelledby="profileAvatarTitle">
-                        <div class="profile-section-heading">
+                    <section class="profile-section" id="profileDataPanel" role="tabpanel" aria-labelledby="profileDataTab">
+                        <div class="profile-field">
+                            <div class="profile-label"><label for="profileNickname">Ник</label><span id="profileNickCount"></span></div>
+                            <input id="profileNickname" name="nickname" type="text" autocomplete="nickname" maxlength="32" spellcheck="false" aria-describedby="nicknameError" dir="auto">
+                            <p class="profile-error" id="nicknameError" hidden></p>
+                        </div>
+                        <div class="profile-field">
+                            <label for="profileTelegram">Telegram</label>
+                            <input id="profileTelegram" name="telegram" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" placeholder="@username или ссылка t.me" aria-describedby="telegramHelp telegramError">
+                            <p class="profile-hint" id="telegramHelp"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v1"/></svg>Виден только вам</p>
+                            <p class="profile-error" id="telegramError" hidden></p>
+                        </div>
+                        <div class="profile-ranking">
+                            <label class="profile-consent">
+                                <span>Рейтинг прогнозов</span>
+                                <input name="rankVisible" id="rankVisible" type="checkbox" aria-label="Показывать ник и аватар в рейтинге" aria-describedby="profileRankHint">
+                                <span class="profile-switch" aria-hidden="true"></span>
+                                <span id="profileRankHint">Показывать ник и аватар</span>
+                            </label>
+                            <div class="profile-rank-preview" aria-live="polite" aria-atomic="true">
+                                <span id="profileRankAvatar"></span>
+                                <div><span class="profile-hint">Так вас видят участники</span><strong id="profileRankName" dir="auto"></strong></div>
+                            </div>
+                        </div>
+                        <section class="profile-access" id="profileAccess" aria-labelledby="profileAccessTitle" hidden>
+                            <div>
+                                <h2 class="profile-label" id="profileAccessTitle">Вход</h2>
+                                <p class="profile-hint" id="profileProviders"></p>
+                            </div>
+                            <button type="button" class="profile-link" id="profilePasswordToggle" aria-expanded="false" aria-controls="profilePassword" hidden>Сменить пароль</button>
+                            <div id="profilePassword" hidden>
+                                <p class="profile-hint" id="profilePasswordHint"></p>
+                                <button type="button" class="profile-secondary" id="profilePasswordSend" aria-describedby="profilePasswordHint">Отправить ссылку</button>
+                                <p role="status" id="profilePasswordStatus" class="profile-hint"></p>
+                            </div>
+                        </section>
+                    </section>
+                    <section class="profile-section" id="profileAvatarPanel" role="tabpanel" aria-labelledby="profileAvatarTab" hidden>
+                        <div class="profile-panel-heading">
                             <h2 id="profileAvatarTitle">Аватар</h2>
                             <div class="profile-image-actions" data-image-kind="avatar">
                                 <input type="file" id="profileAvatarFile" accept="image/*,.heic,.heif" aria-label="Выбрать фото для аватара" hidden>
-                                <button type="button" class="profile-secondary profile-image-upload" id="profileAvatarUpload" aria-haspopup="dialog" aria-describedby="profileAvatarImageState">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
+                                <button type="button" class="profile-secondary profile-image-upload" id="profileAvatarUpload" aria-haspopup="dialog">
+                                    <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
                                     <span>Загрузить фото</span>
                                 </button>
-                                <button type="button" class="profile-image-remove" id="profileAvatarRemove" aria-label="Убрать фото аватара" hidden>Убрать</button>
-                                <span class="profile-sr" id="profileAvatarImageState"></span>
+                                <button type="button" class="profile-secondary" id="profileAvatarCrop" aria-haspopup="dialog" hidden>
+                                    <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v13a2 2 0 0 0 2 2h13M3 6h13a2 2 0 0 1 2 2v13"/></svg>
+                                    <span>Кадрировать</span>
+                                </button>
+                                <button type="button" class="profile-link" id="profileAvatarRemove" aria-label="Убрать фото аватара" hidden>Убрать</button>
+                                <button type="button" class="profile-link" id="profileAvatarRestore" hidden>Вернуть фото</button>
+                            </div>
+                            <p class="profile-error profile-image-error" id="profileAvatarImageError" role="alert" hidden></p>
+                            <p class="profile-hint" id="profilePhotoPrivacy" hidden>Фото аватара увидят участники рейтинга прогнозов.</p>
+                        </div>
+                        <div>
+                            <h3 class="profile-label">Значок
+                                <button type="button" class="profile-link" id="profileRestoreIcon" hidden></button>
+                                <span id="profileIconName"></span>
+                            </h3>
+                            <div class="profile-icons" id="profileIcons" role="group" aria-label="Значки аватара"></div>
+                            <div class="profile-field" id="profileMonogramField">
+                                <label for="profileMonogram">Инициалы</label>
+                                <input id="profileMonogram" name="monogram" maxlength="2" autocomplete="off" spellcheck="false" aria-describedby="monogramError">
+                                <p class="profile-error" id="monogramError" hidden></p>
                             </div>
                         </div>
-                        <p class="profile-error profile-image-error" id="profileAvatarImageError" role="alert" hidden></p>
-                        <div class="profile-icons" id="profileIcons" role="group" aria-label="Значки аватара"></div>
-                        <div class="profile-field" id="profileMonogramField">
-                            <label for="profileMonogram">Инициалы</label>
-                            <input id="profileMonogram" name="monogram" maxlength="2" autocomplete="off" spellcheck="false" aria-describedby="monogramError">
-                            <p class="profile-error" id="monogramError" hidden></p>
+                        <div id="profilePalette">
+                            <h3 class="profile-label" id="profilePaletteTitle">Цвет <span id="profileColorName"></span></h3>
+                            <div class="profile-colors" id="profileColors" role="group" aria-labelledby="profilePaletteTitle"></div>
                         </div>
-                        <div class="profile-avatar-options">
-                            <fieldset class="profile-choice-group">
-                                <legend>Палитра <span id="profileColorName"></span></legend>
-                                <div class="profile-colors" id="profileColors"></div>
-                            </fieldset>
-                            <fieldset class="profile-choice-group">
-                                <legend>Фон аватара</legend>
-                                <div class="profile-backgrounds" id="profileBackgrounds"></div>
-                            </fieldset>
+                        <div id="profileTextures">
+                            <h3 class="profile-label" id="profileTextureTitle">Фон <span id="profileBackgroundName"></span></h3>
+                            <div class="profile-backgrounds" id="profileBackgrounds" role="group" aria-labelledby="profileTextureTitle"></div>
                         </div>
                     </section>
-                    <section class="profile-section" aria-labelledby="profileCoverTitle">
-                        <div class="profile-section-heading">
-                            <h2 id="profileCoverTitle">Обложка профиля</h2>
+                    <section class="profile-section" id="profileCoverPanel" role="tabpanel" aria-labelledby="profileCoverTab" hidden>
+                        <div class="profile-panel-heading">
+                            <h2 id="profileCoverTitle">Обложка</h2>
                             <div class="profile-image-actions" data-image-kind="cover">
                                 <input type="file" id="profileCoverFile" accept="image/*,.heic,.heif" aria-label="Выбрать фото для обложки" hidden>
-                                <button type="button" class="profile-secondary profile-image-upload" id="profileCoverUpload" aria-haspopup="dialog" aria-describedby="profileCoverImageState">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
-                                    <span>Загрузить обложку</span>
+                                <button type="button" class="profile-secondary profile-image-upload" id="profileCoverUpload" aria-haspopup="dialog">
+                                    <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+                                    <span>Загрузить фото</span>
                                 </button>
-                                <button type="button" class="profile-image-remove" id="profileCoverRemove" aria-label="Убрать фото обложки" hidden>Убрать</button>
-                                <span class="profile-sr" id="profileCoverImageState"></span>
+                                <button type="button" class="profile-secondary" id="profileCoverCrop" aria-haspopup="dialog" hidden>
+                                    <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v13a2 2 0 0 0 2 2h13M3 6h13a2 2 0 0 1 2 2v13"/></svg>
+                                    <span>Кадрировать</span>
+                                </button>
+                                <button type="button" class="profile-link" id="profileCoverRemove" aria-label="Убрать фото обложки" hidden>Убрать</button>
+                                <button type="button" class="profile-link" id="profileCoverRestore" hidden>Вернуть фото</button>
                             </div>
+                            <p class="profile-error profile-image-error" id="profileCoverImageError" role="alert" hidden></p>
                         </div>
-                        <p class="profile-error profile-image-error" id="profileCoverImageError" role="alert" hidden></p>
                         <div class="profile-covers" id="profileCovers" role="group" aria-labelledby="profileCoverTitle"></div>
                     </section>
-                    <section class="profile-section">
-                        <h2>Личные данные</h2>
-                        <div class="profile-fields-grid">
-                            <div class="profile-field">
-                                <label for="profileNickname">Ник</label>
-                                <input id="profileNickname" name="nickname" type="text" autocomplete="nickname" maxlength="32" spellcheck="false" aria-describedby="nicknameError">
-                                <p class="profile-error" id="nicknameError" hidden></p>
-                            </div>
-                            <div class="profile-field">
-                                <label for="profileTelegram">Telegram</label>
-                                <input id="profileTelegram" name="telegram" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" placeholder="@username" aria-describedby="telegramHelp telegramError">
-                                <p id="telegramHelp" class="profile-hint">Виден только вам. Можно вставить ссылку t.me.</p>
-                                <p class="profile-error" id="telegramError" hidden></p>
-                            </div>
-                        </div>
-                    </section>
-                    <section class="profile-section">
-                        <h2>В прогнозах</h2>
-                        <label class="profile-consent"><input name="rankVisible" id="rankVisible" type="checkbox"> Показывать ник и аватар в рейтинге</label>
-                        <p class="profile-hint" id="profileRankHint">По умолчанию другим участникам виден игровой псевдоним.</p>
-                    </section>
                 </fieldset>
+                <aside class="profile-conflict" id="profileConflict" role="alert" hidden>
+                    <p id="profileConflictText"></p>
+                    <button class="profile-secondary" type="button" id="profileUseRemote">Принять новые</button>
+                    <button class="profile-primary" type="button" id="profileKeepDraft">Оставить мои</button>
+                </aside>
                 <footer class="profile-actions">
+                    <button type="button" id="profileShowPreview" class="profile-compact" aria-label="Показать профиль" title="Показать профиль" hidden>
+                        <span class="profile-compact-cover" id="profileCompactCover" aria-hidden="true"></span>
+                        <span id="profileCompactAvatar" aria-hidden="true"></span>
+                    </button>
                     <p id="profileStatus" role="status"></p>
-                    <div>
-                        <button type="button" class="profile-secondary" id="profileReset" hidden>Отменить</button>
-                        <button class="profile-primary" id="profileSave" type="submit" disabled>Сохранить</button>
-                    </div>
+                    <button type="button" class="profile-secondary" id="profileReset" hidden>Отменить</button>
+                    <button class="profile-primary" id="profileSave" type="submit" disabled>Сохранить</button>
                 </footer>
             </form>
         </div>
@@ -158,11 +210,11 @@
     <script defer src="https://www.gstatic.com/firebasejs/12.18.0/firebase-auth-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/12.18.0/firebase-database-compat.js"></script>
     <script defer src="firebase-config.js"></script>
-    <script defer src="account.js?v=20261204-2"></script>
-    <script defer src="profile-verification.js"></script>
+    <script defer src="account.js?v=20261219-1"></script>
+    <script defer src="profile-verification.js?v=20261219-1"></script>
     <script defer src="profile-covers.js?v=20261127-5"></script>
     <script defer src="profile-image.js?v=20261126-2"></script>
-    <script defer src="profile-crop.js?v=20261126-2"></script>
-    <script defer src="profile.js?v=20261127-palette"></script>
+    <script defer src="profile-crop.js?v=20261219-1"></script>
+    <script defer src="profile.js?v=20261219-1"></script>
 </body>
 </html>

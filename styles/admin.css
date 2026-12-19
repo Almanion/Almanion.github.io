@@ -1258,7 +1258,7 @@ body.admin-page .section-title .eic { color: var(--accent); }
     place-items: center;
     width: 34px;
     height: 34px;
-    border-radius: 50%;
+    border-radius: 25%;
     background: color-mix(in srgb, var(--accent) 11%, var(--bg-card));
     color: var(--accent);
     font-size: .78rem;
@@ -1419,7 +1419,7 @@ body.admin-page .registered-accounts-search { max-width: none; min-height: 46px;
 body.admin-page .registered-accounts-list { gap: 0; }
 body.admin-page .registered-account-row { grid-template-columns: 38px minmax(130px, 1fr) minmax(120px, auto) auto; gap: 14px; padding: 16px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
 body.admin-page .registered-account-row:last-child { border-bottom: 0; padding-bottom: 0; }
-body.admin-page .registered-account-avatar { width: 38px; height: 38px; border-radius: 12px; font-size: .9rem; }
+body.admin-page .registered-account-avatar { width: 38px; height: 38px; font-size: .9rem; }
 body.admin-page .registered-account-identity b { font-size: .83rem; overflow-wrap: anywhere; }
 body.admin-page .registered-account-meta { font-size: .69rem; }
 body.admin-page .registered-account-meta code { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1509,7 +1509,7 @@ body.admin-page .profile-id { overflow-wrap: anywhere; }
     body.admin-page .section-heading-row { align-items: flex-start; }
     body.admin-page .registered-accounts-count { font-size: .65rem; }
     body.admin-page .registered-account-row { gap: 5px 10px; padding: 16px 0; }
-    body.admin-page .registered-account-avatar { width: 32px; height: 32px; border-radius: 10px; }
+    body.admin-page .registered-account-avatar { width: 32px; height: 32px; }
     body.admin-page .registered-account-identity b { font-size: .75rem; }
     body.admin-page .registered-account-identity span, body.admin-page .registered-account-meta { font-size: .65rem; }
     body.admin-page .registered-account-meta code { max-width: 150px; }

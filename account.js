@@ -170,6 +170,14 @@
     let identityRef = null;
     let identityListener = null;
 
+    // Keep the private profile preview and the public leaderboard in sync.
+    // A missing public nickname must never fall back to a login or email.
+    function rankAlias(uid) {
+        let hash = 2166136261;
+        for (let i = 0; i < uid.length; i++) hash = Math.imul(hash ^ uid.charCodeAt(i), 16777619);
+        return 'Игрок ' + (hash >>> 0).toString(36).padStart(7, '0').toUpperCase();
+    }
+
     function profileImageUrl(value, kind) {
         const limit = kind === 'cover' ? 145000 : 48000;
         if (typeof value !== 'string' || value.length > limit || value.length % 4 ||
@@ -254,6 +262,7 @@
         btn.id = 'accountBtn';
         btn.className = 'account-btn';
         btn.type = 'button';
+        btn.setAttribute('aria-haspopup', 'dialog');
         btn.setAttribute('aria-label', 'Войти в аккаунт');
         btn.innerHTML = IC_USER;
         btn.addEventListener('click', onAccountClick);
@@ -317,7 +326,8 @@
         const ownerUrl = onlyArt ? new URL('index.html#background-review', profileUrl).href : reviewInboxUrl;
         for (const link of document.querySelectorAll('#accountReviewLink, #accountForecastInbox, #profileInboxLink')) {
             link.href = reviewOwnerUid ? ownerUrl : new URL('forecast.html', profileUrl).href;
-            link.textContent = reviewCount ? 'Уведомления · ' + reviewCount : 'Уведомления';
+            const label = link.querySelector('[data-inbox-label]') || link;
+            label.textContent = reviewCount ? 'Уведомления · ' + reviewCount : 'Уведомления';
             if (canShowNotifications()) link.setAttribute('aria-haspopup', 'dialog');
         }
     }
@@ -679,42 +689,46 @@
     }
 
     // ---------- Окно входа ----------
-    const forecastPhone = document.body?.classList.contains('forecast-page') && matchMedia(
-        '(max-width: 759px), (orientation: landscape) and (max-width: 1024px) and (max-height: 540px) and (pointer: coarse)'
+    const accountPhone = window.matchMedia?.(
+        '(max-width: 768px), (orientation: landscape) and (max-width: 1024px) and (max-height: 540px) and (pointer: coarse)'
     );
 
-    function followForecastAccountViewport(overlay) {
+    function followAccountViewport(overlay) {
         const viewport = window.visualViewport;
-        if (!forecastPhone || !viewport) return;
+        if (!viewport) return;
         const resize = () => {
-            overlay.style.setProperty('--forecast-account-top', viewport.offsetTop + 'px');
-            overlay.style.setProperty('--forecast-account-height', viewport.height + 'px');
+            if (!accountPhone?.matches || overlay.classList.contains('hidden')) return;
+            overlay.style.setProperty('--account-top', viewport.offsetTop + 'px');
+            overlay.style.setProperty('--account-height', viewport.height + 'px');
             const field = document.activeElement;
-            if (!forecastPhone.matches || !overlay.contains(field) || !field.matches('input')) return;
+            if (!overlay.contains(field) || !field.matches('input')) return;
             const modal = field.closest('.account-modal');
             const bounds = modal.getBoundingClientRect(), input = field.getBoundingClientRect();
             if (input.bottom + 12 > bounds.bottom) modal.scrollTop += input.bottom + 12 - bounds.bottom;
-            else if (input.top - 12 < bounds.top) modal.scrollTop -= bounds.top - input.top + 12;
+            else if (input.top - 48 < bounds.top) modal.scrollTop -= bounds.top - input.top + 48;
         };
         viewport.addEventListener('resize', resize);
         viewport.addEventListener('scroll', resize, { passive: true });
-        resize();
+        overlay.addEventListener('focusin', resize);
     }
 
+    let accountOpener;
     function ensureOverlay() {
         let ov = document.getElementById('accountOverlay');
+        if (!ov || ov.classList.contains('hidden')) accountOpener = document.activeElement;
         if (ov) return ov;
         ov = document.createElement('div');
         ov.id = 'accountOverlay';
         ov.className = 'auth-overlay hidden';
         ov.addEventListener('click', function (e) { if (e.target === ov) hideOverlay(); });
         ov.addEventListener('keydown', function (event) {
-            if (event.key === 'Tab' && ov.querySelector('.account-session-modal')) {
-                const controls = Array.from(ov.querySelectorAll('a[href], button:not(:disabled), summary'))
+            if (event.key === 'Tab') {
+                const controls = Array.from(ov.querySelectorAll('a[href], input:enabled, button:enabled, summary'))
                     .filter(control => control.tabIndex >= 0 && control.getClientRects().length);
                 if (!controls.length) return;
                 const current = controls.indexOf(document.activeElement);
-                const next = (current + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+                const next = current === -1 ? (event.shiftKey ? controls.length - 1 : 0)
+                    : (current + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
                 event.preventDefault();
                 controls[next].focus();
                 return;
@@ -726,17 +740,24 @@
         ov.setAttribute('aria-hidden', 'true');
         document.body.appendChild(ov);
         initSwipeClose(ov);
-        followForecastAccountViewport(ov);
+        followAccountViewport(ov);
         return ov;
     }
     function hideOverlay() {
         const ov = document.getElementById('accountOverlay');
         if (ov) {
             const restoreFocus = ov.contains(document.activeElement);
+            for (const input of ov.querySelectorAll('.account-password input')) {
+                input.type = 'password';
+                input.value = '';
+                input.nextElementSibling?.setAttribute('aria-pressed', 'false');
+            }
             ov.classList.add('hidden');
             ov.setAttribute('aria-hidden', 'true');
-            const button = document.getElementById('accountBtn');
-            if (restoreFocus && button) button.focus();
+            const button = accountOpener?.isConnected && accountOpener !== document.body && accountOpener.getClientRects().length
+                ? accountOpener : document.getElementById('accountBtn');
+            accountOpener = null;
+            if (restoreFocus) button?.focus({ preventScroll: true });
         }
     }
 
@@ -749,12 +770,29 @@
         });
     }
 
+    function passwordField(id, register, confirmation = false) {
+        const label = confirmation ? 'Повторите пароль' : 'Пароль';
+        const placeholder = confirmation ? 'Ещё раз' : register ? 'Не менее 6 символов' : 'Ваш пароль';
+        const autocomplete = register ? 'new-password' : 'current-password';
+        return '<label class="account-field-label" for="' + id + '">' + label + '</label>' +
+            '<div class="account-password">' +
+                '<input type="password" id="' + id + '" autocomplete="' + autocomplete + '" placeholder="' + placeholder + '" required minlength="6">' +
+                '<button type="button" class="account-reveal" aria-controls="' + id + '" aria-pressed="false" aria-label="' +
+                    (confirmation ? 'Показать повтор пароля' : 'Показать пароль') + '">' +
+                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                        '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="account-eye-line" d="M4 4l16 16"/>' +
+                    '</svg>' +
+                '</button>' +
+            '</div>';
+    }
+
     function openLoginModal(registerMode) {
         const ov = ensureOverlay();
         let mode = registerMode ? 'register' : 'login';
         let rememberedEmail = '';
         function focusForm() {
-            if (!forecastPhone?.matches) {
+            if (ov.classList.contains('hidden') || !ov.querySelector('#accForm')) return;
+            if (!accountPhone?.matches || (!document.body.classList.contains('forecast-page') && !window.matchMedia('(pointer: coarse)').matches)) {
                 ov.querySelector('#accEmail').focus();
                 return;
             }
@@ -783,14 +821,9 @@
                           '<div class="account-or"><span>или</span></div>') +
                     '<form id="accForm" autocomplete="on" data-mode="' + mode + '"' + (resetMode ? ' aria-describedby="accResetHelp"' : '') + '>' +
                         '<label class="account-field-label" for="accEmail">Почта</label>' +
-                        '<input type="email" id="accEmail" placeholder="Почта" autocomplete="email" autocapitalize="none" required>' +
-                        (!resetMode
-                            ? '<label class="account-field-label" for="accPass">Пароль</label>' +
-                              '<input type="password" id="accPass" placeholder="Пароль (не менее 6 символов)" autocomplete="' + (mode === 'register' ? 'new-password' : 'current-password') + '" required minlength="6">'
-                            : '') +
-                        (mode === 'register'
-                            ? '<label class="account-field-label" for="accPassConfirm">Повторите пароль</label><input type="password" id="accPassConfirm" placeholder="Повторите пароль" autocomplete="new-password" required minlength="6">'
-                            : '') +
+                        '<input type="email" id="accEmail" placeholder="name@example.com" autocomplete="email" autocapitalize="none" spellcheck="false" required>' +
+                        (resetMode ? '' : passwordField('accPass', mode === 'register')) +
+                        (mode === 'register' ? passwordField('accPassConfirm', true, true) : '') +
                         '<div class="account-error" id="accError" role="alert" hidden></div>' +
                         (resetMode ? '<div class="account-notice" id="accResetStatus" role="status" aria-live="polite" hidden></div>' : '') +
                         '<div class="account-notice" id="accStorageNotice" hidden></div>' +
@@ -802,6 +835,17 @@
                     '</button>' +
                 '</div>';
             ov.querySelector('#accEmail').value = rememberedEmail;
+            for (const button of ov.querySelectorAll('.account-reveal')) {
+                const password = button.previousElementSibling;
+                button.addEventListener('mousedown', event => {
+                    if (document.activeElement === password) event.preventDefault();
+                });
+                button.addEventListener('click', () => {
+                    const show = password.type === 'password';
+                    password.type = show ? 'text' : 'password';
+                    button.setAttribute('aria-pressed', String(show));
+                });
+            }
             ov.querySelector('#accClose').addEventListener('click', hideOverlay);
             const google = ov.querySelector('#accGoogle');
             if (google) google.addEventListener('click', signInGoogle);
@@ -853,8 +897,8 @@
         render();
         ov.classList.remove('hidden');
         ov.setAttribute('aria-hidden', 'false');
-        if (forecastPhone?.matches) focusForm();
-        else setTimeout(function () { try { focusForm(); } catch (_) {} }, 0);
+        if (accountPhone?.matches) focusForm();
+        else setTimeout(focusForm, 0);
     }
 
     const PASSWORD_RESET_COMPLETE = 'Если для этой почты доступно восстановление пароля, письмо со ссылкой будет отправлено. Проверьте входящие и папку «Спам». Если вы использовали другой способ входа, выберите его на странице входа.';
@@ -1112,7 +1156,12 @@
                     : '') +
                 '<button type="button" class="auth-submit account-signout" id="accSignout">Выйти</button>' +
             '</div>';
-        ov.querySelector('#accProfile').href = profileUrl;
+        const profileLink = ov.querySelector('#accProfile');
+        profileLink.href = profileUrl;
+        if (document.getElementById('profileCard')) {
+            profileLink.href = '#profileCard';
+            profileLink.addEventListener('click', hideOverlay);
+        }
         updateReviewLink();
         const verifyLink = ov.querySelector('#accVerifyEmail');
         if (verifyLink) {
@@ -1125,6 +1174,11 @@
         ov.querySelector('#accClose').addEventListener('click', hideOverlay);
         ov.querySelector('#accSignout').addEventListener('click', function () {
             if (authBusy) return;
+            const check = new CustomEvent('almanion-before-sign-out', { cancelable: true, detail: {} });
+            if (!window.dispatchEvent(check)) {
+                if (check.detail.message) showError(check.detail.message);
+                return;
+            }
             setAuthBusy(true, 'Выходим…', 'signout');
             auth.signOut()
                 .then(hideOverlay)
@@ -1971,6 +2025,7 @@
         isReady: function () { return authStateKnown; },
         profile: {
             icons: avatarIcons, hasIcon: avatar => Object.hasOwn(storedAvatarIcons, avatar),
+            iconName: avatar => storedAvatarIcons[avatar]?.[0], rankAlias, passwordResetMessage,
             colors: avatarColors, backgrounds: avatarBackgrounds, avatarMarkup, imageUrl: profileImageUrl
         },
         hasContentEditorAccess: hasContentEditorAccess,

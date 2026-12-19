@@ -112,28 +112,6 @@
     font-weight: 650;
     letter-spacing: 0.025em;
 }
-.tour-topbar .sidebar-header-buttons {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.16rem;
-    padding: 0.16rem;
-    border: 1px solid var(--border-color);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--bg-secondary) 90%, transparent);
-}
-.tour-topbar .sidebar-header-buttons > button {
-    width: 39px;
-    height: 39px;
-    min-width: 39px;
-    border-radius: 50%;
-}
-.tour-topbar .sidebar-header-buttons > .account-btn,
-.tour-topbar .sidebar-header-buttons > .settings-button-sidebar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
 .tour-topbar .sidebar-collapse-btn { display: none !important; }
 
 .tour-shell {
@@ -1081,7 +1059,6 @@ body:not(.no-hover) .tour-icon-button:hover { color: var(--text-primary); backgr
     .tour-topbar.sidebar-header { padding: 0.5rem 0.7rem; }
     .tour-topbar h2 a span { display: none; }
     .tour-topbar-context { padding-left: 0.62rem; font-size: 0.68rem; }
-    .tour-topbar .sidebar-header-buttons > button { width: 37px; height: 37px; min-width: 37px; }
     .tour-shell { width: min(calc(100% - 1rem), 1180px); padding-top: 0.65rem; }
     .tour-person-search { gap: 0.5rem; margin-bottom: 0.55rem; }
     .tour-person-search-field { width: 100%; min-height: 46px; border-radius: 14px; }

@@ -164,6 +164,7 @@ for (const [width, dark] of [[320, false], [390, true], [768, false], [1440, tru
         await page.locator('#tab-users').click();
         await page.locator('#registeredAccountsSearch').fill('editor@');
         await expect(page.locator('.registered-account-row')).toHaveCount(1);
+        await expect(page.locator('.registered-account-avatar')).toHaveCSS('border-radius', '25%');
         await page.locator('.account-access-button').click();
         await expect(page.locator('#adminRoleAccount')).toHaveValue('editor@example.com');
         await expect(page.locator('#contentEditorRole')).toBeChecked();

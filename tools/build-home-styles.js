@@ -6,7 +6,7 @@ const path = require('node:path');
 const esbuild = require('esbuild');
 
 const dashboardPath = 'styles/home-dashboard.css';
-const compactStylesheets = new Set([dashboardPath, 'styles/site/00-components.css']);
+const compactStylesheets = new Set([dashboardPath, 'styles/site/00-components.css', 'styles/site/20-layout-content.css']);
 function compileStylesheet(css) {
     return esbuild.transformSync(css, { loader: 'css', minifyWhitespace: true }).code;
 }

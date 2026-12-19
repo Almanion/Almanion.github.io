@@ -95,30 +95,6 @@
     letter-spacing: 0.025em;
 }
 
-.duty-topbar .sidebar-header-buttons {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.16rem;
-    padding: 0.16rem;
-    background: color-mix(in srgb, var(--bg-secondary) 90%, transparent);
-    border: 1px solid var(--border-color);
-    border-radius: 999px;
-}
-
-.duty-topbar .sidebar-header-buttons > button {
-    width: 39px;
-    height: 39px;
-    min-width: 39px;
-    border-radius: 50% !important;
-}
-
-.duty-topbar .sidebar-header-buttons > .account-btn,
-.duty-topbar .settings-button-sidebar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
 .duty-topbar .sidebar-collapse-btn { display: none !important; }
 
 .duty-shell {
@@ -1420,12 +1396,6 @@ body.duty-editor-open {
         padding: 0.5rem 0.7rem;
     }
 
-    .duty-topbar .sidebar-header-buttons {
-        gap: 0.16rem;
-        padding: 0.16rem;
-    }
-
-    .duty-topbar .sidebar-header-buttons > button { width: 37px; height: 37px; min-width: 37px; }
     .duty-topbar h2 a span { display: none; }
     .duty-topbar-context { padding-left: 0.62rem; font-size: 0.68rem; }
 

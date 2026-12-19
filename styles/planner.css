@@ -127,18 +127,6 @@
     font-weight: 680;
 }
 .personal-topbar-links a[aria-current="page"] { color: var(--text-primary); background: var(--planner-accent-soft); }
-.personal-topbar .sidebar-header-buttons {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.16rem;
-    padding: 0.16rem;
-    border: 1px solid var(--border-color);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--bg-secondary) 90%, transparent);
-}
-.personal-topbar .sidebar-header-buttons > button { width: 39px; height: 39px; min-width: 39px; border-radius: 50%; }
-.personal-topbar .settings-button-sidebar { display: flex; }
 .personal-topbar .sidebar-collapse-btn { display: none !important; }
 
 .personal-gate {
@@ -609,7 +597,6 @@
     .personal-topbar-context { display: none; }
     .personal-topbar-links { margin-left: 0; }
     .personal-topbar-links a { min-height: 30px; padding: 0 0.6rem; font-size: 0.72rem; }
-    .personal-topbar .sidebar-header-buttons > button { width: 37px; height: 37px; min-width: 37px; }
 
     .planner-layout { display: block; min-height: calc(100vh - 58px); }
     .planner-rail { display: none; }

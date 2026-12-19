@@ -121,7 +121,10 @@ async function run() {
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
     assert.match(css, /\.duty-editor\s*\{[\s\S]*?grid-template-areas:/);
     assert.match(css, /\.duty-editor-content\s*\{[\s\S]*?min-height:\s*0;[\s\S]*?overflow-y:\s*auto;/);
-    assert.match(css, /\.duty-topbar \.sidebar-header-buttons\s*\{[\s\S]*?border-radius:\s*999px;/);
+    const layout = read(path.join('styles', 'site', '20-layout-content.css'));
+    assert.match(page, /<header class="sidebar-header duty-topbar">[\s\S]*?class="sidebar-header-buttons"/);
+    assert.match(layout, /header\.sidebar-header:not\(\.forecast-header\) > \.sidebar-header-buttons\s*\{[^}]*border-radius:\s*15px;[^}]*overflow:\s*visible;/);
+    assert.doesNotMatch(css, /\.duty-topbar \.sidebar-header-buttons\s*\{[^}]*border-radius:/, 'use the shared rounded-square account frame');
     assert.match(editor, /byId\('dutyEditorContent'\)\.scrollTop\s*=\s*0/);
     assert.match(editor, /byId\('dutyCalendarAddMergeButton'\)/);
     assert.match(editor, /event\.key\s*!==\s*'Tab'/, 'the modal editor must trap keyboard focus');

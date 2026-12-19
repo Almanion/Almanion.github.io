@@ -133,6 +133,26 @@ test('a regular account does not subscribe to the review inbox', async ({ page }
     expect(await page.evaluate(() => accountTest.reviewSubscriptions)).toBe(0);
 });
 
+test('login keeps keyboard focus inside the dialog and clears revealed passwords on close', async ({ page }) => {
+    await openAccount(page);
+    const password = page.locator('#accPass');
+    const show = page.getByRole('button', { name: 'Показать пароль', exact: true });
+    await password.fill('local-example');
+    await show.click();
+    await expect(password).toHaveAttribute('type', 'text');
+    await expect(show).toHaveAttribute('aria-pressed', 'true');
+    await show.click();
+    await expect(password).toHaveAttribute('type', 'password');
+    await page.locator('#accToggle').press('Tab');
+    await expect(page.locator('#accClose')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('#accToggle')).toBeFocused();
+    await show.click();
+    await page.keyboard.press('Escape');
+    await expect(password).toHaveValue('');
+    await expect(password).toHaveAttribute('type', 'password');
+});
+
 test('forecast login on a phone waits for an input tap and fits above the keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());

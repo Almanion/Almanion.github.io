@@ -5,7 +5,7 @@ test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
 function mockAvatarAccount(expTheme) {
     localStorage.setItem('siteSettings', JSON.stringify({ expTheme }));
-    const user = { uid: 'avatar-test', email: 'avatar@example.invalid', displayName: 'Профиль' };
+    const user = { uid: 'avatar-test', email: 'avatar@example.invalid', displayName: 'Профиль', getIdToken: async () => 'local' };
     const identityListeners = new Set();
     const identitySnapshot = shape => ({ val: () => ({ shape, color: 'iris', avatar: 'compass' }) });
     window.setTestAvatarShape = shape => {
@@ -23,6 +23,15 @@ function mockAvatarAccount(expTheme) {
     auth.Auth = { Persistence: { LOCAL: 'local' } };
     const database = () => ({
         ref(key) {
+            if (key === 'englishVocabulary/v1') {
+                return { once: async () => {
+                    window.vocabularyReads = (window.vocabularyReads || 0) + 1;
+                    const items = Array.from({ length: 135 }, (_, index) => ({
+                        number: index + 1, term: 'Term', definition: 'Example', translationTerm: 'Слово', translation: 'Пример'
+                    }));
+                    return { exists: () => true, val: () => ({ items }) };
+                } };
+            }
             const isIdentity = key === 'accountProfiles/' + user.uid + '/identity';
             const record = key === 'accountProfiles/' + user.uid ? { identity: { color: 'ink' } }
                 : key === '.info/connected' || key.endsWith('/contentEditor') ? true : null;
@@ -31,7 +40,17 @@ function mockAvatarAccount(expTheme) {
                 once: async () => snapshot,
                 set: async () => {},
                 update: async () => {},
-                on(_event, callback) {
+                on(_event, callback, cancel) {
+                    if (key === 'accountProfiles/' + user.uid) {
+                        window.cancelProfileRead = cancel;
+                        window.emitProfile = value => {
+                            Object.assign(record, value);
+                            callback(snapshot);
+                        };
+                    }
+                    if (key === 'adminRoles/' + user.uid + '/englishAccess') {
+                        window.setEnglishRole = value => callback({ val: () => value });
+                    }
                     if (isIdentity) {
                         identityListeners.add(callback);
                         setTimeout(() => callback(identitySnapshot('circle')), 0);
@@ -42,8 +61,108 @@ function mockAvatarAccount(expTheme) {
         }
     });
     database.ServerValue = { TIMESTAMP: 0 };
-    window.firebase = { apps: [{}], initializeApp() {}, auth, database };
+    window.firebase = { apps: [{}], initializeApp() {}, app: () => ({ options: {}, auth, database }), auth, database };
 }
+
+test('English checks the signed-in account before reading content and clears it on revoked access', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    await page.addInitScript(mockAvatarAccount, 'dark');
+    await page.goto('/english.html');
+    const gate = page.locator('#englishAccessGate');
+    await expect(gate).toHaveAttribute('data-state', 'denied');
+    await expect(gate).toContainText('avatar@example.invalid');
+    expect(await page.evaluate(() => window.vocabularyReads || 0)).toBe(0);
+    await page.evaluate(() => window.setEnglishRole(true));
+    await expect(gate).toBeHidden();
+    await expect(page.locator('.english-definition')).toHaveCount(135);
+    await page.evaluate(() => window.setEnglishRole(false));
+    await expect(gate).toBeVisible();
+    await expect(page.locator('.english-definition')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('retrying a profile read preserves the draft and a retired icon can be restored separately', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    await page.addInitScript(mockAvatarAccount, 'dark');
+    await page.goto('/profile.html');
+    await expect(page.locator('#profileEditor')).toBeVisible();
+    await page.evaluate(() => window.emitProfile({ identity: { avatar: 'afk', nickname: 'Имя' } }));
+    await page.locator('#profileNickname').fill('Новый ник');
+    await page.getByRole('tab', { name: 'Аватар' }).click();
+    await page.locator('label[title="Лис"]').click();
+    await page.locator('label[title="Золотой"]').click();
+    await page.evaluate(() => window.cancelProfileRead());
+    await expect(page.locator('#profileEditor')).toBeHidden();
+    await page.getByRole('button', { name: 'Повторить' }).click();
+    await page.getByRole('button', { name: 'Вернуть «AFK»' }).click();
+    await expect(page.locator('#profileIconName')).toHaveText('AFK');
+    await expect(page.locator('#profileNickname')).toHaveValue('Новый ник');
+    await expect(page.locator('#profileColorName')).toHaveText('Золотой');
+    await expect(page.locator('#profileSave')).toBeEnabled();
+    await page.locator('#profileReset').click();
+});
+
+test('profile tabs share a draft, preview the public identity and remain reachable on a short phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    await page.addInitScript(mockAvatarAccount, 'dark');
+    await page.goto('/profile.html');
+    const data = page.getByRole('tab', { name: 'Данные' });
+    const avatar = page.getByRole('tab', { name: 'Аватар' });
+    const cover = page.getByRole('tab', { name: 'Обложка' });
+    const preview = page.locator('#profileRankName');
+    await expect(data).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#profileCovers .profile-cover-art')).toHaveCount(0);
+    await expect(preview).toHaveText(/^Игрок [0-9A-Z]{7}$/);
+    const alias = await preview.textContent();
+    await page.locator('#rankVisible').check();
+    await expect(preview).toHaveText(alias);
+    await page.locator('#profileNickname').fill('Лис');
+    await page.locator('#profileTelegram').fill('https://north_reader.t.me');
+    await expect(preview).toHaveText('Лис');
+    await expect(page.locator('.profile-rank-preview')).not.toContainText('north_reader');
+    await expect(page.locator('#profilePreviewTelegram')).toHaveAttribute('href', 'https://t.me/north_reader');
+    await data.press('ArrowRight');
+    await expect(avatar).toBeFocused();
+    await page.locator('#profileMonogram').fill('?!');
+    await page.locator('label[title="Лис"]').click();
+    await expect(page.locator('#monogramError')).toBeHidden();
+    await expect(page.locator('#profileRankAvatar svg')).toBeHidden();
+    await avatar.press('End');
+    await expect(cover).toBeFocused();
+    await expect(page.locator('#profileCovers input')).toHaveCount(12);
+    await expect(page.locator('#profileCovers .profile-cover-art')).toHaveCount(11); // "Без рисунка" is a solid fill.
+    await page.locator('label[title="Сбой сигнала"]').click();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.locator('#profileShowPreview')).toBeInViewport();
+    await expect(page.locator('#profileSave')).toBeInViewport();
+    await expect.poll(() => cover.evaluate(tab => {
+        const bounds = tab.getBoundingClientRect();
+        return tab.contains(document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2));
+    })).toBe(true);
+    await page.locator('#profileShowPreview').click();
+    await expect(page.locator('#profileCard')).toBeInViewport();
+    await expect(page.locator('#profileCard')).toHaveAttribute('data-cover', 'signal');
+    await expect.poll(() => page.locator('.profile-actions').evaluate(bar => {
+        const save = bar.querySelector('#profileSave').getBoundingClientRect();
+        const reset = bar.querySelector('#profileReset').getBoundingClientRect();
+        return Math.abs(save.y - reset.y) < 1;
+    })).toBe(true);
+    await expect(page.locator('#profilePasswordToggle')).toBeHidden();
+    await data.click();
+    await expect(page.locator('#profileRankAvatar svg')).toBeVisible();
+    await page.locator('#rankVisible').uncheck();
+    await expect(preview).toHaveText(alias);
+    await expect(page.locator('#profileRankAvatar svg')).toHaveCount(0);
+    await expect(page.locator('#profilePreviewAvatar svg')).toBeVisible();
+    await page.locator('#profileReset').click();
+    await expect(page.locator('#profileNickname')).toHaveValue('');
+    await expect(page.locator('#profileCard')).toHaveAttribute('data-cover', 'orbit');
+    await expect(page.locator('#profileSave')).toBeDisabled();
+});
 
 test('account menu has consistent pointer and keyboard feedback across pages', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 860 });
@@ -113,10 +232,10 @@ test('avatar surfaces animate only with full site motion and respect reduced mot
 });
 
 for (const { width, theme, columns } of [
-    { width: 320, theme: 'dark', columns: 3 },
-    { width: 390, theme: 'light', columns: 3 },
-    { width: 768, theme: 'light', columns: 4 },
-    { width: 1440, theme: 'dark', columns: 6 }
+    { width: 320, theme: 'dark', columns: 6 },
+    { width: 390, theme: 'light', columns: 6 },
+    { width: 768, theme: 'light', columns: 6 },
+    { width: 1440, theme: 'dark', columns: 12 }
 ]) {
     test('profile palette is labeled and matches the avatar preview at ' + width + 'px', async ({ page }) => {
         await page.setViewportSize({ width, height: 840 });
@@ -124,6 +243,7 @@ for (const { width, theme, columns } of [
             ? route.continue() : route.abort());
         await page.addInitScript(mockAvatarAccount, theme);
         await page.goto('/profile.html');
+        await page.getByRole('tab', { name: 'Аватар' }).click();
         const palette = page.locator('#profileColors');
         const caption = palette.locator('.profile-choice-name');
         await expect(caption).toHaveText([
@@ -134,14 +254,18 @@ for (const { width, theme, columns } of [
         const layout = await palette.evaluate(element => ({
             columns: getComputedStyle(element).gridTemplateColumns.split(' ').length,
             overflow: document.documentElement.scrollWidth - innerWidth,
-            clipped: [...element.querySelectorAll('.profile-choice-name')].some(name =>
-                !name.getClientRects().length || name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1)
+            clipped: [...element.querySelectorAll('.profile-choice')].some(item => {
+                const sample = item.querySelector('.profile-choice-swatch').getBoundingClientRect();
+                return sample.width < 28 || sample.height < 28 || sample.width > item.clientWidth ||
+                    item.title !== item.querySelector('input').getAttribute('aria-label');
+            })
         }));
         expect(layout).toEqual({ columns, overflow: 0, clipped: false });
         const gold = palette.locator('.profile-choice').filter({ hasText: 'Золотой' });
         await gold.click();
         await expect(gold.getByRole('radio', { name: 'Золотой' })).toBeChecked();
         await expect(page.locator('#profileColorName')).toHaveText('Золотой');
+        await expect(page.locator('#profileColorName')).toBeVisible();
         const preview = page.locator('#profilePreviewAvatar .profile-mark');
         await expect(preview).toHaveAttribute('data-profile-color', 'amber');
         const swatch = await gold.locator('.profile-choice-swatch').evaluate(node => getComputedStyle(node).backgroundImage);
@@ -181,7 +305,8 @@ for (const width of [390, 1440]) {
             ? route.continue() : route.abort());
         await page.addInitScript(mockAvatarAccount, width < 768 ? 'dark' : 'light');
 
-        for (const path of ['/', '/physics-10.html', '/duty-10-1.html']) {
+        for (const path of ['/', '/physics-10.html', '/duty-10-1.html', '/contests.html', '/profile.html',
+            '/planner.html', '/sport.html', '/homework.html', '/tour-10-1.html']) {
             await page.goto(path);
             if (path === '/physics-10.html' && width < 768) {
                 await page.evaluate(() => window.openMobileMenu());
@@ -190,6 +315,15 @@ for (const width of [390, 1440]) {
             const mark = button.locator('.profile-mark');
             await expect(mark).toHaveCSS('border-radius', '25%');
             await expect(button).toBeInViewport();
+            if (await button.evaluate(node => Boolean(node.closest('header.sidebar-header')))) {
+                const frame = page.locator('header.sidebar-header > .sidebar-header-buttons');
+                await expect(frame).toHaveCSS('overflow', 'visible');
+                const dimensions = await frame.evaluate(node => ({
+                    radius: parseFloat(getComputedStyle(node).borderRadius), height: node.clientHeight
+                }));
+                expect(dimensions.radius).toBeLessThan(dimensions.height / 2);
+                expect((await button.boundingBox()).width).toBeGreaterThanOrEqual(44);
+            }
 
             for (const shape of ['circle', 'tile', 'pebble', 'shield']) {
                 await page.evaluate(shape => window.setTestAvatarShape(shape), shape);

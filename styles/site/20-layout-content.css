@@ -2898,6 +2898,34 @@ input:focus:not(:focus-visible) {
     background: var(--accent-hover);
 }
 
+/* Standalone page headers share a single frame. Leave room outside the
+   avatar for keyboard focus, the notification badge and seasonal artwork. */
+header.sidebar-header:not(.forecast-header) > .sidebar-header-buttons {
+    position: static;
+    margin-inline-start: auto;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border-color);
+    border-radius: 15px;
+    background: var(--bg-tertiary);
+    overflow: visible;
+}
+
+header.sidebar-header:not(.forecast-header) > .sidebar-header-buttons > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    border-radius: 11px;
+}
+
+header.sidebar-header > .sidebar-header-buttons > button > svg {
+    width: 19px;
+    height: 19px;
+}
+
 @media (max-width: 768px) {
     .sidebar .sidebar-header {
         min-height: 58px;

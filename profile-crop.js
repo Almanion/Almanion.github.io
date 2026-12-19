@@ -6,6 +6,9 @@
         cover: { aspect: 3, title: 'Кадрирование обложки' }
     };
     const maximumZoom = 6;
+    // The draft keeps its File only until save, reset or sign-out. Reopening it
+    // starts from the same framing without persisting the original photo.
+    const framing = new WeakMap();
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
     const glyph = path => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg>';
     let ui;
@@ -194,8 +197,15 @@
         status('');
         updateControls(current);
         try {
-            const output = await window.AlmanionProfileImage.encode(current.image.source, frame(current), current.kind);
-            if (session === current) finish(output);
+            const { file, kind, zoom, rotation, offsetX, offsetY } = current;
+            const originalSize = zoom === 1 && rotation === 0 && offsetX === .5 && offsetY === .5;
+            const output = originalSize && current.savedValue
+                ? current.savedValue
+                : await window.AlmanionProfileImage.encode(current.image.source, frame(current), kind);
+            if (session === current) {
+                framing.set(file, { kind, zoom, rotation, offsetX, offsetY });
+                finish(output);
+            }
         } catch (error) {
             if (session === current) {
                 current.saving = false;
@@ -267,20 +277,25 @@
         window.addEventListener('resize', () => { if (session) renderSoon(session); });
     }
 
-    function open({ file, kind, trigger }) {
+    function open({ file, kind, trigger, savedValue }) {
         if (!file || !Object.hasOwn(kinds, kind)) return Promise.resolve(null);
         if (!ui) build();
         finish(null, false);
         return new Promise(resolve => {
             const settings = kinds[kind];
-            const current = { kind, aspect: settings.aspect, trigger, resolve, pointers: new Map(), zoom: 1, offsetX: .5, offsetY: .5, rotation: 0 };
+            const previous = framing.get(file);
+            const current = {
+                kind, file, savedValue, aspect: settings.aspect, trigger, resolve, pointers: new Map(),
+                zoom: 1, offsetX: .5, offsetY: .5, rotation: 0,
+                ...(previous?.kind === kind ? previous : {})
+            };
             session = current;
             ui.dialog.dataset.kind = kind;
             ui.title.textContent = settings.title;
             ui.previewBox.hidden = true;
             ui.stage.dataset.ready = 'false';
-            ui.zoom.value = 1;
-            ui.zoomValue.value = '100%';
+            ui.zoom.value = current.zoom;
+            ui.zoomValue.value = Math.round(current.zoom * 100) + '%';
             status('Открываем фото…');
             updateControls(current);
             ui.dialog.showModal();

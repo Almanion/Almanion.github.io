@@ -8,11 +8,6 @@ window.createForecastRanking = function (account, amount) {
     const watched = new Map();
     let state, user, rows = [], mode = 'settled', limit = pageSize;
 
-    function alias(uid) {
-        let hash = 2166136261;
-        for (let i = 0; i < uid.length; i++) hash = Math.imul(hash ^ uid.charCodeAt(i), 16777619);
-        return 'Игрок ' + (hash >>> 0).toString(36).padStart(7, '0').toUpperCase();
-    }
     function cell(tag, className) {
         const el = document.createElement(tag);
         el.className = className;
@@ -20,7 +15,7 @@ window.createForecastRanking = function (account, amount) {
         return el;
     }
     function paintName(item, identity) {
-        const name = identity?.nickname || alias(item.uid);
+        const name = identity?.nickname || account?.profile?.rankAlias?.(item.uid) || 'Игрок';
         item.name.textContent = name;
         if (account?.profile) item.avatar.innerHTML = account.profile.avatarMarkup(identity, identity?.nickname || 'И');
     }

@@ -186,7 +186,8 @@
             showGate(
                 'denied',
                 'Access has not been granted',
-                'The account ' + normalizedEmail(user) + ' is not on the English section access list.',
+                user.email ? 'The account ' + user.email + ' is not on the English section access list.'
+                    : 'This account does not have access to the English section.',
                 'Open account',
                 function () { window.AlmanionAccount?.openAccount(); }
             );
@@ -205,7 +206,7 @@
         currentUser = user || null;
         stopRoleListener();
         clearVocabulary();
-        if (!user) {
+        if (!user || user.isAnonymous) {
             showGate(
                 'signed-out',
                 'Sign in to continue',
@@ -215,7 +216,7 @@
             );
             return;
         }
-        showGate('loading', 'Checking access…', 'Signed in as ' + normalizedEmail(user) + '.', '', null);
+        showGate('loading', 'Checking access…', user.email ? 'Signed in as ' + user.email + '.' : '', '', null);
         checkAccess(user, generation);
     }
 

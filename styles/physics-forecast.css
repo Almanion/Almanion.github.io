@@ -891,34 +891,6 @@ body:has(#marketTour[open]) .forecast-shell { padding-bottom: max(50vh, 220px); 
     .forecast-tour-actions button { min-height: 44px; }
     body:has(#marketTour[open]) .forecast-jumps { visibility: hidden; }
 
-    html:has(.forecast-page #accountOverlay:not(.hidden)) { overflow: hidden; }
-    .forecast-page #accountOverlay.auth-overlay {
-        inset: var(--forecast-account-top, 0px) 0 auto; height: 100vh; height: var(--forecast-account-height, 100dvh);
-        align-items: flex-end; padding: 0;
-    }
-    .forecast-page #accountOverlay .account-modal {
-        width: min(100%, 37rem); max-width: none;
-        max-height: calc(100% - max(8px, env(safe-area-inset-top)));
-        padding: 8px max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-        border-radius: 18px 18px 0 0 !important; border-bottom: 0;
-        overscroll-behavior: contain; scroll-padding-block: 8px;
-    }
-    .forecast-page #accountOverlay .account-modal:has(#accForm) :is(.auth-icon, .account-or) { display: none; }
-    .forecast-page #accountOverlay .account-modal:has(#accForm)::before { display: none; }
-    .forecast-page #accountOverlay .account-modal #accTitle {
-        display: flex; align-items: center; min-height: 44px; margin: 0 0 8px;
-        padding-inline-end: 52px; text-align: start; font-size: 1.2rem;
-    }
-    .forecast-page #accountOverlay .account-modal #accTitle:focus { outline: none; }
-    .forecast-page #accountOverlay .kc-close {
-        position: sticky; inset: 0 auto auto;
-        display: flex; width: 44px; height: 44px;
-        margin-inline-start: auto; margin-block-end: -44px;
-    }
-    .forecast-page #accountOverlay .account-identity { padding-inline-end: 40px; }
-    .forecast-page #accountOverlay .account-google-btn { min-height: 44px; margin-bottom: 12px; }
-    .forecast-page #accountOverlay .account-link { width: 100%; min-height: 44px; margin-top: 2px; }
-    .forecast-page #accountOverlay #accForm input { font-size: max(16px, 1em); min-height: 44px; }
 }
 @media (min-width: 510px) and (max-height: 440px), (orientation: landscape) and (min-width: 510px) and (max-width: 1024px) and (max-height: 540px) and (pointer: coarse) {
     .forecast-tour-card { inset: auto max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) auto; width: min(44%, 19rem); margin: 0; padding: 6px 12px 10px; }

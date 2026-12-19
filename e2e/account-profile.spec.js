@@ -73,26 +73,60 @@ test('profile survives sign-out, merges edits from two tabs and clears private f
     await page.locator('#emailCode').fill(digits === '111111' ? '222222' : '111111');
     await page.locator('#emailCodeForm button').click();
     await expect(page.locator('#emailError')).toContainText('Код не подошёл');
+    await expect(page.locator('#emailCode')).toHaveValue('');
+    await expect(page.locator('#emailCode')).toHaveAttribute('aria-invalid', 'true');
     await page.reload();
     await expect(page.locator('#emailCode')).toBeVisible();
     await expect(page.locator('#emailSend')).toBeDisabled();
-    await page.locator('#emailCode').fill(digits);
+    await page.locator('#emailCode').evaluate((input, value) => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData('text/plain', value.slice(0, 3) + ' ' + value.slice(3));
+        input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    }, digits);
+    await expect(page.locator('#emailCode')).toHaveValue(digits);
     await page.locator('#emailCodeForm button').click();
     await expect(page.locator('#emailTitle')).toHaveText('Почта подтверждена');
     expect(await page.evaluate(async () => (await firebase.auth().currentUser.getIdTokenResult()).claims.email_verified)).toBe(true);
+    await expect(page.locator('#profileProviders')).toHaveText('Почта и пароль');
+    const resetRequests = [];
+    page.on('request', request => {
+        const url = new URL(request.url());
+        if (url.host === authHost && url.pathname.endsWith(':sendOobCode')) resetRequests.push(request.postDataJSON().email);
+    });
+    await page.locator('#profileNickname').fill('Черновик');
+    await page.locator('#profilePasswordToggle').click();
+    await expect(page.locator('#profilePasswordHint')).toContainText(email);
+    await expect.poll(() => page.locator('#profilePasswordSend').evaluate(button => {
+        const box = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
+    expect(resetRequests).toEqual([]);
+    await page.locator('#profilePasswordSend').click();
+    await expect(page.locator('#profilePasswordSend')).toHaveText('Ссылка отправлена');
+    await expect(page.locator('#profilePasswordSend')).toBeDisabled();
+    expect(resetRequests).toEqual([email]);
+    await page.locator('#profilePasswordToggle').click();
+    await expect(page.locator('#profileNickname')).toHaveValue('Черновик');
+    await page.locator('#profileReset').click();
+    await page.getByRole('button', { name: 'Изменить аватар' }).click();
     await page.locator('#profileMonogram').fill('сл');
     await expect(page.locator('input[name="shape"]')).toHaveCount(0);
     await expect(page.locator('#profilePreviewAvatar .profile-mark')).toHaveCSS('border-radius', '25%');
+    await page.getByRole('tab', { name: 'Обложка' }).click();
     await page.locator('label[title="Волны"]').click();
+    await page.getByRole('tab', { name: 'Данные' }).click();
     await page.locator('#rankVisible').check();
     await expect(page.locator('#profilePreviewAvatar .profile-mark')).toHaveText('СЛ');
     await expect(page.locator('#profileCard [data-art="waves"]')).toBeVisible();
     await expect(page.locator('#profileCard [data-art="orbit"]')).toBeHidden();
     await page.getByLabel('Ник', { exact: true }).fill('Северный Лис');
     await page.locator('#profileTelegram').fill('https://example.org/reader');
+    await page.locator('#profileCoverTab').click();
     await page.locator('#profileSave').click();
     await expect(page.locator('#telegramError')).toBeVisible();
+    await expect(page.locator('#profileTelegram')).toBeFocused();
     await page.locator('#profileTelegram').fill('https://t.me/north_reader/');
+    await page.getByRole('tab', { name: 'Аватар' }).click();
     await page.locator('label[title="Орбита"]').click();
     await page.locator('#profileColors label:has(input[value="mint"])').click();
     await expect(page.locator('#profilePreviewName')).toHaveText('Северный Лис');
@@ -117,6 +151,7 @@ test('profile survives sign-out, merges edits from two tabs and clears private f
     await expect(other.locator('#profilePreviewAvatar .profile-mark')).toHaveCSS('border-radius', '25%');
     await expect(other.locator('#rankVisible')).toBeChecked();
     await other.setViewportSize({ width: 320, height: 740 });
+    await other.getByRole('tab', { name: 'Аватар' }).click();
     const icons = other.getByRole('group', { name: 'Значки аватара' });
     await expect(icons.getByRole('radio')).toHaveCount(15);
     await expect(icons.getByRole('radio', { name: '67', exact: true })).toBeVisible();
@@ -126,6 +161,7 @@ test('profile survives sign-out, merges edits from two tabs and clears private f
     await other.keyboard.press('Space');
     await expect(moai).toBeChecked();
     await expect(other.locator('#profilePreviewAvatar svg')).toBeAttached();
+    await other.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(other.locator('#profileCompactAvatar svg')).toBeVisible();
     await other.locator('#profileReset').click();
 
@@ -144,6 +180,7 @@ test('profile survives sign-out, merges edits from two tabs and clears private f
     expect(storedIcon).toBe('owl');
 
     for (const [group, value] of [['avatar', 'sixseven'], ['background', 'plasma'], ['cover', 'fireflies']]) {
+        if (group === 'cover') await other.getByRole('tab', { name: 'Обложка' }).click();
         await other.locator(`label:has(input[name="${group}"][value="${value}"])`).click();
     }
     await other.locator('#profileSave').click();
@@ -156,10 +193,21 @@ test('profile survives sign-out, merges edits from two tabs and clears private f
     await expect(page.locator('#profileCovers [data-art="fireflies"] .profile-cover-float').first()).toHaveCSS('animation-name', 'none');
     await expect(page.locator('#accountBtn .profile-mark')).toHaveAttribute('data-profile-background', 'plasma');
     await expect(page.locator('#accountBtn .profile-mark')).toHaveCSS('border-radius', '25%');
+    await page.getByRole('tab', { name: 'Данные' }).click();
     await page.locator('#profileNickname').fill('Новый ник');
+    await other.getByRole('tab', { name: 'Аватар' }).click();
     await other.locator('#profileColors label:has(input[value="amber"])').click();
     await other.locator('#profileSave').click();
     await expect(page.locator('#profileColorName')).toHaveText('Золотой');
+    await expect(page.locator('#profileNickname')).toHaveValue('Новый ник');
+    // Two edits to the same field require an explicit choice. An unrelated local field survives either choice.
+    await other.locator('#profileDataTab').click();
+    await other.locator('#profileNickname').fill('Ник из соседней вкладки');
+    await other.locator('#profileSave').click();
+    await expect(page.locator('#profileConflict')).toBeVisible();
+    await expect(page.locator('#profileKeepDraft')).toBeInViewport();
+    await expect(page.locator('#profileSave')).toBeDisabled();
+    await page.locator('#profileKeepDraft').click();
     await expect(page.locator('#profileNickname')).toHaveValue('Новый ник');
     // A rejected save must leave the typed name available for a second attempt.
     await page.evaluate(() => {
@@ -176,6 +224,17 @@ test('profile survives sign-out, merges edits from two tabs and clears private f
     await expect(page.locator('#profileNickname')).toHaveValue('Новый ник');
     await page.locator('#profileSave').click();
     await expect(other.locator('#profileNickname')).toHaveValue('Новый ник');
+    await page.locator('#profileNickname').fill('Локальный ник');
+    await page.locator('#profileTelegram').fill('other_reader');
+    await other.locator('#profileNickname').fill('Вторая версия');
+    await other.locator('#profileSave').click();
+    await page.locator('#profileUseRemote').click();
+    await expect(page.locator('#profileNickname')).toHaveValue('Вторая версия');
+    await expect(page.locator('#profileTelegram')).toHaveValue('other_reader');
+    await page.locator('#profileReset').click();
+    await page.locator('#profileNickname').fill('Новый ник');
+    await page.locator('#profileSave').click();
+    await expect(page.locator('#profileStatus')).toHaveText('Изменения сохранены');
     await other.close();
 
     await page.evaluate(() => firebase.database().goOffline());
@@ -204,12 +263,25 @@ test('profile survives sign-out, merges edits from two tabs and clears private f
         ['#profileAvatarFile', 'Кадрирование аватара'],
         ['#profileCoverFile', 'Кадрирование обложки']
     ]) {
+        await page.getByRole('tab', { name: fileInput.includes('Avatar') ? 'Аватар' : 'Обложка' }).click();
         await page.locator(fileInput).setInputFiles(file);
         const crop = page.getByRole('dialog', { name: label });
         const apply = crop.getByRole('button', { name: 'Применить', exact: true });
         await expect(apply).toBeEnabled();
+        const zoom = crop.locator('input[type=range]');
+        await zoom.fill('1.5');
         await apply.click();
         await expect(crop).toBeHidden();
+        const prefix = fileInput.replace('File', '');
+        await page.locator(prefix + 'Crop').click();
+        await expect(zoom).toHaveValue('1.5');
+        await crop.getByRole('button', { name: 'Отмена' }).click();
+        const photo = page.locator(fileInput.includes('Avatar') ? '#profilePreviewAvatar img' : '#profileCoverArt img');
+        const original = await photo.getAttribute('src');
+        await page.locator(fileInput.includes('Avatar') ? 'label[title="Лис"]' : 'label[title="Сияние"]').click();
+        await expect(photo).toHaveCount(0);
+        await page.locator(prefix + 'Restore').click();
+        expect(await photo.getAttribute('src')).toBe(original);
     }
     const avatarPhoto = page.locator('#profilePreviewAvatar .profile-photo');
     const coverPhoto = page.locator('#profileCoverArt .profile-cover-photo');
@@ -222,7 +294,12 @@ test('profile survives sign-out, merges edits from two tabs and clears private f
     await page.reload();
     await expect(avatarPhoto).toBeVisible();
     await expect(coverPhoto).toBeVisible();
+    await page.getByRole('tab', { name: 'Аватар' }).click();
+    await page.locator('#profileAvatarCrop').click();
+    await page.locator('[data-crop-confirm]').click();
+    await expect(page.locator('#profileSave')).toBeDisabled();
     await page.locator('#profileAvatarRemove').click();
+    await page.getByRole('tab', { name: 'Обложка' }).click();
     await page.locator('label[title="Светлячки"]').click();
     await expect(avatarPhoto).toHaveCount(0);
     await expect(coverPhoto).toHaveCount(0);
@@ -236,6 +313,13 @@ test('profile survives sign-out, merges edits from two tabs and clears private f
     await page.locator('#accountBtn').click();
     await page.getByRole('link', { name: 'Мой профиль' }).click();
     await expect(page.locator('#profileTelegram')).toHaveValue('north_reader');
+    await page.locator('#profileNickname').fill('Не сохранено');
+    await page.locator('#accountBtn').click();
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.locator('#accSignout').click();
+    await expect(page.locator('#profileNickname')).toHaveValue('Не сохранено');
+    await page.keyboard.press('Escape');
+    await page.locator('#profileReset').click();
     await page.locator('#accountBtn').click();
     await page.locator('#accSignout').click();
     await expect(page.locator('#profileEditor')).toBeHidden();
