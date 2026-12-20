@@ -88,12 +88,13 @@ test('illustrated covers load and animate their own layers only in the live prev
     await openCovers(page);
     const live = page.locator('#profileCoverArt');
     for (const [id, image, layer, name, property = 'transform'] of [
-        ['terrazzo', 'terrazzo-cel.webp', '.profile-cover-lustre', 'profile-cover-lustre'],
+        ['terrazzo', 'owl-moon.webp', '.profile-cover-jump', 'profile-cover-jump'],
         ['waves', 'waves-detailed.webp', '.profile-cover-swell', 'profile-cover-swell'],
         ['aurora', 'aurora-cel.webp', '.profile-cover-veil', 'profile-cover-fold'],
-        ['contours', null, '.profile-cover-contour-pulse', 'profile-cover-contour-light', 'opacity'],
+        ['contours', 'cheremsha-field.webp', '.profile-cover-seeds', 'profile-cover-seeds'],
         ['ink', null, '.profile-cover-ink-spread', 'profile-cover-ink-wetting', 'stroke-dashoffset'],
-        ['garden', null, '.profile-cover-leaf-open', 'profile-cover-leaf-unfurl']
+        ['garden', 'unusual-bunny.webp', '.profile-cover-twinkle', 'profile-cover-twinkle', 'opacity'],
+        ['signal', 'penguin-mountain.webp', '.profile-cover-walk', 'profile-cover-walk']
     ]) {
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         const download = image
@@ -165,46 +166,55 @@ test('the eclipse moves the moon across a stationary sun and aligns both discs a
     await expect(corona).toHaveCSS('animation-name', 'none');
 });
 
-test('the signal packet splits on three connected branches and rejoins the outgoing track', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+test('the owl clears the rope at the bottom of its swing and lands after the return pass', async ({ page }) => {
     await openCovers(page);
     const live = page.locator('#profileCoverArt');
-    await live.evaluate(element => {
-        const markup = window.AlmanionProfileCovers.markup;
-        element.innerHTML = markup('signal');
-        document.getElementById('thumbnail').innerHTML = markup('signal');
+    await live.evaluate(node => {
+        node.style.cssText = 'width:720px;height:240px';
+        node.innerHTML = window.AlmanionProfileCovers.markup('terrazzo');
     });
-
-    const packets = live.locator('.profile-cover-signal-packet');
-    await expect(packets).toHaveCount(5);
-    await expect(page.locator('#thumbnail .profile-cover-signal-packet').first()).toHaveCSS('animation-name', 'none');
-    const { tracks, stages } = await packets.evaluateAll(async elements => {
-        const tracks = elements.map(element => {
-            const path = document.getElementById(element.getAttribute('href').slice(1));
-            const start = path.getPointAtLength(0);
-            const end = path.getPointAtLength(path.getTotalLength());
-            return [[start.x, start.y], [end.x, end.y]];
-        });
-        const motions = elements.map(element => element.getAnimations()[0]);
+    const [above, below, landing] = await live.evaluate(async node => {
+        const cord = node.querySelector('.profile-cover-rope');
+        const front = node.querySelector('.profile-cover-front');
+        const owl = node.querySelector('.profile-cover-jump');
+        const motions = owl.getAnimations({ subtree: true });
         for (const motion of motions) motion.pause();
         await Promise.all(motions.map(motion => motion.ready));
-        const stages = [.15, .46, .78].map(phase => {
-            for (const motion of motions) {
-                const { delay, duration } = motion.effect.getTiming();
-                motion.currentTime = delay + duration * (2 + phase);
-            }
-            return elements.flatMap((element, index) => {
-                const style = getComputedStyle(element);
-                return Number(style.opacity) > .9 && parseFloat(style.strokeDashoffset) < 0 ? [index] : [];
-            });
+
+        return [0, .5, .81].map(phase => {
+            for (const motion of motions) motion.currentTime = motion.effect.getTiming().duration * phase;
+            const pivot = owl.getScreenCTM();
+            const middle = new DOMPoint(0, 105.75).matrixTransform(cord.getScreenCTM());
+            return {
+                pivot: pivot.f,
+                ropeHeight: middle.y - pivot.f,
+                returnPass: getComputedStyle(front).opacity
+            };
         });
-        return { tracks, stages };
     });
-    for (const branch of tracks.slice(1, 4)) {
-        expect(branch[0]).toEqual(tracks[0][1]);
-        expect(branch[1]).toEqual(tracks[4][0]);
-    }
-    expect(stages).toEqual([[0], [1, 2, 3], [4]]);
+    expect(above.ropeHeight).toBeLessThan(-95);
+    expect(above.returnPass).toBe('0');
+    expect(below.ropeHeight).toBeGreaterThan(95);
+    expect(above.pivot - below.pivot).toBeCloseTo(32);
+    expect(landing.pivot).toBeCloseTo(above.pivot);
+    expect(landing.returnPass).toBe('1');
+});
+
+test('the new scenes load all their layers and remain still under reduced motion', async ({ page }) => {
+    await openCovers(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(packets.first()).toHaveCSS('animation-name', 'none');
+    const live = page.locator('#profileCoverArt');
+    for (const [id, count] of [['terrazzo', 2], ['contours', 2], ['garden', 1], ['signal', 2]]) {
+        const layers = await live.evaluate(async (node, id) => {
+            node.innerHTML = window.AlmanionProfileCovers.markup(id);
+            const images = [...node.querySelectorAll('image')];
+            await Promise.all(images.map(async layer => {
+                const image = new Image();
+                image.src = layer.getAttribute('href');
+                await image.decode();
+            }));
+            return { count: images.length, animations: node.getAnimations({ subtree: true }).length };
+        }, id);
+        expect(layers).toEqual({ count, animations: 0 });
+    }
 });

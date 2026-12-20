@@ -135,7 +135,7 @@ test('profile tabs share a draft, preview the public identity and remain reachab
     await expect(cover).toBeFocused();
     await expect(page.locator('#profileCovers input')).toHaveCount(12);
     await expect(page.locator('#profileCovers .profile-cover-art')).toHaveCount(11); // "Без рисунка" uses the palette without an illustration.
-    await page.locator('label[title="Сбой сигнала"]').click();
+    await page.locator('label[title="Пингвин-нигилист"]').click();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(page.locator('#profileShowPreview')).toBeInViewport();
     await expect(page.locator('#profileSave')).toBeInViewport();
@@ -301,7 +301,7 @@ test('large covers can be swiped, have independent SVG references and respect re
         expect(result).toEqual({ duplicate: false, unresolved: [], moving: 0 });
         await expect(card).toHaveAttribute('data-cover', 'orbit');
     }
-    await expect(name).toHaveText('Сбой сигнала');
+    await expect(name).toHaveText('Пингвин-нигилист');
     await page.locator('#profileArtChoose').click();
     await expect(card).toHaveAttribute('data-cover', 'signal');
     await page.locator('#profileReset').click();

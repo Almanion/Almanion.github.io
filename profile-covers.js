@@ -1,43 +1,21 @@
 (() => {
     'use strict';
 
+    // Preset keys are part of saved profiles and Firebase rules. Artwork can change in place.
     const entries = Object.freeze({
         orbit: 'Орбиты',
         hills: 'Вершины',
         waves: 'Волны',
         aurora: 'Сияние',
-        contours: 'Изолинии',
-        terrazzo: 'Терраццо',
+        contours: 'Черемша',
+        terrazzo: 'Сова на скакалке',
         ink: 'Тушь',
-        garden: 'Гербарий',
+        garden: 'Очень необычно, зайка',
         eclipse: 'Затмение',
         fireflies: 'Светлячки',
-        signal: 'Сбой сигнала',
+        signal: 'Пингвин-нигилист',
         plain: 'Без рисунка'
     });
-
-    function contourLines(cx, cy, count, phase) {
-        const lines = [];
-        for (let layer = 0; layer < count; layer++) {
-            const scale = 13 + layer * 13;
-            const points = [];
-            for (let step = 0; step < 48; step++) {
-                const angle = step * Math.PI / 24;
-                const radius = scale * (1 + .17 * Math.sin(angle * 3 + phase) + .09 * Math.cos(5 * angle - phase));
-                const x = cx + Math.cos(angle) * radius * 1.38 + Math.sin(angle) * radius * .4;
-                const y = cy + Math.sin(angle) * radius * .76;
-                points.push([Math.round(x), Math.round(y)]);
-            }
-            const commands = points.map(([x, y], index) => {
-                const [nextX, nextY] = points[(index + 1) % points.length];
-                return `Q${x} ${y} ${(x + nextX) / 2} ${(y + nextY) / 2}`;
-            });
-            const [lastX, lastY] = points.at(-1);
-            commands.unshift(`M${(points[0][0] + lastX) / 2} ${(points[0][1] + lastY) / 2}`);
-            lines.push(`<path d="${commands.join(' ')}Z" opacity="${layer % 4 === 0 ? .7 : .34}"/>`);
-        }
-        return lines.join('');
-    }
 
     const lights = [
         [149, 139, 2.3, 18, -22, 6, -4], [221, 96, 2, -24, -19, 8, -7],
@@ -64,9 +42,6 @@
     const fireflies = lights.map(light => firefly(light)).join('');
     // Mirror only the four lanterns nearest the water, with the same phase and a shorter vertical path.
     const reflections = lights.filter(([, y]) => y >= 150).map(light => firefly(light, true)).join('');
-
-    const signalTrace = 'M-14 128H50l20-8 15 18 13-29 18 41 19-75 20 94 22-130 22 136 20-73 20 31 23-15 27 13 24-24 22 39 19-67 19 87 23-113 23 126 23-96 23 53 21-18 23 8 25-14 23 15 20-54 17 68 21-66 18 70 21-38 19 17 19-9h61';
-    const riverRoute = 'M-12 202c65 22 107-55 163-15s93 46 135 9c43-38 74 7 110-10s57-62 123-63 85-72 214-43';
 
     function orbitLane({ rx, ry, opacity, color = '', period, phase, radius }) {
         const ellipse = `<ellipse cx="0" cy="0" rx="${rx}" ry="${ry}" fill="none" stroke="#d7c7fe" opacity="${opacity}"/>`;
@@ -330,113 +305,55 @@
             </g>`,
         contours: `
             <defs>
-                <linearGradient id="@chart" x2="1" y2="1">
-                    <stop stop-color="#0c2234"/><stop offset=".58" stop-color="#17454a"/><stop offset="1" stop-color="#142c44"/>
-                </linearGradient>
-                <linearGradient id="@terrain" x1=".16" y1="0" x2=".88" y2="1">
-                    <stop stop-color="#39766c"/><stop offset="1" stop-color="#1e4b53"/>
-                </linearGradient>
-                <path id="@trek" d="M72 153q14-21 52-20t70-2c39-2 66-54 98-44s19 21 63 14c52-6 53-40 105-34s64-21 129-26"/>
-                <path id="@ridge" d="M-182 34c-12-25 15-52 47-62 28-9 42-1 64-21
-                    20-18 40-34 68-29 24 4 38 24 58 25 24 2 52-4 79 9 30 15 47 35 45 54
-                    -4 31-44 38-81 38-24 0-49 0-71 17-21 16-52 18-77 7-22-9-33-17-60-14
-                    -30 2-61 0-72-24Z"/>
+                <image id="@hare" href="images/profile-covers/cheremsha.webp" width="627" height="627"/>
+                <clipPath id="@ear-left"><path d="M90 0H212V180H90Z"/></clipPath>
+                <clipPath id="@ear-right"><path d="M222 0H350V166H222Z"/></clipPath>
+                <clipPath id="@mane"><path d="M0 0H89V153L149 151 172 158 187 154 201 163 203 107H230L230 155 246 145 259 144 270 138 283 142 349 124V0H627V627H0Z"/></clipPath>
+                <g id="@seed" stroke-linecap="round">
+                    <path stroke="#fffde0" fill="none" stroke-width="1.15" d="M0 0l-7-2m7 2-5-5m5 5-2-7m2 7 2-7m-2 7 5-5M0 0l7-2M0 0q1 7-6 13"/>
+                    <path stroke="#865023" stroke-width="1.6" d="M-6 13l-2 2"/>
+                </g>
             </defs>
-            <rect width="720" height="240" fill="url(#@chart)"/>
-            <path d="M40 0v240M120 0v240M200 0v240M280 0v240M360 0v240M440 0v240M520 0v240M600 0v240M680 0v240
-                M0 32h720M0 92h720M0 152h720M0 212h720" fill="none" stroke="#a4c8be" stroke-opacity=".10"/>
-            <g fill="none" stroke="#9dbcb0" stroke-width="1" opacity=".51">
-                ${contourLines(225, 85, 9, .95)}
-                ${contourLines(554, 192, 10, 2.5)}
-            </g>
-            <g fill="none" stroke-linecap="round">
-                <path d="${riverRoute}" stroke="#041729" stroke-width="12" opacity=".58"/>
-                <path d="${riverRoute}" stroke="#3498a8" stroke-width="5.6" opacity=".94"/>
-                <path d="${riverRoute}" stroke="#91e4df" stroke-width="1.6"/>
-                <path d="${riverRoute}" class="profile-cover-flow" pathLength="100" stroke="#ddffef" stroke-width="3.1" style="--cover-time:12s;--cover-delay:-5s"/>
-            </g>
-            <g transform="translate(355 101) rotate(-14)" stroke="#9bcab4" stroke-width="1.5">
-                <use href="#@ridge" fill="url(#@terrain)"/>
-                <use href="#@ridge" transform="translate(-2 -1) scale(.84)" fill="#256563" stroke="#82b8a5"/>
-                <use href="#@ridge" transform="translate(2 2) rotate(2) scale(.68)" fill="#377e6d" stroke="#9bcab4"/>
-                <use href="#@ridge" transform="translate(7 2) rotate(-4) scale(.52)" fill="#4b9276" stroke="#a9d2b6" stroke-width="2.3"/>
-                <use href="#@ridge" transform="translate(4 -1) rotate(-5) scale(.37)" fill="#6ca67e" stroke="#b3dabb" stroke-width="3.1"/>
-                <use href="#@ridge" transform="rotate(5) scale(.22)" fill="#a3c589" stroke="#ddedc5" stroke-width="4.6"/>
-                <g fill="none" stroke="#e5ffd0" stroke-width="3.2">
-                    <use href="#@ridge" class="profile-cover-contour-pulse" transform="rotate(5) scale(.22)" stroke-width="9" style="--cover-delay:-3s"/>
-                    <use href="#@ridge" class="profile-cover-contour-pulse" transform="translate(4 -1) rotate(-5) scale(.37)" stroke-width="6" style="--cover-delay:-2.45s"/>
-                    <use href="#@ridge" class="profile-cover-contour-pulse" transform="translate(7 2) rotate(-4) scale(.52)" stroke-width="4.5" style="--cover-delay:-1.9s"/>
-                    <use href="#@ridge" class="profile-cover-contour-pulse" transform="translate(2 2) rotate(2) scale(.68)" style="--cover-delay:-1.35s"/>
-                    <use href="#@ridge" class="profile-cover-contour-pulse" transform="translate(-2 -1) scale(.84)" style="--cover-delay:-.8s"/>
-                    <use href="#@ridge" class="profile-cover-contour-pulse" style="--cover-delay:-.25s"/>
+            <image href="images/profile-covers/cheremsha-field.webp" width="720" height="240"/>
+            <ellipse cx="371" cy="210" rx="98" ry="7" fill="#6a4e19" opacity=".28"/>
+            <ellipse cx="360" cy="211" rx="68" ry="4" fill="#573e1e" opacity=".5"/>
+            <g transform="translate(268 9) scale(.343)">
+                <g class="profile-cover-ear" style="transform-origin:181px 163px">
+                    <use href="#@hare" clip-path="url(#@ear-left)"/>
                 </g>
-
-            </g>
-            <g transform="translate(529 205) rotate(157) scale(.43)" fill="#288080" stroke="#94c6ae" stroke-width="3">
-                <use href="#@ridge" fill="#24575c"/>
-                <use href="#@ridge" transform="scale(.74)" fill="#2b6667"/>
-                <use href="#@ridge" transform="scale(.51)" fill="#458879" stroke-width="4.4"/>
-                <use href="#@ridge" transform="scale(.28)" fill="#6aa088" stroke-width="6.4"/>
-            </g>
-            <g stroke="#c3e3cb" fill="none" opacity=".78" transform="translate(74 57) rotate(16)">
-                <circle r="26" stroke-dasharray="1.5 5.3"/><circle r="20"/>
-                <path d="M0-33V33M-33 0H33"/>
-                <path fill="#f7cf8e" stroke="none" d="M0-25 6 5 0 2-6 5Z"/>
-                <path fill="#c3e3cb" stroke="none" d="M0 25 6 6 0 3-6 6Z"/>
-            </g>
-            <use href="#@trek"
-                fill="none" stroke="#142c36" opacity=".4" stroke-width="6.5"/>
-            <g fill="none" stroke="#ffe0a2" stroke-linecap="round">
-                <use href="#@trek" stroke-dasharray="4 7" stroke-width="2.8"/>
-                <g fill="#183841" stroke-width="2">
-                    <circle cx="72" cy="153" r="6.2"/><circle cx="194" cy="131" r="4.3"/>
-                    <circle cx="460" cy="67" r="4.3"/><circle cx="589" cy="41" r="6.2"/>
-                    <path d="m344 108 11-19 11 19Z" fill="#1e3d3f" stroke="#fff1c1" stroke-width="3"/>
+                <g class="profile-cover-ear" style="transform-origin:252px 152px;--cover-delay:-.22s;--ear-angle:7deg">
+                    <use href="#@hare" clip-path="url(#@ear-right)"/>
                 </g>
+                <use href="#@hare" clip-path="url(#@mane)"/>
             </g>
-            <path d="M680 169v19m-9-9h18M601 140v18m-9-9h18M243 30v14m-7-7h14" fill="none" stroke="#e6d8ab" opacity=".56"/>`,
+            <g class="profile-cover-seeds">
+                <use href="#@seed" transform="translate(82 137) rotate(23)"/>
+                <use href="#@seed" transform="translate(452 80) rotate(-19) scale(.65)"/>
+                <use href="#@seed" transform="translate(220 46) rotate(40) scale(.56)"/>
+            </g>
+            <g class="profile-cover-seeds" style="--cover-delay:-6.3s">
+                <use href="#@seed" transform="translate(490 154) rotate(35) scale(.72)"/>
+                <use href="#@seed" transform="translate(161 104) rotate(-20) scale(.8)"/>
+                <use href="#@seed" transform="translate(21 191) rotate(40) scale(1.3)"/>
+            </g>`,
         terrazzo: `
             <defs>
-                <linearGradient id="@brass" x1="0" x2=".95" y1="0" y2=".2">
-                    <stop stop-color="#b67326"/><stop offset=".46" stop-color="#ffe4a0"/>
-                    <stop offset=".75" stop-color="#e29b3b"/><stop offset="1" stop-color="#93572d"/>
-                </linearGradient>
-                <path id="@chip-glint" d="M0-10Q1-1 8 0 1 1 0 10-1 1-8 0-1-1 0-10Z"/>
-                <path id="@veins" d="M112 111c10-13 20-17 35-20 17-3 20-16 33-27
-                    M402 90c13-14 12-31 29-40 12-7 25-8 34-21 6-9 7-16 16-24
-                    M339 180c13-3 23-4 34-11 18-11 18-25 59-28
-                    M552 61c-11 4-27 12-29 24-4 12 11 15 27 15 9 0 18 2 27 7
-                    M31 215c12-18 31-21 40-33 10-12 4-23 17-36
-                    M456 199c16-4 36-13 44-20 7-6 12-11 20-15"/>
-                <mask id="@polished-stone" maskUnits="userSpaceOnUse" x="0" y="0" width="720" height="240">
-                    <rect width="720" height="240" fill="white" opacity=".17"/>
-                    <use href="#@veins" stroke="white" stroke-width="11" stroke-linecap="round" fill="none" opacity=".37"/>
-                    <use href="#@veins" stroke="white" stroke-width="3.3" stroke-linecap="round" fill="none"/>
-                </mask>
-                <linearGradient id="@passing-light" gradientUnits="userSpaceOnUse" x1="-222" y1="128" x2="-44" y2="186">
-                    <stop stop-color="#ffe8bb" stop-opacity="0"/>
-                    <stop offset=".43" stop-color="#fff0cf" stop-opacity=".52"/>
-                    <stop offset=".57" stop-color="#fffdfa" stop-opacity=".92"/>
-                    <stop offset="1" stop-color="#fbe4b7" stop-opacity="0"/>
-                </linearGradient>
+                <path id="@rope" d="M-92 0C-109 141 109 141 92 0" fill="none" stroke-linecap="round"/>
+                <g id="@cord"><use href="#@rope" stroke="#521436" stroke-width="6"/><use href="#@rope" stroke="#ff478a" stroke-width="3.5"/></g>
+                <path id="@star" d="M0-10Q1-1 9 0 1 1 0 10-1 1-9 0-1-1 0-10" fill="#fff9c6"/>
             </defs>
-            <rect width="720" height="240" fill="#f0d6ad"/>
-            <image href="images/profile-covers/terrazzo-cel.webp" width="720" height="240"/>
-            <g fill="url(#@brass)" stroke="#ffe0a2" stroke-width=".75">
-                <path d="m87 34 8-7 12 3-10 6-7 2Z"/><path d="m186 144 15-12-2 14-13 7Z"/>
-                <path d="m316 79 15-9 5 7-16 7Z"/><path d="m240 207 8-8 6 7-11 5Z"/>
-                <path d="m497 157 20-8-7 9-14 3Z"/><path d="m656 46 8-8 6 8-9 6Z"/>
-                <path d="m383 219 8-7 11 2-9 8Z"/><path d="m594 108 7 3 2 7-14-2Z"/>
+            <image href="images/profile-covers/owl-moon.webp" width="720" height="240"/>
+            <g class="profile-cover-shimmer" style="--cover-time:2.1s;--cover-floor:.05">
+                <use href="#@star" x="242" y="19"/><use href="#@star" x="504" y="72"/>
+                <use href="#@star" transform="translate(179 123) scale(.7)"/>
             </g>
-            <use href="#@veins" stroke="#fff4cc" stroke-width="1.45" stroke-linecap="round" fill="none" opacity=".72"/>
-            <g mask="url(#@polished-stone)">
-                <path class="profile-cover-lustre" d="M-290 242-146-2H-4L-148 242Z" fill="url(#@passing-light)"
-                    style="--cover-time:14s;--cover-delay:-5s"/>
-            </g>
-            <g fill="#fffef0">
-                <use class="profile-cover-facet" href="#@chip-glint" x="146" y="91" style="--cover-delay:-1.55s"/>
-                <use class="profile-cover-facet" href="#@chip-glint" x="423" y="56" style="--cover-delay:1.55s"/>
-                <use class="profile-cover-facet" href="#@chip-glint" x="565" y="102" style="--cover-delay:3.2s"/>
+            <ellipse class="profile-cover-shadow" cx="360" cy="213" rx="58" ry="7" fill="#43165d"/>
+            <g transform="translate(360 135)">
+                <g class="profile-cover-jump">
+                    <g class="profile-cover-rope"><use href="#@cord"/></g>
+                    <image href="images/profile-covers/owl.webp" x="-103" y="-101" width="202" height="202"/>
+                    <g class="profile-cover-rope profile-cover-front"><use href="#@cord"/></g>
+                </g>
             </g>`,
         ink: `
             <defs>
@@ -499,131 +416,47 @@
             <path fill="#432b42" opacity=".86" d="M158 92q-10 0 1-8 8-2 5 4ZM305 34q-3-6 12-10 3 3-12 10Zm111 163q-1-3 6-5 8 1 0 4Zm186-27q-1-10 15-12-10 15-15 12Z"/>`,
         garden: `
             <defs>
-                <linearGradient id="@botanic-paper" x2=".9" y2="1">
-                    <stop stop-color="#112837"/><stop offset=".55" stop-color="#255451"/><stop offset="1" stop-color="#19373d"/>
-                </linearGradient>
-                <radialGradient id="@botanic-light">
-                    <stop stop-color="#91a47b" stop-opacity=".28"/><stop offset="1" stop-color="#91a47b" stop-opacity="0"/>
+                <radialGradient id="@halo">
+                    <stop stop-color="#fffdd5" stop-opacity=".85"/>
+                    <stop offset="1" stop-color="#ffe8ff" stop-opacity="0"/>
                 </radialGradient>
-                <g id="@rounded-leaf">
-                    <path d="M0 0c-18-6-28-20-25-34 3-16 17-22 26-18 16 0 26 12 24 26C23-11 13-3 0 0Z"/>
-                    <path d="M0 0c10-6 19-12 21-25 2-9-4-17-12-21 4 12 0 28-9 46Z" fill="#3e7471" opacity=".46"/>
-                    <path d="M0-2c1-17 3-27 2-41m0 20-12-9M2-18l11-12" fill="none" stroke="#edf0c4" stroke-opacity=".61" stroke-width="1.25" stroke-linecap="round"/>
+                <radialGradient id="@blush">
+                    <stop stop-color="#ff467b" stop-opacity=".56"/>
+                    <stop offset="1" stop-color="#ff558c" stop-opacity="0"/>
+                </radialGradient>
+                <g id="@spark">
+                    <circle r="19" fill="url(#@halo)"/>
+                    <path fill="#fffef0" d="M0-19C1-2 2-1 16 0 2 1 1 2 0 19-1 2-2 1-16 0-2-1-1-2 0-19Z"/>
                 </g>
-                <g id="@pointed-leaf">
-                    <path d="M0 0c-12-8-16-23-10-35 4-8 12-14 13-25 11 11 16 24 12 36C12-12 8-5 0 0Z"/>
-                    <path d="M0 0c7-14 9-33 3-60 11 11 16 24 12 36C12-12 8-5 0 0Z" fill="#65846e" opacity=".52"/>
-                    <path d="M1-2c5-14 6-28 3-43m2 19 5-9M5-17l-7-10" fill="none" stroke="#e8eabe" stroke-opacity=".68" stroke-width="1.02" stroke-linecap="round"/>
-                </g>
-                <g id="@flower-chip">
-                    <path d="M0 0C-8-1-16-9-13-16c4-5 12-1 14 6-4-11-1-20 5-20 7 4 6 11 2 19 8-9 15-7 17-3 2 6-8 15-25 14Z" fill="#ffb578"/>
-                    <path d="M0 0c5-8 14-9 18-6C15-2 8 1 0 0Z" fill="#d97666"/>
-                    <path d="M2-6 0-12m4 6 3-8m-1 8 6-4" fill="none" stroke="#984d4b" stroke-width="1.1"/>
-                    <circle cx="3" cy="-5" r="2.7" fill="#ffdd8f"/>
-                </g>
-                <g id="@berry">
-                    <circle r="6.5" fill="#e69a72"/><path d="M-5 4Q4 6 6-2 5 9-5 4Z" fill="#bb6650"/>
-                    <circle cx="-2" cy="-2" r="1.6" fill="#ffdfa1"/>
-                </g>
-                <g id="@sprig">
-                    <path d="M0 0q28-47 21-139M19-57l17-29m-16-26-12-19M10-20l24-23" stroke="#d9c996" fill="none" stroke-width="1.8"/>
-                    <path d="M5-11q-15-8-19-34Q7-36 5-11Zm12-38Q-9-67-9-90q24 8 26 41Zm5-49q10-20 27-22-5 19-27 22Zm0-36q-5-17 10-35 7 28-10 35ZM15-32q18-17 42-9-15 17-42 9Z"/>
-                    <path d="M17-49q-18-17-26-41m24 58q18 2 42-9M22-98l27-22" fill="none" stroke="#f8d68b" stroke-width="1.4"/>
-                    <use href="#@berry" x="9" y="-130"/><use href="#@berry" x="36" y="-87"/><use href="#@berry" x="47" y="-80"/>
-                </g>
-                <g id="@twig" fill="none" stroke="#9fbe98" stroke-width="2">
-                    <path d="M0 0C11-50 47-99 114-133"/>
-                    <path d="M27-61Q2-83 26-115q14 29 1 54Zm24-27Q37-123 68-146q8 33-17 58Zm3-2q25-13 47 7-22 8-47-7ZM17-39q24-29 56-18-20 29-56 18Zm68-77q23-26 54-22-12 23-54 22Z"/>
+                <g id="@lid">
+                    <path fill="#ffece6" d="M1250 316Q1292 232 1375 236C1452 229 1478 287 1483 327L1461 402Q1370 398 1327 405L1250 350Z"/>
+                    <path fill="#10103a" d="M1295 345Q1383 391 1469 344Q1400 408 1295 345Z"/>
+                    <path fill="#10103a" d="M1332 361q-19 1-34-4 14 14 48 15Z"/>
                 </g>
             </defs>
-            <rect width="720" height="240" fill="url(#@botanic-paper)"/>
-            <ellipse cx="370" cy="104" rx="275" ry="137" fill="url(#@botanic-light)"/>
-            <g fill="none" stroke="#8eae93" stroke-width="1.15" opacity=".26">
-                <path d="M63 202c63-6 104-52 133-121M89 195c-2-20 3-34 15-45 7 12 4 28-15 45Zm36-16c-2-25 6-42 22-54
-                    8 18 0 36-22 54Zm44-42c-1-17 4-33 20-48 4 15-4 31-20 48Zm-30 34c21 2 37-3 49-14-17-7-35-3-49 14Z
-                    M544 209c55-22 88-64 107-111m-62 86c-4-19 2-35 14-47 7 14 3 31-14 47Zm26-30c2-23 10-42 24-50
-                    3 18-8 39-24 50Zm-14 23c19-1 39-10 49-24-18-2-37 8-49 24Z"/>
-                <circle cx="135" cy="69" r="43"/>
-                <path d="M572 46a37 37 0 0 1 25 49M180 192a52 52 0 0 1-54 14"/>
+            <image href="images/profile-covers/unusual-bunny.webp" width="720" height="240"/>
+            <g class="profile-cover-shimmer" style="--cover-floor:.03;--cover-ceiling:.7;--cover-time:2.9s">
+                <ellipse cx="457" cy="142" rx="33" ry="13" fill="url(#@blush)"/>
+                <ellipse cx="567" cy="142" rx="33" ry="13" fill="url(#@blush)"/>
             </g>
-
-            <g opacity=".34">
-                <use href="#@twig" transform="translate(63 251) rotate(4)"/>
-                <use href="#@twig" transform="translate(659 252) scale(-1 1)"/>
-                <use href="#@twig" transform="translate(348 251) rotate(-23) scale(.71)"/>
+            <g class="profile-cover-twinkle">
+                <use href="#@spark" transform="translate(51 32) scale(1.45)"/>
+                <use href="#@spark" transform="translate(286 205) scale(1.75)"/>
+                <use href="#@spark" transform="translate(655 191) scale(.8)"/>
             </g>
-            <g fill="#739873">
-                <use href="#@sprig" transform="translate(198 259) rotate(-29) scale(1.13)"/>
-                <use href="#@sprig" transform="translate(508 267) rotate(30) scale(-1.06 1.06)"/>
+            <g class="profile-cover-twinkle" style="--cover-delay:-2.1s">
+                <use href="#@spark" transform="translate(32 155) scale(1.2)"/>
+                <use href="#@spark" transform="translate(239 17) scale(1.2)"/>
+                <use href="#@spark" transform="translate(363 169) scale(.74)"/>
+                <use href="#@spark" transform="translate(700 32) scale(1.5)"/>
             </g>
-            <g fill="#538779" opacity=".8">
-                <use href="#@pointed-leaf" transform="translate(9 50) rotate(69) scale(1.25)"/>
-                <use href="#@pointed-leaf" transform="translate(-9 30) rotate(123) scale(1.4)"/>
-                <use href="#@pointed-leaf" transform="translate(711 96) rotate(-35) scale(1.4)"/>
-                <use href="#@pointed-leaf" transform="translate(738 90) rotate(-96) scale(1.38)"/>
+            <g class="profile-cover-catchlight">
+                <use href="#@spark" transform="translate(469 95) scale(.82)"/>
+                <use href="#@spark" transform="translate(554 95) scale(.82)"/>
             </g>
-            <g fill="none" stroke="#b2c6a2" stroke-width="2" stroke-linecap="round">
-                <path d="M298 247c-2-23-6-39-14-55s-13-35-16-50c-4-18-5-35-4-53 0-16 3-30 11-48"/>
-                <path d="M414 247c-4-31 0-52 11-72 14-27 36-53 46-78 6-15 6-26 7-36m-41 94c-4-21-15-43-30-56m44 25c17-9 29-25 32-39m-58 89c-13-14-26-19-42-21"/>
-            </g>
-
-            <g transform="translate(288 201) rotate(-69) scale(.96)" fill="#7fa893">
-                <use href="#@rounded-leaf" class="profile-cover-leaf-open" style="--cover-delay:-8s"/>
-            </g>
-            <g transform="translate(282 187) rotate(66) scale(1.05)" fill="#a9c69c">
-                <use href="#@rounded-leaf" class="profile-cover-leaf-open" style="--cover-delay:-7.5s;--leaf-fold:16deg"/>
-            </g>
-            <g transform="translate(276 169) rotate(-65) scale(1.17)" fill="#9fb18a">
-                <use href="#@rounded-leaf" class="profile-cover-leaf-open" style="--cover-delay:-7s"/>
-            </g>
-            <g transform="translate(268 142) rotate(58) scale(1.16)" fill="#8ab2a0">
-                <use href="#@rounded-leaf" class="profile-cover-leaf-open" style="--cover-delay:-6.5s;--leaf-fold:16deg"/>
-            </g>
-            <g transform="translate(265 122) rotate(-55) scale(1.02)" fill="#a2c59c">
-                <use href="#@rounded-leaf" class="profile-cover-leaf-open" style="--cover-delay:-6s"/>
-            </g>
-            <g transform="translate(264 98) rotate(63) scale(.79)" fill="#b3cda1">
-                <use href="#@rounded-leaf" class="profile-cover-leaf-open" style="--cover-delay:-5.5s;--leaf-fold:16deg"/>
-            </g>
-            <g transform="translate(266 67) rotate(-47) scale(.69)" fill="#83a990">
-                <use href="#@rounded-leaf" class="profile-cover-leaf-open" style="--cover-delay:-5s"/>
-            </g>
-            <g transform="translate(271 51) rotate(17) scale(.69)" fill="#b7cfa4">
-                <use href="#@rounded-leaf" class="profile-cover-leaf-open" style="--cover-delay:-4.5s;--leaf-fold:16deg"/>
-            </g>
-
-            <g transform="translate(419 194) rotate(54)" fill="#bcce9d">
-                <use href="#@pointed-leaf" class="profile-cover-leaf-open" style="--cover-delay:-4s;--leaf-fold:14deg"/>
-            </g>
-            <g transform="translate(424 178) rotate(-74) scale(.83)" fill="#81a987">
-                <use href="#@pointed-leaf" class="profile-cover-leaf-open" style="--cover-delay:-3.45s"/>
-            </g>
-            <g transform="translate(438 154) rotate(68)" fill="#a5c29a">
-                <use href="#@pointed-leaf" class="profile-cover-leaf-open" style="--cover-delay:-2.9s;--leaf-fold:14deg"/>
-            </g>
-            <g transform="translate(460 117) rotate(-40) scale(.78)" fill="#b7cda4">
-                <use href="#@pointed-leaf" class="profile-cover-leaf-open" style="--cover-delay:-2.4s"/>
-            </g>
-            <g transform="translate(478 61) rotate(9) scale(1.22)">
-                <use href="#@flower-chip" class="profile-cover-leaf-open" style="--cover-delay:-1.9s;--leaf-fold:9deg"/>
-            </g>
-            <g transform="translate(407 99) rotate(-24) scale(.99)">
-                <use href="#@flower-chip" class="profile-cover-leaf-open" style="--cover-delay:-1.45s"/>
-            </g>
-            <g transform="translate(483 85) rotate(33) scale(.73)">
-                <use href="#@flower-chip" class="profile-cover-leaf-open" style="--cover-delay:-1s;--leaf-fold:12deg"/>
-            </g>
-            <g transform="translate(383 153) rotate(-53) scale(.57)">
-                <use href="#@flower-chip" class="profile-cover-leaf-open" style="--cover-delay:-.5s"/>
-            </g>
-            <g class="profile-cover-float" style="--cover-time:12s;--cover-dx:8px;--cover-dy:-16px;--cover-delay:-5s">
-                <path fill="#f2bc8c" d="M327 36q-9-18 10-16 0 11-10 16Zm191 11q-2-9 11-12-3 12-11 12Zm-351 6q14 0 14 12-9 0-14-12Z"/>
-                <path fill="#c2dba9" d="M358 163q2-10 17-12-3 10-17 12Z"/>
-            </g>
-            <g fill="#f3ce88" opacity=".88">
-                <circle cx="162" cy="56" r="2.1"/><circle cx="329" cy="56" r="1.65"/><circle cx="350" cy="105" r="1.9"/>
-                <circle cx="557" cy="75" r="2.3"/><circle cx="543" cy="57" r="1.4"/><circle cx="568" cy="177" r="1.7"/>
-                <path d="M347 77q-3-8 2-10 7 4-2 10Zm193 49q-3-7 4-9 5 4-4 9Zm-181 55q-6 1-6-4 6-5 6 4Z"/>
+            <g class="profile-cover-blink" transform="scale(.331492)">
+                <use href="#@lid"/>
+                <use href="#@lid" transform="translate(3092 0) scale(-1 1)"/>
             </g>`,
         fireflies: `
             <defs>
@@ -700,96 +533,29 @@
             ${fireflies}`,
         signal: `
             <defs>
-                <linearGradient id="@signal-night" x2=".92" y2="1">
-                    <stop stop-color="#0a1129"/><stop offset=".59" stop-color="#251e49"/><stop offset="1" stop-color="#0d1733"/>
+                <g id="@tracks" fill="#455994">
+                    <path d="M-4 0q-2-4 0-4l6 1q2 3-6 3Zm-17 9q-2-3 3-4l4 1q1 3-7 3Z"/>
+                </g>
+                <clipPath id="@trail"><path d="M240 191h136v49H240Z"/></clipPath>
+                <linearGradient id="@shadow" x2="1" y2="1">
+                    <stop stop-color="#293571" stop-opacity=".85"/><stop offset="1" stop-color="#737fcc" stop-opacity="0"/>
                 </linearGradient>
-                <radialGradient id="@signal-pool">
-                    <stop stop-color="#675691" stop-opacity=".39"/><stop offset="1" stop-color="#675691" stop-opacity="0"/>
-                </radialGradient>
-                <linearGradient id="@signal-split-ink" x2=".7" y2="1">
-                    <stop stop-color="#7baff1" stop-opacity=".19"/><stop offset=".54" stop-color="#7761ba" stop-opacity=".14"/>
-                    <stop offset="1" stop-color="#c68dea" stop-opacity=".23"/>
-                </linearGradient>
-                <pattern id="@signal-grid" width="36" height="30" patternUnits="userSpaceOnUse">
-                    <path d="M36 0H0v30" fill="none" stroke="#a5a4d9" stroke-opacity=".13"/>
-                    <circle r="1.15" fill="#b0a7df" opacity=".24"/>
-                </pattern>
-                <path id="@signal-in" pathLength="100" d="M-24 120H82l18-12h51l16 12h77"/>
-                <path id="@signal-up" pathLength="100" d="M244 120l32-41h34l36-31h37l27 27h33l33 45"/>
-                <path id="@signal-center" pathLength="100" d="M244 120h39l17-16h27l16 16h31l19-16h31l16 16h36"/>
-                <path id="@signal-down" pathLength="100" d="M244 120l34 40h35l37 33h44l29-25h19l34-48"/>
-                <path id="@signal-out" pathLength="100" d="M476 120h55l18 15h40l22-21h31l17 6h85"/>
-                <clipPath id="@glitch-bands">
-                    <path d="M40 104h65v21H40Zm134 9h130v32H174Zm126-67h124v8H300Zm106 56h108v29H406Zm-59 83h96v23h-96Zm188-58h107v12H535Z"/>
-                </clipPath>
             </defs>
-            <rect width="720" height="240" fill="url(#@signal-night)"/>
-            <ellipse cx="374" cy="122" rx="320" ry="152" fill="url(#@signal-pool)"/>
-            <rect width="720" height="240" fill="url(#@signal-grid)"/>
-
-            <g fill="none" stroke="#a3a0de" stroke-width="1.2" opacity=".36" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M-6 71h91l17-15h77l22 20h31m-238 101h111l26-21h35l22 16h52
-                         M488 66h28l29-21h89l21 16h76m-221 133h31l31-18h52l18 15h89"/>
-                <path d="M269 41h34l21-16h69l22 21h30m-175 150h34l28 22h79l21-15h25"/>
-                <circle cx="232" cy="76" r="3.4"/><circle cx="240" cy="172" r="3.7"/>
-                <circle cx="488" cy="66" r="3.4"/><circle cx="510" cy="194" r="3.7"/>
-            </g>
-            <path d="${signalTrace}" transform="translate(35 9) scale(.28 .25)" fill="none"
-                stroke="#9cc9f0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".27"/>
-            <g fill="#afa1d2" opacity=".45">
-                <path d="M135 196h22v3h-22zm38 0h9v3h-9zm360-153h23v2h-23zm31 0h8v2h-8z
-                    M34 146h11v2H34zm635-54h22v2h-22zM189 212h26v2h-26zm329-6h12v2h-12z"/>
-                <circle cx="126" cy="52" r="1.5"/><circle cx="583" cy="49" r="1.5"/>
-                <circle cx="74" cy="207" r="1.6"/><circle cx="647" cy="79" r="1.2"/>
-            </g>
-
-            <path d="M244 120l32-41h34l36-31h37l27 27h33l33 45-34 48h-19l-29 25h-44l-37-33h-35Z"
-                fill="url(#@signal-split-ink)"/>
-            <path d="M347 49l15-14h33l24 22h-22l-14-8Zm4 143 16 11h44l13-16-28 5Z"
-                fill="#9687d9" opacity=".29"/>
-            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <g clip-path="url(#@glitch-bands)" stroke-width="5.5" opacity=".63">
-                    <g stroke="#fc74b5" transform="translate(7 5)">
-                        <use href="#@signal-in"/><use href="#@signal-up"/><use href="#@signal-out"/>
-                    </g>
-                    <g stroke="#4db9e4" transform="translate(-6 -5)">
-                        <use href="#@signal-in"/><use href="#@signal-down"/><use href="#@signal-out"/>
-                    </g>
-                </g>
-                <g stroke="#14162f" stroke-width="11" opacity=".68">
-                    <use href="#@signal-in"/><use href="#@signal-up"/><use href="#@signal-center"/>
-                    <use href="#@signal-down"/><use href="#@signal-out"/>
-                </g>
-                <g stroke-width="3">
-                    <use href="#@signal-in" stroke="#80b5ff" stroke-width="4.3"/>
-                    <use href="#@signal-up" stroke="#6dbaff"/>
-                    <use href="#@signal-center" stroke="#6cface" stroke-width="3.5"/>
-                    <use href="#@signal-down" stroke="#f78dce"/>
-                    <use href="#@signal-out" stroke="#b9a2ff" stroke-width="4.3"/>
-                </g>
-                <g stroke-width="6">
-                    <use href="#@signal-in" class="profile-cover-signal-packet" stroke="#d9e8ff"
-                        style="--signal-pass:profile-cover-signal-arrive"/>
-                    <g style="--signal-pass:profile-cover-signal-split">
-                        <use href="#@signal-up" class="profile-cover-signal-packet" stroke="#b0d4ff"/>
-                        <use href="#@signal-center" class="profile-cover-signal-packet" stroke="#c0ffe9"/>
-                        <use href="#@signal-down" class="profile-cover-signal-packet" stroke="#f0baed"/>
-                    </g>
-                    <use href="#@signal-out" class="profile-cover-signal-packet" stroke="#e5d9ff"
-                        style="--signal-pass:profile-cover-signal-leave"/>
+            <image href="images/profile-covers/penguin-mountain.webp" width="720" height="240"/>
+            <g clip-path="url(#@trail)" opacity=".57">
+                <g class="profile-cover-tracks">
+                    <use href="#@tracks" x="374" y="184"/><use href="#@tracks" x="363" y="202"/>
+                    <use href="#@tracks" x="352" y="220"/><use href="#@tracks" x="341" y="238"/>
                 </g>
             </g>
-            <g class="profile-cover-interference" opacity=".65">
-                <path fill="#79c9ff" d="M63 87h30v4H63Zm45 6h7v4h-7Zm227-27h22v3h-22Zm78 111h28v5h-28Zm175-30h42v3h-42Zm-539 4h15v3H49Z"/>
-                <path fill="#ff79b1" d="M67 143h19v4H67Zm147-58h8v4h-8Zm125-15h26v3h-26Zm83 111h28v2h-28Zm226-84h21v4h-21Z"/>
+            <path d="M346 189l25 1 122 42-49 2Z" fill="url(#@shadow)"/>
+            <ellipse cx="360" cy="190" rx="19" ry="3" fill="#37487c" opacity=".48"/>
+            <g class="profile-cover-walk">
+                <image href="images/profile-covers/penguin.webp" x="313" y="95" width="100" height="100"/>
             </g>
-            <g fill="#252341" stroke="#a4addd" stroke-width="1.45">
-                <circle cx="244" cy="120" r="6.3"/><circle cx="476" cy="120" r="6.3"/>
-            </g>
-            <g class="profile-cover-shimmer" fill="#cce3f4" opacity=".75"
-                style="--cover-floor:.45;--cover-ceiling:1;--cover-time:4.4s;--cover-delay:-1.2s">
-                <circle cx="244" cy="120" r="2.7"/><circle cx="476" cy="120" r="2.7"/>
-                <path d="M361 82h12v2h-12zm17 0h5v2h-5zm-22 73h8v2h-8zm17 0h15v2h-15z"/>
+            <g stroke="#fff" stroke-linecap="round" fill="none">
+                <path class="profile-cover-wind" d="M78 123l21-2m6 0 4-1m212-42 9-1m107 43 26-3m79 9 17-2M101 172l83-3m259 16 24-1m33-21 77-3" stroke-width="1.5"/>
+                <path class="profile-cover-wind" style="--cover-delay:-2.7s;--cover-time:5.7s" d="M81 93l4-1m51 24 10-1m53 13 6-1m68-65 9-2m53 43 11-2m84 5 9-1m33-44 4-1m71 64 7-1m-392 80 38-1m193-16 50-2m64 14 46-2" stroke-width="2"/>
             </g>`,
         eclipse: `
             <defs>

@@ -24,10 +24,6 @@
 .profile-cover-spray {
     --cover-motion: profile-cover-spray var(--cover-time) linear var(--cover-delay) infinite;
 }
-.profile-cover-facet {
-    opacity: 0;
-    --cover-motion: profile-cover-facet 14s ease-in-out var(--cover-delay) infinite;
-}
 .profile-cover-veil {
     --cover-motion: profile-cover-fold var(--cover-time) ease-in-out var(--cover-delay) infinite alternate;
     transform-box: view-box;
@@ -45,12 +41,6 @@
     --cover-motion: profile-cover-totality var(--eclipse-cycle) ease-in-out var(--eclipse-phase) infinite alternate;
     transform-origin: 0 0;
 }
-.profile-cover-interference {
-    --cover-motion: profile-cover-chroma 10.5s ease-in-out -3.7s infinite;
-}
-.profile-cover-lustre {
-    --cover-motion: profile-cover-lustre var(--cover-time) ease-in-out var(--cover-delay) infinite;
-}
 .profile-cover-orbit-upright { --orbit-direction: -1; }
 .profile-cover-orbit-turn, .profile-cover-orbit-upright {
     --cover-motion: profile-cover-revolve var(--cover-time) linear infinite;
@@ -63,40 +53,83 @@
     stroke-dasharray: 7 93;
     stroke-dashoffset: -16;
 }
-.profile-cover-contour-pulse {
-    --cover-motion: profile-cover-contour-light 7.6s ease-in-out var(--cover-delay) infinite;
-    opacity: .12;
-}
 .profile-cover-ink-spread {
     --cover-motion: profile-cover-ink-wetting 17s ease-in-out var(--cover-delay) infinite;
     stroke-dasharray: 100 100;
     stroke-dashoffset: 100;
     opacity: 0;
 }
-.profile-cover-leaf-open {
-    --cover-motion: profile-cover-leaf-unfurl 11s ease-in-out var(--cover-delay) infinite alternate;
-    transform-box: view-box;
+
+/* Черемша */
+.profile-cover-ear {
+    --cover-motion: profile-cover-twitch 5s ease-in-out var(--cover-delay, 0s) infinite;
+}
+.profile-cover-seeds {
+    --cover-motion: profile-cover-seeds 12s ease-in-out var(--cover-delay, 0s) infinite;
+}
+
+/* Сова на скакалке. Both passes of the cord pivot around the wing tips. */
+.profile-cover-art[data-art="terrazzo"] { --skip: 1.65s; }
+.profile-cover-shadow {
+    --cover-motion: profile-cover-shadow var(--skip) ease-in-out infinite;
+    transform-origin: 360px 213px;
+    opacity: .24;
+}
+.profile-cover-jump {
+    --cover-motion: profile-cover-jump var(--skip) linear infinite;
+    transform: translateY(-32px);
+}
+.profile-cover-rope {
+    --cover-motion: profile-cover-rope var(--skip) linear infinite;
     transform-origin: 0 0;
 }
-.profile-cover-signal-packet {
-    --cover-motion: var(--signal-pass) 10.5s linear -3.7s infinite;
-    stroke-dasharray: 12 114;
-    stroke-dashoffset: 12;
+.profile-cover-front {
+    --cover-motion: profile-cover-rope var(--skip) linear infinite, profile-cover-pass var(--skip) step-end infinite;
     opacity: 0;
+}
+
+/* Очень необычно, зайка */
+.profile-cover-twinkle {
+    --cover-motion: profile-cover-twinkle 4.7s ease-in-out var(--cover-delay, 0s) infinite;
+    opacity: 0;
+}
+.profile-cover-catchlight {
+    --cover-motion: profile-cover-catchlight 6s ease-in-out infinite;
+    opacity: 0;
+}
+.profile-cover-blink {
+    --cover-motion: profile-cover-blink 6s step-end infinite;
+    opacity: 0;
+}
+
+/* Пингвин-нигилист */
+.profile-cover-art[data-art="signal"] { --stride: 1.65s; }
+.profile-cover-walk {
+    --cover-motion: profile-cover-walk var(--stride) ease-in-out infinite;
+    transform-origin: 360px 190px;
+}
+.profile-cover-tracks {
+    --cover-motion: profile-cover-tracks var(--stride) linear infinite;
+}
+.profile-cover-wind {
+    --cover-motion: profile-cover-wind var(--cover-time, 4s) ease-out var(--cover-delay, 0s) infinite;
+    opacity: .52;
 }
 
 /* Only the active cover animates. Medium motion keeps brightness changes. */
 @media (prefers-reduced-motion: no-preference) {
     html:not([data-page-motion="off"]) .profile-page
         :is(#profileCoverArt, [data-profile-cover-live]):not([hidden]) > .profile-cover-art:not([hidden])
-        :is(.profile-cover-shimmer, .profile-cover-contour-pulse),
+        .profile-cover-shimmer,
     html:not([data-page-motion="off"], [data-page-motion="medium"]) .profile-page
         :is(#profileCoverArt, [data-profile-cover-live]):not([hidden]) > .profile-cover-art:not([hidden])
         :is(.profile-cover-float, .profile-cover-firefly, .profile-cover-orbit-turn, .profile-cover-orbit-upright, .profile-cover-flow,
-            .profile-cover-signal-packet, .profile-cover-swell, .profile-cover-spray, .profile-cover-facet,
-            .profile-cover-veil, .profile-cover-ink-spread, .profile-cover-leaf-open,
-            .profile-cover-lustre, .profile-cover-interference, .profile-cover-eclipse-corona,
-            .profile-cover-eclipse-moon, .profile-cover-diamond) {
+            .profile-cover-swell, .profile-cover-spray, .profile-cover-veil, .profile-cover-ink-spread,
+            .profile-cover-eclipse-corona, .profile-cover-eclipse-moon, .profile-cover-diamond,
+            .profile-cover-ear, .profile-cover-seeds,
+            .profile-cover-shadow, .profile-cover-jump, .profile-cover-rope,
+            .profile-cover-twinkle, .profile-cover-catchlight, .profile-cover-blink,
+            .profile-cover-walk, .profile-cover-tracks, .profile-cover-wind) {
         animation: var(--cover-motion);
         animation-play-state: var(--cover-play-state, running);
     }
@@ -131,10 +164,6 @@
     56% { opacity: .64; transform: translate(16px, 0); }
     73%, 100% { opacity: 0; transform: translate(23px, 17px); }
 }
-@keyframes profile-cover-facet {
-    0%, 9%, 100% { opacity: 0; }
-    4% { opacity: 1; }
-}
 @keyframes profile-cover-fold {
     to { transform: translate(var(--cover-dx), var(--cover-dy)) skewX(var(--cover-skew)); }
 }
@@ -152,15 +181,6 @@
     0%, 32%, 68%, 100% { opacity: 0; transform: scale(.3); }
     45%, 55% { opacity: 1; transform: scale(1); }
 }
-@keyframes profile-cover-chroma {
-    0%, 22%, 72%, 100% { opacity: .14; transform: translateX(0); }
-    34% { opacity: .82; transform: translateX(12px); }
-    51% { opacity: .46; transform: translateX(-8px); }
-    61% { opacity: .85; transform: translateX(5px); }
-}
-@keyframes profile-cover-lustre {
-    86%, 100% { transform: translateX(1014px); }
-}
 @keyframes profile-cover-revolve {
     /* WebKit can fold matching endpoints of a full turn into a stationary transform. */
     25% { transform: rotate(calc((var(--orbit-start) + .25turn) * var(--orbit-direction, 1))); }
@@ -171,36 +191,66 @@
 @keyframes profile-cover-current {
     to { stroke-dashoffset: -116; }
 }
-@keyframes profile-cover-contour-light {
-    0%, 36%, 100% { opacity: .08; }
-    13% { opacity: .93; }
-    23% { opacity: .35; }
-}
 @keyframes profile-cover-ink-wetting {
     from { stroke-dashoffset: 100; opacity: .1; }
     62%, 74% { stroke-dashoffset: 0; opacity: .84; }
     to { stroke-dashoffset: 0; opacity: 0; }
 }
-@keyframes profile-cover-leaf-unfurl {
-    from { transform: rotate(var(--leaf-fold, -13deg)) scaleX(.7); }
-    to { transform: rotate(0deg) scaleX(1); }
+
+@keyframes profile-cover-twitch {
+    0%, 29%, 41%, 100% { transform: rotate(0); }
+    34% { transform: rotate(var(--ear-angle, -7deg)); }
+    38% { transform: rotate(1deg); }
 }
-/* Each packet overlaps the next at its junction, then clears the track before restarting. */
-@keyframes profile-cover-signal-arrive {
-    from { opacity: 0; stroke-dashoffset: 12; }
-    3% { opacity: 1; }
-    31% { opacity: 1; stroke-dashoffset: -100; }
-    34%, to { opacity: 0; stroke-dashoffset: -112; }
+@keyframes profile-cover-seeds {
+    from { opacity: 0; transform: translate(-46px, 33px); }
+    21% { opacity: 1; transform: translate(-10px, -7px); }
+    55% { opacity: 1; transform: translate(51px, 8px); }
+    to { opacity: 0; transform: translate(115px, -47px); }
 }
-@keyframes profile-cover-signal-split {
-    0%, 28% { opacity: 0; stroke-dashoffset: 12; }
-    32% { opacity: 1; }
-    64% { opacity: 1; stroke-dashoffset: -100; }
-    67%, to { opacity: 0; stroke-dashoffset: -112; }
+@keyframes profile-cover-shadow {
+    0%, 22%, 78%, 100% { transform: scaleX(1); opacity: .42; }
+    50% { transform: scaleX(.68); opacity: .2; }
 }
-@keyframes profile-cover-signal-leave {
-    0%, 61% { opacity: 0; stroke-dashoffset: 12; }
-    65% { opacity: 1; }
-    95% { opacity: 1; stroke-dashoffset: -100; }
-    98%, to { opacity: 0; stroke-dashoffset: -112; }
+@keyframes profile-cover-jump {
+    0%, 22% { transform: translateY(0); animation-timing-function: ease-out; }
+    50% { transform: translateY(-32px); animation-timing-function: ease-in; }
+    78%, 100% { transform: translateY(0); }
+}
+@keyframes profile-cover-rope {
+    0%, 100% { transform: scaleY(-1); animation-timing-function: ease-in; }
+    25%, 75% { transform: scaleY(0); animation-timing-function: ease-out; }
+    50% { transform: scaleY(1); animation-timing-function: ease-in; }
+}
+@keyframes profile-cover-pass {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 1; }
+}
+@keyframes profile-cover-twinkle {
+    0%, 62%, 100% { opacity: 0; }
+    24% { opacity: .94; }
+    37% { opacity: .38; }
+    46% { opacity: .7; }
+}
+@keyframes profile-cover-catchlight {
+    0%, 17%, 34%, 100% { opacity: 0; }
+    26% { opacity: .95; }
+}
+@keyframes profile-cover-blink {
+    0%, 64%, 100% { opacity: 0; }
+    61.5% { opacity: 1; }
+}
+@keyframes profile-cover-walk {
+    0%, 50%, 100% { transform: translate(0, 0) rotate(0); }
+    25% { transform: translate(-3px, -2px) rotate(-5deg); }
+    75% { transform: translate(3px, -2px) rotate(5deg); }
+}
+@keyframes profile-cover-tracks {
+    from { transform: translate(0, 0); }
+    to { transform: translate(-11px, 18px); }
+}
+@keyframes profile-cover-wind {
+    from { opacity: 0; transform: translate(-50px, 6px); }
+    34% { opacity: .7; }
+    to { opacity: 0; transform: translate(110px, -5px); }
 }
