@@ -12,13 +12,21 @@
 .profile-cover-float {
     --cover-motion: profile-cover-drift var(--cover-time, 10s) ease-in-out var(--cover-delay, 0s) infinite alternate;
 }
+.profile-cover-firefly {
+    --cover-motion: profile-cover-firefly var(--cover-time) ease-in-out var(--cover-delay) infinite alternate;
+}
 .profile-cover-shimmer {
     --cover-motion: profile-cover-glow var(--cover-time, 6s) ease-in-out var(--cover-delay, 0s) infinite alternate;
 }
 .profile-cover-swell {
     --cover-motion: profile-cover-swell var(--cover-time) ease-in-out var(--cover-delay) infinite alternate;
-    transform-box: view-box;
-    transform-origin: center;
+}
+.profile-cover-spray {
+    --cover-motion: profile-cover-spray var(--cover-time) linear var(--cover-delay) infinite;
+}
+.profile-cover-facet {
+    opacity: 0;
+    --cover-motion: profile-cover-facet 14s ease-in-out var(--cover-delay) infinite;
 }
 .profile-cover-veil {
     --cover-motion: profile-cover-fold var(--cover-time) ease-in-out var(--cover-delay) infinite alternate;
@@ -32,6 +40,13 @@
 }
 .profile-cover-eclipse-moon {
     --cover-motion: profile-cover-eclipse-pass var(--eclipse-cycle) ease-in-out var(--eclipse-phase) infinite alternate;
+}
+.profile-cover-diamond {
+    --cover-motion: profile-cover-totality var(--eclipse-cycle) ease-in-out var(--eclipse-phase) infinite alternate;
+    transform-origin: 0 0;
+}
+.profile-cover-interference {
+    --cover-motion: profile-cover-chroma 10.5s ease-in-out -3.7s infinite;
 }
 .profile-cover-lustre {
     --cover-motion: profile-cover-lustre var(--cover-time) ease-in-out var(--cover-delay) infinite;
@@ -77,9 +92,11 @@
         :is(.profile-cover-shimmer, .profile-cover-contour-pulse),
     html:not([data-page-motion="off"], [data-page-motion="medium"]) .profile-page
         :is(#profileCoverArt, [data-profile-cover-live]):not([hidden]) > .profile-cover-art:not([hidden])
-        :is(.profile-cover-float, .profile-cover-orbit-turn, .profile-cover-orbit-upright, .profile-cover-flow,
-            .profile-cover-signal-packet, .profile-cover-swell, .profile-cover-veil, .profile-cover-ink-spread, .profile-cover-leaf-open,
-            .profile-cover-lustre, .profile-cover-eclipse-corona, .profile-cover-eclipse-moon) {
+        :is(.profile-cover-float, .profile-cover-firefly, .profile-cover-orbit-turn, .profile-cover-orbit-upright, .profile-cover-flow,
+            .profile-cover-signal-packet, .profile-cover-swell, .profile-cover-spray, .profile-cover-facet,
+            .profile-cover-veil, .profile-cover-ink-spread, .profile-cover-leaf-open,
+            .profile-cover-lustre, .profile-cover-interference, .profile-cover-eclipse-corona,
+            .profile-cover-eclipse-moon, .profile-cover-diamond) {
         animation: var(--cover-motion);
         animation-play-state: var(--cover-play-state, running);
     }
@@ -92,13 +109,31 @@
     from { transform: translate(0, 0); }
     to { transform: translate(var(--cover-dx, 0px), var(--cover-dy, 0px)); }
 }
+@keyframes profile-cover-firefly {
+    36% { transform: translate(calc(var(--cover-dx) * .66), calc(var(--cover-dy) * .2)); }
+    68% { transform: translate(calc(var(--cover-dx) * .45), calc(var(--cover-dy) * .87)); }
+    to { transform: translate(var(--cover-dx), var(--cover-dy)); }
+}
 @keyframes profile-cover-glow {
     from { opacity: var(--cover-floor, .36); }
     to { opacity: var(--cover-ceiling, 1); }
 }
 @keyframes profile-cover-swell {
-    from { transform: scale(1.025); }
-    to { transform: translate(5px, -2px) scale(1.066); }
+    from { transform: translate(-15px, 5px); }
+    to { transform: translate(17px, -4px); }
+}
+@keyframes profile-cover-spray {
+    0% { opacity: 0; transform: translate(-8px, 11px); }
+    12% { opacity: .7; transform: translate(-3px, 0); }
+    24% { opacity: .9; transform: translate(2px, -7px); }
+    34% { transform: translate(6px, -9px); }
+    44% { transform: translate(11px, -7px); }
+    56% { opacity: .64; transform: translate(16px, 0); }
+    73%, 100% { opacity: 0; transform: translate(23px, 17px); }
+}
+@keyframes profile-cover-facet {
+    0%, 9%, 100% { opacity: 0; }
+    4% { opacity: 1; }
 }
 @keyframes profile-cover-fold {
     to { transform: translate(var(--cover-dx), var(--cover-dy)) skewX(var(--cover-skew)); }
@@ -112,6 +147,16 @@
     from { transform: translate(-18px, 6px); }
     44%, 56% { transform: translate(0, 0); }
     to { transform: translate(18px, -6px); }
+}
+@keyframes profile-cover-totality {
+    0%, 32%, 68%, 100% { opacity: 0; transform: scale(.3); }
+    45%, 55% { opacity: 1; transform: scale(1); }
+}
+@keyframes profile-cover-chroma {
+    0%, 22%, 72%, 100% { opacity: .14; transform: translateX(0); }
+    34% { opacity: .82; transform: translateX(12px); }
+    51% { opacity: .46; transform: translateX(-8px); }
+    61% { opacity: .85; transform: translateX(5px); }
 }
 @keyframes profile-cover-lustre {
     86%, 100% { transform: translateX(1014px); }

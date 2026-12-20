@@ -11,14 +11,14 @@
     <link rel="icon" href="favicons/favicon.svg?v=20261214-stories" type="image/svg+xml">
     <script defer src="favicon-theme.js?v=20261214-stories"></script>
     <link rel="stylesheet" href="styles/page-transitions.css">
-    <link rel="stylesheet" href="styles/site/index.css?v=20261125-profile">
+    <link rel="stylesheet" href="styles/site/index.css?v=20261220-1">
     <link rel="stylesheet" href="styles/tokens.css">
     <link rel="stylesheet" href="styles/buttons.css">
     <link rel="stylesheet" href="style-new.css?v=20260929-2">
     <link rel="stylesheet" href="styles/typography.css">
-    <link rel="stylesheet" href="styles/profile-covers.css?v=20261127-5">
-    <link rel="stylesheet" href="styles/profile.css?v=20261219-1">
-    <link rel="stylesheet" href="styles/profile-motion.css?v=20261126-3" data-profile-motion>
+    <link rel="stylesheet" href="styles/profile-covers.css?v=20261220-1">
+    <link rel="stylesheet" href="styles/profile.css?v=20261220-1">
+    <link rel="stylesheet" href="styles/profile-motion.css?v=20261220-1" data-profile-motion>
     <link rel="stylesheet" href="styles/profile-crop.css?v=20261126-2">
 </head>
 <body class="profile-page" data-no-math>
@@ -127,7 +127,12 @@
                     </section>
                     <section class="profile-section" id="profileAvatarPanel" role="tabpanel" aria-labelledby="profileAvatarTab" hidden>
                         <div class="profile-panel-heading">
-                            <h2 id="profileAvatarTitle">Аватар</h2>
+                            <div class="profile-panel-title">
+                                <h2 id="profileAvatarTitle">Аватар</h2>
+                                <button type="button" class="profile-art-icon" data-open-art="avatar" aria-haspopup="dialog" aria-label="Посмотреть аватар крупнее" title="Посмотреть крупнее" hidden>
+                                    <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg>
+                                </button>
+                            </div>
                             <div class="profile-image-actions" data-image-kind="avatar">
                                 <input type="file" id="profileAvatarFile" accept="image/*,.heic,.heif" aria-label="Выбрать фото для аватара" hidden>
                                 <button type="button" class="profile-secondary profile-image-upload" id="profileAvatarUpload" aria-haspopup="dialog">
@@ -167,7 +172,12 @@
                     </section>
                     <section class="profile-section" id="profileCoverPanel" role="tabpanel" aria-labelledby="profileCoverTab" hidden>
                         <div class="profile-panel-heading">
-                            <h2 id="profileCoverTitle">Обложка</h2>
+                            <div class="profile-panel-title">
+                                <h2 id="profileCoverTitle">Обложка</h2>
+                                <button type="button" class="profile-art-icon" data-open-art="cover" aria-haspopup="dialog" aria-label="Посмотреть обложку крупнее" title="Посмотреть крупнее" hidden>
+                                    <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"/></svg>
+                                </button>
+                            </div>
                             <div class="profile-image-actions" data-image-kind="cover">
                                 <input type="file" id="profileCoverFile" accept="image/*,.heic,.heif" aria-label="Выбрать фото для обложки" hidden>
                                 <button type="button" class="profile-secondary profile-image-upload" id="profileCoverUpload" aria-haspopup="dialog">
@@ -202,6 +212,35 @@
                 </footer>
             </form>
         </div>
+        <dialog id="profileArtDialog" class="profile-art-dialog" aria-label="Предпросмотр оформления">
+            <div class="profile-art-inner">
+                <div class="profile-art-bar">
+                    <div class="profile-art-modes" role="group" aria-label="Что листать" id="profileArtModes">
+                        <button data-field="avatar" type="button">Значок</button>
+                        <button data-field="color" type="button">Цвет</button>
+                        <button data-field="background" type="button">Фон</button>
+                    </div>
+                    <h2 id="profileArtTitle">Обложка</h2>
+                    <button class="profile-art-icon" id="profileArtClose" type="button" aria-label="Закрыть без изменений" title="Закрыть без изменений">
+                        <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+                    </button>
+                </div>
+                <div id="profileArtStage" data-profile-cover-live aria-hidden="true"></div>
+                <div class="profile-art-nav">
+                    <button type="button" class="profile-art-icon" id="profileArtPrev" aria-label="Предыдущий вариант">
+                        <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+                    </button>
+                    <div aria-live="polite" aria-atomic="true">
+                        <strong id="profileArtName"></strong>
+                        <span id="profileArtIndex"></span>
+                    </div>
+                    <button type="button" class="profile-art-icon" id="profileArtNext" aria-label="Следующий вариант">
+                        <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                    </button>
+                </div>
+                <button class="profile-primary" type="button" id="profileArtChoose">Выбрать</button>
+            </div>
+        </dialog>
     </main>
     <script src="data-sync.js"></script>
     <script src="kc-storage.js"></script>
@@ -210,11 +249,11 @@
     <script defer src="https://www.gstatic.com/firebasejs/12.18.0/firebase-auth-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/12.18.0/firebase-database-compat.js"></script>
     <script defer src="firebase-config.js"></script>
-    <script defer src="account.js?v=20261219-1"></script>
+    <script defer src="account.js?v=20261220-1"></script>
     <script defer src="profile-verification.js?v=20261219-1"></script>
-    <script defer src="profile-covers.js?v=20261127-5"></script>
+    <script defer src="profile-covers.js?v=20261220-1"></script>
     <script defer src="profile-image.js?v=20261126-2"></script>
     <script defer src="profile-crop.js?v=20261219-1"></script>
-    <script defer src="profile.js?v=20261219-1"></script>
+    <script defer src="profile.js?v=20261220-1"></script>
 </body>
 </html>

@@ -144,10 +144,15 @@
     overflow: hidden;
     width: 100%;
     aspect-ratio: 3 / 1;
-    background: linear-gradient(125deg, color-mix(in srgb, var(--profile-pigment) 52%, var(--bg-secondary)),
-        color-mix(in srgb, var(--accent-color) 26%, var(--bg-primary)));
+    background:
+        radial-gradient(ellipse 66% 145% at 20% 5%, color-mix(in srgb, var(--profile-pigment) 60%, transparent), transparent 92%),
+        linear-gradient(112deg, color-mix(in srgb, var(--profile-shade) 55%, var(--bg-secondary)),
+            color-mix(in srgb, var(--profile-shade) 32%, var(--bg-primary)));
 }
-.profile-page.exp-graphite :is(.profile-cover, .profile-cover-sample, .profile-compact-cover) { --profile-pigment: var(--text-secondary); }
+.profile-page.exp-graphite :is(.profile-cover, .profile-cover-sample, .profile-compact-cover) {
+    --profile-pigment: var(--text-secondary);
+    --profile-shade: var(--text-secondary);
+}
 .profile-cover-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
 .profile-cover-edit, .profile-avatar-edit { position: relative; }
 .profile-cover-edit:focus-visible { outline-offset: -4px; }
@@ -444,7 +449,19 @@
     border-radius: 25%;
 }
 .profile-choice .profile-mark { width: 100%; height: auto; font-size: 1.1rem; }
-.profile-icons .profile-choice-sample { width: min(100% - 6px, 51px); }
+.profile-icons .profile-choice-sample { width: min(100% - 6px, 56px); }
+/* Compare silhouettes on a calm surface. The chosen icon and all texture samples show the actual combination. */
+.profile-icons input:not(:checked) + span .profile-mark {
+    --avatar-ground: color-mix(in srgb, var(--profile-shade) 8%, var(--bg-secondary));
+    color: color-mix(in srgb, var(--profile-shade) 37%, var(--text-primary));
+}
+.profile-page.exp-dark .profile-icons input:not(:checked) + span .profile-mark {
+    color: color-mix(in srgb, var(--profile-pigment) 64%, var(--text-primary));
+}
+.profile-icons input:not(:checked) + span .profile-mark::before {
+    background: var(--avatar-ground);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--profile-shade) 18%, var(--border-color));
+}
 .profile-icons .profile-choice-name, .profile-colors .profile-choice-name, .profile-backgrounds .profile-choice-name { display: none; }
 .profile-colors { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; }
 .profile-choice-swatch {
@@ -455,7 +472,7 @@
     box-shadow: inset 0 0 0 1px rgb(0 0 0 / 6%);
 }
 .profile-backgrounds { grid-template-columns: repeat(9, minmax(0, 1fr)); }
-.profile-backgrounds .profile-choice-sample { width: min(100% - 6px, 44px); }
+.profile-backgrounds .profile-choice-sample { width: min(100% - 6px, 52px); }
 .profile-covers { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px 14px; margin: 0; }
 .profile-covers .profile-choice-face { align-content: start; gap: 8px; }
 .profile-cover-sample { border-radius: 9px; overflow: visible; }
@@ -481,6 +498,125 @@
 }
 .profile-choice input:focus-visible + span .profile-choice-sample { outline: 2px dashed var(--text-primary); outline-offset: 5px; }
 .profile-choice :disabled + span { cursor: wait; }
+
+/* One live artwork at a time. The large preview is separate from the editor's draft. */
+.profile-panel-title, .profile-art-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.profile-art-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    color: var(--text-secondary);
+    border-radius: 12px;
+}
+.profile-panel-title .profile-icon { width: 18px; height: 18px; }
+.profile-panel-title .profile-art-icon:focus-visible { outline-offset: -3px; }
+html:has(.profile-art-dialog[open]) { overflow: hidden; }
+.profile-art-dialog {
+    --viewer-pad: clamp(12px, 3vw, 22px);
+    width: min(94vw, 400px);
+    max-width: none;
+    max-height: 94vh;
+    max-height: 94dvh;
+    margin: auto;
+    border-radius: 22px;
+    border: 1px solid var(--border-color);
+    padding: 0;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+    overscroll-behavior: contain;
+}
+.profile-art-dialog::backdrop { background: rgb(5 6 16 / 69%); }
+.profile-art-dialog[data-kind=cover] { width: min(95vw, 790px); }
+.profile-art-inner {
+    display: grid;
+    gap: 16px;
+    padding: 13px var(--viewer-pad) var(--viewer-pad);
+}
+.profile-art-bar { justify-content: space-between; }
+.profile-art-bar h2 { font-size: 1.12rem; font-weight: 665; }
+.profile-art-modes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    padding: 3px;
+    border-radius: 14px;
+    background: var(--bg-primary);
+    flex: auto;
+}
+.profile-art-modes button {
+    border-radius: 11px;
+    min-height: 38px;
+    padding-inline: 5px;
+    color: var(--text-secondary);
+    font-size: .88rem;
+    font-weight: 610;
+}
+.profile-art-modes button[aria-pressed=true] {
+    color: var(--profile-accent);
+    background: var(--bg-tertiary);
+}
+.profile-art-modes button:disabled { opacity: .48; cursor: default; }
+#profileArtStage {
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+    min-width: 0;
+}
+#profileArtStage:not(.profile-cover) {
+    display: grid;
+    place-items: center;
+    padding-block: 10px;
+}
+#profileArtStage .profile-mark {
+    width: clamp(110px, min(55vw, 36vh), 206px);
+    font-size: 3rem;
+}
+#profileArtStage.profile-cover { border-radius: 14px; }
+.profile-art-nav {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    margin: 0 auto;
+    width: min(100%, 356px);
+    text-align: center;
+    gap: 6px;
+}
+.profile-art-nav .profile-art-icon {
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+}
+.profile-art-nav strong { display: block; font-size: 1.02rem; font-weight: 640; line-height: 1.35; }
+.profile-art-nav span { font-size: .8rem; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+#profileArtChoose { width: min(100%, 356px); justify-self: center; }
+.profile-page:has(.profile-art-dialog[open]) :is(#accountBtn, #profilePreviewAvatar, #profileCompactAvatar, #profileCoverArt) {
+    --cover-play-state: paused;
+    --avatar-play-state: paused;
+}
+@media (hover: hover) {
+    .profile-art-icon:hover, .profile-art-modes button:enabled:hover {
+        color: var(--text-primary);
+        background: color-mix(in srgb, var(--text-primary) 11%, var(--bg-secondary));
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-page-motion=off]) .profile-art-dialog[open] { animation: almanion-element-in .18s ease-out; }
+}
+@media (max-width: 365px) {
+    .profile-art-modes button { font-size: .8rem; }
+    .profile-panel-title { gap: 2px; }
+}
+@media (max-height: 500px) {
+    .profile-art-inner { padding-block: 8px; gap: 8px; }
+    #profileArtStage:not(.profile-cover) { padding: 0; }
+    .profile-art-dialog[data-kind=cover] { width: min(95vw, max(360px, 280dvh - 516px)); }
+}
 
 /* Save and conflict controls remain reachable even with a short viewport. */
 .profile-actions, .profile-conflict {

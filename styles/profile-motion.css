@@ -4,86 +4,94 @@
     initial-value: -150deg;
 }
 
+/* Static centre over the moving pattern keeps both initials and fine strokes readable. */
 .profile-mark:not([data-profile-background="solid"]) {
-    --avatar-chroma: color-mix(in srgb, var(--profile-pigment) 76%, #b4dcff);
-    --avatar-reflection: color-mix(in srgb, var(--avatar-chroma) 61%, transparent);
-    --avatar-edge: color-mix(in srgb, var(--profile-pigment) 33%, transparent);
-    --avatar-shadow: color-mix(in srgb, var(--profile-pigment) 13%, var(--bg-secondary));
-    --avatar-spark: color-mix(in srgb, var(--profile-pigment) 74%, var(--text-primary));
+    --avatar-surface: color-mix(in srgb, var(--profile-pigment) 74%, var(--profile-shade));
+    --avatar-edge: color-mix(in srgb, var(--avatar-surface) 38%, transparent);
+    --avatar-ray: color-mix(in srgb, var(--avatar-surface) 75%, transparent);
+    --avatar-highlight: color-mix(in srgb, var(--avatar-surface) 52%, white);
+    --avatar-spark: color-mix(in srgb, var(--avatar-surface) 48%, var(--text-primary));
+    --avatar-shadow: color-mix(in srgb, var(--profile-shade) 11%, var(--bg-secondary));
+    --avatar-veil: radial-gradient(ellipse var(--avatar-safe-area, 52% 49%) at center, var(--avatar-ground) 12%,
+        color-mix(in srgb, var(--avatar-ground) 87%, transparent) 59%, transparent 95%);
 }
 
+.profile-mark:has(> .profile-monogram) { --avatar-safe-area: 58% 54%; }
+.profile-mark:has(> .profile-monogram.pair) { --avatar-safe-area: 74% 44%; }
+
 .profile-mark:not([data-profile-background="solid"])::before {
+    background-image: var(--avatar-veil), var(--avatar-pattern, none);
     background-repeat: no-repeat;
-    background-size: var(--avatar-size, cover);
-    background-position: var(--avatar-position, center);
+    background-size: 100% 100%, var(--avatar-size, 100% 100%);
+    background-position: center, var(--avatar-position, center);
     box-shadow: inset 0 0 0 1px var(--avatar-edge);
 }
 
-/* Oversized light layers leave room to move without exposing hard edges. */
 .profile-mark[data-profile-background="glow"] {
     --avatar-pattern:
-        radial-gradient(ellipse 53% 39% at 28% 28%, var(--avatar-reflection) 2%, var(--avatar-edge) 38%, transparent 95%),
-        radial-gradient(ellipse 65% 60% at 107% 98%, var(--avatar-reflection), transparent 72%),
-        linear-gradient(137deg, transparent 40%, var(--avatar-shadow) 79%);
-    --avatar-size: 145% 158%, 100% 100%, 100% 100%;
-    --avatar-position: 20% 22%, center, center;
-    --avatar-motion: avatar-glow 15s ease-in-out -3s infinite alternate;
+        radial-gradient(ellipse 50% 41% at 25% 19%, var(--avatar-highlight), var(--avatar-ray) 23%, transparent 88%),
+        radial-gradient(ellipse 47% 45% at 80% 78%, var(--avatar-ray), transparent 78%),
+        linear-gradient(148deg, var(--avatar-edge), var(--avatar-shadow) 62%, var(--avatar-edge));
+    --avatar-size: 148% 135%, 148% 131%, 100% 100%;
+    --avatar-position: 44% 34%, 76% 57%, center;
+    --avatar-motion: avatar-glow 10s ease-in-out -3s infinite alternate;
 }
 
 .profile-mark[data-profile-background="grid"] {
-    --avatar-pattern: linear-gradient(125deg, transparent 35%, var(--avatar-reflection) 49%, transparent 63%),
-        radial-gradient(circle at 25% 25%, var(--avatar-spark) 0 .75px, transparent 1.6px),
-        radial-gradient(circle at 75% 75%, var(--avatar-spark) 0 .75px, transparent 1.6px),
-        repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--avatar-edge) calc(25% - 1px) 25%),
-        repeating-linear-gradient(0deg, transparent 0 calc(25% - 1px), var(--avatar-edge) calc(25% - 1px) 25%),
-        radial-gradient(ellipse at 15% 5%, var(--avatar-edge), transparent 68%);
-    --avatar-size: 230% 230%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
-    --avatar-position: 0% 95%, center, center, center, center, center;
-    --avatar-motion: avatar-grid-light 18s ease-in-out -4s infinite alternate;
+    --grid-lines: transparent 18.8%, var(--avatar-edge) 19.8% 20.2%, transparent 21.2% 38.8%,
+        var(--avatar-edge) 39.8% 40.2%, transparent 41.2% 58.8%, var(--avatar-edge) 59.8% 60.2%,
+        transparent 61.2% 78.8%, var(--avatar-edge) 79.8% 80.2%, transparent 81.2%;
+    --avatar-pattern:
+        linear-gradient(125deg, transparent 38%, var(--avatar-edge) 49%, transparent 60%),
+        radial-gradient(circle at 20% 20%, var(--avatar-spark) 0 1.6%, transparent 3.2%),
+        radial-gradient(circle at 80% 80%, var(--avatar-spark) 0 1.6%, transparent 3.2%),
+        linear-gradient(90deg, var(--grid-lines)),
+        linear-gradient(0deg, var(--grid-lines)),
+        linear-gradient(135deg, var(--avatar-edge), var(--avatar-shadow) 66%, var(--avatar-ground));
+    --avatar-size: 245% 245%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    --avatar-position: 0% 50%, center, center, center, center, center;
+    --avatar-motion: avatar-grid-light 9s ease-in-out -4s infinite alternate;
 }
 
 .profile-mark[data-profile-background="diagonal"] {
     --avatar-pattern:
-        linear-gradient(136deg, transparent 38%, var(--avatar-edge) 48%, transparent 56%),
-        linear-gradient(136deg,
-            transparent 0 16%, var(--avatar-edge) 16% 27%, var(--avatar-reflection) 27% 29%,
-            transparent 29% 66%, var(--avatar-edge) 66% 76%, var(--avatar-shadow) 76% 80%,
-            var(--avatar-reflection) 80% 82%, transparent 82%);
-    --avatar-size: 228% 228%, 100% 100%;
-    --avatar-position: 8% 8%, center;
-    --avatar-motion: avatar-bands 16s ease-in-out -3s infinite alternate;
+        linear-gradient(133deg, transparent 40%, var(--avatar-ray) 49%, transparent 59%),
+        linear-gradient(133deg, var(--avatar-shadow) 11%, var(--avatar-edge) 11.6% 14%, transparent 14.6% 17%,
+            var(--avatar-ray) 17.6%, var(--avatar-edge) 22.5%, transparent 23% 29%, var(--avatar-edge) 29.5% 30%, transparent 30.6% 69%,
+            var(--avatar-edge) 69.5% 70%, transparent 70.5% 72%, var(--avatar-ray) 72.6% 74%, var(--avatar-edge) 74.6% 81%,
+            var(--avatar-shadow) 81.6% 85%, var(--avatar-edge) 85.6% 88%, transparent 88.5%);
+    --avatar-size: 238% 238%, 100% 100%;
+    --avatar-position: 7% 7%, center;
+    --avatar-motion: avatar-bands 13s ease-in-out -3s infinite alternate;
 }
 
 .profile-mark[data-profile-background="dust"] {
     --avatar-pattern:
-        radial-gradient(ellipse 8% 2% at 25% 26%, var(--avatar-spark), transparent),
-        radial-gradient(ellipse 2% 8% at 25% 26%, var(--avatar-spark), transparent),
-        radial-gradient(ellipse 7% 2% at 77% 70%, var(--avatar-spark), transparent),
-        radial-gradient(ellipse 2% 7% at 77% 70%, var(--avatar-spark), transparent),
-        radial-gradient(circle at 72% 21%, var(--avatar-edge) 0 .8px, transparent 1.6px),
-        radial-gradient(circle at 20% 67%, var(--avatar-spark) 0 .65px, transparent 1.5px),
-        radial-gradient(circle at 48% 82%, var(--avatar-edge) 0 .6px, transparent 1.55px),
-        radial-gradient(ellipse at 58% 24%, var(--avatar-reflection), transparent 53%),
-        linear-gradient(22deg, var(--avatar-shadow), transparent 78%);
-    --avatar-size: 90% 90%, 90% 90%, 124% 124%, 124% 124%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
-    --avatar-position: 25% 26%, 25% 26%, 77% 70%, 77% 70%, center, center, center, center, center;
-    --avatar-motion: avatar-twinkle 14s ease-in-out -3s infinite;
+        radial-gradient(ellipse 8% 2.1% at 18% 25%, var(--avatar-spark), transparent),
+        radial-gradient(ellipse 2.1% 8% at 18% 25%, var(--avatar-spark), transparent),
+        radial-gradient(ellipse 6% 1.8% at 82% 72%, var(--avatar-spark), transparent),
+        radial-gradient(ellipse 1.8% 6% at 82% 72%, var(--avatar-spark), transparent),
+        radial-gradient(circle at 70% 13%, var(--avatar-spark) 0 .7%, transparent 2.1%),
+        radial-gradient(circle at 88% 32%, var(--avatar-ray) 0 .9%, transparent 2.4%),
+        radial-gradient(circle at 13% 64%, var(--avatar-ray) 0 1%, transparent 2.6%),
+        radial-gradient(circle at 35% 83%, var(--avatar-spark) 0 1%, transparent 2.6%),
+        radial-gradient(ellipse at 75% 4%, var(--avatar-ray), transparent 51%),
+        linear-gradient(15deg, var(--avatar-ground), var(--avatar-shadow) 65%);
+    --avatar-size: 114% 114%, 114% 114%, 121% 121%, 121% 121%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    --avatar-position: 18% 25%, 18% 25%, 82% 72%, 82% 72%, center, center, center, center, center, center;
+    --avatar-motion: avatar-twinkle 9s ease-in-out -3s infinite;
 }
 
 .profile-mark[data-profile-background="plasma"] {
-    --plasma-rose: color-mix(in srgb, var(--profile-pigment) 55%, #ec8abc);
-    --plasma-blue: color-mix(in srgb, var(--profile-pigment) 52%, #65d8ce);
+    --plasma-rose: color-mix(in srgb, var(--profile-pigment) 52%, #ff75a1);
+    --plasma-blue: color-mix(in srgb, var(--profile-shade) 49%, #52deda);
     --avatar-pattern:
-        radial-gradient(ellipse 66% 77% at 12% 23%, color-mix(in srgb, var(--plasma-rose) 83%, transparent) 1%, transparent 68%),
-        radial-gradient(ellipse 67% 74% at 78% 70%, color-mix(in srgb, var(--plasma-blue) 75%, transparent) 5%, transparent 65%),
-        conic-gradient(from 32deg at 51% 54%, var(--avatar-shadow), transparent, var(--avatar-edge), var(--avatar-shadow));
-    --avatar-size: 154% 160%, 168% 166%, 139% 132%;
-    --avatar-position: 27% 21%, 81% 68%, 58% 44%;
-    --avatar-motion: avatar-nebula 13s ease-in-out -4s infinite;
-}
-
-.profile-mark[data-profile-background="ripples"] {
-    --avatar-motion: avatar-ripples 11s linear -2s infinite;
+        radial-gradient(ellipse 56% 61% at 19% 23%, var(--plasma-rose) 5%, var(--avatar-ray) 40%, transparent 75%),
+        radial-gradient(ellipse 52% 64% at 77% 76%, var(--plasma-blue) 6%, var(--avatar-ray) 39%, transparent 72%),
+        conic-gradient(from 25deg at 52% 50%, var(--avatar-shadow), var(--profile-shade) 25%, var(--avatar-shadow) 50%, var(--profile-shade) 75%, var(--avatar-shadow));
+    --avatar-size: 149% 148%, 150% 157%, 147% 139%;
+    --avatar-position: 54% 26%, 57% 62%, 45% 36%;
+    --avatar-motion: avatar-nebula 15s ease-in-out -4s infinite;
 }
 
 .profile-mark[data-profile-background="ripples"]::before {
@@ -95,17 +103,15 @@
     --avatar-orbit-phase: -150deg;
     --avatar-pattern:
         radial-gradient(circle at var(--orbit-dot-x) var(--orbit-dot-y),
-            var(--avatar-spark) 0 1px, var(--avatar-reflection) 1.2px, transparent 2.35px),
+            var(--avatar-spark) 0 1.7%, var(--avatar-ray) 2%, transparent 4.2%),
         radial-gradient(ellipse 100% 100% at var(--orbit-cx) var(--orbit-cy),
-            var(--avatar-edge), transparent 9%, transparent 13%, var(--avatar-edge) 15%, transparent 17%,
-            transparent calc(var(--orbit-radius) - 2%),
-            var(--avatar-reflection) var(--orbit-radius),
-            transparent calc(var(--orbit-radius) + 2%),
-            transparent 41%, var(--avatar-edge) 43%, transparent 45%),
-        radial-gradient(ellipse at 29% 72%, var(--avatar-edge), transparent 56%),
+            var(--avatar-edge), transparent 13%, var(--avatar-edge) 14%, transparent 15.5%,
+            transparent calc(var(--orbit-radius) - 1.5%), var(--avatar-ray) var(--orbit-radius),
+            transparent calc(var(--orbit-radius) + 1.5%), transparent 42%, var(--avatar-edge) 43%, transparent 44.5%,
+            transparent 58%, var(--avatar-edge) 59%, transparent 60.5%),
+        radial-gradient(ellipse at 29% 72%, var(--avatar-edge), transparent 59%),
         linear-gradient(132deg, var(--avatar-shadow), transparent);
-    --avatar-position: center;
-    --avatar-size: 100% 100%;
+    --avatar-motion: avatar-ripples 11s linear -2s infinite;
 }
 
 @supports (width: calc(1px * cos(0deg))) {
@@ -116,62 +122,68 @@
 }
 
 .profile-mark[data-profile-background="scan"] {
-    --avatar-pattern: linear-gradient(to bottom, transparent 37%, var(--avatar-edge) 47%,
-        var(--avatar-reflection) 50%, var(--avatar-reflection) 51%, transparent 56%),
-        repeating-linear-gradient(to bottom, transparent 0 15%, var(--avatar-edge) 15% 18%),
-        linear-gradient(90deg, var(--avatar-shadow) 0 7%, transparent 15% 84%, var(--avatar-edge) 94%, var(--avatar-shadow));
-    --avatar-size: 100% 212%, 100% 100%, 100% 100%;
-    --avatar-position: 0% 8%, center, center;
-    --avatar-motion: avatar-signal-sweep 11s ease-in-out -2s infinite alternate;
+    --avatar-pattern:
+        linear-gradient(transparent 39%, var(--avatar-edge) 47%, var(--avatar-highlight) 49.8%, transparent 50.6%),
+        repeating-linear-gradient(transparent 0 10.5%, var(--avatar-edge) 11.6%, transparent 12.5%),
+        linear-gradient(90deg, var(--avatar-edge), transparent 38% 60%, var(--avatar-edge)),
+        linear-gradient(161deg, var(--avatar-ray), var(--avatar-shadow) 32% 67%, var(--avatar-edge));
+    --avatar-size: 100% 230%, 100% 100%, 100% 100%, 100% 100%;
+    --avatar-position: 0% 71%, center, center, center;
+    --avatar-motion: avatar-signal-sweep 8s ease-in-out -2s infinite alternate;
 }
 
+/* The two short trails run in opposite directions, with the head at the leading end. */
 .profile-mark[data-profile-background="stardust"] {
     --avatar-pattern:
-        radial-gradient(circle at 80% 50%, var(--avatar-spark) 0 1px, var(--avatar-reflection) 1.05px, transparent 2.55px),
-        radial-gradient(ellipse 51% 8% at 48% 50%, var(--avatar-reflection), transparent 95%),
-        radial-gradient(circle at 21% 50%, var(--avatar-spark) 0 .8px, transparent 2px),
-        radial-gradient(ellipse 45% 8% at 58% 50%, var(--avatar-reflection), transparent 95%),
-        radial-gradient(circle at 23% 79%, var(--avatar-edge) 0 .85px, transparent 1.6px),
-        radial-gradient(circle at 73% 17%, var(--avatar-reflection) 0 1px, transparent 1.8px),
-        radial-gradient(ellipse at 95% 105%, var(--avatar-edge), transparent 70%);
-    --avatar-size: 59% 46%, 59% 46%, 51% 37%, 51% 37%, 100% 100%, 100% 100%, 100% 100%;
-    --avatar-position: 28% 10%, 28% 10%, 45% 85%, 45% 85%, center, center, center;
-    --avatar-motion: avatar-comets 17s linear -5s infinite;
+        radial-gradient(circle at 82% 50%, var(--avatar-spark) 0 3%, transparent 7.5%),
+        radial-gradient(ellipse 44% 15% at 55% 50%, var(--avatar-ray), transparent),
+        radial-gradient(circle at 18% 50%, var(--avatar-spark) 0 3%, transparent 7.5%),
+        radial-gradient(ellipse 44% 15% at 45% 50%, var(--avatar-ray), transparent),
+        radial-gradient(circle at 83% 27%, var(--avatar-ray) 0 1.1%, transparent 2.5%),
+        radial-gradient(circle at 18% 73%, var(--avatar-ray) 0 1.1%, transparent 2.5%),
+        radial-gradient(circle at 27% 13%, var(--avatar-spark) 0 .6%, transparent 1.9%),
+        radial-gradient(circle at 60% 90%, var(--avatar-spark) 0 .6%, transparent 1.9%),
+        linear-gradient(142deg, var(--avatar-edge), var(--avatar-shadow) 47%, var(--avatar-edge));
+    --avatar-size: 55% 23%, 55% 23%, 47% 20%, 47% 20%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    --avatar-position: 33% 11%, 33% 11%, 57% 87%, 57% 87%, center, center, center, center, center;
+    --avatar-motion: avatar-comets 12s linear -3s infinite;
 }
 
-/* Keep the texture choices still so each preview can be compared at a glance. */
+/* Keep controls, the editor and its small preview live. Never animate a whole palette or leaderboard. */
 @media (prefers-reduced-motion: no-preference) {
-    :root[data-page-motion="max"] :is(#accountBtn, #accIdentityMark, #profilePreviewAvatar, #profileCompactAvatar)
+    :root[data-page-motion="max"] :is(#accountBtn, #accIdentityMark, #profilePreviewAvatar, #profileCompactAvatar, #profileArtStage)
         .profile-mark:not(:has(.profile-photo))::before {
         animation: var(--avatar-motion, none);
+        animation-play-state: var(--avatar-play-state, running);
     }
 }
 
 @keyframes avatar-glow {
-    to { background-position: 64% 53%, center, center; }
+    to { background-position: center, 0% 58%, 43% 16%, center; }
 }
 @keyframes avatar-grid-light {
-    to { background-position: 100% 5%, center, center, center, center, center; }
+    to { background-position: center, 100% 50%, center, center, center, center, center; }
 }
 @keyframes avatar-bands {
-    to { background-position: 93% 93%, center; }
+    to { background-position: center, 93% 93%, center; }
 }
 @keyframes avatar-twinkle {
-    37% { background-size: 158% 158%, 158% 158%, 98% 98%, 98% 98%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%; }
-    71% { background-size: 106% 106%, 106% 106%, 155% 155%, 155% 155%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%; }
+    37% { background-size: 100% 100%, 156% 156%, 156% 156%, 90% 90%, 90% 90%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%; }
+    71% { background-size: 100% 100%, 90% 90%, 90% 90%, 168% 168%, 168% 168%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%; }
 }
 @keyframes avatar-nebula {
-    34% { background-position: 65% 54%, 61% 31%, 24% 69%; }
-    66% { background-position: 52% 73%, 24% 62%, 37% 31%; }
+    34% { background-position: center, 17% 69%, 25% 35%, 84% 82%; }
+    66% { background-position: center, 61% 58%, 66% 26%, 27% 48%; }
 }
 @keyframes avatar-ripples {
     to { --avatar-orbit-phase: 210deg; }
 }
 @keyframes avatar-signal-sweep {
-    to { background-position: 0% 91%, center, center; }
+    from { background-position: center, 0% 0%, center, center, center; }
+    to { background-position: center, 0% 100%, center, center, center; }
 }
 @keyframes avatar-comets {
-    0%, 17% { background-position: -150% 10%, -150% 10%, 210% 85%, 210% 85%, center, center, center; }
-    42%, 56% { background-position: 255% 10%, 255% 10%, 210% 85%, 210% 85%, center, center, center; }
-    79%, 100% { background-position: 255% 10%, 255% 10%, -110% 85%, -110% 85%, center, center, center; }
+    0%, 8% { background-position: center, -130% 11%, -130% 11%, 200% 87%, 200% 87%, center, center, center, center, center; }
+    42% { background-position: center, 230% 11%, 230% 11%, 200% 87%, 200% 87%, center, center, center, center, center; }
+    84%, 100% { background-position: center, 230% 11%, 230% 11%, -100% 87%, -100% 87%, center, center, center, center, center; }
 }

@@ -37,6 +37,7 @@
     }
 
     function showGate(message, label, action) {
+        if (byId('profileArtDialog')?.open) closePreview();
         editor.hidden = true;
         gate.hidden = false;
         byId('profileGateMessage').textContent = message;
@@ -198,25 +199,157 @@
         paintedMarks.set(container, markup);
     }
 
+    function paintCoverArt(container, draft) {
+        const source = imageUrl(draft.coverImage, 'cover');
+        if (!source) {
+            container.innerHTML = art.markup(draft.cover);
+            return;
+        }
+        const photo = document.createElement('img');
+        photo.className = 'profile-cover-photo';
+        photo.alt = '';
+        photo.decoding = 'async';
+        photo.src = source;
+        photo.draggable = false;
+        container.replaceChildren(photo);
+    }
+
     function paintCover(draft) {
         if (renderedCover?.preset === draft.cover && renderedCover.image === draft.coverImage) return;
         renderedCover = { preset: draft.cover, image: draft.coverImage };
         card.dataset.cover = compact.dataset.cover = draft.cover;
-        const source = imageUrl(draft.coverImage, 'cover');
-        card.toggleAttribute('data-custom-cover', !!source);
-        for (const container of [coverArt, compactCover]) {
-            if (!source) {
-                container.innerHTML = art.markup(draft.cover);
-                continue;
-            }
-            const photo = document.createElement('img');
-            photo.className = 'profile-cover-photo';
-            photo.alt = '';
-            photo.decoding = 'async';
-            photo.src = source;
-            container.replaceChildren(photo);
-        }
+        card.toggleAttribute('data-custom-cover', !!draft.coverImage);
+        for (const container of [coverArt, compactCover]) paintCoverArt(container, draft);
     }
+
+    // Browsing never changes the draft. Only confirmed differences enter the usual save flow.
+    const viewer = byId('profileArtDialog');
+    const stage = byId('profileArtStage');
+    const modes = byId('profileArtModes');
+    const choose = byId('profileArtChoose');
+    let preview = null;
+    let swipeStart = null;
+
+    function closePreview() {
+        if (viewer.open) viewer.close();
+        preview = swipeStart = null;
+        stage.replaceChildren();
+        paintedMarks.delete(stage);
+        byId('profileArtName').textContent = '';
+        byId('profileArtIndex').textContent = '';
+    }
+
+    function previewOptions() {
+        const { kind, field, original } = preview;
+        const values = Object.keys(groups[field][1]);
+        if (!values.includes(original[field])) values.unshift(original[field]);
+        if (field === kind && original[kind + 'Image']) values.unshift(null);
+        return values;
+    }
+
+    function previewIndex(options) {
+        const { field, value } = preview;
+        return options.indexOf(value[field + 'Image'] ? null : value[field]);
+    }
+
+    function showArtwork() {
+        const { kind, field, original, value, keys } = preview;
+        for (const button of modes.querySelectorAll('button')) {
+            button.disabled = !!value.avatarImage && button.dataset.field !== 'avatar';
+            button.setAttribute('aria-pressed', String(field === button.dataset.field));
+        }
+        if (kind === 'cover') {
+            stage.dataset.profileColor = value.color;
+            paintCoverArt(stage, value);
+        } else {
+            paintMark(stage, value, value.nickname.trim() || nickname.placeholder);
+        }
+        const options = previewOptions();
+        const index = previewIndex(options);
+        const label = options[index] === null ? 'Своё фото'
+            : field === 'avatar' ? api.profile.iconName(value.avatar) : groups[field][1][value[field]];
+        byId('profileArtName').textContent = label;
+        byId('profileArtIndex').textContent = (index + 1) + ' / ' + options.length;
+        choose.textContent = keys.some(key => value[key] !== original[key]) ? 'Выбрать' : 'Готово';
+    }
+
+    function stepArtwork(delta) {
+        if (!preview) return;
+        const { field, kind, value, original } = preview;
+        const options = previewOptions();
+        const next = options[(previewIndex(options) + delta + options.length) % options.length];
+        if (next === null) {
+            Object.assign(value, original);
+        } else {
+            if (field === kind) value[kind + 'Image'] = '';
+            value[field] = next;
+        }
+        showArtwork();
+    }
+
+    for (const button of form.querySelectorAll('[data-open-art]')) {
+        button.hidden = typeof viewer.showModal !== 'function';
+        button.addEventListener('click', () => {
+            if (!session?.loaded || session.saving || session.editingImage) return;
+            const kind = button.dataset.openArt;
+            const keys = kind === 'cover' ? ['cover', 'coverImage'] : ['avatar', 'color', 'background', 'avatarImage'];
+            const original = { ...session.draft };
+            preview = { kind, keys, original, value: { ...original }, field: kind };
+            modes.hidden = kind === 'cover';
+            byId('profileArtTitle').hidden = !modes.hidden;
+            viewer.dataset.kind = kind;
+            stage.classList.toggle('profile-cover', modes.hidden);
+            showArtwork();
+            viewer.showModal();
+        });
+    }
+
+    modes.addEventListener('click', event => {
+        if (!preview || !event.target.dataset.field) return;
+        preview.field = event.target.dataset.field;
+        showArtwork();
+    });
+    byId('profileArtClose').addEventListener('click', closePreview);
+    byId('profileArtPrev').addEventListener('click', () => stepArtwork(-1));
+    byId('profileArtNext').addEventListener('click', () => stepArtwork(1));
+    viewer.addEventListener('close', () => { if (!viewer.open) closePreview(); });
+    viewer.addEventListener('click', event => { if (event.target === viewer) closePreview(); });
+    viewer.addEventListener('keydown', event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        stepArtwork(event.key === 'ArrowLeft' ? -1 : 1);
+    });
+    stage.addEventListener('pointerdown', event => {
+        swipeStart = null;
+        if (!event.isPrimary || event.button !== 0) return;
+        stage.setPointerCapture(event.pointerId);
+        swipeStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    });
+    // Cancel a horizontal fling so the next tap reaches the controls. Keep vertical scrolling and pinch zoom.
+    stage.addEventListener('touchmove', event => {
+        if (!swipeStart || !event.cancelable || event.touches.length !== 1) return;
+        const { clientX, clientY } = event.touches[0];
+        if (Math.abs(clientX - swipeStart.x) > Math.abs(clientY - swipeStart.y)) event.preventDefault();
+    }, { passive: false });
+    stage.addEventListener('pointercancel', () => { swipeStart = null; });
+    stage.addEventListener('pointerup', event => {
+        if (event.pointerId !== swipeStart?.id) return;
+        const dx = event.clientX - swipeStart.x, dy = event.clientY - swipeStart.y;
+        swipeStart = null;
+        if (Math.abs(dx) > Math.max(38, Math.abs(dy) * 1.5)) stepArtwork(dx < 0 ? 1 : -1);
+    });
+    choose.addEventListener('click', () => {
+        if (!preview || !session?.loaded || session.saving) return;
+        const { kind, keys, original, value } = preview;
+        closePreview();
+        for (const key of keys) {
+            if (value[key] === original[key]) continue;
+            if (key === kind + 'Image') removePhoto(kind);
+            else editField(key, value[key]);
+        }
+        if (kind === 'avatar') clearInvalidInitials();
+        displayForm();
+    });
 
     function paintPreview(draft, name) {
         for (const target of [card, compact, byId('profileCovers')]) target.dataset.profileColor = draft.color;
@@ -302,6 +435,7 @@
 
     function displayForm() {
         const { account, draft, changed, saving, connected, message } = session;
+        if (preview?.keys.some(key => draft[key] !== preview.original[key])) closePreview();
         if (changed.size) window.addEventListener('beforeunload', warnBeforeLeave);
         else window.removeEventListener('beforeunload', warnBeforeLeave);
         if (nickname.value !== draft.nickname) nickname.value = draft.nickname;
@@ -378,6 +512,7 @@
             session.connection.off('value', session.onConnection);
         }
         session = null;
+        closePreview();
         window.AlmanionProfileCrop?.close?.();
         window.removeEventListener('beforeunload', warnBeforeLeave);
         form.reset();

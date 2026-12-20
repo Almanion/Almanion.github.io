@@ -87,65 +87,103 @@
     // Resolve relative to this script so the menu also works from /watch and file://.
     const profileUrl = new URL('profile.html', document.currentScript?.src || document.baseURI).href;
     const reviewInboxUrl = new URL('admin.html#reviews', profileUrl).href;
+    // Each symbol uses the same 24-unit canvas, including on the 29px home button.
     const avatarIcons = {
         initial: ['Буква', ''],
         compass: ['Компас',
-            '<circle cx="12" cy="12" r="9.2"/><path d="M12 2.8v2m0 14.4v2m9.2-9.2h-2m-14.4 0h-2"/>' +
-            '<path class="avatar-tint" d="m16.5 7.5-2.1 6.9-6.9 2.1 2.1-6.9Z"/><path class="avatar-ink" d="m16.5 7.5-2.1 6.9-4.8-4.8Z"/>'],
+            '<circle cx="12" cy="12" r="9.6"/><path stroke-width="1.45" d="M12 2.7v1.9m0 14.8v1.9M2.7 12h1.9m14.8 0h1.9"/>' +
+            '<path class="avatar-tint" stroke-width="1.35" d="m17.1 6.9-2.9 7.3-7.3 2.9 2.9-7.3Z"/>' +
+            '<path class="avatar-ink" d="m17.1 6.9-2.9 7.3-4.4-4.4Z"/>'],
         moon: ['Месяц',
-            '<path class="avatar-tint" d="M11.2 3.3c-1.8 2.7-1.7 6.1.3 8.5a7.1 7.1 0 0 0 8.9 1.9A8.9 8.9 0 1 1 11.2 3.3Z"/>' +
-            '<path class="avatar-ink" d="M17.7 3.1c.4 1.8 1 2.4 2.8 2.8-1.8.5-2.4 1-2.8 2.8-.4-1.8-1-2.3-2.8-2.8 1.8-.4 2.4-1 2.8-2.8Z"/>'],
+            '<path class="avatar-tint" d="M10.7 2.9a7.8 7.8 0 0 0 10.4 10.4A9.2 9.2 0 1 1 10.7 2.9Z"/>' +
+            '<path class="avatar-ink" d="M17.3 2q.6 3.7 4.2 4.2-3.6.6-4.2 4.3-.6-3.7-4.2-4.3Q16.7 5.7 17.3 2Z"/>' +
+            '<path opacity=".6" stroke-width="1.35" d="M6.3 13.7a5.9 5.9 0 0 0 3.8 4"/>'],
         sixseven: ['67',
-            '<path stroke-width="2.1" d="M9.5 5.2H7.3a3.9 3.9 0 0 0-3.9 3.9v5.6a3.9 3.9 0 1 0 3.9-3.9H3.4M13 5.2h7.6l-5.7 13.4"/>'],
+            '<path stroke-width="2.65" d="M9.3 5.3H7.6C4.3 5.3 3 7.4 3 10.1V15a3.75 3.75 0 1 0 3.75-3.75H3M13 5.3h8l-5.8 13.4"/>' +
+            '<path stroke-width="1.7" d="M13 5.7v2.1"/>'],
         bolt: ['Молния',
-            '<path class="avatar-ink" d="M14.1 2.9c.4-.4 1-.1.9.5l-1.3 6.3h5.1c.7 0 1 .7.6 1.2l-9.5 10.2c-.4.4-1.1.1-1-.5l1.1-6.2H5.2c-.7 0-1-.7-.6-1.2Z"/>' +
-            '<path d="m5.8 7.5 2-2.1m8.3 13.1 2.1-2.3" opacity=".72"/>'],
+            '<path class="avatar-ink" d="M14.4 2.1c.6-.6 1.5-.1 1.3.7l-2 6.7h5.5c.8 0 1.1.9.6 1.5L9.1 22c-.6.6-1.6.1-1.3-.8l2.4-7H4.7c-.8 0-1.2-.9-.6-1.5Z"/>' +
+            '<path class="avatar-cut" opacity=".32" d="M12 11.6h6L9.6 20l4.7-6.7H10Z"/>' +
+            '<path opacity=".72" d="m4.2 7.8 3.6-3.6m8.6 15.6 3.4-3.5"/>'],
         orbit: ['Орбита',
-            '<circle class="avatar-tint" cx="12" cy="12" r="5.9"/>' +
-            '<g transform="rotate(-28 12 12)"><path d="M2.7 12a9.3 3.1 0 0 1 4.1-2.5m10.4 0a9.3 3.1 0 0 1 4.1 2.5M2.7 12a9.3 3.1 0 1 0 18.6 0"/>' +
-            '<circle class="avatar-ink" cx="20.2" cy="13.5" r="1.7"/></g>'],
-        // The supplied three-quarter reference is drawn in broad planes so the
-        // brow, nose and chin remain distinguishable in the smallest avatar.
+            '<g transform="rotate(-29 12 12)"><circle class="avatar-tint" cx="12" cy="12" r="7"/>' +
+            '<path d="M5.5 9.6c-2.4.6-4 1.5-4 2.5 0 1.8 4.7 3.2 10.5 3.2s10.5-1.4 10.5-3.2c0-1-1.6-1.9-4-2.5"/>' +
+            '<path stroke-width="1.35" opacity=".65" d="M8.2 10a4.3 4.3 0 0 1 4.5-2.2"/></g>' +
+            '<circle class="avatar-ink" cx="5.1" cy="4.3" r="1.55"/>'],
+        // Broad planes follow the brow, nose, jaw and ear of the three-quarter reference.
         moai: ['Моаи',
-            '<path class="avatar-ink" opacity=".59" d="M9.3 1.9C10.8.8 15.4.7 17.2 1.8c.7.4.8 1.2 1 2.3.6 3.9 2 8.5 2 13.4 0 2-.1 3.6-1 4.5-1.4 1.5-5.6 1.3-8.3 1-2.3-.2-4.4-.7-5-2.3-.5-1.1-.2-2.4-.8-3.8l.7-1.8c.2-.5-.2-.7-.8-.8-.7-.2-.9-.7-.6-1.4.3-.7 1.4-1.3 2-2 .6-1.3 1-2.5 1.5-4.4-.6-.2-1.1-.6-.9-1.3.3-.9 1.5-2.7 2.3-3.3Z"/>' +
-            '<path class="avatar-ink" opacity=".57" d="M7 5.4c2.2-.4 5 .1 7.8.8-1.1.3-1.9 1.2-3.1 1.3L8 7c0-.3.1-.4 0-.5-.5-.2-.9-.6-1-1.1Zm-2.6 8.2c2.6.3 4.8.5 7.6 1-1 1.2-3.5 1.7-6.7 1.7l.5-1.2c.2-.5-.2-.7-.8-.8-.4 0-.6-.3-.6-.7Zm.8 3.3c2.7-.5 5.4.3 6.8 1.2-1.3 1.7-4 2.1-6.2 1.7-.2-.9-.1-1.8-.6-2.9Z"/>' +
-            '<path class="avatar-ink" opacity=".22" d="M14.1 1.1c1.7.1 3 .4 3.5 1.2.6.8.6 2.4.9 3.6.9 4.7 2 9 1.7 13-.1 1.5-.5 2.7-1.2 3.3-1.8 1.4-7 1.1-9.7.6-1.1-.1-2-.4-2.5-1 5.1 1.1 9.2.4 10.1-1.9.6-1.6.5-3.4.3-5.9-.3-3.6-1.1-8.3-3.1-12.9Z"/>' +
-            '<path class="avatar-ink" opacity=".49" d="M15.9 14.1c.9.2 1.9.2 2.9-.2.1 1.3-.4 2.2-1 2.8-.8-.6-1.5-1.3-1.9-2.6Z"/>'],
+            '<path class="avatar-ink" opacity=".8" d="M9.1 1.7c1.7-1 6-.9 7.7-.2 1.3.6 1.5 3 1.9 5.2.9 4.6 2 8.6 1.5 13.2-.3 2.6-2.3 3.2-5.1 3.1l-6.5-.6c-2.1-.3-2.8-1.6-2.9-3.4l-.6-2.5.8-2.1c-1.9-.3-2.2-.8-1.1-2.2l1.9-1.7 1.6-3.9C7 6.1 6.7 5.9 7.5 4.4Z"/>' +
+            '<path class="avatar-ink" d="M7.1 5.5c1.2-4.2 3.5-4.8 7.8-4.4L16 6Q10 4.9 7.1 5.5Zm-2.8 7.6L11 7.3l-1.3 4.6 2.6 1.9Zm1 3.3 6.6-1.1 1.1 2.2Z"/>' +
+            '<g class="avatar-cut" opacity=".8"><path d="M7.1 5.5c2.5-.7 5.7-.2 8.3.7l-4.3 1.5-3.2-.4.4-.7Q7 6.1 7.1 5.5Zm-2.8 7.6 8.1.7c-1.3 1.3-3.5 1.8-7 1.9l.5-1.3q-1.7-.3-1.6-1.3Z"/>' +
+            '<path opacity=".52" d="M5.1 16.5q3.7-.8 6.7 1-1.4 2.3-6 2.2Zm10.5-2.4q2.6.1 3.4-1.1l-.5 3.9-2-1.1Z"/>' +
+            '<path opacity=".28" d="M14.9 1.1q2.4.1 2.9 1.9l1.7 8.5c2.6 12 0 12.7-11 10.8l-1.8-.9c11.8.9 10.4-2.5 10.2-7.5Z"/></g>'],
         book: ['Книга',
-            '<path class="avatar-tint" d="M12 6.8C9.5 4.9 6.6 4.7 3.2 5.6v12.4c3.4-.9 6.3-.6 8.8 1.2 2.5-1.8 5.4-2.1 8.8-1.2V5.6c-3.4-.9-6.3-.7-8.8 1.2Zm0 0v12.4"/>' +
-            '<path d="M6.2 9.1c1.1 0 2.1.2 3 .6m-3 3c1.1 0 2.1.2 3 .6m5.6-3.6c.9-.4 1.9-.6 3-.6m-3 4.2c.9-.4 1.9-.6 3-.6"/>'],
+            '<path class="avatar-tint" d="M12 6.4Q8 3.5 2.4 5.1v13.1q5.3-1.5 9.6 1.5 4.3-3 9.6-1.5V5.1Q16 3.5 12 6.4Zm0 0v13.3"/>' +
+            '<path stroke-width="1.45" d="M5.5 9q1.6-.1 3.4.6m-3.4 3q1.6-.1 3.4.6"/>' +
+            '<path class="avatar-ink" d="M15.2 5q1.7-.7 3.6-.5v7l-1.8-1.3-1.8 1.8Z"/>'],
         peak: ['Горы',
-            '<path class="avatar-tint" d="M2.8 19.1 9.5 6.2l4.2 8 1.8-3.1 5.6 8Z"/><path d="m7.2 10.6 2.3 1.5 2.3-1.5"/>' +
-            '<circle class="avatar-ink" cx="18.1" cy="6.4" r="2.1"/>'],
+            '<path class="avatar-ink" opacity=".38" d="m11 19 5.7-9.2 5.4 9.2Z"/><path d="m13.6 14.6 3-4.9 5.5 9.4H1.9L9.4 5.5l7.5 13.6"/>' +
+            '<path class="avatar-ink" d="m2 19 4.6-8.5 2.3 2.2 2-1.7 2.5 1.9L17 19Z"/><circle class="avatar-ink" cx="17.8" cy="4.9" r="2.2"/>'],
         spark: ['Искра',
-            '<path class="avatar-tint" d="M9.7 4.2c.9 4.4 2.1 5.6 6.5 6.5-4.4.9-5.6 2.1-6.5 6.5-.9-4.4-2.1-5.6-6.5-6.5 4.4-.9 5.6-2.1 6.5-6.5Z"/>' +
-            '<path class="avatar-ink" d="M18.6 12.7c.5 2.3 1.3 3.1 3.6 3.6-2.3.5-3.1 1.3-3.6 3.6-.5-2.3-1.3-3.1-3.6-3.6 2.3-.5 3.1-1.3 3.6-3.6Z"/>'],
-        zed: ['Z', '<path class="avatar-ink" d="M4.1 4.5h15.8v2.8L9.3 16.4h10.6v3.1H4.1v-2.8l10.6-9.1H4.1Z"/>'],
+            '<path class="avatar-tint" d="M9.7 3Q10.9 10.5 17 12q-6.1 1.4-7.3 9-1.1-7.6-7.4-9Q8.6 10.5 9.7 3Z"/>' +
+            '<path class="avatar-ink" d="M9.7 4q.8 6.3 6.8 8H9.7v8q-.9-6.4-6.7-8h6.7ZM19 2q.4 3.2 3.5 3.6-3.1.4-3.5 3.6-.5-3.2-3.6-3.6Q18.6 5.2 19 2Zm.1 13q.4 2.9 3.2 3.3-2.8.4-3.2 3.3-.4-2.9-3.2-3.3 2.8-.4 3.2-3.3Z"/>'],
+        zed: ['Z', '<path class="avatar-ink" d="M5 4h16l-.6 3.2L9.1 16.6h11.3L19 20H2.9l.7-3.1 11.3-9.5H3.6Z"/>'],
         fox: ['Лис',
-            '<path class="avatar-tint" d="m3.7 4.2 5.8 3h5l5.8-3-1.2 9.2-7.1 6-7.1-6Z"/>' +
-            '<path d="m5 13.4 3.7.2 3.3 5.8 3.3-5.8 3.7-.2m-11.7-2.5 1.5.8m6.4 0 1.5-.8"/>' +
-            '<path class="avatar-ink" d="M10.5 16.4q1.5-.6 3 0L12 18.3Z"/>'],
+            '<path class="avatar-tint" d="m2.8 3.6 6.6 3.1q2.6-.8 5.2 0l6.6-3.1-1.7 8.1 1 2.2-8.5 6.6-8.5-6.6 1-2.2Z"/>' +
+            '<path class="avatar-ink" d="M3.3 4.2 9 7 5 10.7Zm17.4 0L15 7l4 3.7ZM7.1 10.8q3.1.3 3.2 2.8-2.9-.2-3.2-2.8Zm9.8 0q-3.1.3-3.2 2.8 2.9-.2 3.2-2.8ZM9.9 15.6q2.1-.6 4.2 0L12 18.5Z"/>' +
+            '<path d="M4 13.1q1.6-.6 3.2.9m12.8-.9q-1.6-.6-3.2.9" stroke-width="1.25"/>'],
         jelly: ['Медуза',
-            '<path class="avatar-tint" d="M3.6 11.7a8.4 7.5 0 0 1 16.8 0c-1.5 1.4-3.1 1.4-4.2 0-1.4 1.4-2.8 1.4-4.2 0-1.4 1.4-2.8 1.4-4.2 0-1.2 1.4-2.8 1.4-4.2 0Z"/>' +
-            '<path d="M7.8 14.9c1.7 2.1-2.3 3.4-.2 5.1M12 14.6c1.8 2.3-2.3 3.6-.2 5.6m4.4-5.3c1.7 2.1-2.3 3.4-.2 5.1"/>'],
+            '<path class="avatar-tint" d="M3 11.3a9 8.5 0 0 1 18 0q-2.2 2.9-4.5.3-2.3 2.6-4.5 0-2.2 2.6-4.5 0-2.3 2.6-4.5-.3Z"/>' +
+            '<path stroke-width="1.45" d="M6.9 8.9Q7.8 6.4 10.5 6"/>' +
+            '<path d="M6.9 15.2c1.7 2-2.4 3.3-.4 5.1m5.4-5c1.9 2.2-2.5 4.3-.2 6.3m5.2-6.4c1.9 2-2.1 3.3 0 5.1"/>'],
         notfound: ['404',
-            '<path stroke-width="1.75" d="m5.7 7.6-4 6.7h6m-1.2-3.5V17m13.3-9.4-4 6.7h6m-1.2-3.5V17"/><rect x="9.4" y="7.6" width="5" height="9.4" rx="1.6" stroke-width="1.75"/>'],
+            '<path stroke-width="1.95" d="m5.3 6.8-3.9 7.3h5.9m-1.5-3.5v6.6m14.7-10.4-3.9 7.3h5.9M21 10.6v6.6"/>' +
+            '<rect x="9.5" y="6.8" width="5.1" height="10.4" rx="2.3" stroke-width="1.95"/>'],
         pixelcat: ['Пиксельный кот',
-            '<path class="avatar-ink" fill-rule="evenodd" d="M3 4h4v3h2v2h6V7h2V4h4v13h-3v3H6v-3H3Zm3 8v3h3v-3Zm9 0v3h3v-3Zm-5 4v1h1v1h2v-1h1v-1Z"/>']
+            '<path class="avatar-ink" fill-rule="evenodd" d="M2 4h4v2h2v2h8V6h2V4h4v13h-2v2h-3v2H7v-2H4v-2H2Zm4 7v4h3v-4Zm9 0v4h3v-4Zm-5 5v1h1v1h2v-1h1v-1Z"/>' +
+            '<path class="avatar-cut" opacity=".65" d="M4 6h2v2h2v1H4Zm16 0h-2v2h-2v1h4Z"/>']
     };
-    // Keep retired icons for profiles that have already saved them.
+    // Retired marks still appear on saved profiles and in the leaderboard.
     const legacyAvatarIcons = {
-        afk: ['AFK', '<path stroke-width="1.75" d="m1.6 17 2.8-9.4L7.2 17M2.8 13.5h3.3M10.2 17V7.6h4.3m-4.3 4.2h3.6m3.8-4.2V17m4.8-9.4-4.8 5.1 4.8 4.3"/>'],
-        goose: ['Гусь', '<path class="avatar-tint" d="m21.9 7.7-4.4-2.1c-.4-1.4-1.4-2.4-2.9-2.4-2.1 0-3.5 1.6-3.5 3.7l.3 4.6C8.3 11.1 5.6 9.9 3 8v4.3c0 4.5 3.7 7.4 8.3 7.4h2.1c2.7 0 4.7-2 4.7-4.3 0-1.9-.9-3.3-2.1-4.7l-.9-1.4 2.7-.6Z"/><circle cx="15.3" cy="5.7" r=".9" class="avatar-ink"/><path d="M6.4 13.2c1.6 2.2 4 3.1 7 2.9"/>'],
-        loading: ['Загрузка', '<g class="avatar-ink"><circle cx="12" cy="4" r="2"/><circle cx="17.7" cy="6.3" r="1.8" opacity=".85"/><circle cx="20" cy="12" r="1.6" opacity=".72"/><circle cx="17.7" cy="17.7" r="1.55" opacity=".6"/><circle cx="12" cy="20" r="1.5" opacity=".5"/><circle cx="6.3" cy="17.7" r="1.45" opacity=".42"/><circle cx="4" cy="12" r="1.4" opacity=".34"/><circle cx="6.3" cy="6.3" r="1.35" opacity=".27"/></g>'],
-        cat: ['Кот', '<path class="avatar-tint" d="M4.8 10.7 4.5 4l5 3.7a10 10 0 0 1 5 0l5-3.7-.3 6.7a6.5 6.5 0 0 1 .8 3.1c0 3.8-3.1 5.7-8 5.7s-8-1.9-8-5.7c0-1.2.3-2.2.8-3.1Z"/><path d="M7.9 13.7h1m6.2 0h1m-5.1 2.6 1 .6 1-.6"/>'],
-        owl: ['Сова', '<path class="avatar-tint" d="M4 6.1 7.8 7a7.2 7.2 0 0 1 8.4 0l3.8-.9-.9 4.4a8.8 8.8 0 0 1 .6 3.2c0 4-3.2 6.6-7.7 6.6s-7.7-2.6-7.7-6.6c0-1.2.2-2.2.6-3.2Z"/><circle class="avatar-ink" cx="8.7" cy="12.4" r="1.7"/><circle class="avatar-ink" cx="15.3" cy="12.4" r="1.7"/><path d="m10.9 15.5 1.1 1.1 1.1-1.1"/>'],
-        fern: ['Папоротник', '<path d="M5 20c7-3.6 10.3-8.8 12.4-15.5"/><path class="avatar-ink" d="M9.3 17.1c-3.7-.2-5.4-2.2-5.3-5 2.9.4 4.8 2.2 5.3 5Zm3.3-3.5c-3.3-.5-4.9-2.8-4.5-5.5 2.6.7 4.2 2.6 4.5 5.5Zm2.5-3.7c-2.1-1.5-2.7-3.7-1.7-6 2 1.3 2.6 3.5 1.7 6Zm-4.9 6.5c2.6-2.1 5.1-1.8 7 .2-2.4 1.5-4.9 1.2-7-.2Zm3.7-4.3c2.4-2.4 5-2.6 7-.8-2 1.8-4.4 2.2-7 .8Zm2.6-4.4c1.1-2.4 2.8-3.4 5.1-3-.8 2.3-2.7 3.3-5.1 3Z"/>'],
-        comet: ['Комета', '<path d="m9 10.6-5.7 5.5m8.5-1.4-4.4 4.2m8-1.9-3.1 3"/><circle class="avatar-tint" cx="15.5" cy="7.9" r="5.2"/><path d="M15.5 5.2c1.2 0 2.1.7 2.5 1.5"/>'],
-        prism: ['Призма', '<path class="avatar-tint" d="m11.5 4.4 6.9 12.9H4.6Z"/><path d="m2.5 10.5 6.1.8 4.7 1.8 7.9-3m-4.4 4.3 4.4-.1"/>'],
-        shell: ['Ракушка', '<path class="avatar-tint" d="M9.3 19.2 4 14.3c-2-1.9-1.7-4.5.9-5.2.2-2.9 3-4.1 5-2.9 1.2-2 3-2 4.2 0 2-1.2 4.8 0 5 2.9 2.6.7 2.9 3.3.9 5.2l-5.3 4.9Z"/><path d="m10.8 16.8-3.2-6M12 16V8.2m1.2 8.6 3.2-6"/>'],
-        koi: ['Кои', '<path class="avatar-tint" d="M4.3 12c.5-4.4 4.4-7.4 8-6.3 3.5 1.2 4.1 4.6 2.6 7.8l.9 1.5c1.8-.4 3.3.1 4.7 1.7-1.8.9-3.4.7-4.9.1-.5 1.7-1.7 2.6-3.7 3 .2-2 .9-3.2 2.2-4l-.8-1.4c-2.1 1.2-5.5 2-7.7.9-1.1-.5-1.5-1.6-1.3-3.3Z"/><path d="M8.3 10.8h.1m2.2-2.1c.5 1.6.1 3.1-1.3 4"/>'],
-        key: ['Ключ', '<path class="avatar-tint" d="M13.5 12.5a4.9 4.9 0 1 1 2.9 2.2l-2.3 2.3-1.8-.2.1 1.8-1.4 1.4H7.9v-3.1Z"/><circle class="avatar-ink" cx="17.4" cy="8.8" r="1.4"/>'],
+        afk: ['AFK',
+            '<path stroke-width="2.05" d="M1.5 17.5 4 6.7h.6l2.6 10.8M2.4 14h3.8M10.1 17.5V6.7h4.4m-4.4 4.9h3.6m3.9-4.9v10.8m4.8-10.8-4.8 5.4 4.8 5.4"/>'],
+        goose: ['Гусь',
+            '<path class="avatar-tint" d="M18.5 6.3a3.4 3.4 0 0 0-6.8 0v5.1C8 10.2 5 10.9 2.4 8.7l.5 4.7A8.3 7.5 0 0 0 11 20h2.5c4.5 0 6.1-3.6 4.1-7.5L16 9l2.4-.5 3.5-.3Z"/>' +
+            '<path d="M6.5 14.1q1.9 2.4 6.3 2" stroke-width="1.55"/><circle class="avatar-ink" cx="15.3" cy="6.1" r="1.1"/>'],
+        loading: ['Загрузка',
+            '<g class="avatar-ink"><circle cx="12" cy="3.9" r="2.4"/><circle cx="17.7" cy="6.3" r="2.15" opacity=".92"/>' +
+            '<circle cx="20.1" cy="12" r="2" opacity=".82"/><circle cx="17.7" cy="17.7" r="1.9" opacity=".73"/>' +
+            '<circle cx="12" cy="20.1" r="1.75" opacity=".64"/><circle cx="6.3" cy="17.7" r="1.6" opacity=".55"/>' +
+            '<circle cx="3.9" cy="12" r="1.45" opacity=".46"/><circle cx="6.3" cy="6.3" r="1.3" opacity=".37"/></g>'],
+        cat: ['Кот',
+            '<path class="avatar-tint" d="M3.3 14.4q0-2.6 1.1-4.2l-.2-6.1q3.5 1 5.1 3a13 13 0 0 1 5.4 0q1.6-2 5.1-3l-.2 6.1q1.1 1.6 1.1 4.2c0 3.7-3.4 5.7-8.7 5.7s-8.7-2-8.7-5.7Z"/>' +
+            '<path d="M8.2 12.6v1.1m7.6-1.1v1.1m-5.1 1.7L12 16.5l1.3-1.1"/>' +
+            '<path stroke-width="1.4" d="m1.5 14.4 3.9 1.1m-3 3.2 3.4-1.5m16.7-2.8-3.9 1.1m3 3.2-3.4-1.5"/>'],
+        owl: ['Сова',
+            '<path class="avatar-tint" d="M3 4.4q3.6.1 5.1 1.7a10 10 0 0 1 7.8 0Q17.4 4.5 21 4.4l-1.2 5.4c3 6.5-2.6 10.6-7.8 11.1-5.2-.5-10.8-4.6-7.8-11.1Z"/>' +
+            '<path stroke-width="1.45" d="M5.2 9Q9 7 12 11q3-4 6.8-2"/>' +
+            '<g class="avatar-ink"><circle cx="8.7" cy="12.6" r="1.6"/><circle cx="15.3" cy="12.6" r="1.6"/><path d="m10.2 15.6 1.8-1 1.8 1-1.8 2.5Z"/></g>'],
+        fern: ['Папоротник',
+            '<path d="M4.6 21q7.3-5.6 11.3-13.6" stroke-width="1.5"/>' +
+            '<path class="avatar-ink" d="M8 18.3q-5.5-.9-5.6-6.1 5.4.3 5.6 6.1Zm3.2-4Q5.9 12.2 6.7 7q4.7 1.6 4.5 7.3Zm2.7-4.2q-4.2-2.8-2.2-7.2 3.5 2.8 2.2 7.2Zm1-1.5q.7-6.1 6-6.6-1 5.4-6 6.6Z"/>' +
+            '<path class="avatar-ink" opacity=".71" d="M7.5 18q4.7-3 8 .7-4.4 2.8-8-.7Zm3.9-4.5q4.6-3.1 8 .1-4 2.9-8-.1Zm3.1-4.2q3.4-3.4 7.6-1.4-2.9 3.5-7.6 1.4Z"/>'],
+        comet: ['Комета',
+            '<path class="avatar-tint" d="M8 20.7 19.4 13A5.9 5.9 0 1 0 11 4.6L3.3 16"/>' +
+            '<circle cx="15.1" cy="8.9" r="5.8"/><path stroke-width="1.5" d="M14.4 6.2a2.8 2.8 0 0 1 3.3 1.6"/><path d="m8.6 15.4-5.4 5.4"/>'],
+        prism: ['Призма',
+            '<path class="avatar-tint" d="m11.2 3.7 8.2 15.6H3Z"/><path d="m1.4 10.7 5.8 1.1 7.9-1.2 6.7-3"/>' +
+            '<path opacity=".7" d="m15.4 10.9 6.8.4m-6.8.3 6.8 3.6" stroke-width="1.35"/>'],
+        shell: ['Ракушка',
+            '<path class="avatar-tint" d="M8.8 20 2.9 14C1 12 1.4 9.3 4.2 8.6 4.3 6 6.9 4.5 9.3 5.4a3.2 3.2 0 0 1 5.4 0c2.4-.9 5 .6 5.1 3.2 2.8.7 3.2 3.4 1.3 5.4l-5.9 6Z"/>' +
+            '<path stroke-width="1.55" d="M12 16.6V7.4M9.6 17 6.7 10m7.7 7 2.9-7"/>'],
+        koi: ['Кои',
+            '<g transform="rotate(15 12 12)"><path class="avatar-ink" d="M7.6 8.3q2.3-4.1 7.6-4.1l-2.1 5ZM8.1 15.9l5.2-.8q-.3 3.9-5.8 4.9Z"/>' +
+            '<path class="avatar-tint" stroke-width="1.65" d="M2 12.2c1.8-5.6 9.5-7.5 14.4-1.6Q18.6 7.6 22 7q.1 2.6-1.7 5.2 1.8 2.7 1.7 5.2-3.4-.6-5.6-3.6C11.5 19.7 3.8 17.8 2 12.2Z"/>' +
+            '<path d="M8.2 7.7q3.1 4.5 0 9" stroke-width="1.45"/><circle class="avatar-ink" cx="5.95" cy="11.7" r="1.15"/>' +
+            '<path class="avatar-ink" d="M11 13.2q.8-3.1 4.1-1.5-.3 2.7-4.1 1.5Z"/></g>'],
+        key: ['Ключ',
+            '<path class="avatar-tint" d="M10.5 10.5a5.6 5.6 0 1 1 3 3l-2.3 2.3-2.5.1-.1 2.6H6.1l-.2 2.4H3v-3Z"/>' +
+            '<circle class="avatar-ink" cx="16.8" cy="7.2" r="1.55"/>']
     };
     const storedAvatarIcons = Object.assign(Object.create(null), legacyAvatarIcons, avatarIcons);
     const avatarColors = {
@@ -190,7 +228,7 @@
         const stylesheet = document.createElement('link');
         stylesheet.dataset.profileMotion = '';
         stylesheet.rel = 'stylesheet';
-        stylesheet.href = new URL('styles/profile-motion.css?v=20261126-3', profileUrl).href;
+        stylesheet.href = new URL('styles/profile-motion.css?v=20261220-1', profileUrl).href;
         stylesheet.addEventListener('error', () => stylesheet.remove(), { once: true });
         document.head.appendChild(stylesheet);
     }
@@ -200,13 +238,15 @@
         const color = Object.hasOwn(avatarColors, value?.color) ? value.color : 'iris';
         const background = Object.hasOwn(avatarBackgrounds, value?.background) ? value.background : 'solid';
         const monogram = String(value?.monogram || '').trim().toLocaleUpperCase('ru');
-        const initial = /^[А-ЯЁA-Z0-9]{1,2}$/.test(monogram) ? monogram : Array.from(String(name || '').trim())[0] || 'А';
+        const initial = /^[А-ЯЁA-Z0-9]{1,2}$/.test(monogram)
+            ? monogram : (Array.from(String(name || '').trim())[0] || 'А').toLocaleUpperCase('ru');
         const photo = profileImageUrl(value?.avatarImage, 'avatar');
         if (!photo && background !== 'solid') loadProfileMotion();
         return '<span class="account-avatar profile-mark" data-profile-color="' + color +
             '" data-profile-background="' + background + '" aria-hidden="true">' +
-            (icon ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false">' +
-                icon + '</svg>' : escapeHtml(initial.toLocaleUpperCase('ru'))) +
+            (icon ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">' +
+                icon + '</svg>' : '<span class="profile-monogram' + (Array.from(initial).length > 1 ? ' pair' : '') + '">' +
+                escapeHtml(initial) + '</span>') +
             (photo ? '<img class="profile-photo" src="' + photo + '" alt="" decoding="async" draggable="false">' : '') + '</span>';
     }
 

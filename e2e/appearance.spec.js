@@ -134,7 +134,7 @@ test('profile tabs share a draft, preview the public identity and remain reachab
     await avatar.press('End');
     await expect(cover).toBeFocused();
     await expect(page.locator('#profileCovers input')).toHaveCount(12);
-    await expect(page.locator('#profileCovers .profile-cover-art')).toHaveCount(11); // "Без рисунка" is a solid fill.
+    await expect(page.locator('#profileCovers .profile-cover-art')).toHaveCount(11); // "Без рисунка" uses the palette without an illustration.
     await page.locator('label[title="Сбой сигнала"]').click();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(page.locator('#profileShowPreview')).toBeInViewport();
@@ -162,6 +162,150 @@ test('profile tabs share a draft, preview the public identity and remain reachab
     await expect(page.locator('#profileNickname')).toHaveValue('');
     await expect(page.locator('#profileCard')).toHaveAttribute('data-cover', 'orbit');
     await expect(page.locator('#profileSave')).toBeDisabled();
+});
+
+test('current and saved avatar artwork stays distinct, centered and legible at both sizes', async ({ page }) => {
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    await page.addInitScript(mockAvatarAccount, 'dark');
+    await page.goto('/profile.html');
+    await expect(page.locator('#profileEditor')).toBeVisible();
+
+    const result = await page.evaluate(() => {
+        const { icons, avatarMarkup } = window.AlmanionAccount.profile;
+        const saved = ['afk', 'goose', 'loading', 'cat', 'owl', 'fern', 'comet', 'prism', 'shell', 'koi', 'key'];
+        const names = [...Object.keys(icons).filter(key => key !== 'initial'), ...saved];
+        const host = document.createElement('div');
+        document.body.appendChild(host);
+        const distinct = new Set();
+        const errors = [];
+        for (const size of [32, 192]) {
+            for (const avatar of names) {
+                host.innerHTML = avatarMarkup({ avatar });
+                const mark = host.firstElementChild;
+                mark.style.width = size + 'px';
+                const svg = mark.querySelector('svg');
+                if (!svg) {
+                    errors.push(avatar + ': missing SVG');
+                    continue;
+                }
+                distinct.add(svg.innerHTML);
+                const { x, y, width, height } = svg.getBBox();
+                const bounds = svg.getBoundingClientRect();
+                if (Math.abs(width / 2 + x - 12) > 2 || Math.abs(height / 2 + y - 12) > 2 ||
+                    Math.min(width, height) < 10 || bounds.width < size * .6 || bounds.height > size * .8) {
+                    errors.push(avatar + ' at ' + size);
+                }
+            }
+            for (const [letter, pair] of [['А', false], ['ЖЩ', true], ['WW', true], ['🍉', false], ['ß', true]]) {
+                host.innerHTML = avatarMarkup({ avatar: 'initial', monogram: letter }, letter);
+                host.firstElementChild.style.width = size + 'px';
+                const text = host.querySelector('.profile-monogram');
+                if (text.classList.contains('pair') !== pair || text.getBoundingClientRect().width > size * .92) {
+                    errors.push(letter + ' at ' + size);
+                }
+            }
+        }
+        host.remove();
+        return { count: Object.keys(icons).length, drawings: distinct.size, errors };
+    });
+    expect(result).toEqual({ count: 15, drawings: 25, errors: [] });
+});
+
+test('large avatar browser compares presets without changing the draft or losing a photo', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    await page.addInitScript(mockAvatarAccount, 'dark');
+    await page.goto('/profile.html');
+    await page.getByRole('tab', { name: 'Аватар' }).click();
+    const open = page.getByRole('button', { name: 'Посмотреть аватар крупнее' });
+    const dialog = page.locator('#profileArtDialog');
+    const next = dialog.getByRole('button', { name: 'Следующий вариант' });
+    const stage = dialog.locator('#profileArtStage');
+    const save = page.locator('#profileSave');
+    await open.click();
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    await next.click();
+    await expect(stage.locator('svg')).toHaveCount(1);
+    await expect(page.locator('#profileArtName')).toHaveText('Компас');
+    await page.keyboard.press('Escape');
+    await expect(open).toBeFocused();
+    await expect(page.locator('#profileIconName')).toHaveText('Буква');
+    await expect(save).toBeDisabled();
+
+    await open.click();
+    await page.keyboard.press('ArrowLeft');
+    await dialog.getByRole('button', { name: 'Цвет' }).click();
+    await next.click();
+    await dialog.getByRole('button', { name: 'Фон' }).click();
+    await next.click();
+    await expect(save).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Выбрать' }).click();
+    await expect(page.locator('#profileIconName')).toHaveText('Пиксельный кот');
+    await expect(page.locator('#profileColorName')).toHaveText('Сиреневый');
+    await expect(page.locator('#profileBackgroundName')).toHaveText('Свечение');
+    await expect(save).toBeEnabled();
+    await page.locator('#profileReset').click();
+
+    await page.evaluate(() => {
+        const image = document.createElement('canvas').toDataURL('image/jpeg').split(',')[1];
+        window.emitProfile({ identity: { avatar: 'afk', avatarImage: image } });
+    });
+    await open.click();
+    await expect(stage.locator('img')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Фон' })).toBeDisabled();
+    await next.click();
+    await expect(page.locator('#profileArtName')).toHaveText('AFK');
+    await page.locator('#profileArtChoose').click();
+    await expect(page.locator('#profileIconName')).toHaveText('AFK');
+    await page.locator('#profileAvatarRestore').click();
+    await expect(page.locator('#profilePreviewAvatar img')).toBeVisible();
+    await expect(save).toBeDisabled();
+    await open.click();
+    await page.evaluate(() => window.cancelProfileRead());
+    await expect(dialog).toBeHidden();
+    await expect(stage).toBeEmpty();
+});
+
+test('large covers can be swiped, have independent SVG references and respect reduced motion', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 768 });
+    await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+    await page.addInitScript(mockAvatarAccount, 'light');
+    await page.goto('/profile.html');
+    await page.getByRole('tab', { name: 'Обложка' }).click();
+    await page.getByRole('button', { name: 'Посмотреть обложку крупнее' }).click();
+    const stage = page.locator('#profileArtStage');
+    const name = page.locator('#profileArtName');
+    const card = page.locator('#profileCard');
+    await expect(name).toHaveText('Орбиты');
+    const box = await stage.boundingBox();
+    await page.mouse.move(box.x + 35, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 185, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    await expect(name).toHaveText('Без рисунка');
+    await expect(stage).toBeEmpty();
+    await expect(stage).toBeVisible();
+    for (let index = 0; index < 11; index++) {
+        await page.keyboard.press('ArrowRight');
+        await expect(stage.locator('svg')).toBeVisible();
+        const result = await stage.evaluate(node => {
+            const ids = [...document.querySelectorAll('.profile-cover-art [id]')].map(element => element.id);
+            const svg = node.firstElementChild;
+            const references = [...svg.innerHTML.matchAll(/(?:url\(#|href="#)([\w-]+)/g)].map(match => match[1]);
+            return {
+                duplicate: new Set(ids).size < ids.length,
+                unresolved: references.filter(id => !svg.contains(document.getElementById(id))),
+                moving: node.getAnimations({ subtree: true }).length
+            };
+        });
+        expect(result).toEqual({ duplicate: false, unresolved: [], moving: 0 });
+        await expect(card).toHaveAttribute('data-cover', 'orbit');
+    }
+    await expect(name).toHaveText('Сбой сигнала');
+    await page.locator('#profileArtChoose').click();
+    await expect(card).toHaveAttribute('data-cover', 'signal');
+    await page.locator('#profileReset').click();
+    await expect(card).toHaveAttribute('data-cover', 'orbit');
 });
 
 test('account menu has consistent pointer and keyboard feedback across pages', async ({ page }) => {

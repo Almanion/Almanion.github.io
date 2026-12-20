@@ -1010,21 +1010,21 @@ body:not(.no-hover) .kc-answer-remember:hover { background: var(--success-color)
 .account-verify-link { display: inline-block; margin-top: .25rem; padding-block: .22rem; color: var(--text-primary); font-size: .88rem; text-underline-offset: .18em; }
 .account-avatar { font-size: 0.85rem; font-weight: 700; line-height: 1; }
 [data-profile-color] {
-    --profile-gradient: linear-gradient(150deg, var(--profile-pigment), var(--profile-shade));
-    --profile-ink: #151322;
+    --profile-gradient: linear-gradient(143deg, var(--profile-pigment) 7%, var(--profile-shade) 96%);
+    --profile-ink: #111222;
 }
-[data-profile-color="terracotta"] { --profile-pigment: #fa8c8b; --profile-shade: #e36472; }
-[data-profile-color="coral"] { --profile-pigment: #ffad73; --profile-shade: #e57745; }
-[data-profile-color="amber"] { --profile-pigment: #f8cb6e; --profile-shade: #da983b; }
-[data-profile-color="jade"] { --profile-pigment: #8cdb79; --profile-shade: #459e5c; }
-[data-profile-color="mint"] { --profile-pigment: #64ddb5; --profile-shade: #29a48b; }
-[data-profile-color="sky"] { --profile-pigment: #78daf8; --profile-shade: #359fce; }
-[data-profile-color="ocean"] { --profile-pigment: #70b5ff; --profile-shade: #4387dc; }
-[data-profile-color="ink"] { --profile-pigment: #526abe; --profile-shade: #364c97; --profile-ink: #fff; }
-[data-profile-color="iris"] { --profile-pigment: #ada0ff; --profile-shade: #8878e4; }
-[data-profile-color="violet"] { --profile-pigment: #ce90f7; --profile-shade: #af69d9; }
-[data-profile-color="rose"] { --profile-pigment: #fb96c2; --profile-shade: #db6496; }
-[data-profile-color="slate"] { --profile-pigment: #b4becf; --profile-shade: #7788a0; }
+[data-profile-color="terracotta"] { --profile-pigment: #ff9983; --profile-shade: #ef5c75; }
+[data-profile-color="coral"] { --profile-pigment: #ffbc76; --profile-shade: #f37643; }
+[data-profile-color="amber"] { --profile-pigment: #ffdc79; --profile-shade: #f2a335; }
+[data-profile-color="jade"] { --profile-pigment: #9de77e; --profile-shade: #36b479; }
+[data-profile-color="mint"] { --profile-pigment: #71edc6; --profile-shade: #24b2a7; }
+[data-profile-color="sky"] { --profile-pigment: #8de8fa; --profile-shade: #3aabed; }
+[data-profile-color="ocean"] { --profile-pigment: #85c7ff; --profile-shade: #4a87f9; }
+[data-profile-color="ink"] { --profile-pigment: #536bc9; --profile-shade: #27367b; --profile-ink: #fff; }
+[data-profile-color="iris"] { --profile-pigment: #bdafff; --profile-shade: #8775ed; }
+[data-profile-color="violet"] { --profile-pigment: #dfabff; --profile-shade: #b16bec; }
+[data-profile-color="rose"] { --profile-pigment: #ffabd3; --profile-shade: #f064a4; }
+[data-profile-color="slate"] { --profile-pigment: #bdcfe1; --profile-shade: #8093ae; }
 .profile-mark {
     position: relative;
     isolation: isolate;
@@ -1033,8 +1033,8 @@ body:not(.no-hover) .kc-answer-remember:hover { background: var(--success-color)
     aspect-ratio: 1;
     flex-shrink: 0;
     border-radius: 25%;
-    color: color-mix(in srgb, var(--text-primary) 94%, var(--profile-shade));
-    --avatar-ground: color-mix(in srgb, var(--profile-shade) 29%, var(--bg-secondary));
+    color: var(--text-primary);
+    --avatar-ground: color-mix(in srgb, var(--profile-shade) 26%, var(--bg-secondary));
     --avatar-sheen: color-mix(in srgb, var(--profile-pigment) 37%, transparent);
     font-weight: 720;
     line-height: 1;
@@ -1066,6 +1066,7 @@ body:not(.no-hover) .kc-answer-remember:hover { background: var(--success-color)
 .exp-graphite .profile-mark { filter: grayscale(1); }
 .avatar-tint { fill: color-mix(in srgb, currentColor 18%, transparent); }
 .avatar-ink { fill: currentColor; stroke: none; }
+.avatar-cut { fill: var(--avatar-ground); stroke: none; }
 /* Experimental headers set their button fills with !important. The mark supplies the signed-in surface. */
 #accountBtn.signed-in {
     background: transparent !important;
@@ -1081,7 +1082,7 @@ body:not(.no-hover) .kc-answer-remember:hover { background: var(--success-color)
 }
 @media (hover: hover) {
     #accountBtn.signed-in:hover > .profile-mark:not([data-profile-background="solid"]) {
-        --avatar-ground: color-mix(in srgb, var(--profile-shade) 37%, var(--bg-secondary));
+        --avatar-ground: color-mix(in srgb, var(--profile-shade) 30%, var(--bg-secondary));
     }
     #accountBtn.signed-in:hover > .profile-mark[data-profile-background="solid"]::before {
         filter: brightness(1.04);
@@ -1092,7 +1093,13 @@ body:not(.no-hover) .kc-answer-remember:hover { background: var(--success-color)
     outline: 2px solid var(--accent-color);
     outline-offset: 2px;
 }
-.profile-mark svg, #accountBtn > .profile-mark svg { width: 60%; height: 60%; }
+.profile-mark > svg, #accountBtn > .profile-mark > svg { width: 66%; height: 66%; }
+.profile-mark:has(> .profile-monogram) { container-type: inline-size; }
+.profile-monogram { font-weight: 750; line-height: 1; letter-spacing: 0; white-space: nowrap; }
+@supports (font-size: 1cqi) {
+    .profile-monogram { font-size: 51cqi; }
+    .profile-monogram.pair { font-size: 35cqi; letter-spacing: -.025em; }
+}
 .profile-photo {
     position: absolute;
     inset: 0;
