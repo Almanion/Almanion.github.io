@@ -136,9 +136,9 @@ function rebuildNavMenu(grade) {
             items.push({ id: s.id, title: s.title });
         });
     } else {
-        items.push({ id: 'current-series', title: 'Серия' },
-            { id: 'postponed', title: 'Отложенные' },
-            { id: 'unsolved', title: 'Неразобранные' });
+        items.push({ id: 'unsolved', title: 'Неразобранное' },
+            { id: 'current-series', title: 'Серия' },
+            { id: 'postponed', title: 'Отложенные' });
     }
 
     listEl.innerHTML = `<li class="mc-sidebar-tools"><select class="mc-select" id="mcSidebarGrade" aria-label="Раздел Матцентра">${GRADE_SECTIONS.map(section => `<option value="${section.id}" ${section.id === grade ? 'selected' : ''}>${escapeHtml(section.title)}</option>`).join('')}</select><button type="button" id="mcSidebarSearch">Поиск задач</button></li>` + items.map(item => {

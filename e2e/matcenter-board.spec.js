@@ -70,7 +70,7 @@ for (const width of [320,1440]) {
         await expect(p.locator('#totalTasks')).toHaveText('4');
         if (width===320) {
             const overflow=await p.locator('#statsContainer').evaluate(bar=>{
-                for (const id of ['totalTasks','toSolveTasks','mcFavoriteCount']) {
+                for (const id of ['totalTasks','toSolveTasks','unsolvedTasks','mcFavoriteCount']) {
                     document.getElementById(id).textContent='1888';
                 }
                 return bar.scrollWidth-bar.clientWidth;
@@ -87,6 +87,31 @@ for (const width of [320,1440]) {
         expect(errors).toEqual([]);
     });
 }
+
+test('Неразобранное stays beside Решать and includes personally solved tasks', async ({page}) => {
+    const errors = await open(page,320);
+    await card(page,279).locator('.task-solved-check').click();
+    const solve = page.locator('#statsContainer [data-filter="to-solve"]');
+    const unreviewed = page.locator('#statsContainer [data-filter="to-solve"] + [data-filter="unsolved"]');
+    await expect(solve).toHaveAccessibleName('Решать 1');
+    await expect(unreviewed).toHaveAccessibleName('Неразобранное 2');
+    await unreviewed.click();
+    await expect(page).toHaveURL(/filter=unsolved/);
+    await expect(page.locator('#unsolvedContainer .task-number-label')).toHaveText(['Задача 279','Задача 281']);
+    for (const width of [320,390,1440,768]) {
+        await page.setViewportSize({width,height:800});
+        await expect(page.locator('#mcPhone')).toBeVisible({visible:width<=768});
+        await expect(unreviewed).toHaveAttribute('aria-pressed','true');
+        await expect(page.locator('#mcFilterToggle')).not.toHaveClass(/mc-filtered/);
+        await expect(page.locator('#mcActiveFilters button')).toHaveCount(0);
+        await solve.click();
+        await expect(page.locator('#toSolveContainer .task-number-label')).toHaveText(['Задача 281']);
+        await expect(unreviewed).toBeInViewport({ratio:1});
+        await expect(unreviewed).toHaveAttribute('aria-pressed','false');
+        await unreviewed.click();
+    }
+    expect(errors).toEqual([]);
+});
 
 test('migrates existing favorites and syncs changes and deletions between independent browsers',async({browser,page:p})=>{
     const legacy='matcenter_favorites_v1_mc-test';

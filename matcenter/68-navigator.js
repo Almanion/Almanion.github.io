@@ -256,7 +256,7 @@ function init() {
     scale = controls.querySelector('.mc-type-scale');
     const favorite = controls.querySelector('#mcFavorites');
     openMap = controls.querySelector('#mcChooseNumber');
-    $('toSolveTasks').parentNode.after(favorite);
+    $('unsolvedTasks').parentNode.after(favorite);
     syncFilterUI();
     favorite.addEventListener('click',()=>setCurrentFilter(currentFilter === 'favorites'?'all-tasks':'favorites',{scrollTop:true}));
     scale.dataset.size = safeGet('matcenter_text_scale');
@@ -343,7 +343,7 @@ function sync() {
     const scope = $('mcSearchScope');
     scope.querySelector('option[value=series]').disabled = !matcenterSelectedSeries;
     if (!matcenterSelectedSeries && scope.value === 'series') scope.value = 'section';
-    const extra = ['current-series','postponed','unsolved'].includes(currentFilter);
+    const extra = ['current-series','postponed'].includes(currentFilter);
     const active = extra || $('mcSubject').value || $('statusFilter').value || scope.value !== 'section';
     if (!phone()) $('mcFilterToggle').classList.toggle('mc-filtered',!!active);
     const input = $('searchInput');

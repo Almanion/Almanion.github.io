@@ -109,6 +109,25 @@ body.matcenter-page .main-content { --phone-gutter:clamp(8px,2.1vw,16px); }
 #mcPhone .stat-card:not(:focus-visible), .mc-phone-panel .stat-card:not(:focus-visible) { outline:none; }
 #mcPhone .stat-card, .mc-phone-panel .stat-card { animation:none !important; opacity:1; }
 #mcPhone #statsContainer .stat-card span { font-size:.79rem; font-weight:450; opacity:1; }
+#mcPhone #statsContainer #mcFavorites { padding-inline:8px !important; gap:4px; }
+/* Keep the four quick filters on one toolbar even with four-digit counts. */
+@media (max-width:620px) {
+    #mcPhone #statsContainer { flex:1; gap:2px; margin:0; }
+    #mcPhone #statsContainer .stat-card {
+        flex:1 0 auto; flex-direction:column; justify-content:center; gap:1px;
+        height:42px; padding-inline:2px !important; white-space:nowrap; line-height:1.2;
+        font-size:clamp(.75rem,3.55vw,.86rem);
+    }
+    #mcPhone #statsContainer .stat-card span { font-size:.72rem; }
+    #mcPhone #statsContainer #mcFavorites { padding-inline:2px !important; gap:1px; }
+}
+@media (max-width:390px) {
+    #mcPhone .mc-phone-tools { gap:0; }
+    #mcPhone #statsContainer { gap:0; }
+    #mcPhone .mc-phone-tools :is(#mcFilterToggle,#mcPhoneView,#mcChooseNumber) {
+        flex-basis:clamp(32px,10vw,38px); width:clamp(32px,10vw,38px);
+    }
+}
 #mcActiveFilters button {
     border:0; border-radius:8px; padding:7px 10px; flex:none; font:inherit;
     font-size:.8rem; cursor:pointer; white-space:nowrap;
@@ -204,6 +223,5 @@ body.matcenter-page :is(.task-card.open .task-description,.task-hint,.mc-questio
     body.matcenter-page .task-card .task-header { column-gap:4px !important; }
     body.matcenter-page .task-card .mc-task-tools { gap:0; }
     #mcPhonePath :is(.mc-phone-pick,#mcSeriesRow) { font-size:.86rem; padding:0 4px; gap:6px; }
-    #mcPhone #statsContainer .stat-card { padding:0 8px !important; gap:5px; }
     .mc-sheet-summary output.mc-personal::after { display:none; }
 }

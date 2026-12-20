@@ -1477,6 +1477,7 @@ test('home grade default, previous section, browser back and unchanged summer to
     await page.locator('#mcGradeButton').click();
     await page.locator('#gradeSwitcher [data-grade="grade-summer-9-10"]').click();
     await expect(page.locator('#statsContainer [data-filter=postponed]')).toBeHidden();
+    await expect(page.locator('#statsContainer [data-filter=unsolved]')).toBeHidden();
     await page.locator('#mcFilterToggle').click();
     await expect(page.locator('#mcSeriesSelect')).toBeHidden();
     await expect(page.locator('#mcPrintButton')).toBeEnabled();

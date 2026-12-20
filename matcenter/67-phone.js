@@ -37,7 +37,7 @@ export default (() => {
             move(input.parentElement, searchButton.parentElement, searchButton);
             move(byId('mcFilterOptions'), filters, byId('mcResetFilters'));
             move(toggle, byId('mcPhoneView').parentElement, byId('mcPhoneView'));
-            for (const id of ['currentSeries','postponedTasks','unsolvedTasks']) {
+            for (const id of ['currentSeries','postponedTasks']) {
                 move(byId(id).parentElement, filters.querySelector('.mc-phone-secondary'));
             }
             move(byId('statsContainer'), toggle.parentElement, toggle);
