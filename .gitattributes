@@ -27,3 +27,6 @@ literature/oblomov/index.html text eol=lf whitespace=-blank-at-eol
 /game-source/signal-frontier/**/*.zip -text
 
 /physics-zachet*.pdf binary
+
+# Standalone browser build with embedded assets.
+/games/lumen/index.html text eol=lf whitespace=-blank-at-eol
