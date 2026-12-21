@@ -9,8 +9,9 @@
     <link rel="icon" data-favicon-tone="dark" href="../favicons/favicon-games-dark.svg?v=20261214-stories" type="image/svg+xml" />
     <script defer src="../favicon-theme.js?v=20261214-stories"></script>
     <script defer src="../page-transitions.js?v=20261206-3" data-recent-page="games" data-recent-only></script>
-    <link rel="stylesheet" href="catalog.css?v=20261221-2" />
-    <script defer src="catalog.js?v=20261221-2"></script>
+    <link rel="stylesheet" href="catalog.css?v=20261221-3" />
+    <link rel="stylesheet" href="atmosphere.css?v=20261221-3" />
+    <script defer src="catalog.js?v=20261221-3"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" width="0" height="0">
@@ -22,6 +23,7 @@
         <rect x="15" y="10" width="7" height="11" rx="1.5" />
       </symbol>
     </svg>
+    <div class="cosmos" aria-hidden="true"><div class="nebula"></div></div>
     <header class="masthead">
       <a class="home" href="../index.html" aria-label="На главную Almanion">
         <svg class="line" aria-hidden="true" viewBox="0 0 24 24"><path d="m11 5-7 7 7 7m-7-7h16" /></svg>
@@ -35,9 +37,13 @@
 
     <main>
       <article class="game lumen" aria-labelledby="lumen-title">
+        <div class="vista meteor-shower" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </div>
         <div class="scene" aria-hidden="true">
           <div class="city">
             <img class="skyline" src="art/city.webp" width="640" height="312" fetchpriority="high" alt="" />
+            <i class="shooting-star"></i>
             <img class="vega" src="art/vega.webp" width="500" height="266" fetchpriority="high" alt="" />
             <img class="sentinel" src="art/sentinel.webp" width="92" height="92" alt="" />
             <img class="scout" src="art/scout.webp" width="72" height="72" alt="" />
@@ -79,6 +85,9 @@
             <span class="relay"></span>
             <span class="shuttle"></span>
           </div>
+        </div>
+        <div class="vista scanner" aria-hidden="true">
+          <div class="radar"></div>
         </div>
         <div class="copy">
           <div class="meta">
@@ -124,6 +133,10 @@
               </animateMotion>
             </g>
           </svg>
+        </div>
+        <div class="vista horizon" aria-hidden="true">
+          <div class="sunrise"></div>
+          <div class="orbit-window"><div class="far-orbit"><i></i></div></div>
         </div>
         <div class="copy">
           <div class="meta">

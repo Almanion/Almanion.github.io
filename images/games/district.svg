@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="96" viewBox="0 0 360 96" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#2673ca" stop-opacity="0"/>
+      <stop offset=".65" stop-color="#3464c9" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#b35cf5" stop-opacity=".82"/>
+    </linearGradient>
+    <pattern id="office" patternUnits="userSpaceOnUse" width="8" height="9">
+      <path fill="#486ece" d="M1 0h3v1H1zM6 3h1v2H6zM0 6h2v1H0z"/>
+      <path fill="#af86ff" d="M3 6h2v1H3z"/>
+    </pattern>
+    <g id="tower">
+      <path fill="#18285c" d="M0 76V18h2v-6h5V3h1v9h4v6h3v58z"/>
+      <path d="M1 21h13v47H1z" fill="url(#office)"/>
+      <path fill="#6ba6ff" d="M0 18h15v1H0zM2 12h10v1H2zM12 20h1v30h-1z"/>
+      <path fill="#ff91c7" d="M7 2h1v2H7z"/>
+    </g>
+    <g id="low">
+      <path fill="#11204c" d="M0 49V8h5V5h3V0h1v5h5v3h4v41z"/>
+      <path fill="#385eac" d="M1 8h16v1H1zM1 11h10v1H1zM2 16h1v18H2z"/>
+      <path fill="#83dffd" d="M4 13h8v1H4zM14 13h2v1h-2z"/>
+    </g>
+  </defs>
+  <path fill="url(#mist)" d="M0 0h360v96H0z"/>
+  <path fill="#3956a7" d="M0 96V57h8V42h13v8h12V34h4v-8h8v28h10V39h13v13h10V32h9v12h19v12h22V37h11v18h9V26h6V15h2v11h5v37h10V48h22v-8h9v9h4v12h22v-7h4V30h6v-8h2v8h4v20h17V37h9v24h7V45h14V18h8v32h9V31h11v32h11V36h7v-5h10v16h13v49z"/>
+  <use href="#tower" x="9" y="34"/><use href="#low" x="29" y="53"/>
+  <use href="#tower" x="56" y="18"/><use href="#low" x="91" y="58"/>
+  <use href="#low" x="125" y="49"/><use href="#tower" x="165" y="29"/>
+  <use href="#tower" x="211" y="22"/><use href="#low" x="245" y="48"/>
+  <use href="#tower" x="271" y="5"/><use href="#low" x="289" y="51"/>
+  <use href="#tower" x="318" y="30"/><use href="#tower" x="352" y="16"/>
+  <path fill="#09132d" d="M0 96V65h19v8h18V58h6v-3h10v32h10V64h17V41h6V28h1v13h5v33h19V61h7V49h3v12h9v17h12V39h13v24h8v10h24V51h3v-8h8v8h3v25h14v-7h25V40h6V27h1v13h8v28h12v11h11V63h17v24h14V42h14v22h9v-9h10v11h6v-8h12v38Z"/>
+  <path fill="url(#office)" d="M0 69h11v25H0zM39 59h7v25h-7zM84 46h6v42h-6zM113 65h12v27h-12zM145 42h7v39h-7zM189 55h9v22h-9zM242 44h5v41h-5zM279 66h11v25h-11zM302 46h8v28h-8zM324 59h6v24h-6z"/>
+  <path fill="#56c9ec" d="M80 42h12v1H80zM144 40h1v12h-1zM188 55h1v23h-1zM240 41h15v1h-15zM312 43h1v37h-1z"/>
+  <path fill="#e477d8" d="M84 27h3v1h-3zM145 62h8v1h-8zM201 56v10h-1V56zM246 26h1v2h-1zM279 64h12v1h-12z"/>
+</svg>

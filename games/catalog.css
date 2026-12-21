@@ -1,18 +1,24 @@
 :root {
   color-scheme: dark;
+  overflow-x: clip;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: #090a10;
   color: #f0f1f8;
   --gutter: clamp(24px, 5vw, 88px);
+  --floor: clamp(56px, 6vw, 94px);
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100svh;
   padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
-  padding-bottom: max(var(--gutter), env(safe-area-inset-bottom));
-  overflow-x: clip;
+  padding-bottom: max(var(--floor), env(safe-area-inset-bottom));
+  overflow: clip;
 }
 
 a { color: inherit; text-decoration: none; }
@@ -401,41 +407,6 @@ a:focus-visible, button:focus-visible {
 }
 .orbital .launch { border-radius: 999px; min-width: 146px; }
 
-/* Extend each scene into the margins of the wide layout. */
-@media (min-width: 901px) {
-  .game::before {
-    content: "";
-    position: absolute;
-    z-index: -2;
-    pointer-events: none;
-    width: 100vw;
-    height: calc(100% + 56px);
-    left: 50%;
-    transform: translateX(-50%);
-    mask-image: linear-gradient(transparent, black 28% 72%, transparent);
-  }
-  .lumen::before {
-    background:
-      radial-gradient(1.7px at 31px 59px, #82f2ffbd 65%, transparent) 0 0 / 191px 124px,
-      radial-gradient(1.3px at 69px 40px, #959dff 55%, transparent) 0 0 / 129px 183px,
-      radial-gradient(1.2px at 67px 15px, #ce96f898 60%, transparent) 0 0 / 86px 79px,
-      repeating-linear-gradient(162deg, transparent 0 166px, #6396fd21 169px, transparent 171px),
-      linear-gradient(90deg, #121534, #080f24 48%, #12224b);
-  }
-  .signal::before {
-    background:
-      radial-gradient(circle at center, #afdace63 1px, transparent 1.5px) center / 96px 96px,
-      linear-gradient(90deg, #76fbe312 1px, transparent 1px) center / 48px 48px,
-      linear-gradient(#76fbe312 1px, transparent 1px) center / 48px 48px,
-      #0d181b;
-  }
-  .orbital::before {
-    background:
-      linear-gradient(100deg, #33233633 0%, #0c0d15ad 55%, #5f3d273d),
-      url("art/sky.webp") center / cover;
-  }
-}
-
 @media (max-width: 1030px) {
   .masthead { min-height: 82px; }
   .game {
@@ -536,6 +507,14 @@ a:focus-visible, button:focus-visible {
   .signal .actions a { padding-inline: 4px; font-size: 13px; }
 }
 
+@media (min-width: 721px) and (min-height: 1100px) and (orientation: portrait) {
+  main { gap: clamp(24px, 3.3vh, 48px); }
+  .game { min-height: clamp(266px, 30vw, 360px); }
+  @media (max-width: 900px) {
+    .game { min-height: max(266px, 36vw); }
+  }
+}
+
 /* Nothing moves until the catalogue and its motion preferences are ready. */
 [data-motion] .home svg, [data-motion] .motion span::before {
   transition: transform .18s ease;
@@ -555,8 +534,11 @@ a:focus-visible, button:focus-visible {
 [data-motion="max"] .shuttle { animation: flypast 17s -8s linear infinite; }
 [data-motion="medium"] .burst { opacity: .7; }
 
-:is(.game:not(.visible), [data-paused]) .scene *,
-:is(.game:not(.visible), [data-paused]) .relay::before { animation-play-state: paused; }
+/* A game can have animated decorations outside the illustration as well. */
+:is(.game:not(.visible), [data-paused] .game) :is(.scene, .vista) *,
+:is(.game:not(.visible), [data-paused] .game) :is(.relay, .radar, .sunrise)::before {
+  animation-play-state: paused;
+}
 
 @media (hover: hover) and (pointer: fine) {
   [data-motion="max"]:not([data-paused]) :is(.vega, .station, .chart) {

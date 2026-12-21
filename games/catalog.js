@@ -4,6 +4,7 @@
   const root = document.documentElement;
   const toggle = document.querySelector('.motion');
   const games = document.querySelectorAll('.game');
+  const nebula = document.querySelector('.nebula');
   const chart = document.querySelector('.chart');
   const orbit = chart.querySelector('animateMotion');
   const orbitalCard = chart.closest('.game');
@@ -32,10 +33,27 @@
     const disabled = reduced.matches || level === 'off';
     toggle.hidden = disabled;
     toggle.setAttribute('aria-checked', String(!disabled && !paused));
+    if (paused && !root.hasAttribute('data-paused') && nebula.style.transform) {
+      // Freeze at the current position even halfway through a parallax transition.
+      nebula.style.transform = getComputedStyle(nebula).transform;
+    }
     root.toggleAttribute('data-paused', paused);
     if (disabled) delete root.dataset.motion;
     else root.dataset.motion = level === 'medium' ? 'medium' : 'max';
+    if (disabled || level === 'medium') nebula.style.removeProperty('transform');
     updateOrbit();
+  }
+
+  // Shift only the far layer, leaving text, hit boxes and the nearer stars in place.
+  function lookAround(event) {
+    if (paused || root.dataset.motion !== 'max') return;
+    if (event.type !== 'pointermove') {
+      nebula.style.removeProperty('transform');
+      return;
+    }
+    const x = Math.round((.5 - event.clientX / innerWidth) * 24);
+    const y = Math.round((.5 - event.clientY / innerHeight) * 14);
+    nebula.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
   }
 
   function updateOrbit() {
@@ -68,6 +86,9 @@
     try { localStorage.setItem(pauseKey, paused ? '1' : '0'); } catch { /* Session only. */ }
     updateMotion();
   });
+  root.addEventListener('pointermove', lookAround, { passive: true });
+  root.addEventListener('pointerleave', lookAround);
+  root.addEventListener('pointercancel', lookAround);
   document.addEventListener('visibilitychange', updateOrbit);
   reduced.addEventListener('change', updateMotion);
   window.addEventListener('pageshow', readPreferences);

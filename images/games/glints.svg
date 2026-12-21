@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 468" fill="#f2f6ff">
+  <defs>
+    <radialGradient id="a">
+      <stop stop-color="#f8ffff"/>
+      <stop offset=".17" stop-color="#acd9ff" stop-opacity=".65"/>
+      <stop offset=".48" stop-color="#78b8fd" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#6b96ff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="flare">
+      <circle r="15" fill="url(#a)"/>
+      <path d="M0-10Q.4-.7 6.5 0 .4.7 0 10-.4.7-6.5 0-.4-.7 0-10"/>
+    </g>
+    <g id="pair">
+      <circle r="6" fill="url(#a)"/>
+      <circle r="1.2"/><circle cx="10" cy="-4" r=".65"/>
+    </g>
+  </defs>
+  <use href="#flare" x="42" y="106"/>
+  <use href="#flare" transform="translate(241,377) scale(.6)"/>
+  <use href="#flare" transform="translate(450,192) scale(.65)"/>
+  <use href="#flare" transform="translate(617,291) scale(.8)"/>
+  <use href="#pair" x="99" y="14"/><use href="#pair" x="126" y="264"/>
+  <use href="#pair" x="145" y="72"/><use href="#pair" x="272" y="131"/>
+  <use href="#pair" x="242" y="247"/><use href="#pair" x="587" y="64"/>
+  <use href="#pair" x="464" y="393"/><use href="#pair" x="57" y="410"/>
+  <use href="#pair" x="331" y="33"/><use href="#pair" x="523" y="220"/>
+  <use href="#pair" x="555" y="354"/><use href="#pair" x="644" y="189"/>
+</svg>

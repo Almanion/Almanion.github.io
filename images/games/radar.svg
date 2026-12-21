@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400" fill="none" stroke="#90ecd8">
+  <g stroke-width=".8">
+    <g opacity=".35">
+      <circle r="190"/>
+      <circle r="147"/>
+      <circle r="96"/>
+      <circle r="45"/>
+      <path d="M-200 0h400M0-200v400M-134-134l268 268M134-134l-268 268" stroke-dasharray="6 4"/>
+    </g>
+    <circle r="183" stroke-width="6" stroke-dasharray="1 4.323" opacity=".34"/>
+    <circle r="179" stroke-width="13" stroke-dasharray="1.5 29.74" opacity=".5"/>
+    <circle r="126" stroke-dasharray="3 7" opacity=".65"/>
+    <circle r="65" stroke-width="2" stroke-dasharray="23 5 1 4 1 4 32 12" opacity=".35"/>
+    <path d="M-149-117a190 190 0 0 1 63-52M77-173a190 190 0 0 1 91 84M106 157a190 190 0 0 1-36 19M-187 31a190 190 0 0 0 67 116" stroke-width="2" opacity=".74"/>
+  </g>
+  <g fill="#b9ffef">
+    <circle cx="76" cy="-56" r="2"/><circle cx="-24" cy="-121" r="1.5"/>
+    <circle cx="-53" cy="33" r="2"/><circle cx="31" cy="140" r="1.4"/>
+    <circle cx="-124" cy="-78" r="2.4"/><circle r="2.5"/>
+  </g>
+  <path d="M-11 0h6M5 0h6M0-11v6M0 5v6M118 66h-5v5m5 9h-5v-5m9-9h5v5m-5 9h5v-5"/>
+  <circle cx="76" cy="-56" r="8" opacity=".66"/>
+  <circle cx="-124" cy="-78" r="5" opacity=".52"/>
+</svg>
