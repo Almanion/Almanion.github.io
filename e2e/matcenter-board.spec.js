@@ -88,6 +88,15 @@ for (const width of [320,1440]) {
     });
 }
 
+test('desktop title stays unclipped and centered beside the grade', async ({page}) => {
+    await open(page);
+    const header = page.locator('.mc-desk-bar .matcenter-page-header');
+    await expect(header).toHaveCSS('overflow','visible');
+    const title = await header.getByRole('heading',{name:'Матцентр'}).boundingBox();
+    const grade = await page.locator('#mcGradeButton').boundingBox();
+    expect(Math.abs(title.y + title.height/2 - grade.y - grade.height/2)).toBeLessThan(1);
+});
+
 test('Неразобранное stays beside Решать and includes personally solved tasks', async ({page}) => {
     const errors = await open(page,320);
     await card(page,279).locator('.task-solved-check').click();

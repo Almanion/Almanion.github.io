@@ -14,7 +14,7 @@ let MatcenterNavigator = null;
 async function initMatcenterNavigator() {
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = 'styles/matcenter-navigator.css?v=20261220-1';
+    style.href = 'styles/matcenter-navigator.css?v=20261220-2';
     const ready = new Promise((resolve, reject) => {
         style.onload = resolve;
         style.onerror = reject;

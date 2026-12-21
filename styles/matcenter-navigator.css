@@ -150,9 +150,11 @@ body.mc-nav-ready #mcNavigator { display:none; }
     }
     body.mc-nav-ready .mc-desk-bar .matcenter-page-header {
         margin:0 12px 0 0 !important; border:none !important; padding:0 !important; width:auto;
-        box-shadow:none !important; background:none !important;
+        border-radius:0 !important; overflow:visible; box-shadow:none !important; background:none !important;
     }
-    body.mc-nav-ready .matcenter-page-header h1 { font-size:1.38rem !important; }
+    body.mc-nav-ready .mc-desk-bar .matcenter-page-header h1 {
+        margin:0 !important; font-size:1.38rem !important;
+    }
     .mc-grade-picker { position:relative; flex:none; }
     .mc-nav-ready #mcGradeButton { display:inline-flex; color:var(--mc-ink); padding:0 10px; font-size:.9rem; gap:12px; font-weight:600; min-height:42px; }
     #mcGradeButton::after { content:""; width:6px; height:6px; transform:rotate(45deg); border:solid currentColor; border-width:0 1.5px 1.5px 0; margin-bottom:4px; }
