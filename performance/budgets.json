@@ -11,6 +11,7 @@
     ".json": 120000
   },
   "maxBytesByPath": {
+    "games/lumen/index.html": 8388608,
     "games/signal-frontier/babylon-view.js": 1300000,
     "games/signal-frontier/view.js": 160000,
     "presentation/index.html": 5000000,
@@ -30,6 +31,12 @@
   "maxPrecacheEntries": 32,
   "maxSearchSourceBytes": 1100000,
   "routes": {
+    "games/lumen/index.html": {
+      "maxInitialLocalJsBytes": 0,
+      "maxInitialLocalCssBytes": 0,
+      "maxInitialLocalRequests": 0,
+      "maxExternalRequests": 0
+    },
     "games/signal-frontier/index.html": {
       "maxInitialLocalJsBytes": 5000000,
         "maxInitialLocalCssBytes": 57000,
