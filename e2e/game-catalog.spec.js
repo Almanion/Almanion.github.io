@@ -35,6 +35,7 @@ test('catalogue keeps every game and both editions reachable without loading the
     }
     await page.setViewportSize({ width: 820, height: 1180 });
     await expect.poll(() => page.locator('.cosmos').evaluate(sky => sky.offsetHeight)).toBeGreaterThanOrEqual(1180);
+    expect(await page.evaluate(() => document.body.scrollHeight)).toBe(1180);
     expect(runtimes).toEqual([]);
     expect(missing).toEqual([]);
     await page.locator('.orbital .launch').click();

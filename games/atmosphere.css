@@ -1,6 +1,6 @@
 /* One sky for the gallery. The details are anchored to their own game, so
    their scale doesn't depend on the length of the other descriptions. */
-.cosmos, .vista {
+.vista {
   position: absolute;
   z-index: -1;
   overflow: hidden;
@@ -8,13 +8,16 @@
   user-select: none;
 }
 
-.cosmos { inset: 0; background: #070a16; }
+.cosmos { background: #070a16; }
 
 .nebula, .cosmos::after {
   position: absolute;
   inset: -10px -16px;
+  z-index: -1;
+  pointer-events: none;
 }
 .nebula {
+  z-index: -2;
   background: url("art/cosmos.webp") center / auto 100% repeat-x;
   transition: none;
 }
@@ -168,12 +171,9 @@
 .horizon {
   top: 0;
   bottom: calc(-1 * var(--floor));
-}
-
-/* On a tall tablet, continue the planet to the lower edge of the viewport.
-   Body clips the decorative overflow without adding a second scrollbar. */
-@supports (overflow: clip) {
-  .horizon { overflow: visible; }
+  /* A tall screen can extend beneath the last card. Clip the planet at the
+     outer edge of the gallery instead of the card's lower border. */
+  overflow: visible;
 }
 
 .sunrise {

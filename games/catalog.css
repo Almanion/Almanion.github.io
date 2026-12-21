@@ -1,6 +1,5 @@
 :root {
   color-scheme: dark;
-  overflow-x: clip;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: #090a10;
   color: #f0f1f8;
@@ -10,14 +9,16 @@
 
 * { box-sizing: border-box; }
 
-body {
-  margin: 0;
+body { margin: 0; }
+
+.cosmos {
   position: relative;
   isolation: isolate;
   min-height: 100vh;
   min-height: 100svh;
   padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
   padding-bottom: max(var(--floor), env(safe-area-inset-bottom));
+  overflow: hidden;
   overflow: clip;
 }
 
