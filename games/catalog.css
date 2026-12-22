@@ -225,7 +225,7 @@ a:focus-visible, button:focus-visible {
 @media (hover: hover) {
   .home:hover, .motion:hover { color: white; }
   .game:hover::after { border-color: color-mix(in srgb, var(--accent) 53%, transparent); }
-  .launch:hover { background-color: color-mix(in srgb, var(--accent) 81%, white); }
+  .actions a:hover { background-color: color-mix(in srgb, var(--accent) 81%, white); }
   .actions .edition:hover { background: #a4ffdc26; border-color: var(--accent); }
 }
 
@@ -373,9 +373,8 @@ a:focus-visible, button:focus-visible {
 
 .signal h2 { color: #f0f4ee; }
 .signal h2 span { color: #cce6dc; }
-.signal .actions a { border-radius: 8px; }
+.signal .actions a { position: relative; border-radius: 8px; }
 .actions .edition {
-  position: relative;
   border: 1px solid #a2dac770;
   background: #b7ffe60d;
   color: #dbf6ed;

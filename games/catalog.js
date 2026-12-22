@@ -15,7 +15,7 @@
 
   // A file URL has no web server to turn a directory into its index page.
   if (location.protocol === 'file:') {
-    for (const link of document.querySelectorAll('.actions a')) {
+    for (const link of document.querySelectorAll('.game a')) {
       if (link.pathname.endsWith('/')) link.pathname += 'index.html';
     }
   }
