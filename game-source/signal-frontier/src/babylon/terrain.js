@@ -3,16 +3,19 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 
-export function loadTerrainTexture(scene,id) {
-  const url=globalThis.SignalTerrainArt?.url(id),entry={texture:null,state:"unavailable",ready:null};
+export function loadTerrainTexture(scene,id,pixel=false) {
+  const plate=["arc","east","west","orbit"].includes(id);
+  const tile=new URL(plate?"assets/landscape/"+id+".png":"assets/sprites/"+(id==="cliff"?"fascia":"deck")+".png",import.meta.url);
+  tile.search=new URL(import.meta.url).search;
+  const url=pixel?tile.href:globalThis.SignalTerrainArt?.url(id),entry={texture:null,state:"unavailable",ready:null};
   if(!url)return entry;
   entry.state="loading";
   entry.ready=new Promise(resolve=>{
     const finish=state=>{entry.state=state;resolve();};
     try{
-      const texture=new Texture(url,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE,
+      const texture=new Texture(url,scene,false,false,pixel?Texture.NEAREST_LINEAR_MIPLINEAR:Texture.TRILINEAR_SAMPLINGMODE,
         ()=>finish("ready"),()=>finish("unavailable"));
-      texture.wrapU=texture.wrapV=id==="cliff"?Texture.WRAP_ADDRESSMODE:Texture.CLAMP_ADDRESSMODE;
+      texture.wrapU=texture.wrapV=["deck","orbit","cliff"].includes(id)?Texture.WRAP_ADDRESSMODE:Texture.CLAMP_ADDRESSMODE;
       texture.anisotropicFilteringLevel=1;
       entry.texture=texture;
     }catch{finish("unavailable");}
@@ -22,7 +25,8 @@ export function loadTerrainTexture(scene,id) {
 
 export function buildTerrain(scene,material,E,world,textures,onArtChange=()=>{}) {
   const positions=[],normals=[],colors=[],indices=[],uvs=[],uvs2=[],
-    high=["districts","highlands","districts-east"].includes(world.id),
+    high=E.hasRelief(world.id),
+    pixel=!!textures.orbit,plate=pixel&&["districts","districts-east","districts-arc"].includes(world.id),
     height=(x,y)=>E.elevation(x,y,world.id),
     valid=(x,y)=>x>=0&&y>=0&&x<world.W&&y<world.H&&(!high||E.terrainFor(world).level(x,y)>=0),
     quad=(points,color,surface=2)=>{
@@ -85,14 +89,21 @@ export function buildTerrain(scene,material,E,world,textures,onArtChange=()=>{})
   const box=(x,y,w,h,bottom,top)=>{
     const a=[x,bottom,-y],b=[x+w,bottom,-y],c=[x+w,bottom,-y-h],d=[x,bottom,-y-h],
       aa=[x,top,-y],bb=[x+w,top,-y],cc=[x+w,top,-y-h],dd=[x,top,-y-h];
-    quad([aa,bb,cc,dd],[.40,.50,.47]);
-    for(const q of [[a,b,bb,aa],[b,c,cc,bb],[c,d,dd,cc],[d,a,aa,dd]])quad(q,[.18,.28,.29]);
+    quad([aa,bb,cc,dd],[.40,.50,.47],plate?4:2);
+    for(const q of [[a,b,bb,aa],[b,c,cc,bb],[c,d,dd,cc],[d,a,aa,dd]])quad(q,[.18,.28,.29],plate?1:2);
   };
   for(const wall of world.walls) {
     if(wall.gate||wall.mission)continue;
     const z=height(wall.x+wall.w/2,wall.y+wall.h/2);
     box(wall.x,wall.y,wall.w,wall.h,z,z+48);
     box(wall.x+3,wall.y+3,Math.max(2,wall.w-6),Math.max(2,wall.h-6),z+48,z+54);
+  }
+  if(pixel){
+    // The same mesh and draw call carry a distant parallax backdrop.
+    // It is independent of knowledge, and cannot disclose unexplored edges.
+    const r=60000;
+    quad([[-r,-220,r],[r,-220,r],[r,-220,-r],[-r,-220,-r]],[.03,.06,.12],5);
+    material.setFloat("plate",plate?1:0);
   }
   const data=new VertexData();data.positions=positions;data.normals=normals;data.colors=colors;data.indices=indices;data.uvs=uvs;data.uvs2=uvs2;
   const mesh=new Mesh("terrain-"+world.id,scene);data.applyToMesh(mesh);mesh.material=material;

@@ -5,7 +5,7 @@
   const CELL = 40,
     STEP = 72,
     W = options.W || 3600,
-    H = 3840;
+    H = options.H || 3840;
   // Districts are connected by explicit links, never by a coincident cliff edge.
   const regions = [
     { id: "landing", level: 1, x: 120, y: 1760, w: 1280, h: 1280 },
@@ -107,6 +107,7 @@
     [120, 3600, 200, 160],
     [3160, 3600, 200, 160],
     [1120, 760, 200, 240],
+    ...(options.cuts || []),
   ])
     for (let yy = y; yy < y + h; yy += CELL)
       for (let xx = x; xx < x + w; xx += CELL)

@@ -98,6 +98,11 @@
             radius: E.balance.enabled(s) ? 1080 : 780,
             map: E.map(s).id,
           });
+      if (s.arc) {
+        units.push(...E.arc.radar(s,team));
+        // Descriptors have no owner. Give their LOS tests the open bridge too.
+        if (s.arc.open) for (const u of units) u.map=E.map(s);
+      }
       return units;
     }
     const signature = (list) =>
@@ -175,8 +180,8 @@
             (u) =>
               u.owners[team] &&
               within(u, p, E.balance.enabled(s) ? 1080 : 780) &&
-              E.clear({ ...u, map: E.map(s).id }, p),
-          ))
+              E.clear({ ...u, map: s.arc?.open ? E.map(s) : E.map(s).id }, p),
+          ) || (s.arc && E.arc.radar(s,team).some(u=>within(u,p,u.radius) && E.clear(u,p))) || false)
       );
     }
     function explored(s, team, p) {
@@ -194,6 +199,7 @@
           stored = cached.paths.get(key);
         if (
           stored &&
+          stored.revision === E.map(s).revision &&
           stored.x === u.x &&
           stored.y === u.y &&
           stored.radius === u.radius
@@ -234,6 +240,7 @@
         const k = index(s, u);
         if (k >= 0) runs.push(k, k + 1);
         cached.paths.set(key, {
+          revision: E.map(s).revision,
           x: u.x,
           y: u.y,
           radius: u.radius,
@@ -379,6 +386,7 @@
         "online",
         "objective",
         "breach",
+        "field-task",
       ]);
       return list.flatMap((e) =>
         visible(s, team, { x: e.x, y: e.y, map: E.map(s).id })

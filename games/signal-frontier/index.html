@@ -6,19 +6,19 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <meta name="theme-color" content="#10191c" />
+    <meta name="theme-color" content="#0c1128" />
     <meta
       name="description"
       content="Предел сигнала — тактическая операция на заброшенном кольце."
     />
     <title>Предел сигнала · Almanion</title>
-    <link id="signal-style" rel="stylesheet" href="style.css?v=0.39.0" />
-    <script src="campaign.js?v=0.39.0" defer></script>
-    <script src="engine.js?v=0.39.0" defer></script>
-    <script src="view.js?v=0.39.0" defer></script>
-    <script src="audio.js?v=0.39.0" defer></script>
-    <script src="development-ui.js?v=0.39.0" defer></script>
-    <script src="app.js?v=0.39.0" defer></script>
+    <link id="signal-style" rel="stylesheet" href="style.css?v=0.40.0" />
+    <script src="campaign.js?v=0.40.0" defer></script>
+    <script src="engine.js?v=0.40.0" defer></script>
+    <script src="view.js?v=0.40.0" defer></script>
+    <script src="audio.js?v=0.40.0" defer></script>
+    <script src="development-ui.js?v=0.40.0" defer></script>
+    <script src="app.js?v=0.40.0" defer></script>
   </head>
   <body data-mode="menu">
     <canvas
@@ -31,8 +31,8 @@
       <div class="home-art" aria-hidden="true">
         <div class="home-scene">
           <picture>
-            <source media="(max-width: 640px) and (orientation: portrait)" srcset="assets/menu/orbit-compact.webp" />
-            <img src="assets/menu/orbit.webp" alt="" width="1774" height="887" fetchpriority="high" />
+            <source media="(max-width: 640px) and (orientation: portrait)" srcset="assets/menu/tactical/orbit-compact.webp" />
+            <img src="assets/menu/tactical/orbit.webp" alt="" width="1774" height="887" fetchpriority="high" />
           </picture>
           <span class="station-light station-light--relay"></span>
           <span class="station-light station-light--dock"></span>
@@ -43,35 +43,69 @@
       </div>
       <header class="home-header">
         <a class="home-back" href="/games/"><span aria-hidden="true">←</span> Игры Almanion</a>
-        <span class="edition" title="Версия игры">0.39.0</span>
+        <span class="edition" title="Версия игры">0.40.0</span>
       </header>
       <div class="home-content">
-        <h1 id="home-title">Предел <span>сигнала</span></h1>
+        <h1 id="home-title">
+          <span>Предел сигнала</span>
+          <svg aria-hidden="true" viewBox="0 0 89 34" shape-rendering="crispEdges">
+            <defs>
+              <linearGradient id="title-ivory" x2="0" y2="1">
+                <stop offset="0" stop-color="#fffdf3"/><stop offset="1" stop-color="#d4e5ff"/>
+              </linearGradient>
+              <linearGradient id="title-ice" x2="0" y2="1">
+                <stop offset="0" stop-color="#a4ffea"/><stop offset="1" stop-color="#5fdbe1"/>
+              </linearGradient>
+              <g id="title-line-1" fill-rule="evenodd">
+                <path d="M0 0h11v14H8V3H3v11H0Z"/>
+                <path transform="translate(13)" d="M0 0h9v1h1v1h1v6h-1v1H9v1H3v4H0ZM3 3v4h5V3Z"/>
+                <path transform="translate(26)" d="M0 0h10v3H3v2.5h6v3H3V11h7v3H0Z"/>
+                <path transform="translate(38)" d="M0 11h1V9h1V0h11v11h1v5h-3v-2H3v2H0ZM5 3v7H4v1h6V3Z"/>
+                <path transform="translate(54)" d="M0 0h10v3H3v2.5h6v3H3V11h7v3H0Z"/>
+                <path transform="translate(66)" d="M0 11h1v-1h1V0h10v14H9V3H5v8H4v2H3v1H0Z"/>
+              </g>
+              <g id="title-line-2" fill-rule="evenodd">
+                <path d="M2 0h7v1h1v1h1v3H8V3H3v8h5V9h3v3h-1v1H9v1H2v-1H1v-1H0V2h1V1h1Z"/>
+                <path transform="translate(13)" d="M0 0h3v8h1V6h1V5h1V3h1V2h1V0h3v14H8V6H7v2H6v1H5v2H4v1H3v2H0Z"/>
+                <path transform="translate(26)" d="M0 0h10v3H3v11H0Z"/>
+                <path transform="translate(38)" d="M0 0h3v5.5h5V0h3v14H8V8.5H3V14H0Z"/>
+                <path id="title-a" transform="translate(51)" d="M0 3h1V2h1V1h1V0h5v1h1v1h1v1h1v11H8v-4H3v4H0ZM4 3v1H3v3h5V4H7V3Z"/>
+                <path transform="translate(64)" d="M0 11h1v-1h1V0h10v14H9V3H5v8H4v2H3v1H0Z"/>
+                <use href="#title-a" x="27"/>
+              </g>
+            </defs>
+            <use href="#title-line-1" y="1" fill="#43517d"/>
+            <use href="#title-line-1" fill="url(#title-ivory)"/>
+            <use href="#title-line-2" y="19" fill="#17627d"/>
+            <use href="#title-line-2" y="18" fill="url(#title-ice)"/>
+            <path fill="#ffb468" d="M81 11h2v3h-2zm3-3h2v6h-2zm3-3h2v9h-2z"/>
+          </svg>
+        </h1>
         <div id="home-actions" class="home-actions">
           <button id="continue" class="mission-action primary" hidden>
-            <span class="mission-copy"><strong>Продолжить</strong><small id="continue-detail"></small></span>
-            <span class="mission-arrow" aria-hidden="true">→</span>
+            <span class="mission-art" aria-hidden="true"></span><span class="mission-copy"><strong>Продолжить</strong><small id="continue-detail"></small></span>
+            <span class="mission-arrow" aria-hidden="true"></span>
           </button>
           <h2 id="new-operation-label" class="mission-label">Операции</h2>
           <div class="mission-list" role="group" aria-labelledby="new-operation-label">
             <button id="start" class="mission-action">
-              <span class="mission-copy"><strong>Пепельный узел</strong><small>Подавить цитадель</small></span>
-              <span class="mission-arrow" aria-hidden="true">→</span>
+              <span class="mission-art" aria-hidden="true"></span><span class="mission-copy"><strong>Пепельный узел</strong><small>Подавить цитадель · 5 доп. задач</small></span>
+              <span class="mission-arrow" aria-hidden="true"></span>
             </button>
             <button id="new-game" class="mission-action" hidden>
-              <span class="mission-copy"><strong>Пепельный узел</strong><small>Подавить цитадель</small></span>
-              <span class="mission-arrow" aria-hidden="true">→</span>
+              <span class="mission-art" aria-hidden="true"></span><span class="mission-copy"><strong>Пепельный узел</strong><small>Подавить цитадель · 5 доп. задач</small></span>
+              <span class="mission-arrow" aria-hidden="true"></span>
             </button>
             <button id="start-east" class="mission-action">
-              <span class="mission-copy"><strong>Доставка архива</strong><small>Доставить носитель к доку</small></span>
-              <span class="mission-arrow" aria-hidden="true">→</span>
+              <span class="mission-art" aria-hidden="true"></span><span class="mission-copy"><strong>Доставка архива</strong><small>Доставить носитель к доку</small></span>
+              <span class="mission-arrow" aria-hidden="true"></span>
             </button>
           </div>
         </div>
         <nav class="home-links" aria-label="Меню игры">
-          <button data-open="settings">Настройки</button>
-          <button data-open="help">Управление</button>
-          <button data-open="account">Аккаунт</button>
+          <button data-open="settings"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 4h16M1 9h16M1 14h16" stroke="currentColor" stroke-width="1.5"/><path d="M4 2h3v4H4zm7 5h3v4h-3zm-6 5h3v4H5z"/></svg>Настройки</button>
+          <button data-open="help"><svg viewBox="0 0 18 18" aria-hidden="true"><path fill-rule="evenodd" d="M2 3h14v1h1v11h-1v-1h-2v-2H4v2H2v1H1V4h1zm2 2v2H2v2h2v2h2V9h2V7H6V5zm8 1v2h2V6zm-2 2v2h2V8z"/></svg>Управление</button>
+          <button data-open="account"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 1h4v1h1v5h-1v1H7V7H6V2h1zM4 10h10v1h2v5H2v-5h2z"/></svg>Аккаунт</button>
         </nav>
         <p id="operation-loading" role="status" hidden></p>
       </div>
@@ -79,19 +113,21 @@
     <div id="hud" hidden>
       <header class="topbar">
         <div class="field-economy" aria-label="Ресурсы и вместимость">
-          <svg class="resource-crystal" viewBox="0 0 24 24" aria-hidden="true">
+          <span class="alloy-counter">
+            <svg data-glyph="alloy" class="resource-crystal" viewBox="0 0 24 24" aria-hidden="true">
             <path d="m12 2 9 5v10l-9 5-9-5V7Z" fill="#173d38" stroke="#93cbb3" stroke-width="1.2" />
             <path d="m12 3 8 4.5-8 4.5-8-4.5Z" fill="#b8e5ca" />
             <path d="M4 9v7.5l7 4V13Z" fill="#6eaf96" />
             <path d="m13 13 7-4v7.5l-7 4Z" fill="#3c7969" />
           </svg>
-          <span><small>Сплав</small><strong id="field-alloy">180</strong></span>
-          <span id="matter-counter" class="matter-counter" hidden title="Тёмная материя · конденсаторы на кратерах"><small>Материя</small><strong id="field-matter">0</strong></span>
+            <small>Сплав</small><strong id="field-alloy">180</strong></span>
+          <span id="matter-counter" class="matter-counter" hidden title="Тёмная материя · конденсаторы на кратерах"><i data-glyph="glass" aria-hidden="true"></i><small>Материя</small><strong id="field-matter">0</strong></span>
           <span
-             id="army-capacity-counter"><small>Армия</small
-            ><strong id="field-capacity"><span id="field-army-used">3</span><span id="field-army-denominator" class="counter-ratio-limit"> / <span id="field-army-limit">24</span></span></strong><em id="army-reserved" hidden></em></span
+             id="army-capacity-counter"><i data-glyph="rifle" aria-hidden="true"></i><small>Армия</small
+            ><strong id="field-capacity"><span id="field-army-used">3</span><span id="field-army-denominator" class="counter-ratio-limit"> / <span id="field-army-limit">24</span></span></strong><em id="army-reserved" hidden></em>
+            <button type="button" id="army-shortcut" aria-label="Выделить всю армию" aria-describedby="field-capacity" title="Выделить всю армию · F2"></button></span
           >
-          <span id="worker-capacity-counter"><small>Зонды</small><strong id="field-workers"><span id="field-worker-used">2</span><span class="counter-ratio-limit"> / <span id="field-worker-limit">16</span></span></strong><em id="worker-reserved" hidden></em></span>
+          <span id="worker-capacity-counter"><i data-glyph="drone" aria-hidden="true"></i><small>Зонды</small><strong id="field-workers"><span id="field-worker-used">2</span><span class="counter-ratio-limit"> / <span id="field-worker-limit">16</span></span></strong><em id="worker-reserved" hidden></em></span>
         </div>
         <button id="tactical" class="tactical-button" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -106,6 +142,10 @@
               >Глушитель или обход через терминал</small
             >
           </div>
+          <button type="button" id="field-journal" title="Задачи операции (J)" aria-haspopup="dialog" aria-keyshortcuts="J" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9l2 3h4v10h-8l-2-3H5"/></svg>
+            <span>Задачи</span><strong id="field-count">0/5</strong>
+          </button>
         </div>
         <button id="menu-button" class="icon-button" aria-label="Открыть меню">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -114,6 +154,7 @@
         </button>
       </header>
       <div id="notice" class="notice" role="status" aria-live="polite"></div>
+      <div id="order-preview" aria-hidden="true" hidden></div>
       <section
         id="minimap-panel"
         class="minimap"
@@ -185,7 +226,14 @@
           <button id="minimap-fold">Свернуть мини-карту <kbd>M</kbd></button>
         </aside>
       </section>
+      <button id="return-deck" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4ZM4 12h16M13 12v8"/></svg>
+        К приказам
+      </button>
       <section id="command-dock" class="command-dock" aria-label="Командная панель" hidden>
+        <button id="collapse-deck" type="button" aria-controls="command-dock" aria-label="Свернуть панель приказов" title="Свернуть панель приказов">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 11l7 7 7-7"/></svg>
+        </button>
         <div id="combat-vitals" class="combat-vitals" aria-label="Состояние разведчика">
           <div id="health-meter" class="vital-meter" role="progressbar" aria-label="Здоровье" aria-valuemin="0" aria-valuemax="150" aria-valuenow="150">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3h6v4h4v6h-4v4H7v-4H3V7h4Z" /></svg>
@@ -204,6 +252,17 @@
             <button id="dock-shop" aria-label="Магазин" aria-pressed="true" aria-keyshortcuts="B" title="Магазин · B"><svg class="dock-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 2-4h14l2 4v3H3Zm2 3v9h14v-9m-10 9v-6h6v6"/></svg><span class="dock-tab-name">Магазин</span></button>
           </div>
           <span id="selection-count" role="status" aria-live="polite"></span>
+          <div class="squad-tools" id="squad-tools" hidden>
+            <span id="order-cue" role="status" hidden></span>
+            <button id="frame-squad" type="button" title="Показать выделение на карте" aria-label="Показать выделение на карте">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="m8 12 4-4 4 4-4 4z"/></svg>
+              <span>На карте</span>
+            </button>
+            <button id="follow-scout" type="button" title="Следовать за разведчиком" aria-label="Следовать за разведчиком" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 10 8-7 8 7-8-3zM6 14l6-3 6 3M6 19l6-3 6 3"/></svg>
+              <span>За мной</span>
+            </button>
+          </div>
         <div class="actions">
           <button id="reload" class="action-button" aria-label="Перезарядить">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -239,7 +298,7 @@
             <div class="dock-order-actions">
             <button id="order-move" aria-pressed="false" title="Указать точку, цель или ведущего"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 18 13-13M8 5h10v10"/></svg><span>Идти</span></button>
             <button id="order-cancel" title="Снять выделение или отменить подготовку приказа"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>Снять</span></button>
-            <button id="select-army" title="Выделить всех бойцов, дозорных и артиллерию"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M7 21v-5a5 5 0 0 1 10 0v5M4 8a3 3 0 0 0 0 6v5m16-11a3 3 0 0 1 0 6v5"/></svg><span>Вся армия</span></button>
+            <button id="select-army" aria-label="Вся армия" aria-keyshortcuts="F2" title="Выделить всю армию · F2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M7 21v-5a5 5 0 0 1 10 0v5M4 8a3 3 0 0 0 0 6v5m16-11a3 3 0 0 1 0 6v5"/></svg><span>Вся армия</span><kbd>F2</kbd></button>
             </div>
             <small id="tactical-hint"></small>
           </aside>
@@ -260,6 +319,7 @@
         hidden
       >
         <div class="placement-heading">
+          <i id="placement-symbol" aria-hidden="true"></i>
           <strong id="placement-title"></strong
           ><span id="placement-cost"></span>
         </div>
@@ -295,6 +355,14 @@
           </svg>
         </button>
         <section id="account-content" role="tabpanel" aria-labelledby="menu-tab-account" hidden></section>
+        <section id="tasks-content" hidden>
+          <h2>Задачи операции</h2>
+          <div id="task-list">
+            <div id="primary-task"></div>
+            <div class="field-separator">Дополнительные <span id="tasks-count"></span></div>
+            <div id="side-tasks"></div>
+          </div>
+        </section>
         <section id="storage-content" hidden>
           <p class="eyebrow">Другая вкладка</p>
           <h2>Операция изменена</h2>
@@ -312,8 +380,17 @@
           </p>
         </section>
         <section id="pause-content" role="tabpanel" aria-labelledby="menu-tab-pause" hidden>
-          <p class="eyebrow" id="pause-mission">Пепельный узел</p>
-          <h2>Пауза</h2>
+          <div class="pause-summary">
+            <span class="mission-art" aria-hidden="true"></span>
+            <div>
+              <p id="pause-mission">Пепельный узел</p>
+              <h2>Пауза</h2>
+            </div>
+          </div>
+          <button type="button" id="pause-journal" aria-haspopup="dialog" hidden>
+            <span id="pause-objective"></span>
+            <span>Задачи <b id="pause-completed"></b></span>
+          </button>
           <button id="resume" class="primary">Вернуться в бой</button>
           <div class="menu-list">
             <button id="to-home">На главный экран <span aria-hidden="true">←</span></button>
@@ -327,6 +404,7 @@
             <dt>ЛКМ / ПКМ</dt><dd>В бою — огонь / приказ. В паузе — выделение / приказ.</dd>
             <dt><kbd>Shift</kbd> / <kbd>R</kbd> / <kbd>E</kbd></dt><dd>Рывок / перезарядка / удержать для действия.</dd>
             <dt><kbd>Tab</kbd> / <kbd>B</kbd></dt><dd>Тактическая пауза / магазин.</dd>
+            <dt><kbd>F2</kbd></dt><dd>Выделить всю армию. В паузе нажмите дважды, чтобы увидеть её на карте.</dd>
           </dl>
           <dl class="control-guide help-touch">
             <dt>Левый джойстик</dt><dd>Малое отклонение — шаг, полное — бег.</dd>
@@ -338,18 +416,22 @@
             <div class="help-desktop">
               <p>В паузе обведите отряд ЛКМ. В бою удерживайте ПКМ и растяните рамку. Короткий щелчок ПКМ отправляет выбранных в точку, на врага или вслед за союзником. Shift добавляет бойца к выделению или убирает его.</p>
               <p>Двойной щелчок выбирает всех бойцов или здания этого типа на видимой части карты. На портретах щелчок оставляет одного, Shift убирает его, Ctrl оставляет весь тип из выделения.</p>
+              <p>F2 выбирает армию без разведчика, зондов и зданий. Двойное нажатие в паузе показывает всех на карте. «За мной» отправляет отряд за разведчиком.</p>
               <p>Ctrl + цифра записывает группу, цифра выбирает её, Shift + цифра добавляет к выделению. Ctrl + Shift + цифра дополняет сохранённую группу. Для очистки запишите пустое выделение.</p>
               <p>В паузе средняя кнопка и края экрана перемещают камеру, колесо меняет масштаб. Esc отменяет текущее действие, затем снимает выделение и открывает меню.</p>
               <p>В магазине стрелки влево и вправо меняют раздел, вниз переводит к покупке. Enter выполняет действие, Tab переводит фокус дальше.</p>
             </div>
             <div class="help-touch">
+              <p>Коснитесь счётчика «Армия», чтобы выбрать все войска. «На карте» покажет отряд, «За мной» отправит его за разведчиком.</p>
               <p>Коснитесь бойца или обведите группу в паузе. Нажмите «Идти» и коснитесь точки, врага или союзника. «Снять» отменяет подготовку приказа.</p>
-              <p>Двумя пальцами перемещайте и масштабируйте карту. Удерживайте палец у края для прокрутки. «Рывок» и «Заряд» можно нажимать свободным пальцем во время движения.</p>
+              <p>Двумя пальцами перемещайте и масштабируйте карту. Удерживайте палец у края для прокрутки. Стрелка над пультом скрывает панель. «К приказам» вернёт её.</p>
+              <p>Тяните правый джойстик, чтобы открыть огонь. «Рывок» и «Заряд» можно нажимать свободным пальцем во время движения.</p>
             </div>
             <p>Касание или щелчок по зданию открывает его очередь. «Сбор» задаёт направление для будущих подкреплений. В экстракторе до четырёх бойцов восстанавливают по 8 прочности в секунду. Вылеченные выходят, как только путь свободен.</p>
           </details>
           <details class="guide-topic">
             <summary>Добыча и строительство</summary>
+            <p>Кнопка ⓘ показывает цену, время и характеристики. Если позиция недоступна, откройте её и нажмите на подсвеченное требование, чтобы перейти к нужной постройке или технологии.</p>
             <p id="economy-help"></p>
             <div class="help-desktop"><p>Shift + ЛКМ ставит здание и оставляет включённым размещение следующих. Esc или ПКМ завершает размещение.</p></div>
           </details>
@@ -380,8 +462,9 @@
           <div class="graphics-setting">
             <span>Графика</span>
             <nav class="renderer-links" aria-label="Режим графики">
-              <a href="?renderer=canvas" data-renderer="canvas">2D</a>
-              <a href="?renderer=babylon" data-renderer="babylon">3D</a>
+              <a href="?renderer=pixel" data-renderer="pixel" title="Тактический пиксель · WebGL 2">Пиксель</a>
+              <a href="?renderer=canvas" data-renderer="canvas" title="Классическая графика · Canvas">2D</a>
+              <a href="?renderer=babylon" data-renderer="babylon" title="Объёмные модели · WebGL 2">3D</a>
             </nav>
           </div>
           <button class="primary" id="settings-back">Готово</button>
@@ -463,6 +546,7 @@
           <p class="eyebrow">Пепельный узел</p>
           <h2 id="result-title">Цитадель подавлена</h2>
           <p id="result-description"></p>
+          <p id="result-tasks" hidden></p>
           <div class="result-stats">
             <div><small>Время</small><strong id="result-time"></strong></div>
             <div><small>В строю</small><strong id="result-squad"></strong></div>

@@ -4,7 +4,7 @@ const { E, barracksField, graduate } = require("../tests/helpers/signal-frontier
 const { deckCard } = require("./helpers/signal-frontier-selection.cjs");
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
-for (const [w,h,renderer] of [[1440,900,"babylon"],[390,844,"babylon"],[844,390,"babylon"],[320,568,"canvas"]]) {
+for (const [w,h,renderer] of [[1440,900,"babylon"],[390,844,"babylon"],[844,390,"babylon"],[320,568,"canvas"],[568,320,"canvas"]]) {
   test(`grenadier mark, saved shot and barracks orders at ${w}×${h} in ${renderer}`, async ({ browser }, info) => {
     test.setTimeout(90000);
     const touch = w < 1000, other = renderer === "canvas" ? await webkit.launch({ args: [] }) : null,

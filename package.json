@@ -6,6 +6,8 @@
   "scripts": {
     "test": "node tools/run-tests.js",
     "signal:build": "node tools/build-signal.js",
+    "signal:sprites": "node tools/build-signal-sprites.js && node tools/build-signal-landscape.js && node tools/build-signal-interface.js",
+    "signal:sprites:check": "node tools/build-signal-sprites.js --check && node tools/build-signal-landscape.js --check && node tools/build-signal-interface.js --check",
     "signal:construction:test": "node tests/signal-frontier-construction.test.js && node tests/signal-frontier-construction-operation.integration.js",
     "signal:test": "node tests/signal-frontier.test.js && node tests/signal-frontier-campaign.test.js && node tests/signal-frontier-long-operation.test.js && node tests/signal-frontier-expedition.test.js && node tests/signal-frontier-cloud.test.js",
     "game:build": "node tools/build-game.js",

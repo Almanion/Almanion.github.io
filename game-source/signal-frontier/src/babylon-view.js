@@ -8,15 +8,16 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { Parts } from "./babylon/batches.js";
 import { Models } from "./babylon/models.js";
+import { SpriteModels } from "./babylon/sprite-models.js";
 import { materials } from "./babylon/materials.js";
 import { buildTerrain, loadTerrainTexture } from "./babylon/terrain.js";
 import { fogUpdateRect } from "./babylon/fog-updates.js";
 
 const E=globalThis.SignalEngine,Legacy=globalThis.SignalView,Y=.73;
 export class BabylonView extends Legacy {
-  constructor(canvas) {
-    super(canvas,{alpha:true,cacheFloor:false});this.rendererId="babylon";
-    this.gpuCanvas=document.createElement("canvas");this.gpuCanvas.id="world3d";
+  constructor(canvas,{pixel=false,surface=null}={}) {
+    super(canvas,{alpha:true,cacheFloor:false});this.rendererId=pixel?"pixel":"babylon";
+    this.gpuCanvas=surface||document.createElement("canvas");this.gpuCanvas.id="world3d";
     this.gpuCanvas.setAttribute("aria-hidden","true");
     Object.assign(this.gpuCanvas.style,{position:"fixed",inset:"0",width:"100%",height:"100%",pointerEvents:"none"});
     canvas.before(this.gpuCanvas);
@@ -33,16 +34,18 @@ export class BabylonView extends Legacy {
       this.camera3d=new FreeCamera("shared-camera",new Vector3(0,10000,-10000),this.scene);
       this.camera3d.mode=Camera.ORTHOGRAPHIC_CAMERA;this.camera3d.minZ=1;this.camera3d.maxZ=40000;
       this.scene.activeCamera=this.camera3d;
-      this.materials=materials(this.scene);this.parts=new Parts(this.scene,this.materials.main,this.materials.shadow);
-      this.models=new Models(this.parts,E,this);this.gpuMap=null;this.terrainTextures=new Map();this.timings={};this.fogUploads=0;
+      this.materials=materials(this.scene,pixel);this.parts=new Parts(this.scene,this.materials.main,this.materials.shadow);
+      this.models=pixel?new SpriteModels(this,E):new Models(this.parts,E,this);
+      if(pixel)this.orbitView=new Vector3();
+      this.gpuMap=null;this.terrainTextures=new Map();this.timings={};this.fogUploads=0;
       this.refreshSamples=new Float32Array(32);this.refreshCount=0;
       this.cameraStride=0;this.refreshPeriod=null;this.cameraDrawGap=1000/90;
       this.previousUnits=new Map();this.previousBullets=new WeakMap();
       this.resetInterpolation();
       this.lost=false;this.drawnUnits=0;
       this.gpuCanvas.addEventListener("webglcontextlost",()=>{this.lost=true;window.dispatchEvent(new Event("signal-renderer-lost"));});
-      this.engine.onContextRestoredObservable.add(()=>{this.parts.restore();this.lost=false;this.maskKey=null;window.dispatchEvent(new Event("signal-renderer-restored"));});
-      document.body.dataset.renderer="babylon";
+      this.engine.onContextRestoredObservable.add(()=>{this.parts.restore();this.models.restore?.();this.lost=false;this.maskKey=null;window.dispatchEvent(new Event("signal-renderer-restored"));});
+      document.body.dataset.renderer=this.rendererId;
     } catch(error){this.engine?.dispose();this.gpuCanvas.remove();throw error;}
   }
   makeGround(){return {faces:[]};}
@@ -121,7 +124,9 @@ export class BabylonView extends Legacy {
   }
   zoomAt(factor,x,y) {
     const scale=this.tactical.overview?this.camera.scale:this.tactical.zoom,
-      next=E.clamp(scale*factor,this.fitScale||.1,1.7);
+      next=E.clamp(scale*factor,this.zoomFloor(),1.7);
+    if(!this.tactical.overview&&next===this.tactical.zoom)return;
+    delete this.tactical.frameIds;
     if(!this.zoomAnchor||this.zoomAnchor.x!==x||this.zoomAnchor.y!==y)
       this.zoomAnchor={x,y,worldX:this.camera.x+(x-this.origin.x)/this.camera.scale,
         worldY:this.camera.y+(y-this.origin.y)/(this.camera.scale*Y),originX:this.origin.x,originY:this.origin.y};
@@ -183,7 +188,17 @@ export class BabylonView extends Legacy {
         bounds.right=Math.max(bounds.right,x);bounds.bottom=Math.max(bounds.bottom,y);});
       maskPath.closePath();
     }
-    this.fogPaths[kind]={code,polygons,path:null,maskPath,bounds};return null;
+    // Rays stop at the facade. Reuse Canvas knowledge of the near faces for
+    // the whole roof, without granting sight of the ground beyond it. Keep
+    // these rectangles out of simulation sight, HUD clips and map contours.
+    const solids=new Set();
+    if(fog.world&&(this.rendererId==="pixel"||fog.world.id===E.arc.id)){
+      for(const wall of fog.world.walls){
+        if(wall.mission||wall.unitId||(wall.gate&&wall.gate!=="rim"))continue;
+        if(this.wallKnown(wall,fog,kind))solids.add(wall);
+      }
+    }
+    this.fogPaths[kind]={code,polygons,path:null,maskPath,bounds,solids};return null;
   }
   fogClip(c,fog,kind) {
     this.fogPath(fog,kind);const region=this.fogPaths[kind];
@@ -194,20 +209,27 @@ export class BabylonView extends Legacy {
     this.artFor(id,this.gpuMap?.id);
   }
   artFor(id,keep) {
+    const pixel=this.rendererId==="pixel";
+    if(pixel){
+      const plate=k=>k==="districts-east"?"east":k===E.arc.id?"arc":k==="districts"?"west":"deck";
+      id=plate(id);keep=plate(keep);
+    }
     // The home preview and the next operation can overlap. They share one cliff texture.
     for(const [key,entry] of this.terrainTextures){
-      if(key===id||key===keep||key==="cliff")continue;
+      if(key===id||key===keep||key==="cliff"||key==="orbit")continue;
       entry.texture?.dispose();this.terrainTextures.delete(key);
     }
-    for(const key of [id,"cliff"])if(!this.terrainTextures.has(key))
-      this.terrainTextures.set(key,loadTerrainTexture(this.scene,key));
-    return {ground:this.terrainTextures.get(id),cliff:this.terrainTextures.get("cliff")};
+    for(const key of pixel?[id,"cliff","orbit"]:[id,"cliff"])if(!this.terrainTextures.has(key))
+      this.terrainTextures.set(key,loadTerrainTexture(this.scene,key,pixel));
+    const art={ground:this.terrainTextures.get(id),cliff:this.terrainTextures.get("cliff")};
+    if(pixel)art.orbit=this.terrainTextures.get("orbit");
+    return art;
   }
   map(world) {
-    if(this.gpuMap?.id===world.id)return;
+    if(this.gpuMap?.id===world.id){this.gpuMap.world=world;return;}
     this.gpuMap?.terrain.dispose();this.mask?.dispose();
     const terrain=buildTerrain(this.scene,this.materials.terrain,E,world,this.artFor(world.id,this.nextTerrain),()=>{this.memoryNeedsRefine=true;}),
-      max=Math.min(world.id==='districts-east'?Math.ceil(world.W*2048/3840):2048,this.engine.getCaps().maxTextureSize),scale=max/Math.max(world.W,world.H),
+      max=Math.min(Math.ceil(Math.max(3840,world.W,world.H)*2048/3840),this.engine.getCaps().maxTextureSize),scale=max/Math.max(world.W,world.H),
       width=Math.ceil(world.W*scale),height=Math.ceil(world.H*scale);
     // A hardware renderer can upload a crop directly from a drawable canvas.
     // Request CPU storage only for the path that actually reads pixel arrays.
@@ -218,7 +240,7 @@ export class BabylonView extends Legacy {
     this.maskKey=null;this.fogDirtyTiles=new Set();
     for(const m of Object.values(this.materials)){m.setVector2("mapSize",new Vector2(world.W,world.H));m.setTexture("fogMask",this.mask);}
     this.materials.shadow.setTexture("heightMap",terrain.heightTexture);
-    this.gpuMap={id:world.id,world,terrain,width,height};
+    this.gpuMap={id:world.id,world,terrain,width,height,windowed:Math.max(world.W,world.H)>3840};
   }
   visibility(s) {
     this.fogUploadBytes=0;this.fogPaintPixels=0;
@@ -227,9 +249,10 @@ export class BabylonView extends Legacy {
     this.materials.terrain.setFloat("fogEnabled",enabled?1:0);
     if(fog){this.fogPath(fog,"visible");this.fogPath(fog,"explored");}
     const key=enabled?this.fogPaths.visible.code+"|"+this.fogPaths.explored.code:"clear";
-    if(key===this.maskKey){if(this.gpuMap.id==='districts-east')this.uploadFogWindow();return;}
+    if(key===this.maskKey){if(this.gpuMap.windowed)this.uploadFogWindow();return;}
     const c=this.maskContext,{width,height,world}=this.gpuMap,
-      next=fog?{exploredCode:fog.exploredCode,observers:fog.observers,exploredBounds:this.fogPaths.explored.bounds}:null,
+      next=fog?{exploredCode:fog.exploredCode,observers:fog.observers,exploredBounds:this.fogPaths.explored.bounds,
+        visibleWalls:this.fogPaths.visible.solids,knownWalls:this.fogPaths.explored.solids}:null,
       rect=this.maskKey?fogUpdateRect(this.maskFog,next,world,width,height):{x:0,y:0,width,height};
     c.save();c.setTransform(1,0,0,1,0,0);
     // Use the same conservative pixel bounds as the exact texture update.
@@ -241,6 +264,7 @@ export class BabylonView extends Legacy {
       c.scale(width/world.W,height/world.H);
       for(const kind of ["explored","visible"]) {
         c.fillStyle=kind==="visible"?"#ffff00":"#ff0000";c.fill(this.fogPaths[kind].maskPath,"nonzero");
+        for(const wall of this.fogPaths[kind].solids)c.fillRect(wall.x,wall.y,wall.w,wall.h);
       }
     }
     c.restore();
@@ -250,7 +274,7 @@ export class BabylonView extends Legacy {
       this.checkFogTransfer=true;
       this.fogDirtyTiles.clear();
     }else{
-      if(world.id==='districts-east'){
+      if(this.gpuMap.windowed){
         for(let y=Math.floor(rect.y/256);y<Math.ceil((rect.y+rect.height)/256);y++)for(let x=Math.floor(rect.x/256);x<Math.ceil((rect.x+rect.width)/256);x++)this.fogDirtyTiles.add(y*32+x);
         this.uploadFogWindow();
       }else{
@@ -306,6 +330,13 @@ export class BabylonView extends Legacy {
     this.camera3d.position.set(x,10000,-y-10000);this.camera3d.setTarget(new Vector3(x,0,-y));
     this.camera3d.orthoLeft=-this.width/(2*scale);this.camera3d.orthoRight=this.width/(2*scale);
     this.camera3d.orthoTop=top;this.camera3d.orthoBottom=-top;
+    if(this.orbitView){
+      // Distant stars move slower than the platforms. Even at full overview
+      // the sky still spans a screen and small stars stay legible.
+      const parallax=.89,extent=Math.max(1260,this.width,this.height)*(.91+.21*scale);
+      this.orbitView.set(x*parallax,y*Y*parallax,scale/extent);
+      this.materials.terrain.setVector3("orbitView",this.orbitView);
+    }
   }
   project(x,y,height=0) {
     const p=Vector3.Project(new Vector3(x,this.z(x,y)+height,-y),Matrix.IdentityReadOnly,
@@ -318,6 +349,7 @@ export class BabylonView extends Legacy {
     this.timings.prepare=performance.now()-time;time=performance.now();
     this.map(frame.world);this.visibility(s);this.syncCamera();
     this.timings.fog=performance.now()-time;time=performance.now();this.parts.begin();this.drawnUnits=0;
+    this.models.beginFrame?.(s);
     this.models.scenery(s,ui);
     const current=new Set(s.units.map(u=>u.id));
     for(const u of s.fog?.memory?.units||[])if(!current.has(u.id)&&!E.C[u.kind].speed&&this.inView(u.x,u.y,250))this.models.draw(u,s,{...ui,memory:true},true);
@@ -332,6 +364,7 @@ export class BabylonView extends Legacy {
       if(b.kind==="grenade")this.parts.part("sphere",b.x,b.y,z-3,6.6,6.6,6.6,0,"#dce6bc",-10000,false,true);
       this.parts.beam(b.x-b.vx/speed*length,b.y-b.vy/speed*length,z,b.x,b.y,z,b.kind==="missile"?2:1.2,b.team?"#efae8c":"#d5f4df",-10000,false,true);
     }
+    this.models.commit?.();
     this.parts.commit();this.timings.models=performance.now()-time;time=performance.now();
     const beforeCalls=this.engine._drawCalls?.current||0;
     this.engine.beginFrame();this.scene.render();this.engine.endFrame();this.timings.submit=performance.now()-time;
@@ -374,7 +407,7 @@ export class BabylonView extends Legacy {
     this.statusOverlay(c,s,ui);
     if(ui.placement)this.placementOverlay(c,s,ui.placement);
     const task=s.observationTask||E.objective(s);
-    if(task.target&&!task.target.unknown)this.groundRing(c,task.target.x,task.target.y,task.radius,"#d5dab078",1.4);
+    if(task.target&&!task.target.unknown&&!ui.fieldTask)this.groundRing(c,task.target.x,task.target.y,task.radius,"#d5dab078",1.4);
     // Existing feedback and construction effects retain their observed events,
     // seeded animation and tactical-pause clock while migrating independently.
     this.effects(c,dt,ui,frame.active,s);c.restore();this.productionBars(s,ui);
@@ -399,10 +432,25 @@ export class BabylonView extends Legacy {
     for(const terminal of s.terminals||[s.terminal])progress(terminal,terminal?.channeling?terminal.charge:terminal?.window/7,36);
   }
   diagnostics() {
-    return {renderer:"babylon",backend:"WebGL "+this.engine.webGLVersion,version:Engine.Version,
+    return {renderer:this.rendererId,backend:"WebGL "+this.engine.webGLVersion,version:Engine.Version,
+      ...(this.rendererId==="pixel"?{sprites:this.models.diagnostics()}:{}),
       renderScale:this.renderScale,renderSize:[this.gpuCanvas.width,this.gpuCanvas.height],
       units:this.drawnUnits,...this.parts.diagnostics(),drawCalls:this.lastDrawCalls||0,
       terrainTriangles:this.gpuMap?.terrain.triangles||0,terrainArt:{...this.gpuMap?.terrain.art},fogTransfer:this.canvasFogUpload?"canvas":"pixels",fogUploads:this.fogUploads,fogUploadBytes:this.fogUploadBytes||0,fogPaintPixels:this.fogPaintPixels||0,timings:{...this.timings},lost:this.lost};
   }
   dispose(){this.gpuMap?.terrain.dispose();this.mask?.dispose();this.parts?.dispose();this.scene?.dispose();this.terrainTextures?.clear();this.engine?.dispose();this.gpuCanvas?.remove();}
+}
+
+export async function createPixelView(canvas,surface){
+  const view=new BabylonView(canvas,{pixel:true,surface});
+  try{
+    // Start the optional repeating terrain tiles alongside the atlas. A slow
+    // ground image must never hold the start screen or hide the geometry.
+    view.artFor("deck");
+    await view.models.load();
+    return view;
+  }catch(error){
+    view.dispose();delete document.body.dataset.renderer;
+    throw error;
+  }
 }

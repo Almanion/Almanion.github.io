@@ -1,6 +1,14 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { classify } = require("../tools/signal-ci-scope");
+const { classify, gamePatch } = require("../tools/signal-ci-scope");
+const games = ["games/lumen/index.html", "games/signal-frontier/app.js", "game-source/signal-frontier/src/app.js"];
+assert.ok(gamePatch(games));
+assert.ok(gamePatch(["games/orbital-courier/offline.html"]));
+assert.equal(gamePatch(["tools/build-signal.js"]), false);
+for (const other of ["index.html", "sw.js", "account.js", "games/index.html", "game-source/other/main.js"]) {
+  assert.equal(gamePatch([...games, other]), false);
+}
+assert.deepEqual(classify(games), { suite: "all", campaign: true });
 const ui = [
   "game-source/signal-frontier/src/app.js",
   "game-source/signal-frontier/src/minimap.js",

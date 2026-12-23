@@ -16,7 +16,7 @@ export class Models {
     this.a=u.construction?-u.construction.turn*Math.PI/2:this.pose.angle;
     this.aim=u.kind==="hero"&&ui.aim?this.E.aimAngle(u,ui.aim):u.combat?.angle??u.angle??0;
     this.accent=u.team?P.amber:P.mint;
-    this.recoil=memory||ui.reduced?0:Math.sin(clamp((u.flash||0)/.1)*Math.PI)*3;
+    this.recoil=memory||ui.reduced?0:globalThis.SignalUnitModels.gunRecoil(u.flash);
     this.progress=u.combat?.mode==="aim"?clamp(1-u.combat.time/(u.combat.total||1)):0;
   }
   point(x,y,z,a=this.a) {
@@ -333,7 +333,7 @@ export class Models {
     }
   }
   flash(x,y,z,a,size) {
-    if(this.u.flash>0&&!this.memory&&!this.ui.reduced){const k=(.4+this.u.flash*6)*size;this.beam([x,y,z],[x+10*k,y,z],3*k,this.accent,a,true);}
+    if(this.u.flash>1e-6&&!this.memory&&!this.ui.reduced){const k=(.27+this.u.flash*4.8)*size;this.beam([x,y,z],[x+10*k,y,z],3*k,this.accent,a,true);}
   }
   draw(u,s,ui,memory=false) {
     this.begin(u,s,ui,memory);
@@ -348,6 +348,29 @@ export class Models {
   }
   scenery(s,ui) {
     const base=(p)=>{this.parts.opacity=1;this.u=p;this.floor=this.E.elevation(p.x,p.y,this.view.mapId);this.a=0;this.ui=ui;this.memory=false;this.hitFlash=false;this.accent=P.mint;};
+    if(s.arc){
+      const A=this.E.arc;
+      for(const p of [A.capsule,...A.antennae,A.ring]){
+        if(!this.view.inView(p.x,p.y,175)||!this.E.visible(s,0,p))continue;
+        if(p===A.ring){
+          for(const side of [-1,1]){
+            base({x:p.x+102*side,y:p.y});this.prefab('field-console');
+            this.light(0,0,9,3,26,1,0,s.arc.hold===A.HOLD?P.mint:P.amber);
+          }
+        }else{
+          base(p);
+          this.prefab('field-console');
+          this.light(0,0,9,3,26,1,0,(p===A.capsule?s.arc.rescue:s.arc.sync===A.SYNC)?P.mint:P.amber);
+        }
+      }
+      if(!s.arc.open){
+        const centre={x:A.gate.x+20,y:A.gate.y+120};
+        if(this.view.inView(centre.x,centre.y,200)){
+          base(centre);
+          for(const side of [-1,1])this.prefab('archive-barrier',0,side*60,0,0,1,240/232,1);
+        }
+      }
+    }
     if(s.east){
       const e=s.east;
       for(const p of [{x:5280,y:2080,dock:true},{x:4880,y:3000}]){

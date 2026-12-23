@@ -42,7 +42,8 @@ for (const [width, height, touch, engine] of [
         await page.locator("#hud").waitFor({ state: "visible" });
         const initial = await page.evaluate(() => SignalGame.snapshot());
         expect(initial.campaign.id).toBe("frontier-9");
-        expect(initial.version).toBe(13);
+        expect(initial.version).toBe(15);
+        expect(initial.arc.rescue).toBe(0);
         expect(initial.economy.alloy).toBe(180);
         await page.clock.runFor(100);
         await page.screenshot({ path: info.outputPath("district-home.png") });
@@ -108,13 +109,13 @@ test("district map has a complete diagnostic overview and ordinary play keeps th
       terminals: v.terminals.length,
     };
   });
-  expect(data.map).toBe("districts");
-  expect(data.districts).toBe(13);
+  expect(data.map).toBe("districts-arc");
+  expect(data.districts).toBe(19);
   expect(data.knownEnemy).toBeLessThan(data.totalEnemy);
   expect(data.terminals).toBe(0);
   const uri = await page.evaluate(() => {
     const E = SignalEngine,
-      s = E.make("frontier-9"),
+      s = E.make("frontier-9",{resources:2,arc:true}),
       o = E.observe(s),
       n = o.fog.cols * o.fog.rows,
       all = new Uint8Array(n).fill(1),

@@ -212,7 +212,7 @@ for (const type of [chromium, webkit]) {
       } finally { await browser.close(); }
     });
 }
-for (const type of [chromium, webkit]) for (const [width, height] of [[1440, 900], [800, 600], [390, 844], [320, 568], [844, 390]])
+for (const type of [chromium, webkit]) for (const [width, height] of [[1440, 900], [800, 600], [390, 844], [320, 568], [568, 320], [667, 375], [844, 390]])
   test(`${type.name()} live production and queue fit ${width}x${height}`, async ({}, info) => {
     const browser = await type.launch(), mobile = width < 760 || height < 500,
       page = await browser.newPage({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile, baseURL: info.project.use.baseURL }), errors = [];

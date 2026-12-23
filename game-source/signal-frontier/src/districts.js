@@ -727,7 +727,8 @@
     roads: [
       [
         [520, 2720],
-        [780, 2840],
+          [640, 2860],
+          [780, 2860],
         [780, 3360],
         [1040, 3520],
         [1760, 3520],
@@ -737,10 +738,14 @@
       [
         [520, 2520],
         [840, 2360],
+          [888, 2312],
+          [888, 2160],
+          [840, 2112],
         [840, 2040],
         [840, 1600],
         [840, 1200],
-        [1040, 480],
+          [1040, 540],
+          [1820, 540],
         [2040, 500],
         [2560, 500],
       ],
@@ -775,6 +780,11 @@
       },
     ],
   };
+  // The roof plate and the spinning impellers must agree on their pivots.
+  // These are decoration anchors only. The wall footprint stays rectangular.
+  for (const w of data.walls) {
+    if (w.role === "warehouse") w.fan = { x: w.x + 59, y: w.y + w.h / 2 };
+  }
   function build(base) {
     return {
       ...base,

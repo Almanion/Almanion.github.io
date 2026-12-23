@@ -12,6 +12,19 @@ export function fogUpdateRect(previous,next,world,width,height){
   // all observers to preserve those pixels exactly, even after death/spawning.
   for(const u of previous.observers)include(u);
   for(const u of next.observers)include(u);
+  // The far end of a revealed roof can be outside an observer's circle.
+  // Cover both directions of the change, including the removal of a gate.
+  const includeDifference=(a,b)=>{
+    if(!a||a===b)return;
+    for(const w of a)if(!b?.has(w)){
+      left=Math.min(left,w.x);top=Math.min(top,w.y);
+      right=Math.max(right,w.x+w.w);bottom=Math.max(bottom,w.y+w.h);
+    }
+  };
+  includeDifference(previous.visibleWalls,next.visibleWalls);
+  includeDifference(next.visibleWalls,previous.visibleWalls);
+  includeDifference(previous.knownWalls,next.knownWalls);
+  includeDifference(next.knownWalls,previous.knownWalls);
   if(previous.exploredCode!==next.exploredCode){
     // Use actual smoothed polygons, not newly opened cell bounds: smoothing
     // can change an older stretch of boundary too. Retain both generations.

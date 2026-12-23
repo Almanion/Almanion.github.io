@@ -65,6 +65,56 @@
   const repairable = (u) =>
     u && !u.team && u.hp > 0 && !u.build &&
     ["base", "outpost", "barracks", "foundry", "arsenal", "bunker", "logistics", "condenser"].includes(u.kind);
+  // The build bakes immutable height/ledge tests. Each run stores one flag for
+  // a clear centre and four directed edge bits (east, west, south, north).
+  // Standalone sources, new terrain and thin barriers use the exact slow path.
+  const TERRAIN_LINKS = null;
+  function groundLinks(map, radius, length) {
+    const encoded = TERRAIN_LINKS?.[map.id]?.[radius];
+    if (!encoded || map.walls.some(b => b.w < CELL || b.h < CELL)) return null;
+    const mask = new Uint8Array(length);
+    let at = 0;
+    for (const [,symbol,run] of encoded.matchAll(/([A-Za-f])([0-9]+)/g)) {
+      mask.fill("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef".indexOf(symbol), at, at + Number(run));
+      at += Number(run);
+    }
+    if (at !== length) return null;
+    // A one-cell cardinal edge cannot hop a wall at least one cell thick.
+    // Apply the same strict centre/box clearance as free(), including gates.
+    const cols = map.W / CELL, pad = radius + 3;
+    for (const b of map.walls) {
+      const firstX = Math.max(0, Math.floor((b.x - pad) / CELL));
+      const firstY = Math.max(0, Math.floor((b.y - pad) / CELL));
+      const right = Math.min(map.W, b.x + b.w + pad);
+      const bottom = Math.min(map.H, b.y + b.h + pad);
+      for (let y = firstY; (y + .5) * CELL < bottom; y++)
+        for (let x = firstX; (x + .5) * CELL < right; x++) {
+          const p = { x: (x + .5) * CELL, y: (y + .5) * CELL };
+          if (contains(b, p, pad)) mask[y * cols + x] = 0;
+        }
+    }
+    return mask;
+  }
+  function placementGrid(E, map, radius) {
+    const cols = map.W / CELL, rows = map.H / CELL;
+    const points = new Array(cols * rows), edges = new Array(points.length);
+    const mask = groundLinks(map, radius, points.length);
+    for (let i = 0; i < points.length; i++) {
+      const p = { x: (i % cols + .5) * CELL, y: (Math.floor(i / cols) + .5) * CELL };
+      if (mask ? mask[i] & 16 : E.free(p.x, p.y, radius + 3, map)) points[i] = p;
+    }
+    const offsets = [1, -1, cols, -cols];
+    for (let i = 0; i < points.length; i++) if (points[i]) {
+      const adjacent = edges[i] = [];
+      for (let d = 0; d < offsets.length; d++) {
+        const k = i + offsets[d];
+        if (!points[k] || (d < 2 && points[i].y !== points[k].y)) continue;
+        if (mask ? mask[i] & (1 << d) : E.travelClear(points[i], points[k], radius, map))
+          adjacent.push(k);
+      }
+    }
+    return { points, edges, radius };
+  }
   function create(E) {
     const worlds = new WeakMap(),
       graphs = new Map();
@@ -380,44 +430,9 @@
     // Two static clearance graphs cover infantry passages and heavy vehicles.
     // Preview checks only remove footprint cells; they do not rebuild terrain.
     function graph(s, radius) {
-      const map = E.map(s),
-        key = map.id + ":" + map.revision + ":" + radius;
-      if (graphs.has(key)) return graphs.get(key);
-      const cols = map.W / CELL,
-        rows = map.H / CELL,
-        points = new Array(cols * rows),
-        edges = new Array(cols * rows);
-      for (let y = 0; y < rows; y++)
-        for (let x = 0; x < cols; x++) {
-          const p = { x: x * CELL + 20, y: y * CELL + 20 };
-          if (E.free(p.x, p.y, radius + 3, map)) points[y * cols + x] = p;
-        }
-      for (let i = 0; i < points.length; i++)
-        if (points[i]) {
-          const x = i % cols,
-            y = Math.floor(i / cols);
-          edges[i] = [];
-          for (const [dx, dy] of [
-            [1, 0],
-            [-1, 0],
-            [0, 1],
-            [0, -1],
-          ]) {
-            const k = (y + dy) * cols + x + dx;
-            if (
-              x + dx >= 0 &&
-              x + dx < cols &&
-              y + dy >= 0 &&
-              y + dy < rows &&
-              points[k] &&
-              E.travelClear(points[i], points[k], radius, map)
-            )
-              edges[i].push(k);
-          }
-        }
-      const g = { points, edges, radius };
-      graphs.set(key, g);
-      return g;
+      const map = E.map(s), key = map.id + ":" + map.revision + ":" + radius;
+      if (!graphs.has(key)) graphs.set(key, placementGrid(E, map, radius));
+      return graphs.get(key);
     }
     function labels(g, boxes) {
       const result = new Int32Array(g.points.length),
@@ -491,6 +506,7 @@
     }
     function protectedPoints(s, ownMine = null) {
       return [
+        ...(s.arc ? E.arc.protectedPoints(s) : []),
         ...(s.east?[{x:5280,y:2080,r:100},{x:5360,y:2040,r:75},{x:4880,y:3000,r:75}]:[]),
         ...s.campaign.mines.filter((p) => p.id !== ownMine).map((p) => ({ ...p, r: 32 })),
         ...s.caches.filter((p) => !p.taken).map((p) => ({ ...p, r: 18 })),
@@ -945,6 +961,6 @@
     };
   }
   const api = { create };
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = { ...api, placementGrid };
   else root.SignalConstruction = api;
 })(typeof globalThis !== "undefined" ? globalThis : window);

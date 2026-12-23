@@ -180,6 +180,8 @@ for (const type of [chromium, webkit]) {
   for (const [width, height] of [
     [320, 568],
     [390, 844],
+    [568, 320],
+    [768, 1024],
     [844, 390],
     [1440, 900],
   ])
@@ -205,6 +207,7 @@ for (const type of [chromium, webkit]) {
           await page.locator(`[data-select="${b.id}"]`).click();
           const button = page.locator("#develop-scout");
           await expect(button).toBeVisible();
+          await expect(button).toBeInViewport({ ratio: .99 });
           const before = await button.boundingBox();
           await button.click();
           await button.click();

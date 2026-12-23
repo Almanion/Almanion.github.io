@@ -36,6 +36,12 @@
       path: "M-3 6V-6H4L2-3 4 0H-3",
       outline: true,
     },
+    signal: {
+      label: "Дополнительная задача",
+      color: "#e1bcff",
+      path: "M0-6 6 0 0 6-6 0Z M-1 0H1",
+      outline: true,
+    },
     memory: {
       label: "Последнее наблюдение",
       color: "#91a09c",
@@ -75,7 +81,13 @@
     x: E.clamp((x - g.x) / g.scale, 0, g.W),
     y: E.clamp((y - g.y) / g.scale, 0, g.H),
   });
-  function collect(input, selection = []) {
+  function unitSymbol(u, s) {
+    if (u.kind === "carrier") return u.hp > 0 && !s.east?.immobilized ? "carrier" : "carrierBroken";
+    if (u.kind === "hero") return "hero";
+    if (u.team) return E.C[u.kind].speed ? "enemy" : "fortress";
+    return E.C[u.kind].speed ? "ally" : "building";
+  }
+  function collect(input, selection = [], fieldTask = null) {
     const s = E.fogged(input) && !input.fog ? E.observe(input) : input,
       known = s.fog?.memory,
       selected = new Set(selection),
@@ -102,15 +114,7 @@
         hero = u.kind === "hero",
         worker = u.kind === "drone";
       add("unit:" + u.id, u, {
-        symbol: u.kind==="carrier"?(u.hp>0&&!s.east?.immobilized?"carrier":"carrierBroken"):hero
-          ? "hero"
-          : u.team
-            ? building
-              ? "fortress"
-              : "enemy"
-            : building
-              ? "building"
-              : "ally",
+        symbol: unitSymbol(u, s),
         unitId: memory ? null : u.id,
         kind: u.kind,
         team: u.team,
@@ -172,8 +176,17 @@
         });
       }
     }
+    if (s.arc) for (const key of E.arc.names) {
+      const tracked=fieldTask===key,complete=E.arc.complete(s,key);
+      if (complete&&!tracked) continue;
+      for (const [i,p] of E.arc.points(s,key).entries()) {
+        if (!tracked && s.fog && !E.explored(s,0,p)) continue;
+        add("task:"+key+":"+i,p,{symbol:"signal",label:E.arc.tasks[key].name,complete,
+          priority:tracked?10:4,scale:tracked?1.22:.77});
+      }
+    }
     const task = s.observationTask || (!s.fog ? E.objective(s) : null);
-    if (task?.target)
+    if (task?.target && !fieldTask)
       add("objective", task.target, {
         symbol: "objective",
         priority: 8,
@@ -265,7 +278,7 @@
       c.setTransform(g.scale * d, 0, 0, g.scale * d, g.x * d, g.y * d);
       c.fillStyle = "#294447";
       c.fillRect(0, 0, world.W, world.H);
-      if (["highlands", "districts", "districts-east"].includes(world.id)) {
+      if (E.hasRelief(world.id)) {
         for (let y = 0; y < world.H; y += 40)
           for (let x = 0; x < world.W; x += 40) {
             const level = E.terrainFor(world).level(x + 20, y + 20);
@@ -373,11 +386,11 @@
           : item.symbol === "hero"
             ? "#f0fff7"
             : "#061215";
-      c.fillStyle = def.color;
+      c.fillStyle = item.complete ? "#91dbc0" : def.color;
       c.lineWidth = def.outline || item.memory || item.empty ? 1 : 1.3;
       if (item.memory) c.setLineDash([2, 2]);
       if (!def.outline && !item.memory && !item.empty) c.fill(path);
-      if (def.outline) c.strokeStyle = def.color;
+      if (def.outline) c.strokeStyle = c.fillStyle;
       c.stroke(path);
       c.restore();
     }
@@ -392,11 +405,12 @@
           this.g.width !== width ||
           this.g.height !== height ||
           this.dpr !== dpr ||
-          this.mapId !== world.id;
+          this.mapId !== world.id || this.revision !== world.revision;
       if (resize) {
         this.g = geometry(world, width, height);
         this.dpr = dpr;
         this.mapId = world.id;
+        this.revision = world.revision;
         for (const canvas of [
           this.canvas,
           this.terrain,
@@ -409,7 +423,7 @@
         this.paintTerrain(s);
         this.dirty = true;
       }
-      const selection = (ui.selectionIds || []).join(","),
+      const selection = (ui.selectionIds || []).join(",") + ":" + (ui.fieldTask || ""),
         stamp = [s.t, s.units.length, s.economy?.spent].join(":"),
         fogKey =
           (s.fog ? view.fogPaths?.visible?.code || s.fog.visibleCode : "") +
@@ -421,12 +435,26 @@
         ((!ui.active || now - this.lastMarkers >= 100) &&
           (stamp !== this.stamp || fogKey !== this.fogKey));
       if (refresh) {
-        this.markers = collect(s, ui.selectionIds);
+        this.markers = collect(s, ui.selectionIds, ui.fieldTask);
         if (this.dirty || fogKey !== this.fogKey) this.paintFog(s, view);
         const c = this.layer.getContext("2d"),
           bins = new Set();
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         c.drawImage(this.background, 0, 0, width, height);
+        // A fixed reference grid makes distances legible even before scouting.
+        // It depends on the map bounds alone, never on hidden terrain or units.
+        const { x, y, W, H, scale } = this.g;
+        const w = W * scale, h = H * scale;
+        c.fillStyle = "#83b4e21c";
+        for (let n = 1; n < 4; n++) {
+          c.fillRect(Math.floor(x + w * n / 4), y, 1, h);
+          c.fillRect(x, Math.floor(y + h * n / 4), w, 1);
+        }
+        c.fillStyle = "#88afd156";
+        for (const i of [x, x + w - 1]) for (const j of [y, y + h - 1]) {
+          c.fillRect(i, j, 1, j === y ? 5 : -4);
+          c.fillRect(i, j, i === x ? 5 : -4, 1);
+        }
         for (const item of this.markers) {
           const p = project(this.g, item),
             key =
@@ -537,6 +565,7 @@
   }
   const API = {
     SYMBOLS,
+    unitSymbol,
     geometry,
     project,
     unproject,

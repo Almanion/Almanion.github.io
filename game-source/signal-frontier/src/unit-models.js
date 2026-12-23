@@ -57,6 +57,15 @@
     wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const armoredHull = Object.freeze([[-21,-9],[-17,-12],[8,-12],[22,-7],[25,0],[22,7],[8,12],[-17,12],[-21,9]]);
   const armoredAxles = Object.freeze([-15, 0, 15]);
+  // A short impulse followed by a longer, eased return to the rest pose.
+  // The animation only samples the shot timer shared by both model views.
+  function gunRecoil(remaining = 0) {
+    if (remaining <= 1e-6) return 0;
+    const t = Math.max(0, 1 - remaining / .1);
+    if (t < .18) return 1.4 * Math.sin(t * Math.PI / .36);
+    const f = (1 - t) / .82;
+    return 1.4 * f * f * (3 - 2 * f);
+  }
   function shieldPose(u, reduced = false) {
     const lift = u.guard?.lift || 0;
     return { lift, a: (u.guard?.angle ?? u.angle ?? 0) - (1 - lift) * .85,
@@ -122,6 +131,7 @@
       const differential = u.drive ? (moved ? -rotation * 13 : 0) : rotation * 13;
       p.left += travel - differential;
       p.right += travel + differential;
+      p.translating = moved && speed > 1;
       p.angle = wrap(p.angle + rotation);
       p.direction = direction;
       const lastMove = p.move;
@@ -150,6 +160,7 @@
     if (dt > 0 || !p.output) {
       p.output = {
         phase: p.phase,
+        translating: !!p.translating,
         move: p.move,
         settle: p.settle,
         angle: p.angle,
@@ -165,6 +176,7 @@
     return (p.reducedOutput ||= {
       ...p.output,
       phase: 0,
+      translating: false,
       move: 0,
       settle: 0,
       turn: 0,
@@ -630,7 +642,7 @@
       }
     }
     function flash(c, ctx, x, y, z, a, size = 1) {
-      if (ctx.u.flash > 0 && !ctx.ui.reduced && !ctx.ui.memory)
+      if (ctx.u.flash > 1e-6 && !ctx.ui.reduced && !ctx.ui.memory)
         ctx.muzzle(c, x, y, z, a, ctx.accent, ctx.u.flash, size);
     }
     function infantryFeet(c, p, hero, brace = 0) {
@@ -1779,7 +1791,7 @@
               bone(c, [0, 0, 40], [0, 0, 50], 1.8, aim, dark);
               cap(c, 0, 0, 10, 4, 49, 2, aim, ceramic);
             } else {
-              const recoil = ui.reduced ? 0 : Math.sin(clamp(member.flash / .1) * Math.PI) * 2;
+              const recoil = ui.reduced ? 0 : gunRecoil(member.flash) * .68;
               barrel(c, aim, 42, 14, member.kind === "artillery" ? 5 : 3, 0, alloy, recoil);
               flash(c, { ...d, u: member }, 14 - recoil, 0, 42, aim, member.kind === "artillery" ? 1.1 : .65);
             }
@@ -2307,7 +2319,7 @@
           recoil:
             ui.reduced || ui.memory
               ? 0
-              : Math.sin(clamp((u.flash || 0) / 0.1) * Math.PI) * 3,
+              : gunRecoil(u.flash),
           accent: u.team ? "#efae8c" : "#a4edd9",
           gate: ui.memory ? 0 : gate,
           delivery: ui.memory || ui.reduced ? 0 : delivery,
@@ -2571,7 +2583,7 @@
       },
     };
   }
-  const api = { create, types: TYPES, motion, contact, shieldPose, launcherPose, armoredHull, armoredAxles, gaits: GAITS };
+  const api = { create, types: TYPES, motion, contact, gunRecoil, shieldPose, launcherPose, armoredHull, armoredAxles, gaits: GAITS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SignalUnitModels = api;
 })(typeof globalThis !== "undefined" ? globalThis : window);

@@ -42,6 +42,9 @@ uniform sampler2D fogMask;uniform vec2 mapSize;uniform float fogEnabled;
 #ifdef TERRAIN
 uniform sampler2D groundMap;uniform sampler2D cliffMap;
 uniform float groundReady;uniform float cliffReady;
+#ifdef PIXEL
+uniform sampler2D orbitMap;uniform float orbitReady;uniform float plate;uniform vec3 orbitView;
+#endif
 varying vec2 vTerrainUV;varying float vSurface;
 varying float vTerrainLight;
 #else
@@ -50,7 +53,16 @@ varying vec2 vFinish;
 void main(void){
 #ifdef TERRAIN
 // The old road strips remain available only as the loading/error fallback.
+#ifdef PIXEL
+if(vSurface>4.5){
+ vec2 sky=(vec2(vPosition.x,(220.-vPosition.z)*.73)-orbitView.xy)*orbitView.z;
+ gl_FragColor=vec4(orbitReady>.5?texture2D(orbitMap,sky).rgb:vec3(.025,.055,.095),1.);
+ return;
+}
+if(vSurface>2.5&&vSurface<3.5&&plate>.5&&groundReady>.5)discard;
+#else
 if(vSurface>2.5&&groundReady>0.5)discard;
+#endif
 #endif
 // A stable screen-door fade keeps depth and instance batching correct for wrecks.
 #ifndef TERRAIN
@@ -62,10 +74,29 @@ if(fogEnabled>0.5&&(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0||fog.r<0.02))discard;
 #ifdef TERRAIN
 float light=vTerrainLight;
 vec3 rgb=vColor.rgb*light;
+#ifdef PIXEL
+// Keep the art attached to the world, not to the viewport. The original
+// elevation colours and road geometry still identify traversable terraces.
+if(plate>.5&&groundReady>.5&&(vSurface<.5||vSurface>3.5)){
+ vec3 panel=texture2D(groundMap,vTerrainUV).rgb;
+ rgb=panel*light*(vSurface>3.5?1.14:1.);
+}else if(vSurface<0.5&&groundReady>0.5){
+ vec3 panel=texture2D(groundMap,vec2(vPosition.x/1024.,-vPosition.z/768.)).rgb;
+ rgb=light*(panel*vec3(.88,.89,.92)+.37*(vColor.rgb-vec3(.18,.27,.29)));
+}else if(vSurface>0.5&&vSurface<1.5&&cliffReady>0.5){
+ rgb=texture2D(cliffMap,vTerrainUV).rgb*max(.7,light);
+}else if(vSurface>2.5&&groundReady>0.5){
+ vec3 panel=texture2D(groundMap,vec2(vPosition.x/1024.,-vPosition.z/768.)).rgb;
+ rgb=(panel*.79+vec3(.06,.09,.11))*light;
+}else if(vSurface>1.5&&vColor.g<.52){
+ rgb=mix(rgb,vec3(.16,.24,.39),.34);
+}
+#else
 if(vSurface<0.5&&groundReady>0.5){
  rgb=texture2D(groundMap,vTerrainUV).rgb*light;
 }
 else if(vSurface>0.5&&vSurface<1.5&&cliffReady>0.5)rgb=texture2D(cliffMap,vTerrainUV).rgb*light;
+#endif
 #else
 vec3 rgb=vColor.rgb;
 if(vColor.a>0.0){
@@ -115,14 +146,14 @@ if(fogEnabled>0.5&&texture2D(fogMask,uv).g<0.5)discard;
 gl_FragColor=vec4(0.015,0.035,0.045,0.3);
 }`;
 
-export function materials(scene) {
+export function materials(scene,pixel=false) {
   const main=new ShaderMaterial("signal-solid",scene,{vertexSource:vertex,fragmentSource:fragment},{
     attributes:["position","normal","color","uv","floorHeight"],uniforms:["world","viewProjection","mapSize","fogEnabled"],samplers:["fogMask"]});
   main.backFaceCulling=false;
   const terrain=new ShaderMaterial("signal-terrain",scene,{vertexSource:vertex,fragmentSource:fragment},{
     attributes:["position","normal","color","uv","uv2"],
-    uniforms:["world","viewProjection","mapSize","fogEnabled","groundReady","cliffReady"],
-    samplers:["fogMask","groundMap","cliffMap"],defines:["#define TERRAIN"]});
+    uniforms:["world","viewProjection","mapSize","fogEnabled","groundReady","cliffReady","orbitReady","plate","orbitView"],
+    samplers:pixel?["fogMask","groundMap","cliffMap","orbitMap"]:["fogMask","groundMap","cliffMap"],defines:pixel?["#define TERRAIN","#define PIXEL"]:["#define TERRAIN"]});
   terrain.backFaceCulling=false;terrain.setFloat("groundReady",0);terrain.setFloat("cliffReady",0);
   const shadow=new ShaderMaterial("signal-shadow",scene,{vertexSource:shadowVertex,fragmentSource:shadowFragment},{
     attributes:["position","color","floorHeight"],uniforms:["world","viewProjection","mapSize","fogEnabled"],samplers:["fogMask","heightMap"],needAlphaBlending:true});

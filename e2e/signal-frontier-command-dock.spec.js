@@ -86,7 +86,11 @@ test("pause opens the shop directly, combat shares its position and groups prese
   expect(profile.y).toBeLessThan(shop.y + shop.height);
   await page.clock.runFor(3000); expect(await snapshot(page)).toEqual(s);
   await page.locator("#dock-selection").click();
-  expect(await page.locator("#command-dock").boundingBox()).toEqual(paused);
+  const orders = await page.locator("#command-dock").boundingBox();
+  expect([orders.x, orders.width, orders.y + orders.height]).toEqual([paused.x, paused.width, paused.y + paused.height]);
+  expect(orders.height).toBeLessThan(paused.height);
+  await expect(page.locator("#frame-squad")).toBeVisible();
+  await expect(page.locator("#follow-scout")).toBeVisible();
   await expect(page.locator(".roster-unit")).toHaveCount(3);
   await page.locator("#dock-shop").click();
   await page.locator("#develop-tab-build").click();

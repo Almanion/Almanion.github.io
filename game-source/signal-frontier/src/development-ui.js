@@ -14,14 +14,15 @@
       '<path d="m12 2 9 5v10l-9 5-9-5V7Zm0 5 5 3v5l-5 3-5-3v-5Zm0 0V2m5 8 4-3M7 10 3 7m9 11v4"/>',
     hack: '<path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M7 12l3 3 7-7"/>',
     weapons: '<path d="m14 2-9 12h6l-1 8 9-12h-6Z"/>',
+    defense: '<path d="m12 3 8 3v6c0 5-8 9-8 9S4 17 4 12V6Zm-4 8h8m-4-4v8"/>',
     armor: '<path d="m12 3 8 3v6c0 5-8 9-8 9S4 17 4 12V6Zm0 4v10"/>',
     repair: '<path d="m14 4 3 3 4-1a6 6 0 0 1-7 7L6 21l-3-3 8-8a6 6 0 0 1 3-7Zm-9 13 2 2"/>',
     condenser: '<path d="M5 19V7h14v12ZM8 16h8M9 5V3m6 2V3M12 7v6m-3-3 3 3 3-3"/>',
     alloy: '<path d="m12 3 8 9-8 9-8-9Zm-8 9h16M12 3v18"/>',
   };
-  const icon = (name) => root.SignalEngine?.C[name] && root.SignalSelectionPanel
+  const icon = (name) => (root.SignalEngine?.C[name] || name === "hero") && root.SignalSelectionPanel
     ? root.SignalSelectionPanel.icon(name)
-    : `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name] || paths.node}</svg>`;
+    : `<svg viewBox="0 0 24 24" aria-hidden="true" data-glyph="${Object.prototype.hasOwnProperty.call(paths,name) ? name : "node"}">${paths[name] || paths.node}</svg>`;
   const categories = { build: "Стройка", production: "Армия", economy: "Добыча", research: "Технологии" };
   const producerKinds = ["barracks", "foundry", "arsenal"];
   class DevelopmentPanel {
@@ -42,6 +43,17 @@
       this.shopVisible = false;
       options.inspector?.addEventListener("click", (event) => {
         if (event.target.closest("[data-field-profile]")) this.closeProfile(true);
+        const link = event.target.closest("[data-prerequisite]");
+        if (link) {
+          const id = "develop-" + link.dataset.prerequisite;
+          this.openTab(link.dataset.section);
+          // Navigate without purchasing, placing a building or changing the army.
+          const target = document.getElementById(id);
+          if (!target || !this.offers.has(id)) return;
+          this.inspect(id);
+          target.scrollIntoView({ block: "nearest", inline: "nearest" });
+          if (event.detail === 0) options.inspector.focus({ preventScroll: true });
+        }
       });
       element.addEventListener("click", (e) => {
         const button = e.target.closest("button");
@@ -175,15 +187,21 @@
       inspector.hidden = !offer;
       roster.hidden = !!offer;
       if (!offer) return;
-      const { kind, symbol, category, item, role, status } = offer;
+      const { kind, symbol, category, item, role, status, prerequisite } = offer;
       const s = this.options.state(), D = root.SignalEngine.development, panel = root.SignalSelectionPanel;
       const timeLabel = { "Постройка": "Строительство", "Технология": "Исследование", "Войска": "Подготовка" }[category] || "Время";
       const facts = [["Стоимость", D.matter.price(item)], [timeLabel, item.time + " с"]];
       if (item.pop) facts.push(["Снабжение", item.pop]);
       facts.push(...panel.profileFacts(s, kind));
-      const markup = `<div class="profile-heading">${icon(symbol)}<div><small>${category}</small><h3 id="shop-profile-name">${item.label}</h3></div></div>` +
-        `<p class="profile-role">${role}</p>${status ? '<p class="profile-status">' + status + '</p>' : ""}${panel.factList(facts)}` +
-        `<button class="profile-return" data-field-profile>‹ ${this.memberCount ? "К выделению" : "К разведчику"}</button>`;
+      let requirement = status ? '<p class="profile-status">' + status + '</p>' : "";
+      if (prerequisite) {
+        const [section, key] = prerequisite;
+        requirement = `<button class="profile-jump" data-section="${section}" data-prerequisite="${key}" title="Показать · ${D.items(s)[key].label}">${status}<span aria-hidden="true">→</span></button>`;
+      }
+      const back = this.memberCount ? "К выделению" : "К разведчику";
+      const markup = `<div class="profile-heading">${icon(symbol)}<div><small>${category}</small><h3 id="shop-profile-name">${item.label}</h3></div>` +
+        `<button class="profile-return" data-field-profile aria-label="${back}" title="${back}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>` +
+        requirement + `<p class="profile-role">${role}</p>${panel.factList(facts)}`;
       panel.patch(inspector, markup);
     }
     expand(expanded) {
@@ -686,13 +704,29 @@
       if (key === this.key) return;
       this.key = key;
       const offers = new Map(), panel = root.SignalSelectionPanel, buildingRoles = panel.buildingRoles(items);
-      const tile = (id, label, detail, note, attrs = "", symbol = "node", kind = null) => {
+      const requirementFor = (code) => {
+        if (code === "network" || code === "command") return ["research", code];
+        if (["barracks", "foundry", "arsenal"].includes(code)) {
+          if (!alive.some(u => u.kind === code && u.build)) return ["build", code];
+        }
+        if (code === "second-node" || code === "expansion") return ["build", "outpost"];
+        if (code === "capacity" && D.capacity(s) < 120) return ["build", D.logistics(s) ? "logistics" : "outpost"];
+        if (code === "worker-limit" && D.logistics(s) && D.workerCapacity(s) < 48) return ["build", "logistics"];
+        if (code === "matter" && D.matter.enabled(s)) return ["economy", "condenser"];
+        return null;
+      };
+      const tile = (id, label, detail, note, attrs = "", symbol = "node", kind = null, code = null) => {
         const locked = attrs.includes("disabled");
-        const button = `<button ${id ? `id="${id}"` : ""} data-key="${id || label}" class="command-tile" title="${[label, detail, note].filter(Boolean).join(" · ").replaceAll('"', "&quot;")}" ${attrs}>${icon(symbol)}<span><strong>${label}</strong><small>${locked && note && detail !== "Исследовано" ? note : detail}</small><em>${locked ? detail : note || ""}</em></span></button>`;
+        const caption = locked && note && detail !== "Исследовано" ? note : detail;
+        const line = locked || !kind ? caption : caption
+          .replace(/(\d+) сплава/, '<b class="cost-alloy">$1</b> сплава')
+          .replace(/(\d+) материи/, '<b class="cost-matter">$1</b> материи');
+        const button = `<button ${id ? `id="${id}"` : ""} data-key="${id || label}" class="command-tile" title="${[label, detail, note].filter(Boolean).join(" · ").replaceAll('"', "&quot;")}" ${attrs}>${icon(symbol)}<span><strong>${label}</strong><small>${line}</small><em>${locked ? detail : note || ""}</em></span></button>`;
         if (!kind || !this.options.inspector) return button;
         const building = !!C.shapes[kind], item = items[kind];
         offers.set(id, { kind, item, symbol, category: building ? "Постройка" : E.C[kind] ? "Войска" : ["repair", "defense"].includes(kind) ? "Обслуживание" : "Технология",
-          role: building ? buildingRoles[kind] : roles[kind], status: locked ? (detail === "Исследовано" ? detail : note) : "" });
+          role: building ? buildingRoles[kind] : roles[kind], prerequisite: locked ? requirementFor(code) : null,
+          status: locked ? (detail === "Исследовано" ? detail : note) : "" });
         return `<div class="shop-offer" data-key="offer-${id}">${button}<button class="offer-info" data-inspect-offer="${id}" aria-controls="shop-inspector" aria-pressed="${this.inspected === id}" aria-label="Характеристики: ${item.label}" title="Характеристики: ${item.label}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-9v1"/></svg></button></div>`;
       };
       const construct = (kind, label = items[kind].label) => {
@@ -705,6 +739,7 @@
           `data-construct="${kind}" ${o.allowed ? "" : "disabled"}`,
           kind,
           kind,
+          o.reason,
         );
       };
       const purchase = (action, ids) => {
@@ -728,6 +763,7 @@
           `data-action="${action}" ${site !== undefined ? `data-site="${site}"` : ""} ${o.producer ? `data-producer="${o.producer.id}"` : ""} ${o.allowed ? "" : "disabled"}`,
           paths[action] || ["rifle", "scout", "medic", "shield", "grenadier", "armored", "artillery", "drone"].includes(action) ? action : "command",
           action,
+          o.reason,
         );
       };
       const queue = (u, cycle = false) => {
@@ -744,7 +780,7 @@
             if (!j) return '<div class="free-queue-empty" aria-hidden="true">—</div>';
             const refund = D.matter.refund(s, j);
             const cancel = `Отменить «${items[j.action].label}» и вернуть ${D.matter.price({cost:refund.alloy,matter:refund.matter})}`;
-            return `<button class="job-select" data-key="job-${j.id}" data-job="${u.id}:${j.id}" title="${cancel}" aria-label="${cancel}"><span>${items[j.action].label}</span><small>${i ? "Ожидает" : D.supplyBlocked(s, j) ? "Нет снабжения" : j.remaining ? Math.ceil(j.remaining) + " с" : "Выход занят"}</small><i style="--progress:${(1 - j.remaining / j.duration) * 100}%"></i></button>`;
+            return `<button class="job-select" data-key="job-${j.id}" data-job="${u.id}:${j.id}" title="${cancel}" aria-label="${cancel}">${icon(j.action)}<span>${items[j.action].label}</span><small>${i ? "Ожидает" : D.supplyBlocked(s, j) ? "Нет снабжения" : j.remaining ? Math.ceil(j.remaining) + " с" : "Выход занят"}</small><i style="--progress:${(1 - j.remaining / j.duration) * 100}%"></i></button>`;
           })
           .join("")}</div>`;
       };

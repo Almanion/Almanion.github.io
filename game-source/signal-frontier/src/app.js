@@ -1,5 +1,10 @@
 (async function () {
   "use strict";
+  // Keep the inline vector symbols until the small pixel atlas has loaded.
+  // This request does not block the menu or the graphics fallback.
+  const glyphAtlas = new Image();
+  glyphAtlas.onload = () => document.documentElement.classList.add("hud-art");
+  glyphAtlas.src = "assets/interface/commands.png?v=0.40.0";
   if(window.SignalGraphics)await window.SignalGraphics.ready;
   const E = window.SignalEngine,
     $ = (id) => document.getElementById(id),
@@ -10,8 +15,9 @@
     KEY = "signal-frontier-v1",
     coarse = matchMedia("(pointer:coarse)"),
     motionPref = matchMedia("(prefers-reduced-motion:reduce)"),
-    defaultProfile = new URLSearchParams(location.search).get("mission")==="east"?"frontier-10":"frontier-9";
-  let state = E.make(defaultProfile, { resources: 2 }),
+    defaultProfile = new URLSearchParams(location.search).get("mission")==="east"?"frontier-10":"frontier-9",
+    journal = window.SignalFieldTasks.create(chooseFieldTask);
+  let state = E.make(defaultProfile, { resources: 2, arc: true, tactics: 1 }),
     mode = "menu",
     group = 1,
     selected = [],
@@ -39,6 +45,7 @@
     acc = 0,
     phase = -1,
     resultShown = false;
+  let foldedOffer = null, lastArmyKey = -Infinity;
   let combatFocus = null,
     miniDrag = null,
     miniRect = null;
@@ -177,11 +184,15 @@
     actionPointers.clear();
   }
   function setMode(next) {
+    if(next!=="tactical" && !(next==="paused" && mode==="tactical")) {
+      $("return-deck").hidden = true;
+      foldedOffer = null;
+    }
     if (placement && next !== "tactical") cancelPlacement();
     if (
       mode === "playing" &&
       next === "tactical" &&
-      ["highlands", "districts", "districts-east"].includes(E.map(state).id)
+      E.hasRelief(E.map(state).id)
     ) {
       view.tactical = {
         overview: false,
@@ -193,12 +204,17 @@
     resetInput();
     combatFocus = null;
     view.resetInterpolation?.();
-    if (next === "tactical" && mode !== "paused") dockTab = "shop";
+    if (next === "tactical" && mode !== "paused") {
+      // F2 or an explicitly opened squad should stay one tap away from its orders.
+      const troops = mode === "playing" && dockTab === "selection" ? selectedUnits() : [];
+      if (!troops.length || !troops.every(inArmy)) dockTab = "shop";
+    }
     mode = next;
+    lastArmyKey = -Infinity;
     document.body.dataset.mode = mode;
     $("home").hidden = mode !== "menu";
     $("hud").hidden = mode === "menu";
-    $("command-dock").hidden = !["playing", "tactical"].includes(mode) || !!placement;
+    $("command-dock").hidden = !dockVisible();
     $("minimap-panel").hidden = !["playing", "tactical"].includes(mode);
     $("map-tools").hidden = !["playing", "tactical"].includes(mode);
     $("tactical").setAttribute("aria-pressed", String(mode === "tactical"));
@@ -214,11 +230,11 @@
   function measureMapArea() {
     layoutMiniMap();
     if (!["playing", "tactical"].includes(mode)) return;
-    const panel = (placement ? $("placement-panel") : $("command-dock")).getBoundingClientRect(),
+    const panel = (placement ? $("placement-panel") : !$("return-deck").hidden ? $("return-deck") : $("command-dock")).getBoundingClientRect(),
       topbar = document.querySelector(".topbar").getBoundingClientRect(),
       objective = document.querySelector(".objective").getBoundingClientRect();
     const obstructions = [panel.top];
-    if (!placement) {
+    if (!placement && $("return-deck").hidden) {
       if (!$("control-groups").hidden) obstructions.push($("control-groups").getBoundingClientRect().top);
       if (mode === "playing") obstructions.push($("combat-vitals").getBoundingClientRect().top);
     }
@@ -262,7 +278,8 @@
     if (list.firstElementChild !== preferred) list.prepend(preferred);
     for (const button of list.children) button.classList.toggle("primary", !active && button === preferred);
     if(mode==="menu"&&view.preloadTerrain)
-      view.preloadTerrain(E.map(saved?.status==="playing"?saved:{campaign:{id:defaultProfile}}).id);
+      view.preloadTerrain(saved?.status==="playing" ? E.map(saved).id :
+        defaultProfile==="frontier-9" ? E.arc.id : "districts-east");
   }
   let consoleStyles, consoleReady = false, launching = false;
   function loadConsoleStyles() {
@@ -319,9 +336,10 @@
       controlGroups.clear();
       settings.controlGroups = {};
     }
-    state = resume && saved ? E.restore(saved) : E.make(profile, { resources: 2 });
-    if (!state) state = E.make(profile, { resources: 2 });
+    state = resume && saved ? E.restore(saved) : E.make(profile, { resources: 2, arc: true, tactics: 1 });
+    if (!state) state = E.make(profile, { resources: 2, arc: true, tactics: 1 });
     view.preloadTerrain?.(E.map(state).id);
+    journal.reset(state);
     development.reset();
     dockTab = "shop";
     group = 1;
@@ -341,21 +359,94 @@
     if ($("dialog").open) $("dialog").close();
     sound.start();
     setMode(resume ? "playing" : "tactical");
+    if (!resume && state.arc) frameLanding();
     save();
     return true;
+  }
+  function frameLanding() {
+    // Measure after the command dock is laid out. On short screens keep the
+    // scout and the landing pad usable. Taller views also fit the first rescue.
+    const height = mapArea.bottom - mapArea.y, compact = height < 285;
+    const base = E.living(state, "base"), scout = E.hero(state);
+    const last = compact ? base : E.arc.capsule;
+    const top = scout.y - E.elevation(scout.x, scout.y, state);
+    const bottom = last.y - E.elevation(last.x, last.y, state);
+    const maxZoom = innerWidth < 600 ? .78 : .95;
+    const camera = view.tactical;
+    camera.zoom = E.clamp(height / ((bottom - top) * .73 + (compact ? 124 : 96)), .31, maxZoom);
+    camera.x = innerWidth < 600 ? base.x : scout.x + E.clamp((innerWidth - 860) * .28, 0, 205);
+    camera.y = (top + bottom) / 2 + (compact ? 20 : -15);
+    if (height < 80 && innerWidth > innerHeight) {
+      // The clear strip between the flag and resource meters extends above
+      // the rest of the map on the smallest landscape screens.
+      const flag = $("field-journal").getBoundingClientRect();
+      const meters = document.querySelector(".field-economy").getBoundingClientRect();
+      if (meters.left - flag.right > 86) {
+        camera.x = scout.x + (innerWidth - flag.right - meters.left) / (2 * camera.zoom);
+        camera.y += 39;
+      }
+    }
   }
   function toggleTactical() {
     if (!["playing", "tactical"].includes(mode)) return;
     setMode(mode === "playing" ? "tactical" : "playing");
     save();
   }
+  function chooseFieldTask(key, inspect) {
+    if (storageConflict || view.lost) return;
+    if (inspect) {
+      lastMode = "tactical";
+      $("return-deck").hidden = innerWidth>=760 && innerHeight>=640;
+    }
+    closeDialog();
+    if (!inspect) return;
+    measureMapArea();
+    // A previous, already settled camera can still be on screen between
+    // closing the journal and the first frame of the new transition.
+    view.cameraSettled=false;
+    renderDirty=true;
+    const points = key ? E.arc.points(state,key) : [E.observe(state).observationTask.target].filter(Boolean);
+    if (!points.length) { view.tactical.overview=true; return; }
+    // Include the scout as a reference when a signal is beyond explored ground.
+    // The points array may be part of the immutable world definition.
+    const markers=points.every(p=>E.explored(state,0,p)) ? points : [...points,E.hero(state)];
+    const xs=markers.map(p=>p.x), ys=markers.map(p=>p.y-E.elevation(p.x,p.y,state));
+    const l=Math.min(...xs), r=Math.max(...xs), top=Math.min(...ys), bottom=Math.max(...ys);
+    const zoom=E.clamp(Math.min((mapArea.right-mapArea.x-50)/(r-l+200),
+      (mapArea.bottom-mapArea.y-70)/((bottom-top+180)*.73)),.04,.97);
+    view.tactical={x:(l+r)*.5,y:(top+bottom)*.5-16/zoom,zoom,overview:false};
+  }
+  function collapseDeck(fromKeyboard) {
+    if(mode!=="tactical" || placement || $("command-dock").hidden) return;
+    cancelMapGesture();
+    foldedOffer = development.inspected;
+    $("return-deck").hidden = false;
+    $("command-dock").hidden = true;
+    measureMapArea();
+    if(fromKeyboard) $("return-deck").focus({preventScroll:true});
+  }
+  function returnDeck(fromKeyboard = false) {
+    if($("return-deck").hidden)return;
+    $("return-deck").hidden=true;
+    $("command-dock").hidden=false;
+    updateUI();
+    if (foldedOffer && development.shopVisible && development.offers.has(foldedOffer))
+      development.inspect(foldedOffer);
+    foldedOffer = null;
+    measureMapArea();
+    if (fromKeyboard) {
+      const opener = $("collapse-deck");
+      (opener.offsetWidth ? opener : $("dock-shop")).focus({preventScroll:true});
+    }
+  }
   $("control-groups").addEventListener("click", (e) => {
     const button = e.target.closest("[data-control-group]");
     if (button) recallGroup(Number(button.dataset.controlGroup), e.shiftKey);
   });
+  const inArmy = (u) => u.group === 1 || u.group === 2;
   function selectable(u) {
     return !u.team && !(u.kind==='carrier'&&!state.east?.claimed) && u.hp > 0 &&
-      ([1, 2].includes(u.group) || u.kind === "drone" ||
+      (inArmy(u) || u.kind === "drone" ||
         ["base", "outpost", "barracks", "foundry", "arsenal", "bunker", "logistics", "condenser"].includes(u.kind));
   }
   function refreshControlGroups(members) {
@@ -473,7 +564,8 @@
         ? "К добыче" : "Снять";
     const touch = coarse.matches || innerWidth < 700;
     $("tactical-hint").textContent =
-      !members.length ? touch ? "Два пальца — карта · здание — управление" : "WASD — движение · ЛКМ — огонь" : onlyWorkers
+      !members.length ? touch ? "Два пальца — карта · здание — управление"
+        : mode === "tactical" ? "ЛКМ — выделить · ПКМ — приказ" : "WASD — движение · ЛКМ — огонь" : onlyWorkers
         ? orderMode
           ? "Ресурс — добывать · постройка — ремонт · земля — перейти"
           : touch ? "Касание ресурса — добыча · «Приказ» → здание — ремонт"
@@ -488,11 +580,14 @@
             (touch ? " · «Идти» — новый приказ" : " · ПКМ — новый приказ")
           : touch
             ? "Касание / рамка — выбор · два пальца — карта"
-            : "ПКМ: идти / следовать / атака · экстрактор — лечиться";
+            : "ПКМ по цели — приказ";
     document.body.classList.toggle("issuing-order", mode === "playing" && (orderMode || !!rallyBuilding));
   }
+  function dockVisible() {
+    return ["playing", "tactical"].includes(mode) && !placement && $("return-deck").hidden;
+  }
   function refreshDock(members = selectedUnits()) {
-    const active = ["playing", "tactical"].includes(mode) && !placement,
+    const active = dockVisible(),
       shop = mode === "tactical" && dockTab === "shop" && !!state.campaign,
       panel = $("command-dock"), next = shop ? "shop" : "selection",
       changed = panel.hidden !== !active || panel.dataset.view !== next;
@@ -505,12 +600,26 @@
     if ($("dock-count").textContent !== String(members.length)) $("dock-count").textContent = members.length;
     $("dock-count").hidden = !members.length;
     panel.dataset.empty = String(!members.length);
+    const field = active && !shop && mode === "tactical";
+    const moving = field && members.every(u => E.C[u.kind].speed);
+    const format = !moving ? "" : members.length < 2 ? "unit"
+      : members.length <= 5 ? "squad" : "force";
+    if (panel.dataset.formation !== format) panel.dataset.formation = format;
+    $("squad-tools").hidden = !field || !members.length;
+    $("follow-scout").hidden = !field || !members.length || !members.every(inArmy);
+    const cue = $("order-cue");
+    cue.hidden = !field || !(orderMode || rallyBuilding);
+    if (!cue.hidden) {
+      const instruction = rallyBuilding || members.every(u => !E.C[u.kind].speed)
+        ? "Точка сбора" : coarse.matches ? "Коснитесь цели" : "Укажите цель";
+      if (cue.textContent !== instruction) cue.textContent = instruction;
+    }
     const label = mode === "tactical" ? "Пауза" : "Бой";
     if ($("dock-mode").textContent !== label) $("dock-mode").textContent = label;
     if (active && shop) development.render();
     if (active && !$("selection-content").hidden) selectionPanel?.render();
     else if (selectionPanel) selectionPanel.renderProduction(state, null);
-    const narrow = matchMedia("(max-width: 759px) and (orientation: portrait)").matches,
+    const narrow = matchMedia("(max-width:759px) and (orientation:portrait), (max-width:809px) and (orientation:landscape) and (max-height:500px)").matches,
       production = narrow && document.body.classList.contains("has-production") && !shop;
     $("dock-production").hidden = !production;
     const showingProduction = production && mobileDockView === "production";
@@ -568,7 +677,6 @@
       ? Math.max(4, Math.min(pad, 30 * view.camera.scale))
       : pad;
     return state.units
-      .filter((u) => !enemy || E.visible(state, 0, u))
       .filter(
         (u) =>
           (u.hp > 0 || (u.kind==="carrier"&&state.east?.claimed)) && !u.care?.inside &&
@@ -588,7 +696,7 @@
           r: Math.max(hitPad, E.C[u.kind].r * view.camera.scale),
         };
       })
-      .filter((v) => v.d <= v.r)
+      .filter((v) => v.d <= v.r && (!enemy || E.visible(state, 0, v.u)))
       .sort((a, b) => a.d - b.d)[0]?.u;
   }
   function resourceAt(e) {
@@ -613,6 +721,52 @@
       );
     };
     return distance(ally) < distance(enemy) ? ally : enemy;
+  }
+  // Use the very same visible hit as the order itself. This is a label, not a
+  // trial command: no route search or simulation step on a mouse movement.
+  const orderPreview = $("order-preview");
+  let hoverPoint = null;
+  function clearOrderPreview() {
+    hoverPoint = null;
+    if (!orderPreview.hidden) orderPreview.hidden = true;
+  }
+  function orderLabel(target, members) {
+    if (!target || members.some(u => u.id === target.id && target.kind !== "resource")) return;
+    if (members.every(inArmy)) {
+      if (target.team) {
+        if (target.kind === "citadel" && E.shielded(state)) return ["attack", "Под щитом"];
+        return ["attack", "Атака"];
+      }
+      if (target.kind === "hero" || inArmy(target)) return ["follow", "Следовать"];
+      if (!E.support.enabled(state) || !E.support.facility(target)) return;
+      const patients = members.filter(E.support.patient);
+      if (target.kind === "outpost" && patients.some(u => u.drive && u.hp === E.C.armored.hp))
+        return ["follow", "Охрана"];
+      if (E.support.occupants(state, target.id).length >= E.support.capacity) return;
+      if (target.kind === "bunker" && patients.some(u => !u.drive)) return ["follow", "В гарнизон"];
+      if (target.kind === "outpost" && patients.some(u => u.hp < E.C[u.kind].hp)) return ["follow", "Лечение"];
+    } else if (members.every(u => u.kind === "drone") && !target.team) {
+      if (target.kind === "resource" || (target.kind === "condenser" && !target.build && target.hp === E.C.condenser.hp))
+        return ["worker", "Добыча"];
+      if (E.construction.repairable(target) && target.hp < E.C[target.kind].hp) return ["worker", "Ремонт"];
+    }
+  }
+  function previewOrder() {
+    const point = hoverPoint;
+    hoverPoint = null;
+    const target = orderTargetAt(point);
+    const label = orderLabel(target, selectedUnits());
+    if (!label) return clearOrderPreview();
+    const at = view.screen(target.x, target.y);
+    const x = E.clamp(Math.round(at.x), 85, innerWidth - 85);
+    const h = Math.round((E.C[target.kind]?.r || 26) * view.camera.scale);
+    const above = at.y - h - 43;
+    const y = Math.round(above >= mapArea.y ? above : at.y + h + 8);
+    const text = (orderMode ? "ЛКМ" : "ПКМ") + " · " + label[1];
+    if (orderPreview.textContent !== text) orderPreview.textContent = text;
+    orderPreview.dataset.kind = label[0];
+    orderPreview.style.transform = "translate(" + x + "px," + y + "px) translateX(-50%)";
+    orderPreview.hidden = false;
   }
   function issueOrder(point, target = null) {
     const producer = rallyBuilding || selectedBuilding;
@@ -681,6 +835,7 @@
     return success;
   }
   function selectHits(hits, add, toggle = false) {
+    if(hits.length)returnDeck();
     const before = add ? selectedUnits().map((u) => u.id) : [];
     selected =
       toggle && hits.length === 1 && before.includes(hits[0])
@@ -711,6 +866,7 @@
     notice("Выбран тип на экране · " + hits.length);
   }
   function selectEntity(u, e, add = false) {
+    returnDeck();
     if (u.kind === "resource") { issueOrder(u, u); lastEntityTap = null; return; }
     const now = performance.now(), previous = lastEntityTap;
     lastEntityTap = { id: u.id, time: now, x: e.clientX, y: e.clientY };
@@ -807,7 +963,13 @@
       button.tabIndex = button === tab ? 0 : -1;
     }
     if (which === "pause") {
+      $("pause-content").dataset.mission = state.campaign?.id === "frontier-10" ? "east" : "west";
       $("pause-mission").textContent = missionName(state) + " · " + formatTime(state.t);
+      $("pause-journal").hidden = !state.arc;
+      if (state.arc) {
+        $("pause-objective").textContent = $("objective-text").textContent;
+        $("pause-completed").textContent = E.arc.count(state) + "/" + E.arc.names.length;
+      }
       $("resume").textContent = lastMode === "tactical" ? "Вернуться к приказам" : "Вернуться в бой";
     }
     for (const section of dialog.querySelectorAll("section"))
@@ -822,10 +984,14 @@
     $("close-dialog").hidden = which === "result";
     if (which === "account") account.render();
     if (which === "supply") updateSupply();
+    if (which === "tasks") {
+      journal.open(state);
+      dialog.scrollTop = 0;
+      $("close-dialog").focus({preventScroll:true});
+    }
     if (which === "help") updateHelp(lastMode === "menu" && saved?.status === "playing" ? saved : state);
     if (which === "settings") {
-      $("volume").value = settings.volume;
-      $("volume-value").textContent = settings.volume + "%";
+      updateVolumeControl();
       $("motion").checked = settings.reduced;
     }
   }
@@ -876,6 +1042,8 @@
           ? "Связь с разведчиком потеряна. Используйте укрытия и рывок; огневая группа может прикрыть проход."
           : "Посадочный модуль уничтожен. Оставьте прикрытие на западном фланге.";
     $("result-time").textContent = formatTime(state.t);
+    $("result-tasks").hidden = !state.arc;
+    if(state.arc) $("result-tasks").textContent = "Дополнительные задачи · " + E.arc.count(state) + " из " + E.arc.names.length;
     const allies = state.units.filter(
       (u) => u.team === 0 && u.group && u.hp > 0,
     );
@@ -957,8 +1125,7 @@
       hints.expand = "Стройка · поставьте экстрактор у свободной жилы";
       hints["expand-network"] = "Постройте экстрактор у второй свободной жилы";
     }
-    $("objective-text").textContent = task.title || titles[task.id];
-    $("objective-sub").textContent = task.hint || hints[task.id];
+    journal.update(state,task.title || titles[task.id],task.hint || hints[task.id],mode==="tactical");
     if (n !== phase) {
       phase = n;
       if (state.approach === "siege") {
@@ -980,6 +1147,7 @@
     $("worker-capacity-counter").hidden = !economy;
     if (!economy) {
       $("field-army-used").textContent = selectedUnits().length;
+      $("army-shortcut").title = "Выделить всю армию · F2";
     } else {
       for (const [id, assigned, reserved, capacity] of [
         ["army", economy.population - economy.armyReserved, economy.armyReserved, economy.capacity],
@@ -995,6 +1163,7 @@
         counter.classList.toggle("capacity-full", used >= capacity);
         counter.title = `${used} занято с очередью из ${capacity}` +
           (E.development.logistics(state) ? ` · максимум ${id === "army" ? 120 : 48}` : "");
+        if (id === "army") $("army-shortcut").title = "Выделить всю армию · F2\nСнабжение · " + counter.title;
       }
     }
     $("map-overview").setAttribute(
@@ -1040,6 +1209,7 @@
       if ($("interact").dataset.type !== act.type) {
         $("interact").dataset.type = act.type;
         $("interact-icon").setAttribute("d", ({
+          rescue: "M8 3H16L20 9V16L15 21H9L4 16V9Z M9 11H15M12 8V14",
           cache: "m4 9 8-4 8 4v10l-8 3-8-3Zm0 0 8 4 8-4m-8 4v9M12 1v7m-3-3 3 3 3-3",
           relay: "M12 10v10m-4 1h8M8 5a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 2a10 10 0 0 0 0 14m14-14a10 10 0 0 1 0 14M12 7v4m-2-2h4",
           terminal: "M8 4H4v16h4m8-16h4v16h-4M9 9l-3 3 3 3m6-6 3 3-3 3m-2-7-2 10",
@@ -1141,6 +1311,21 @@
   });
   selectionPanel = new SignalSelectionPanel($("selection-content"), {
     state: () => state, members: selectedUnits, buy, care: careAction, selectType,
+    moveToDock: (id) => {
+      const members = selectedUnits(), carrier = members[0];
+      if (members.length !== 1 || carrier.id !== id || carrier.kind !== "carrier") return;
+      // Ordinary ground orders may stop at the nearest reachable point.
+      // The one-tap dock command must actually reach the loading area.
+      const { dock, dockRange } = E.east;
+      const end = E.pathTo(carrier, dock, E.C.carrier.r).at(-1);
+      if (!end || E.dist(end, dock) >= dockRange) {
+        notice(!state.east.power && !state.east.service
+          ? "Путь к доку закрыт. Отключите питание или откройте нижний путь"
+          : "Нет пути к доку. Проверьте проходы");
+        return;
+      }
+      issueOrder(dock);
+    },
     shop: () => mode === "tactical" && dockTab === "shop",
     production: $("combat-production"), combat: () => mode === "playing", reason: (code) => reasons[code],
     productionState: (active) => {
@@ -1195,16 +1380,42 @@
     }
   }
   function cancelPlacement() {
+    const back = placement?.back;
     placement = null;
     document.body.classList.remove("placing");
     $("placement-panel").hidden = true;
-    $("command-dock").hidden = !["playing", "tactical"].includes(mode);
+    if (back) {
+      Object.assign(view.tactical, back.camera);
+      $("map-overview").setAttribute("aria-pressed", String(view.tactical.overview));
+    }
+    $("command-dock").hidden = !dockVisible();
     refreshSelection();
+    if (back?.offer && development.shopVisible && development.offers.has(back.offer))
+      development.inspect(back.offer);
+    if (back?.keyboard) $(back.trigger)?.focus({ preventScroll: true });
     resetInput();
     measureMapArea();
     renderDirty = true;
   }
-  function previewPlacement(point) {
+  function initialPlot(kind, target) {
+    // Suggest once, on open. The next pointer move, tap or rotation always
+    // uses the exact requested tile. A preview never reserves a worker or ore.
+    const options = kind === "condenser"
+      ? [[0, 0], [20, -20], [-20, -20], [-20, 20]]
+      : kind === "outpost"
+        ? [[-240, 80], [240, 80], [-240, -80], [240, -80], [0, -240], [0, 240]]
+        : [[-120, -120], [160, -160], [0, -200], [200, -80], [-180, 0], [120, 120]];
+    let first;
+    for (const [dx, dy] of options) {
+      const point = { x: target.x + dx, y: target.y + dy, turn: 0 };
+      const result = E.construction.check(state, kind, point);
+      if (result.allowed) return { point, result };
+      first ??= { point, result };
+      if (result.reason === "unexplored" && kind === "condenser" && target === E.hero(state)) break;
+    }
+    return first;
+  }
+  function previewPlacement(point, checked = null) {
     if (!placement || !point) return;
     placement.anchor = { x: point.x, y: point.y };
     const p = E.construction.snap(
@@ -1220,7 +1431,7 @@
     if (key === placement.key) return;
     placement.key = key;
     placement.point = { x: p.x, y: p.y, turn: placement.turn };
-    placement.result = E.construction.check(
+    placement.result = checked || E.construction.check(
       state,
       placement.kind,
       placement.point,
@@ -1229,7 +1440,7 @@
     $("placement-status").textContent = o.allowed
       ? placement.kind === "outpost"
         ? "Место подходит · золотом — путь дронов к источнику"
-        : "Место подходит · дрон назначается при подтверждении"
+        : "Место подходит · зонд придёт после подтверждения"
       : reasons[o.reason] || "Здесь нельзя построить";
     $("placement-rotate").textContent = "Поворот ↺";
     $("placement-rotate").setAttribute(
@@ -1241,6 +1452,26 @@
     $("placement-confirm").disabled = !o.allowed;
     renderDirty = true;
   }
+  function framePlot(site, target) {
+    // Keep the entire footprint above the panel and clear of the minimap.
+    // The usual scale is kept unless the player came from a distant overview
+    // or a close-up where the entrance would be offscreen.
+    const box = E.construction.rect(site);
+    const { x, y, right, bottom } = mapArea;
+    const cx = (x + right) / 2, cy = (y + bottom) / 2;
+    const height = (box.h / 2 + 68) * .73;
+    const maxZoom = Math.min((right - x - 12) / (box.w + 24), (bottom - y) / (2 * height));
+    const camera = view.tactical;
+    const zoom = camera.zoom = Math.max(.31, Math.min(maxZoom, Math.max(.68, camera.zoom)));
+    const half = box.w * zoom / 2 + 6, room = height * zoom;
+    const sy = E.clamp(cy + (site.y - target.y) * .365 * zoom, y + room, bottom - room);
+    const mini = $("minimap-panel").getBoundingClientRect();
+    const left = sy + room > mini.top ? Math.max(x, mini.right + 6) : x;
+    const sx = E.clamp(cx + (site.x - target.x) * zoom / 2, Math.min(left + half, right - half), right - half);
+    view.focus(site.x, site.y);
+    camera.x += (cx - sx) / zoom;
+    camera.y += (cy - sy) / (.73 * zoom);
+  }
   function beginPlacement(kind) {
     const o = E.construction.availability(state, kind);
     if (!o.allowed) {
@@ -1248,13 +1479,22 @@
       return;
     }
     $("dialog").close();
-    setMode("tactical");
-    clearSelection();
-    placement = { kind, turn: 0, key: null, point: null, result: null };
+    if (mode !== "tactical") setMode("tactical");
+    else resetInput();
+    // The squad stays selected while its panel is hidden. Cancellation
+    // restores the exact framing and offer, even from the map overview.
+    const back = {
+      camera: { ...view.tactical },
+      offer: development.inspected,
+      keyboard: document.activeElement?.id === "develop-" + kind && keyboardShop,
+      trigger: "develop-" + kind,
+    };
+    placement = { kind, turn: 0, key: null, point: null, result: null, back };
     document.body.classList.add("placing");
     $("placement-panel").hidden = false;
     $("command-dock").hidden = true;
     $("placement-title").textContent = E.development.items(state)[kind].label;
+    $("placement-symbol").dataset.glyph = kind;
     const dimensions = E.construction.shapes[kind];
     $("placement-cost").textContent =
       o.cost + " сплава · " + dimensions.join("×");
@@ -1280,8 +1520,11 @@
               (a, b) => E.dist(a, E.hero(state)) - E.dist(b, E.hero(state)),
             )[0] || E.hero(state)
         : E.hero(state);
-    view.focus(target.x, target.y);
-    previewPlacement(kind === "condenser" ? target : { x: target.x + 120, y: target.y - 120 });
+    const { point, result } = initialPlot(kind, target);
+    framePlot(result.preview, target);
+    previewPlacement(point, result);
+    if (back.keyboard)
+      $(result.allowed ? "placement-confirm" : "placement-rotate").focus({ preventScroll: true });
     updateUI();
   }
   function confirmPlacement(repeat = false) {
@@ -1293,6 +1536,7 @@
       notice(reasons[result.reason] || "Площадка больше недоступна");
       return;
     }
+    placement.back = null;
     const built = state.units.find((u) => u.id === result.buildingId);
     if (repeat) {
       placement.key = null;
@@ -1305,17 +1549,17 @@
       notice("Постройка добавлена · Shift + ЛКМ — ещё одна");
       return;
     }
+    development.setBuilding();
+    selectedBuilding = built.id;
+    selected = [built.id];
+    selectionVisible = true;
     cancelPlacement();
     E.refreshRecon(state);
     save();
     updateUI();
     view.add(E.knownEvents(state), settings.reduced);
     state.events = [];
-    notice("Дрон назначен · стройка начнётся после выхода из паузы");
-    selectedBuilding = built.id;
-    selected = [built.id];
-    selectionVisible = true;
-    refreshSelection();
+    notice("Зонд назначен · стройка начнётся после выхода из паузы");
   }
   $("placement-cancel").onclick = cancelPlacement;
   $("placement-confirm").onclick = () => confirmPlacement();
@@ -1417,6 +1661,7 @@
   };
   $("supply-back").onclick = closeDialog;
   function openShop(catalogue) {
+    returnDeck();
     if (storageConflict) { openDialog("storage"); return; }
     if (!state.campaign) { openDialog("supply"); return; }
     if (mode === "playing") { setMode("tactical"); save(); }
@@ -1430,7 +1675,64 @@
   $("command-dock").addEventListener("pointerdown", () => { keyboardShop = false; });
   $("dock-selection").onclick = () => { dockTab = "selection"; mobileDockView = "selection"; refreshDock(selectedUnits()); };
   $("dock-production").onclick = () => { dockTab = "selection"; mobileDockView = "production"; refreshDock(selectedUnits()); };
-  $("select-army").onclick = () => selectHits(state.units.filter((u) => selectable(u) && [1, 2].includes(u.group)).map((u) => u.id));
+
+
+  function selectArmy() {
+    if (placement || storageConflict || $("dialog").open ||
+        !["playing", "tactical"].includes(mode) || state.status !== "playing") return false;
+    const ids = state.units.filter(u => selectable(u) && inArmy(u)).map(u => u.id);
+    if (!ids.length) {
+      notice("Нет доступных войск");
+      return false;
+    }
+    cancelMapGesture();
+    keyboardShop = false;
+    mobileDockView = dockTab = "selection";
+    selectHits(ids, false);
+    measureMapArea();
+    renderDirty = true;
+    return true;
+  }
+  function frameSelection() {
+    if (mode !== "tactical" || placement || $("dialog").open) return;
+    const members = selectedUnits();
+    if (!members.length) return;
+    cancelMapGesture();
+    $("notice").classList.remove("visible");
+    measureMapArea();
+    const xs = members.map(u => u.x), ys = members.map(u => u.y - E.elevation(u.x, u.y, state));
+    const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
+    const { x, y, right, bottom } = mapArea;
+    const map = $("minimap-panel").getBoundingClientRect();
+    const area = (left, edge) => ({
+      left, edge,
+      zoom: Math.min((right - left - 38) / (r - l + 128),
+        (edge - y - 28) / ((b - t + 114) * .73)),
+    });
+    // On a phone the overview floats over the lower left. Fit the group in
+    // whichever free rectangle (right of it or above it) gives larger units.
+    const beside = area(Math.max(x, map.right + 4), bottom);
+    const above = area(x, Math.min(bottom, map.top - 4));
+    const fit = above.zoom > beside.zoom ? above : beside;
+    const zoom = E.clamp(fit.zoom, .014, 1.08);
+    view.tactical = {
+      x: (l + r) / 2 - (fit.left - x) / (2 * zoom),
+      y: (t + b) / 2 + ((bottom - fit.edge) / 2 - 7) / (.73 * zoom),
+      zoom, overview: false, frameZoom: zoom, frameIds: members.map(u => u.id),
+    };
+    view.cameraSettled = false;
+    renderDirty = true;
+    updateUI();
+  }
+  $("select-army").onclick = $("army-shortcut").onclick = selectArmy;
+  $("frame-squad").onclick = frameSelection;
+  $("follow-scout").onclick = () => {
+    const squad = selectedUnits(), leader = E.hero(state);
+    if (mode !== "tactical" || placement || !squad.length || !squad.every(inArmy)) return;
+    cancelMapGesture();
+    rallyBuilding = null;
+    issueOrder(leader, leader);
+  };
   $("dialog").addEventListener("close", measureMapArea);
   $("map-overview").onclick = () => {
     if (mode === "playing") {
@@ -1445,6 +1747,7 @@
     measureMapArea();
   };
   $("map-center").onclick = () => {
+    returnDeck();
     combatFocus = null;
     view.focus(E.hero(state).x, E.hero(state).y);
     if (mode === "tactical") resetInput();
@@ -1478,13 +1781,22 @@
       drawer = $("dialog").open,
       folded =
         !!settings.minimapFold ||
+        !$("return-deck").hidden ||
         (mode === "tactical" && view.tactical.overview);
     if (el.dataset.dockAligned !== String(alongside)) el.dataset.dockAligned = String(alongside);
-    const bottom = alongside ? Math.max(0, innerHeight - panel.bottom) + "px" : "";
+    const placementBox = placement && $("placement-panel").getBoundingClientRect();
+    const bottom = placementBox && placementBox.left < bounds.right + 4
+      ? Math.max(0, innerHeight - placementBox.top + 8) + "px"
+      : alongside ? Math.max(0, innerHeight - panel.bottom) + "px"
+      : mode === "tactical" && !dock.hidden && !placement
+        ? Math.max(0, innerHeight - panel.top + 10) + "px" : "";
     if (el.style.bottom !== bottom) el.style.bottom = bottom;
     // The canvas fits its map proportionally; resizing the frame never stretches geography.
+    // Keep the overview readable and its hit targets fixed while switching
+    // between command rows or between the catalogue and a group of soldiers.
+    const sideHeight = mode === "tactical" && innerHeight > 500 ? 226 : panel.height;
     const wanted = (alongside
-      ? Math.max(40, panel.height - $("map-tools").getBoundingClientRect().height - 2)
+      ? Math.max(40, sideHeight - $("map-tools").getBoundingClientRect().height - 2)
       : Math.round(((width - 2) * world.H) / world.W)) + "px";
     el.dataset.folded = String(folded);
     if (miniCanvas.style.height !== wanted) {
@@ -1566,6 +1878,7 @@
   document.addEventListener(
     "pointerdown",
     (e) => {
+      lastArmyKey = -Infinity;
       if (
         $("minimap-legend").hidden ||
         e.target.closest("#minimap-legend, #minimap-key")
@@ -1703,6 +2016,13 @@
   $("new-game").onclick = $("start").onclick;
   $("start-east").onclick=()=>begin(false,"frontier-10");
   $("tactical").onclick = toggleTactical;
+  $("collapse-deck").onclick = (event) => collapseDeck(event.detail === 0);
+  $("return-deck").onclick = (event) => returnDeck(event.detail === 0);
+  $("pause-journal").onclick = () => { if (state.arc) openDialog("tasks"); };
+  $("field-journal").onclick = () => {
+    if(state.arc && !placement && ["playing","tactical"].includes(mode))
+      openDialog("tasks",$("field-journal"));
+  };
   $("order-move").onclick = () => {
     cancelMapGesture();
     orderMode = !orderMode;
@@ -1777,9 +2097,14 @@
     e.preventDefault();
     closeDialog();
   });
+  function updateVolumeControl() {
+    $("volume").value = settings.volume;
+    $("volume").style.setProperty("--volume", settings.volume + "%");
+    $("volume-value").textContent = settings.volume + "%";
+  }
   $("volume").oninput = (e) => {
     settings.volume = +e.target.value;
-    $("volume-value").textContent = settings.volume + "%";
+    updateVolumeControl();
     sound.update(E.observe(state), mode, settings.volume);
     persist();
   };
@@ -1985,15 +2310,19 @@
     }
     if (placement && e.pointerType !== "touch" && !mapPointers.size)
       previewPlacement(view.world(e.clientX, e.clientY));
-    if (mode === "tactical" && e.pointerType !== "touch" && !mapPointers.size)
+    if (mode === "tactical" && e.pointerType !== "touch" && !mapPointers.size) {
       edge = edgeAt(e);
-    else if (mode === "playing" && e.pointerType !== "touch") {
+      if (selected.length && !placement && !edge.x && !edge.y && !orderDrag)
+        hoverPoint = { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType };
+      else clearOrderPreview();
+    } else if (mode === "playing" && e.pointerType !== "touch") {
       // Only retain the latest position. The browser draws the native reticle;
       // terrain projection and the scout's turn belong to the simulation frame.
       mousePoint = { x: e.clientX, y: e.clientY };
     }
   });
   canvas.addEventListener("pointerleave", () => {
+    clearOrderPreview();
     if (!mapPointers.size) edge = null;
   });
   fieldEvent("pointerdown", (e) => {
@@ -2029,6 +2358,10 @@
         button: e.button,
         add: e.shiftKey || e.ctrlKey || e.metaKey,
       };
+      // On an occupied edge a tap still selects the unit. A deliberate hold
+      // takes over only if a box drag or a second finger hasn't started.
+      if (touch && kind === "select" && (boundary.x || boundary.y) && !view.tactical.overview)
+        p.edgeHold = performance.now() + 280;
       mapPointers.set(e.pointerId, p);
       edge = kind === "edge" ? boundary : null;
       if (mapPointers.size > 1) {
@@ -2256,9 +2589,31 @@
       });
   }
   addEventListener("keydown", (e) => {
+    if (e.code !== "F2" && e.key !== "F2") lastArmyKey = -Infinity;
     if (e.defaultPrevented || e.isComposing ||
       (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]') && e.code !== "Escape")) return;
     if ($("dialog").open) return;
+    if ((e.code === "F2" || e.key === "F2") && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+        ["playing", "tactical"].includes(mode) && !placement && !storageConflict) {
+      e.preventDefault();
+      if (!e.repeat) {
+        const now = performance.now();
+        const focus = mode === "tactical" && now - lastArmyKey <= 440;
+        const picked = selectArmy();
+        if (picked && focus) frameSelection();
+        lastArmyKey = picked && mode === "tactical" && !focus ? now : -Infinity;
+      }
+      return;
+    }
+    if (e.code === "Escape" && !$("return-deck").hidden) {
+      e.preventDefault();returnDeck(true);return;
+    }
+    if (e.code === "KeyJ" && !e.ctrlKey && !e.metaKey && !e.altKey && !placement &&
+        state.arc && ["playing","tactical"].includes(mode)) {
+      e.preventDefault();
+      if (!e.repeat) $("field-journal").click();
+      return;
+    }
     if (e.code === "KeyB" && !e.altKey && !e.ctrlKey && !e.metaKey && !placement &&
         ["playing", "tactical"].includes(mode)) {
       e.preventDefault();
@@ -2417,9 +2772,14 @@
     sound.stop();
   });
   addEventListener("resize", () => {
+    delete view.tactical.anchorY;
     view.resize();
     resetInput();
     measureMapArea();
+    const framed = view.tactical.frameIds;
+    if (framed && mode === "tactical" && !view.tactical.overview && !placement &&
+        selected?.length === framed.length && framed.every(id => selected.includes(id)))
+      frameSelection();
     renderDirty = true;
   });
   // A paused map needs a new frame only after interaction, a UI change,
@@ -2438,6 +2798,7 @@
     addEventListener(
       type,
       () => {
+        if (hoverPoint || !orderPreview.hidden) clearOrderPreview();
         renderDirty = true;
       },
       { capture: true, passive: true },
@@ -2448,6 +2809,15 @@
     lastFrame = now;
     if (document.hidden) return;
     if (mode === "tactical") {
+      if (orderDrag?.edgeHold && !orderDrag.moved && now >= orderDrag.edgeHold) {
+        const p = orderDrag;
+        const boundary = edgeAt({ pointerType: "touch", clientX: p.x, clientY: p.y });
+        if (boundary.x || boundary.y) {
+          p.kind = "edge";
+          edge = boundary;
+          cancelSelection(false);
+        }
+      }
       let dx =
           (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) -
           (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0),
@@ -2501,11 +2871,12 @@
         const events = E.knownEvents(state);
         for (const e of events) {
           if (e.type !== "end") sound.play(e);
-          if(e.type.startsWith("archive-")){save();lastSaved=now;}
+          if(e.type.startsWith("archive-") || e.type==="field-task"){save();lastSaved=now;}
           if(e.type === "archive-open")notice("Цитадель подавлена. Восточный шлюз открыт — заберите носитель архива");
           if(e.type === "archive-warning")notice("Восточный двор готовит колонну. Можно подавить производство");
           if(e.type === "archive-claimed")notice("Носитель готов. Выберите маршрут и прикажите двигаться к доку");
           if (e.type === "collect") notice("Сплав +" + e.amount);
+          if (e.type === "field-task") notice(journal.event(e));
           if (e.type === "raid")
             notice(
               "Обнаружено подкрепление · " +
@@ -2536,6 +2907,12 @@
         lastSaved = now;
       }
     }
+    // At most one hover hit test per frame, even with a high-polling mouse.
+    // Moving the mouse over a stationary battlefield never forces a redraw.
+    if (hoverPoint && view.cameraSettled && !renderDirty) {
+      if (mode === "tactical" && selected.length && !placement && !mapPointers.size) previewOrder();
+      else clearOrderPreview();
+    }
     // Warm the field on entry while the start screen animates its own artwork.
     if (mode === "menu" && !renderDirty) return;
     const animated = mode === "playing";
@@ -2556,7 +2933,13 @@
       nextDraw +=
         Math.max(1, Math.floor((now - nextDraw) / frameTime) + 1) * frameTime;
     }
-    if (now - lastUI > 80 && (mode === "playing" || renderDirty)) {
+    // Share one live roster between the field and the minimap. A casualty
+    // must also retire its portrait before that frame reaches the player.
+    const selectionIds = !placement && selectionVisible
+      ? selectedUnits().map((u) => u.id)
+      : null;
+    const casualty = mode === "playing" && selectionIds && selectionIds.length < selected?.length;
+    if (casualty || (now - lastUI > 80 && (mode === "playing" || renderDirty))) {
       updateUI();
       lastUI = now;
     }
@@ -2567,15 +2950,14 @@
       {
         mode: mode === "paused" && lastMode === "tactical" ? "tactical" : mode,
         group: selected === null ? group : 0,
-        selectedBuilding,
+        selectedBuilding: placement ? null : selectedBuilding,
         placement,
         mapArea,
-        selectionIds: selectionVisible
-          ? selectedUnits().map((u) => u.id)
-          : null,
+        selectionIds,
         selecting: !!orderDrag,
         combatFocus,
         minimapRect: miniRect,
+        fieldTask: journal.tracked(),
         aim,
         reduced: settings.reduced,
         touch: coarse.matches || innerWidth < 700,
@@ -2587,11 +2969,10 @@
       minimap.draw(
         scene,
         {
-          selectionIds: selectionVisible
-            ? selectedUnits().map((u) => u.id)
-            : [],
+          selectionIds: selectionIds || [],
           area: mapArea,
           active: mode === "playing",
+          fieldTask: journal.tracked(),
           ack: view.fx.findLast((f) => f.type === "order"),
         },
         view,
@@ -2613,10 +2994,13 @@
   }
   if(window.SignalGraphics) {
     document.documentElement.removeAttribute("data-render-loading");
-    for(const id of ["start","start-east","continue","new-game"])$(id).disabled=false;
+    for(const button of document.querySelectorAll("#start,#start-east,#continue,#new-game,#home [data-open]"))
+      button.disabled=false;
     const loading=$("renderer-loading");
     if(loading) {
-      if(window.SignalGraphics.status.error)loading.textContent="3D-режим недоступен в этом браузере. Открыта обычная версия.";
+      if(window.SignalGraphics.status.error)loading.textContent=window.SignalGraphics.status.requested==="pixel"
+        ?"Не удалось загрузить спрайты. Открыта обычная версия."
+        :"3D-режим недоступен в этом браузере. Открыта обычная версия.";
       else loading.remove();
     }
     window.addEventListener("signal-renderer-lost",()=>{

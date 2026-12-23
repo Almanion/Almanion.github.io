@@ -5,6 +5,7 @@
   const quiet = new Set([
     "order",
     "collect",
+    "field-task",
     "upgrade",
     "build",
     "post-ready",
@@ -365,6 +366,12 @@
       } else if (type === "order") {
         tone(640, 520, 0.055, 0.035);
         tone(970, 860, 0.06, 0.02, 0.035);
+      } else if (type === "field-task") {
+        // Radio acknowledgement is independent of which squad the player
+        // is looking at. The patrol warning descends instead of resolving.
+        const notes=e.stage==="done"?[440,660,880]:e.stage==="return"?[392,587]:[392,294];
+        for(const [i,f] of notes.entries())
+          tone(f, f*.995, .16 + .035*i, .032, i*.09, "sine");
       } else if (type === "collect" || type === "salvage") {
         tone(520, 520, 0.12, 0.04);
         tone(780, 780, 0.17, 0.032, 0.075);

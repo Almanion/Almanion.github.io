@@ -11,7 +11,9 @@ const files = [
   "terrain.js",
   "districts.js",
   "east.js",
+  "arc.js",
   "matter.js",
+  "tactics.js",
   "campaign.js",
   "recon.js",
   "engine.js",
@@ -27,16 +29,54 @@ const files = [
   "persistence.js",
   "account-ui.js",
   "selection-ui.js",
+  "field-tasks.js",
   "app.js",
   "renderer-loader.js",
   "babylon-view.js",
   "babylon-LICENSE.txt",
 ];
-const embedded = ["cloud-core.js", "persistence.js", "account-ui.js", "renderer-loader.js"];
+const embedded = ["cloud-core.js", "persistence.js", "account-ui.js", "renderer-loader.js", "field-tasks.js"];
+// Cache terrain-only construction links. Runtime walls and buildings stay dynamic.
+// Use the canonical sample tests on every build, including asymmetric ramp edges.
+function constructionSource(source, text) {
+  const { placementGrid } = require(path.join(source,"construction.js"));
+  const E = require(path.join(source,"engine.js"));
+  const links = {};
+  for (const id of ["highlands", "districts", "districts-east", "districts-arc"]) {
+    const flat = { ...E.map(id), walls: [] };
+    links[id] = {};
+    for (const radius of [8, 24]) {
+      const { points, edges } = placementGrid(E, flat, radius);
+      const offsets = [1, -1, flat.W / 40, -flat.W / 40];
+      const runs = [];
+      let last = "", n = 0;
+      for (let i = 0; i < points.length; i++) {
+        let flags = 0;
+        if (points[i]) {
+          flags |= 16;
+          for (const next of edges[i]) flags |= 1 << offsets.indexOf(next - i);
+        }
+        const value = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"[flags];
+        if (value !== last) {
+          if (n) runs.push(last + n);
+          n = 0;
+          last = value;
+        }
+        n++;
+      }
+      runs.push(last + n);
+      links[id][radius] = runs.join("");
+    }
+  }
+  const token = "const TERRAIN_LINKS = null;";
+  if (!text.includes(token)) throw new Error("Missing construction grid placeholder");
+  return text.replace(token, "const TERRAIN_LINKS = " + JSON.stringify(links) + ";");
+}
 function render(root = path.resolve(__dirname, "..")) {
   const source = path.join(root, "game-source/signal-frontier/src"),
     read = (f) =>
       fs.readFileSync(path.join(source, f), "utf8").replace(/\r\n/g, "\n"),
+    construction = constructionSource(source, read("construction.js")),
     out = {};
   for (const file of files) {
     if(file === "babylon-LICENSE.txt") {
@@ -47,13 +87,13 @@ function render(root = path.resolve(__dirname, "..")) {
         format:"esm",platform:"browser",target:["es2020"],legalComments:"eof",logLevel:"silent"}).outputFiles[0].text.replace(/[\t ]+$/gm,"");
       continue;
     }
-    let text = read(file);
+    let text = file === "construction.js" ? construction : read(file);
     if (file === "campaign.js")
       text =
-        read("terrain.js") + "\n;\n" + read("districts.js") + "\n;\n" + read("east.js") + "\n;\n" + read("matter.js") + "\n;\n" + text;
+        ["terrain.js","districts.js","east.js","arc.js","matter.js","tactics.js"].map(read).join("\n;\n") + "\n;\n" + text;
     if (file === "engine.js")
       text =
-        read("recon.js") + "\n;\n" + read("construction.js") + "\n;\n" + read("support.js") + "\n;\n" + text;
+        read("recon.js") + "\n;\n" + construction + "\n;\n" + read("support.js") + "\n;\n" + text;
     if (file === "app.js")
       text = embedded.map(read).join("\n;\n") + "\n;\n" + text;
     if (file === "development-ui.js")
@@ -78,7 +118,7 @@ function render(root = path.resolve(__dirname, "..")) {
       text = result.styles + "\n";
     } else if (file === "index.html")
       text = text.replace(
-        /^\s*<script src="(?:terrain|districts|east|matter|recon|construction|support|unit-models|minimap|terrain-art|cloud-core|persistence|account-ui|selection-ui|renderer-loader)\.js[^\"]*" defer><\/script>\n/gm,
+        /^\s*<script src="(?:terrain|districts|east|arc|matter|tactics|recon|construction|support|unit-models|minimap|terrain-art|cloud-core|persistence|account-ui|selection-ui|field-tasks|renderer-loader)\.js[^\"]*" defer><\/script>\n/gm,
         "",
       );
     out[file] = text;

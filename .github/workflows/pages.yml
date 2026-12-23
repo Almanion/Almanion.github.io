@@ -29,6 +29,8 @@ jobs:
       suite: ${{ steps.scope.outputs.suite }}
       campaign: ${{ steps.scope.outputs.campaign }}
       study_specs: ${{ steps.scope.outputs.study_specs }}
+      base: ${{ steps.scope.outputs.base }}
+      run_id: ${{ steps.scope.outputs.run_id }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,6 +44,7 @@ jobs:
           SCOPE_BASE: ${{ github.event.pull_request.base.sha }}
           GITHUB_TOKEN: ${{ github.token }}
           SCOPE_FORCE_CAMPAIGN: ${{ inputs.full_campaign }}
+          SCOPE_GAMES_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[games-only]') }}
         run: node tools/signal-ci-scope.js
 
   build:
@@ -50,8 +53,9 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
+      actions: read
     env:
-      INTERFACE_BROWSERS: ${{ contains(fromJSON('["appearance","home","study"]'), needs.scope.outputs.suite) && 'chromium' || 'chromium webkit' }}
+      INTERFACE_BROWSERS: ${{ contains(fromJSON('["appearance","home","study","games"]'), needs.scope.outputs.suite) && 'chromium' || 'chromium webkit' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -92,9 +96,33 @@ jobs:
         run: npm run test:rules
 
       - name: Test, build, and validate
+        if: needs.scope.outputs.suite != 'games'
         env:
           ALMANION_TEST_SUITE: ${{ needs.scope.outputs.suite }}
         run: npm run ci
+
+      - name: Restore the last published site
+        if: needs.scope.outputs.suite == 'games'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GAMES_BASE: ${{ needs.scope.outputs.base }}
+          RUN_ID: ${{ needs.scope.outputs.run_id }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$GAMES_BASE"
+          gh run download "$RUN_ID" --name "site-build-$GAMES_BASE" --dir _site
+
+      - name: Update game files and check launches and saves
+        if: needs.scope.outputs.suite == 'games'
+        env:
+          GAMES_BASE: ${{ needs.scope.outputs.base }}
+        run: |
+          node tests/signal-ci-scope.test.js
+          node tools/build-signal.js
+          git diff --exit-code --stat -- games/signal-frontier
+          node tools/patch-games.js
+          npm run site:validate
+          node --test tests/signal-frontier.test.js tests/signal-frontier-arc.test.js tests/signal-frontier-tactics.test.js tests/signal-frontier-interface.test.js tests/signal-frontier-sprites.test.js tests/signal-frontier-placement-grid.test.js tests/signal-frontier-cloud.test.js
+          npx playwright test e2e/game-catalog.spec.js e2e/game-lumen.spec.js e2e/game.spec.js e2e/signal-frontier-editions.spec.js e2e/signal-frontier-arc.spec.js e2e/signal-frontier-expedition.spec.js --grep "catalogue|LUMEN opens|hold to evacuate on a phone|game launches with reachable controls at 390" --workers 2
 
       - name: Verify native tab navigation
         if: contains(fromJSON('["all","web","signal"]'), needs.scope.outputs.suite)

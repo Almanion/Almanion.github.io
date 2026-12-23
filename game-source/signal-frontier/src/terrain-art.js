@@ -3,7 +3,10 @@
   "use strict";
   const base=new URL("./assets/terrain/",document.currentScript?.src||location.href),
     version="15901ce623e4",images=new Map();
-  const url=id=>new URL(id+".webp?v="+version,base).href;
+  const url=id=>id==="districts-arc"
+    ? new URL("../landscape/arc.png?v=0.40.0",base).href
+    : id==="sites" ? new URL("../landscape/sites.png?v=0.40.0",base).href
+    : new URL(id+".webp?v="+version,base).href;
   function request(id){
     if(images.has(id))return images.get(id);
     const entry={image:null,state:"loading"};images.set(id,entry);

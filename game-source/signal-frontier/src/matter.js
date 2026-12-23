@@ -33,7 +33,7 @@
     s.campaign.matter = { spent: 0, recovered: 0, deposited: 0, lostCargo: 0 };
     s.campaign.mines.push(...craters.map((p) => ({ ...p, remaining: p.stock })));
     s.economy.matter = 0;
-    s.version = s.campaign.id === "frontier-10" ? 14 : 13;
+    s.version = s.arc ? 15 : s.campaign.id === "frontier-10" ? 14 : 13;
     for (const u of s.units) if (u.kind === "drone") u.cargoType = "alloy";
     const base = s.units.find((u) => u.kind === "base");
     for (let i = 0; i < 2; i++) addWorker(s, base);
@@ -114,7 +114,7 @@
     const cargo = s.units.filter((u) => u.kind === "drone" && u.cargoType === "matter").reduce((n, u) => n + u.cargo, 0),
       extracted = c.mines.filter((p) => p.resource === "matter").reduce((n, p) => n + p.stock - p.remaining, 0);
     return extracted === m.deposited + m.lostCargo + cargo &&
-      s.economy.matter === m.deposited + m.recovered - m.spent;
+      s.economy.matter === m.deposited + m.recovered + (s.arc?.extracted ? E.arc.MATTER : 0) - m.spent;
   }
   const api = { enabled, craters, prices, rules, initialize, refund, refundRate, buildRefund, price, knownThreats, threat, shelter, staffOffer, validate };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

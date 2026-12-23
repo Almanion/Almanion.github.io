@@ -157,11 +157,14 @@
       : root.SignalDistricts;
   const districtMap = Districts.build(highlandsMap);
   const East = typeof module !== "undefined" && module.exports ? require("./east.js") : root.SignalEast;
-  const hasRelief = id => ["highlands", "districts", "districts-east"].includes(id);
-  const geometryFor = value => (value === "districts-east" || value?.id === "districts-east" || value?.map === "districts-east" || value?.campaign?.id === "frontier-10") ? East.geometry() : Terrain;
+  const Arc = typeof module !== "undefined" && module.exports ? require("./arc.js") : root.SignalArc;
+  const hasRelief = id => ["highlands", "districts", "districts-east", "districts-arc"].includes(id);
+  const geometryFor = value => Arc?.identifies(value) ? Arc.geometry() :
+    (value === "districts-east" || value?.id === "districts-east" || value?.map === "districts-east" || value?.campaign?.id === "frontier-10") ? East.geometry() : Terrain;
   const mapFor = (s) =>
     (s?.navigation || (s?.id && s?.walls))
       ? s
+      : Arc?.identifies(s) ? Arc.world(s,districtMap)
       : s === "districts-east" || s?.id === "districts-east" || s?.map === "districts-east" || s?.campaign?.id === "frontier-10" ? East.world(s,districtMap)
       : s === "districts" ||
           s?.id === "districts" ||
@@ -904,7 +907,7 @@
       bestD = Infinity;
     // A* visits the corridor toward the destination, rather than flooding the
     // whole map for each member of a large order. Keep legacy routes unchanged.
-    const directed = ["districts","districts-east"].includes(world.id), heap = [],
+    const directed = ["districts","districts-east","districts-arc"].includes(world.id), heap = [],
       costs = directed ? new Float64Array(cols * rows).fill(Infinity) : null;
     let serial = 0;
     const push = (n, cost) => {
@@ -1116,13 +1119,14 @@
   function firingPath(from, target, supportRange) {
     const world = navigation(from),
       state = owners.get(from) || world.state,
+      cover = supportRange ? world : state?.arc?.open ? mapFor(state) : world.id,
       def = state ? stats(state, from, target) : C[from.kind],
       range = supportRange ?? (from.kind === "scout" ? balanced(state) ? sightRange(state, from) * 0.9 : 650 : def.range * 0.9),
       minimum = from.kind === "mortar" ? 240 : 0;
     const goal = (p) =>
       dist(p, target) >= minimum &&
       rangeDistance(p, target) <= range &&
-      fireClear({ ...p, map: supportRange ? world : world.id, kind: from.kind }, target);
+      fireClear({ ...p, map: cover, kind: from.kind }, target);
     if (goal(from)) return [];
     const edge = targetEdge(from, target),
       d = dist(from, edge),
@@ -2651,7 +2655,7 @@
   }
   function restore(value) {
     if (value?.fog !== undefined) return null;
-    if ([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].includes(value?.version)) {
+    if ([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].includes(value?.version)) {
       const state = campaign.restore(value);
       if (
         !state ||
@@ -2942,7 +2946,7 @@
     nearby,
     terminalSites,
     navigation,
-    terrain: Terrain, terrainFor: geometryFor, east: East,
+    terrain: Terrain, terrainFor: geometryFor, east: East, arc: Arc, hasRelief,
     elevation,
     projectileHeight,
     aimAngle,

@@ -54,7 +54,7 @@
       dx=from.x-x,dy=from.y-y,k=Math.min(1,2/(Math.hypot(dx,dy)||1));
     return {x:x+dx*k,y:y+dy*k,id:target.id,map:target.map};
   }
-  const dock={x:5280,y:2080},consolePoint={x:5360,y:2040};
+  const dock={x:5280,y:2080},dockRange=56,consolePoint={x:5360,y:2040};
   const enabled=s=>s?.campaign?.id==='frontier-10',carrier=s=>s.units.find(u=>u.kind==='carrier');
   const actor=(s,role)=>s.units.find(u=>u.eastRole===role);
   function seed(s,E,init,arm,kind,x,y,role,team=1){
@@ -79,7 +79,7 @@
     else if(c.hp<360)add('archive-repair',c,e.repair,'Аварийный ремонт носителя');
     if(!e.power&&power?.hp>0)add('archive-power',power,e.powerCharge,'Отключить питание обороны');
     if(!e.service)add('archive-service',{x:4880,y:3000},e.serviceCharge,'Открыть нижний путь');
-    if(e.claimed&&!e.immobilized&&c.hp>0&&E.dist(c,dock)<56&&!e.transmitting)add('archive-send',consolePoint,e.charge,'Отправить архив');
+    if(e.claimed&&!e.immobilized&&c.hp>0&&E.dist(c,dock)<dockRange&&!e.transmitting)add('archive-send',consolePoint,e.charge,'Отправить архив');
     return candidates.sort((a,b)=>E.dist(h,a.target)-E.dist(h,b.target))[0]||null;
   }
   function objective(s,E){
@@ -87,7 +87,12 @@
     const e=s.east,c=carrier(s)||{x:3960,y:2040,hp:900};
     if(!e.claimed)return {id:'archive',target:c,radius:45,title:'Получить носитель архива',hint:'Грузовой шлюз открыт · удерживайте E у транспортёра'};
     if(c.hp<=0||e.immobilized)return {id:'archive-repair',target:c,radius:45,title:'Восстановить носитель · '+Math.floor(c.hp/360*100)+'%',hint:'Подведите зонды или удерживайте E рядом с корпусом'};
-    return {id:'archive-deliver',intel:true,target:e.transmitting?dock:E.dist(c,dock)<56?consolePoint:dock,radius:50,title:e.transmitting?'Передача архива · '+Math.floor(e.upload*100)+'%':'Доставить архив в док',hint:e.transmitting?'Освободите стыковочную площадку от врагов':e.power?'Питание обороны отключено · проведите носитель к доку':e.service?'Нижний путь открыт · проведите носитель через сервисную палубу':'Выберите носитель: «Двигаться к доку» · можно отключить питание или открыть нижний путь'};
+    const arrived=E.dist(c,dock)<dockRange, sending=e.transmitting&&arrived;
+    return {id:'archive-deliver',intel:true,target:arrived&&!sending?consolePoint:dock,radius:50,
+      title:sending?'Передача архива · '+Math.floor(e.upload*100)+'%':arrived?'Отправить архив':'Доставить архив в док',
+      hint:sending?'Освободите стыковочную площадку от врагов':arrived?'Подведите разведчика к пульту в доке и удерживайте кнопку действия':
+        e.power?'Питание обороны отключено · проведите носитель к доку':e.service?'Нижний путь открыт · проведите носитель через сервисную палубу':
+        'Выберите носитель: «Двигаться к доку» · можно отключить питание или открыть нижний путь'};
   }
   function tick(s,input,dt,E,init,arm){
     if(!enabled(s))return;
@@ -124,7 +129,7 @@
       if(crew){c.hp=Math.min(900,c.hp+Math.min(crew,2)*6*dt);if(c.hp>=360){delete c.deadAt;e.immobilized=false;}}
     }
     if(c.hp>=900)for(const w of s.units)if(w.eastRepair===c.id){delete w.eastRepair;w.path=[];w.order=null;}
-    if(e.transmitting&&!e.immobilized&&c.hp>0&&E.dist(c,dock)<56&&!s.units.some(u=>u.team&&u.hp>0&&E.C[u.kind].damage>0&&E.dist(u,dock)<220))e.upload=Math.min(1,e.upload+dt/12);
+    if(e.transmitting&&!e.immobilized&&c.hp>0&&E.dist(c,dock)<dockRange&&!s.units.some(u=>u.team&&u.hp>0&&E.C[u.kind].damage>0&&E.dist(u,dock)<220))e.upload=Math.min(1,e.upload+dt/12);
     if(c.hp<=0){c.path=[];e.immobilized=true;}
     if(depot.hp>0&&e.reserve>=6&&e.warned!==e.waves&&s.t>=e.nextRaid-30){e.warned=e.waves;E.emit(s,'archive-warning',depot.x,depot.y);}
     if(depot.hp>0&&e.reserve>=6&&s.t>=e.nextRaid){
@@ -163,6 +168,6 @@
       (!e.claimed||e.open)&&(!e.entrance||e.open)&&(!e.transmitting||e.claimed)&&(!e.upload||e.transmitting)&&
       (s.status!=='won'||e.upload===1)&&(!e.open||!E.living(s,'citadel'));
   }
-  const API={regions,links,walls,guards,mines,caches,geometry,map,world,visibleFace,contact,initialize,interaction,objective,tick,validate,carrier,dock};
+  const API={regions,links,walls,guards,mines,caches,geometry,map,world,visibleFace,contact,initialize,interaction,objective,tick,validate,carrier,dock,dockRange};
   if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.SignalEast=API;
 })(typeof globalThis!=='undefined'?globalThis:window);

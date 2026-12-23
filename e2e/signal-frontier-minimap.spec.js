@@ -215,6 +215,7 @@ test("keyboard inspection, fold preference and idle pause avoid repainting an un
   await expect(page.locator("#minimap-canvas")).toBeHidden();
   await page.reload();
   await page.locator("#continue").click();
+  await expect(page.locator("#hud")).toBeVisible();
   await expect(page.locator("#minimap-canvas")).toBeHidden();
   await page.keyboard.press("KeyM");
   await expect(page.locator("#minimap-canvas")).toBeVisible();

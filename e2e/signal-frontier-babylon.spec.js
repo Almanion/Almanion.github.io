@@ -234,6 +234,7 @@ test("GPU and overlay keep the same physical resolution on HiDPI screens and res
 
 test("a GPU context loss pauses combat and restoration allows the same operation to resume",async({page})=>{
   await captureView(page);await page.goto(route);await ready(page);await page.locator('#start').click();
+  await expect(page.locator('#command-dock')).toBeVisible();
   await page.keyboard.press('Tab');await page.waitForFunction(()=>SignalGame.snapshot().t>.05);
   const supported=await page.evaluate(()=>{
     window.lostContext=gpuTestView.engine._gl.getExtension('WEBGL_lose_context');

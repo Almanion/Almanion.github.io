@@ -36,7 +36,8 @@ for (const type of [chromium, webkit])
           await page.locator("#start").click();
           await page.clock.runFor(300);
           const saved = await page.evaluate(() => SignalGame.snapshot());
-          expect(saved.version).toBe(E.make("frontier-9", { resources: 2 }).version);
+          expect(saved.version).toBe(E.make("frontier-9", { resources: 2, arc: true }).version);
+          expect(E.map(saved).id).toBe(E.arc.id);
           expect(E.restore(saved)).not.toBeNull();
           expect(
             await page.evaluate(

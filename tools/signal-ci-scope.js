@@ -306,9 +306,9 @@ function classify(files, { known = true, forceCampaign = false, appearanceEdit =
   const needsReplay = changed.some(file => !educational(file) && !classifyPresentation([file]) && !offlineFiles.has(file));
   return { suite: signalOnly ? "signal" : "all", campaign: needsReplay };
 }
-async function publishedBase(env, fetcher = fetch) {
-  if (env.SCOPE_BASE) return env.SCOPE_BASE;
-  if (!env.GITHUB_REPOSITORY || !env.GITHUB_TOKEN) return "";
+async function publishedRun(env, fetcher = fetch) {
+  if (env.SCOPE_BASE) return { head_sha: env.SCOPE_BASE };
+  if (!env.GITHUB_REPOSITORY || !env.GITHUB_TOKEN) return {};
   const response = await fetcher(
     `https://api.github.com/repos/${env.GITHUB_REPOSITORY}/actions/workflows/pages.yml/runs?branch=main&event=push&status=success&per_page=1`,
     {
@@ -321,14 +321,37 @@ async function publishedBase(env, fetcher = fetch) {
   );
   if (!response.ok)
     throw new Error(`Cannot read the published baseline (${response.status})`);
-  return (await response.json()).workflow_runs?.[0]?.head_sha || "";
+  return (await response.json()).workflow_runs?.[0] || {};
+}
+async function publishedBase(env, fetcher) {
+  return (await publishedRun(env, fetcher)).head_sha || "";
+}
+
+// Incremental game releases require an explicit request on a push to main.
+// Neither a cancelled deployment nor a mixed release can supply the base.
+function gamePatch(files) {
+  const game = /^games\/(?:lumen|signal-frontier|orbital-courier)\//;
+  const support = new Set([
+    ".gitattributes", ".github/workflows/pages.yml", "package.json",
+    "tools/signal-ci-scope.js", "tools/patch-games.js", "tools/site-files.json",
+    "tools/build-signal.js", "tools/build-signal-sprites.js",
+    "tools/build-signal-interface.js", "tools/build-signal-landscape.js",
+    "tests/signal-ci-scope.test.js",
+  ]);
+  return files.some(file => game.test(file)) && files.every(file =>
+    game.test(file) || support.has(file) ||
+    /^game-source\/(?:signal-frontier|orbital-courier)\//.test(file) ||
+    /^(?:tests|e2e)\/(?:signal-frontier|game)(?:-[\w-]+)?\.(?:test|spec)\.js$/.test(file)
+  );
 }
 async function run() {
   let files = [],
     known = false;
-  let base = "";
+  let base = "", runId;
   try {
-    base = await publishedBase(process.env);
+    const previous = await publishedRun(process.env);
+    base = previous.head_sha || "";
+    runId = previous.id;
   } catch (error) {
     console.warn(error.message);
   }
@@ -359,7 +382,11 @@ async function run() {
       console.warn("Diff unavailable; using all checks:", error.message);
     }
   }
-  const scope = classify(files, {
+  const patch = process.env.SCOPE_GAMES_ONLY === "true" && process.env.SCOPE_FORCE_CAMPAIGN !== "true";
+  if (patch && (!known || !Number.isSafeInteger(runId) || !gamePatch(files))) {
+    throw new Error("Cannot overlay games without a verified, games-only diff against the last successful release.");
+  }
+  const scope = patch ? { suite: "games", campaign: false } : classify(files, {
     known,
     forceCampaign: process.env.SCOPE_FORCE_CAMPAIGN === "true",
     studyEdit: file => sameOutsideEdits(base, file, normalizeStudyEdit),
@@ -371,7 +398,8 @@ async function run() {
   if (process.env.GITHUB_OUTPUT)
     fs.appendFileSync(
       process.env.GITHUB_OUTPUT,
-      `suite=${scope.suite}\ncampaign=${scope.campaign}\nstudy_specs=${studyChecks(files).join(" ")}\n`,
+      `suite=${scope.suite}\ncampaign=${scope.campaign}\nstudy_specs=${studyChecks(files).join(" ")}\n` +
+      (patch ? `base=${base}\nrun_id=${runId}\n` : ""),
     );
   return scope;
 }
@@ -380,4 +408,4 @@ if (require.main === module)
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { classify, publishedBase, normalizeAppearanceReferences, withoutHomeShellAssets, normalizeStudyEdit, studyChecks };
+module.exports = { classify, publishedBase, gamePatch, normalizeAppearanceReferences, withoutHomeShellAssets, normalizeStudyEdit, studyChecks };

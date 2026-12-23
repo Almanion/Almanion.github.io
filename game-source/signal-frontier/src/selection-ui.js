@@ -23,8 +23,26 @@
     foundry: '<path d="M6 55V29l17 8V21l17 10V12h12l6 43ZM40 12V6h12v6"/><path class="visor" d="M14 43h7v7h-7Zm15-5h7v12h-7Zm15-5h7v17h-7Z"/>',
     arsenal: '<path d="M8 55V23l24-13 24 13v32ZM15 27l17-9 17 9M8 55h48"/><path class="visor" d="m32 26-10 15h8l-2 10 15-17h-9l2-8Z"/>',
   };
-  const icon = (kind) => `<svg viewBox="0 0 64 64" aria-hidden="true">${shapes[kind] || (kind === "hero" ? shapes.rifle : shapes.base)}</svg>`;
+  const icon = (kind) => {
+    const glyph = Object.prototype.hasOwnProperty.call(shapes, kind) ? kind : "base";
+    return `<svg viewBox="0 0 64 64" data-glyph="${glyph}" aria-hidden="true">${shapes[glyph]}</svg>`;
+  };
   const cardName = kind => ({ armored: "Броне<wbr>машина", shield: "Щито<wbr>носец", grenadier: "Грана<wbr>то<wbr>мётчик", scout: "Дозор<wbr>ный" })[kind] || names[kind];
+  function archiveCard(s, u) {
+    const E = root.SignalEngine, dock = E.east.dock, e = s.east;
+    const repairing = e.immobilized, unloading = e.upload > 0;
+    const arrived = E.dist(u, dock) < E.east.dockRange, ordered = u.order?.x === dock.x && u.order.y === dock.y;
+    const parked = arrived && (ordered || !u.order);
+    const label = repairing ? "Нужен ремонт" : unloading ? "Передача · " + Math.floor(e.upload * 100) + "%"
+      : parked ? "В доке" : ordered ? "Курс на док" : "Двигаться к доку";
+    const hint = repairing ? "Подведите зонды или разведчика для ремонта."
+      : e.transmitting && arrived ? "Защищайте площадку до конца передачи."
+      : arrived ? "Подведите разведчика к пульту и отправьте архив."
+      : !ordered && !e.power && !e.service && (e.solids & 1) ? "Отключите питание или откройте нижний путь."
+      : "Для охраны укажите носитель отряду, для ремонта — зондам.";
+    return '<button class="roster-inspect" data-archive-move="' + u.id + '"' + (repairing || unloading || parked ? ' disabled' : '') + '>' +
+      label + '</button><small class="roster-note role-note">' + hint + '</small>';
+  }
   function buildingRoles(items) {
     return {
       base: "Принимает сплав и выпускает зондов",
@@ -54,6 +72,29 @@
     if (kind === "bunker") facts.push(["Гарнизон", 4]);
     return facts;
   }
+  function squadLine(E, s, units, kinds) {
+    const hp = units.reduce((sum, u) => sum + Math.ceil(u.hp), 0);
+    const max = units.reduce((sum, u) => sum + E.C[u.kind].hp, 0);
+    const health = '<span class="squad-hp" title="Общая прочность"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4Z"/></svg>' +
+      hp + ' / ' + max + '</span>';
+    if (kinds.size > 1) {
+      const items = s.campaign && E.development.items(s);
+      const supply = items && units.reduce((sum,u) => sum + (items[u.kind]?.pop || 0), 0);
+      const load = supply ? '<span>Снабжение ' + supply + '</span>' : '';
+      return '<nav class="squad-types" aria-label="Выбрать войска одного типа">' +
+        Array.from(kinds, ([kind, count]) => {
+          const label = names[kind] + " × " + count;
+          return '<button data-squad-type="' + kind + '" data-key="type-' + kind +
+            '" title="Выбрать · ' + label + '" aria-label="Выбрать · ' + label + '">' +
+            icon(kind) + '<span>' + names[kind] + '</span><b>×' + count + '</b></button>';
+        }).join("") + '<div class="squad-total">' + health + load + '</div></nav>';
+    }
+    const following = units.every(u => u.order?.followId === s.heroId);
+    const running = units.filter(u => u.order || u.workerTask || u.buildingId || u.care).length;
+    const task = following ? "Следуют за разведчиком" : !running ? "Готовы к приказу"
+      : running === units.length ? "Выполняют приказ" : "С приказом · " + running + " из " + units.length;
+    return '<div class="squad-line"><span>' + task + '</span>' + health + '</div>';
+  }
   function factList(facts) {
     return '<dl class="profile-facts">' + facts.map(([label, value]) =>
       '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join("") + '</dl>';
@@ -61,7 +102,7 @@
   const productionTypes = { base: ["drone"], outpost: ["drone"], barracks: ["rifle", "scout", "medic", "shield", "grenadier"], foundry: ["armored", "artillery"] },
     barracksRoles = { rifle: "Пехота", scout: "Разведка", medic: "Лечение", shield: "Защита", grenadier: "Взрыв" },
     roles = { rifle: "Линейная пехота", medic: "Лечит пехоту и героя", shield: "Защита спереди", grenadier: "Огонь по площади", scout: "Разведка · без оружия", armored: "Защита фланга", artillery: "Дальнобойное орудие", drone: "Добыча · стройка · ремонт" },
-    alloyIcon = '<svg class="production-alloy" viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2 7 8-7 8-7-8Zm-7 8h14M10 2v16"/></svg>',
+    alloyIcon = '<svg class="production-alloy" data-glyph="alloy" viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2 7 8-7 8-7-8Zm-7 8h14M10 2v16"/></svg>',
     escape = (text) => String(text).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
   // Patch only changed nodes/attributes, retaining focused buttons while timers tick.
   function patch(parent, html) {
@@ -122,7 +163,9 @@
       el.addEventListener("click", (e) => {
         const b = e.target.closest("button");
         if (!b || !el.contains(b)) return;
-        if(b.dataset.archiveMove){root.SignalEngine.orderUnits(options.state(),[Number(b.dataset.archiveMove)],5280,2080);}
+        if (b.dataset.archiveMove) options.moveToDock(Number(b.dataset.archiveMove));
+        else if (b.dataset.squadType)
+          options.select(options.members().filter(u => u.kind === b.dataset.squadType).map(u => u.id));
         else if (b.dataset.rosterView) this.rosterView = b.dataset.rosterView;
         else if (b.dataset.careView) this.careView = this.careView === Number(b.dataset.careView) ? null : Number(b.dataset.careView);
         else if (b.dataset.care) options.care(b.dataset.care, Number(b.dataset.careId));
@@ -189,19 +232,30 @@
         detail = single || (buildings.length ? buildings[((this.producer % buildings.length) + buildings.length) % buildings.length] : !members.length ? E.hero(s) : null),
         showDetail = !!detail && (members.length <= 1 || this.rosterView === "building" || (this.rosterView === "auto" && buildings.length === members.length));
       this.renderProduction(s, detail, buildings);
+      const squad = ["squad", "force"].includes(dock?.dataset.formation);
+      const kinds = new Map();
+      if (squad) for (const u of members) kinds.set(u.kind,(kinds.get(u.kind) || 0) + 1);
+      const filters = kinds.size > 1;
+      if (dock?.hasAttribute("data-mixed") !== filters) dock?.toggleAttribute("data-mixed",filters);
       const width = this.el.clientWidth || dock?.clientWidth || 300,
         height = this.el.clientHeight || 136, compact = width < 430,
         tabs = members.length > 1 && buildings.length,
         columns = Math.max(1, Math.min(16, Math.floor((width - 20) / 48))),
-        rows = Math.max(1, Math.min(3, Math.floor((height - (tabs ? 60 : 46)) / 48))),
+        // Reserve the page controls only when the full set will not fit.
+        inset = filters ? 61 : 34,
+        fits = squad && Math.ceil(members.length / columns) * 48 + inset <= height,
+        rows = Math.max(1, Math.min(3, Math.floor((height - (squad ? inset + (fits ? 0 : 48) : tabs ? 60 : 46)) / 48))),
         size = columns * rows, pages = Math.max(1, Math.ceil(members.length / size));
+      dock?.toggleAttribute("data-one-row", squad && members.length <= columns);
       this.page = Math.max(0, Math.min(pages - 1, this.page));
       this.el.dataset.single = String(!!single || !members.length); this.el.dataset.compact = String(compact);
       this.el.dataset.detail = String(showDetail);
       const health = (u) => Math.max(0, Math.min(100, Math.ceil(u.hp / E.C[u.kind].hp * 100))),
-        hp = (u) => '<i class="roster-health" style="--health:' + health(u) + '%;--health-color:' + (health(u) > 55 ? '#a6d6b0' : health(u) > 25 ? '#e2bf70' : '#ed7e6b') + '"></i>',
+        hp = (u) => '<i class="roster-health" style="--health:' + health(u) + '%;--health-color:' + (health(u) > 55 ? 'var(--accent)' : health(u) > 25 ? 'var(--amber)' : 'var(--danger)') + '"></i>',
+        labelled = members.length > 1 && members.length <= 5 && (squad ? width >= members.length * 111 + 22 : width >= Math.max(490, members.length * 164 + 24)),
+        caption = u => !labelled ? "" : '<span class="roster-caption">' + names[u.kind] + '<small>' + Math.ceil(u.hp) + ' / ' + E.C[u.kind].hp + '</small></span>',
         cards = members.slice(this.page * size, (this.page + 1) * size).map((u) =>
-          '<button class="roster-unit" data-key="u' + u.id + '" data-member="' + u.id + '" title="' + names[u.kind] + ' №' + u.id + ' · ' + Math.ceil(u.hp) + '/' + E.C[u.kind].hp + '\nНажать — выбрать · Shift — убрать · Ctrl — выбрать этот тип" aria-label="' + names[u.kind] + ' №' + u.id + ', прочность ' + Math.ceil(u.hp) + ' из ' + E.C[u.kind].hp + '">' + icon(u.kind) + hp(u) + (u.care ? '<small class="roster-badge">' + (u.care.garrison ? '◆' : '+') + '</small>' : u.jobs?.length ? '<small class="roster-badge">' + u.jobs.length + '</small>' : u.build ? '<small class="roster-badge">⌁</small>' : '') + '</button>').join("");
+          '<button class="roster-unit" data-key="u' + u.id + '" data-member="' + u.id + '" title="' + names[u.kind] + ' №' + u.id + ' · ' + Math.ceil(u.hp) + '/' + E.C[u.kind].hp + '\nНажать — выбрать · Shift — убрать · Ctrl — выбрать этот тип" aria-label="' + names[u.kind] + ' №' + u.id + ', прочность ' + Math.ceil(u.hp) + ' из ' + E.C[u.kind].hp + '">' + icon(u.kind) + caption(u) + hp(u) + (u.care ? '<small class="roster-badge">' + (u.care.garrison ? '◆' : '+') + '</small>' : u.jobs?.length ? '<small class="roster-badge">' + u.jobs.length + '</small>' : u.build ? '<small class="roster-badge">⌁</small>' : '') + '</button>').join("");
       const nav = tabs ? '<nav class="roster-switch" aria-label="Содержимое выделения"><button data-roster-view="members" aria-pressed="' + !showDetail + '">Состав <b>' + members.length + '</b></button><button data-roster-view="building" aria-pressed="' + showDetail + '">Здания <b>' + buildings.length + '</b></button></nav>' : '';
       let info = "";
       if (showDetail) {
@@ -212,8 +266,9 @@
         let head = '<div class="roster-detail-head">' + (building ? '<button class="roster-profile" data-inspect="' + u.id + '" aria-label="Развитие: ' + names[u.kind] + '" title="Открыть полное меню здания · тактическая пауза">' : '') + icon(u.kind) + '<div class="roster-identity"><strong>' + cardName(u.kind) + '</strong><span>' + Math.ceil(u.hp) + ' / ' + max + '</span>' + hp(u) + '</div>' + (building ? '</button>' : '');
         if (buildings.length > 1) head += '<div class="producer-pager"><button data-producer-page="-1" aria-label="Предыдущее выбранное здание">‹</button><small>' + (buildings.indexOf(u) + 1) + '/' + buildings.length + '</small><button data-producer-page="1" aria-label="Следующее выбранное здание">›</button></div>';
         head += '</div>';
-        let body = u.kind==='carrier'?'<button class="roster-inspect" data-archive-move="'+u.id+'">Двигаться к доку</button><p>ПКМ по носителю — следовать отрядом. Зонды ремонтируют корпус.</p>':'';
-        if (building && this.options.shop?.() && s.campaign) {
+        let body = "";
+        if (u.kind === "carrier") body = archiveCard(s, u);
+        else if (building && this.options.shop?.() && s.campaign) {
           const facts = profileFacts(s, u.kind, u);
           if (u.build) facts.unshift(["Построено", Math.floor(100 * (1 - u.build / items[u.kind].time)) + "%"]);
           else if (["base", "barracks", "outpost", "foundry", "arsenal"].includes(u.kind)) facts.unshift(["Очередь", jobs.length + " / 3"]);
@@ -259,10 +314,11 @@
           }
           else body += '<div class="roster-stats"><span>Урон<b>' + (stat.damage || '—') + '</b></span><span>Дальность<b>' + (stat.range ? (stat.range / 40).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) : '—') + '</b></span><span>Обзор<b>' + (E.sightRange(s, u) / 40).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '</b></span></div>';
         }
-        info = '<aside class="roster-detail" data-key="detail' + u.id + '">' + head + '<div class="roster-detail-body">' + body + '</div></aside>';
+        info = '<aside class="roster-detail" data-kind="' + u.kind + '" data-key="detail' + u.id + '">' + head + '<div class="roster-detail-body">' + body + '</div></aside>';
       }
-      const roster = '<div class="roster-list"><div class="roster-grid" style="--columns:' + columns + '">' + cards + '</div><nav class="roster-pages" aria-label="Страницы выделения">' + (pages > 1 ? '<button data-roster-page="-1" ' + (this.page ? '' : 'disabled') + ' aria-label="Предыдущая страница выделения">‹</button><span>' + (this.page * size + 1) + '–' + Math.min(members.length, (this.page + 1) * size) + ' из ' + members.length + '</span><button data-roster-page="1" ' + (this.page < pages - 1 ? '' : 'disabled') + ' aria-label="Следующая страница выделения">›</button>' : '<span>' + members.length + ' в выделении</span><small>Нажать — выбрать · Shift — убрать</small>') + '</nav></div>';
-      patch(this.el, nav + (showDetail ? info : roster));
+      const roster = '<div class="roster-list"><div class="roster-grid' + (labelled ? ' named-roster' : '') + '" style="--columns:' + (labelled ? members.length : columns) + '">' + cards + '</div><nav class="roster-pages" aria-label="Страницы выделения">' + (pages > 1 ? '<button data-roster-page="-1" ' + (this.page ? '' : 'disabled') + ' aria-label="Предыдущая страница выделения">‹</button><span>' + (this.page * size + 1) + '–' + Math.min(members.length, (this.page + 1) * size) + ' из ' + members.length + '</span><button data-roster-page="1" ' + (this.page < pages - 1 ? '' : 'disabled') + ' aria-label="Следующая страница выделения">›</button>' : '<span>' + members.length + ' в выделении</span><small>Нажать — выбрать · Shift — убрать</small>') + '</nav></div>';
+      const group = squad ? squadLine(E, s, members, kinds) : "";
+      patch(this.el, nav + (showDetail ? info : group + roster));
     }
   }
   SelectionPanel.icon = icon;

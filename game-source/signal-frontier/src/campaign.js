@@ -10,8 +10,10 @@
       ? require("./districts.js")
       : root.SignalDistricts;
   const Matter = typeof module !== "undefined" && module.exports ? require("./matter.js") : root.SignalMatter;
+  const Tactics = typeof module !== "undefined" && module.exports ? require("./tactics.js") : root.SignalTactics;
   const mapped = (s) => ["frontier-9","frontier-10"].includes(s?.campaign?.id);
   const East = typeof module !== "undefined" && module.exports ? require("./east.js") : root.SignalEast;
+  const Arc = typeof module !== "undefined" && module.exports ? require("./arc.js") : root.SignalArc;
   const eastern = s => s?.campaign?.id === "frontier-10";
   const highlands = (s) =>
     ["frontier-7", "frontier-8", "frontier-9", "frontier-10"].includes(s?.campaign?.id);
@@ -298,7 +300,10 @@
       logistics: Object.freeze({ cost: 90, time: 24, pop: 0, label: "Узел снабжения" }) }) });
   const EAST_RULES=Object.freeze({...LOGISTICS_RULES,version:12,mines:East.mines});
   const baseRules = (s) => eastern(s) ? EAST_RULES : logistics(s) ? LOGISTICS_RULES : PROFILES[s.campaign?.id] || PROFILES["frontier-1"];
-  const rules = (s) => Matter.enabled(s) ? Matter.rules(baseRules(s)) : baseRules(s);
+  const ARC_RULES = Arc && Object.freeze({
+    ...Matter.rules({...LOGISTICS_RULES,mines:Arc.mines}),version:15,
+  });
+  const rules = (s) => s.version===15 ? ARC_RULES : Matter.enabled(s) ? Matter.rules(baseRules(s)) : baseRules(s);
   const items = (s) => rules(s).items;
   const cacheValue=(s,c)=>eastern(s)&&c.id==="E-C01"?120:eastern(s)&&c.id==="E-C02"?180:rules(s).cache;
   const expedition = (s) =>
@@ -336,12 +341,12 @@
     HIGHLAND_FORTS = FORTS.map(T.point);
   const pads = (s) =>
     mapped(s)
-      ? (eastern(s)?East.mines:Districts.mines)
-          .filter((m) => m.id !== "home")
+      ? (eastern(s)?East.mines:s.arc?Arc.mines:Districts.mines)
+          .filter((m) => m.id !== "home" && m.resource !== "matter")
           .map((m) => ({
             id: m.id,
             name:
-              Districts.regions.find(
+              (s.arc ? Arc.districts : Districts.regions).find(
                 (r) =>
                   m.x >= r.x &&
                   m.x < r.x + r.w &&
@@ -366,7 +371,7 @@
         : BUILDINGS;
   const caches = (s) =>
     mapped(s)
-      ? (eastern(s)?East.caches:Districts.caches)
+      ? (eastern(s)?East.caches:s.arc?Arc.caches:Districts.caches)
       : highlands(s)
         ? HIGHLAND_CACHES
         : expedition(s)
@@ -385,6 +390,8 @@
   const foundryRecruits = ["armored", "artillery"];
   const recruits = [...barracksRecruits, ...foundryRecruits, "drone"];
   function create(E) {
+    const tactics = Tactics.create(E);
+    const coordinated = s => !!s.arc || s.campaign.tactics === 1;
     const lightArmor = .25;
     function armorDamage(s, u, shot, damage) {
       if (u.drive && shot.kind === "bolt" && shot.team === 1) {
@@ -536,7 +543,9 @@
     }
     function make(profile = "frontier-8", options = {}) {
       if (options.resources === 2 && ["frontier-9", "frontier-10"].includes(profile)) {
-        const s = Matter.initialize(make(profile), worker);
+        const s = Matter.initialize(profile==="frontier-9" && options.arc ? makeDistricts(true) : make(profile), worker);
+        // Keep the original opponents when continuing a saved eastern operation.
+        if (s.east && options.tactics === 1) s.campaign.tactics = 1;
         E.refreshRecon(s);
         return s;
       }
@@ -765,7 +774,7 @@
       E.initializeRecon(s);
       return s;
     }
-    function makeDistricts() {
+    function makeDistricts(arc = false) {
       const s = make("frontier-8"),
         c = s.campaign;
       c.id = "frontier-9";
@@ -838,6 +847,7 @@
       }));
       const base = E.living(s, "base");
       c.intel = [{ id: base.id, x: base.x, y: base.y, seenAt: 0 }];
+      if (arc) Arc.seed(s,spawn);
       E.construction.replan(s);
       E.initializeRecon(s);
       return s;
@@ -1385,6 +1395,10 @@
     function interaction(s) {
       const eastAction=East.interaction(s,E);if(eastAction)return eastAction;
       if (E.hero(s).care) return null;
+      if (s.arc) {
+        const rescue=Arc.interaction(s,E);
+        if (rescue) return rescue;
+      }
       const h = E.hero(s),
         options = [];
       for (const c of s.caches)
@@ -1582,12 +1596,18 @@
       const ai = u.ai,
         old = ai.seen,
         age = s.t - ai.seenAt;
+      const observed = old && old.id === target.id && age > .05 &&
+        (!coordinated(s) || age < .18);
+      if (coordinated(s)) {
+        ai.pvx = observed ? ai.vx ?? 0 : 0;
+        ai.pvy = observed ? ai.vy ?? 0 : 0;
+      }
       ai.vx =
-        old && old.id === target.id && age > 0.05
+        observed
           ? E.clamp((target.x - old.x) / age, -220, 220)
           : 0;
       ai.vy =
-        old && old.id === target.id && age > 0.05
+        observed
           ? E.clamp((target.y - old.y) / age, -220, 220)
           : 0;
       ai.seen = { x: target.x, y: target.y, id: target.id };
@@ -1739,20 +1759,19 @@
       }
       return true;
     }
-    function beginAttack(s, u, target) {
+    function beginAttack(s, u, target, frame, def) {
       const a = u.combat;
       if (u.kind === "mortar" && E.rangeDistance(u, target) < 240) return false;
       const facing = Math.atan2(target.y - u.y, target.x - u.x);
       if (u.kind === "tank" && Math.cos(facing - a.angle) < Math.cos(0.17))
         return false;
-      const lead = ["runner", "rocket", "flamer", "bomber", "tank"].includes(
-        u.kind,
-      )
-        ? 0
-        : Math.min(0.55, E.rangeDistance(u, target) / 520);
+      const precise = coordinated(s);
+      const point = precise ? tactics.aim(s, u, target, def) : target;
+      const lead = precise || ["runner", "rocket", "flamer", "bomber", "tank"].includes(u.kind)
+        ? 0 : Math.min(0.55, E.rangeDistance(u, target) / 520);
       const lock = {
-        x: E.clamp(target.x + (u.ai.vx || 0) * lead, 24, E.map(s).W - 24),
-        y: E.clamp(target.y + (u.ai.vy || 0) * lead, 24, E.map(s).H - 24),
+        x: E.clamp(point.x + (u.ai.vx || 0) * lead, 24, E.map(s).W - 24),
+        y: E.clamp(point.y + (u.ai.vy || 0) * lead, 24, E.map(s).H - 24),
         id: target.id,
       };
       if (!E.fireClear(u, lock))
@@ -1761,6 +1780,7 @@
       if (u.kind !== "tank") a.angle = Math.atan2(lock.y - u.y, lock.x - u.x);
       a.mode = "aim";
       a.time = a.total = aimTime(s, u);
+      if (precise) tactics.reserve(frame, u, def);
       u.wind = a.time;
       u.path = [];
       return true;
@@ -1957,17 +1977,27 @@
         ? visible.filter((v) => E.dist(v, ai.home) < homeRange ||
             (E.balance.enabled(s) && E.rangeDistance(u, v) < def.range))
         : visible;
-      const score = (v) =>
-        E.dist(u, v) *
-          (v.kind === "artillery" ? 0.7 : v.kind === "drone" ? 0.82 : 1) +
-        (v.kind === "outpost" && u.kind !== "runner" ? 45 : 0);
+      const precise = coordinated(s);
       let target;
-      for (const candidate of engage)
-        if (!target || score(candidate) < score(target)) target = candidate;
-      if (modern && target) {
-        const retained = engage.find((v) => v.id === ai.seen?.id);
-        if (retained && score(retained) <= score(target) * 1.18)
-          target = retained;
+      if (precise) {
+        target = tactics.acquire(s, frame, u, engage);
+        // Sample only a visible target. No movement vectors, input or
+        // destinations are taken from the player's actual unit orders.
+        if (target && u.combat.mode === "idle" &&
+            (target.id !== ai.seen?.id || s.t - ai.seenAt >= 10 * E.DT - 1e-8))
+          record(s, u, target);
+      } else {
+        const score = (v) =>
+          E.dist(u, v) *
+            (v.kind === "artillery" ? 0.7 : v.kind === "drone" ? 0.82 : 1) +
+          (v.kind === "outpost" && u.kind !== "runner" ? 45 : 0);
+        for (const candidate of engage)
+          if (!target || score(candidate) < score(target)) target = candidate;
+        if (modern && target) {
+          const retained = engage.find((v) => v.id === ai.seen?.id);
+          if (retained && score(retained) <= score(target) * 1.18)
+            target = retained;
+        }
       }
       // Route transitions are movement events. They must not wait for the
       // slower tactical decision timer (which previously caused visible rests).
@@ -2060,7 +2090,7 @@
       }
       if (u.think <= 0) {
         u.think = 0.55 + (u.id % 3) * 0.11;
-        if (target) record(s, u, target);
+        if (target && !precise) record(s, u, target);
         // Nearby visible scouts share observed stationary infrastructure, not hidden unit positions.
         for (const v of frame?.intelShared
           ? []
@@ -2081,7 +2111,11 @@
           if (target) {
             const d = E.rangeDistance(u, target),
               side = u.id % 2 ? 1 : -1;
-            if (u.kind === "mortar" && d < 260)
+            const maneuver = precise
+              ? tactics.maneuver(s, u, target, def, engage, neighbors(frame, u))
+              : undefined;
+            if (maneuver !== undefined) destination = maneuver;
+            else if (u.kind === "mortar" && d < 260)
               destination = position(u, target, 350, side);
             else if (
               u.hp < def.hp * 0.3 &&
@@ -2210,7 +2244,7 @@
         u.cool === 0
       ) {
         if (combat(s)) {
-          if (beginAttack(s, u, target)) return;
+          if (beginAttack(s, u, target, frame, def)) return;
         } else {
           const lead =
             u.kind === "runner"
@@ -2484,6 +2518,7 @@
     }
     function operation(s, input, dt) {
       East.tick(s,input,dt,E,initUnit,arm);
+      if (s.arc) Arc.tick(s,E,dt,input.interact && !s.dashT && !E.hero(s).care && !!Arc.interaction(s,E));
       director(s, dt);
       const h = E.hero(s);
       if (!E.living(s, "jammer") && s.phase === 0) {
@@ -2528,9 +2563,11 @@
         const s = JSON.parse(JSON.stringify(value)),
           c = s?.campaign;
         const config = (PROFILES[c?.id] || eastern(s)) && rules(s);
-        if (!config || s.version !== config.version) return null;
+        if (!config || s.version !== config.version ||
+            (s.version===15 ? !Arc.enabled(s) || !s.arc : s.arc!==undefined)) return null;
         if (!Matter.validate(s, E)) return null;
         if (c.balance !== undefined && (!E.balance.eligible(s) || c.balance !== 1)) return null;
+        if (c.tactics !== undefined && (!eastern(s) || s.version !== 14 || c.tactics !== 1)) return null;
         if (c.logistics !== undefined && (!mapped(s) || c.logistics !== 1)) return null;
         if (logistics(s) && (!c.retired || ![c.retired.allies, c.retired.enemies].every((n) => Number.isSafeInteger(n) && n >= 0 && n <= s.seq))) return null;
         const ITEMS = config.items,
@@ -2579,7 +2616,7 @@
         for (const k of ["hero", "base", "jammer", "citadel", "turret"])
           if (
             s.units.filter((u) => u.kind === k).length !==
-            (mapped(s) && k === "turret" ? eastern(s)?10:8 : 1)
+            (mapped(s) && k === "turret" ? eastern(s)||s.arc?10:8 : 1)
           )
             return null;
         if (expedition(s))
@@ -2637,7 +2674,9 @@
             ids.has(u.id) ||
             u.map !== world.id ||
             !point(u) ||
-            (u.hp > 0 && !E.free(u.x, u.y, E.C[u.kind].r, world.id)) ||
+            // The arc id alone describes the sealed bridge. A formation may
+            // be crossing the former barrier at the exact instant of saving.
+            (u.hp > 0 && !E.free(u.x, u.y, E.C[u.kind].r, s.arc?.open ? world : world.id)) ||
             !num(u.hp, 0, E.C[u.kind].hp) ||
             u.team !== (ally.includes(u.kind) ? 0 : 1) ||
             !Array.isArray(u.path) ||
@@ -2858,6 +2897,8 @@
               !["flank", "line"].includes(ai.role) ||
               (ai.vx !== undefined && !num(ai.vx, -220, 220)) ||
               (ai.vy !== undefined && !num(ai.vy, -220, 220)) ||
+              ((ai.pvx !== undefined || ai.pvy !== undefined) &&
+                (!coordinated(s) || !num(ai.pvx, -220, 220) || !num(ai.pvy, -220, 220))) ||
               (ai.waypoints &&
                 (!Array.isArray(ai.waypoints) ||
                   ai.waypoints.length > 3 ||
@@ -2978,6 +3019,7 @@
         if (
           eco.alloy !==
           180 +
+            (s.arc?.rescue===2 ? Arc.ALLOY : 0) +
             s.caches.filter((v) => v.taken).reduce((n,v)=>n+cacheValue(s,v),0) +
             c.deposited +
             eco.recovered -
@@ -3161,6 +3203,7 @@
         )
           return null;
         if(eastern(s) && !East.validate(s,E))return null;
+        if(s.arc && !Arc.validate(s))return null;
         s.events = [];
         return s;
       } catch (_) {

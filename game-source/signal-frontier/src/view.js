@@ -479,7 +479,7 @@
     );
   }
   function terrain(world = E.map(null)) {
-    if (["highlands", "districts", "districts-east"].includes(world.id))
+    if (E.hasRelief(world.id))
       return highlandGround(world);
     const a = document.createElement("canvas");
     a.width = world.W;
@@ -1125,7 +1125,7 @@
       );
     }
     groundPoints(points) {
-      if (!["highlands", "districts", "districts-east"].includes(this.mapId)) return points;
+      if (!E.hasRelief(this.mapId)) return points;
       const out = [];
       for (let i = 0; i < points.length; i++) {
         const a = points[Math.max(0, i - 1)],
@@ -1145,7 +1145,7 @@
       line(c, this.groundPoints(points), ...style);
     }
     groundRing(c, x, y, r, color, width = 1) {
-      if (!["highlands", "districts", "districts-east"].includes(this.mapId))
+      if (!E.hasRelief(this.mapId))
         return ring(c, x, y, r, color, width);
       const p = [];
       for (let i = 0; i <= 48; i++) {
@@ -1183,7 +1183,7 @@
       c.restore();
     }
     shadow(c, x, y, shape, height, angle = 0) {
-      if (!["highlands", "districts", "districts-east"].includes(this.mapId)) return;
+      if (!E.hasRelief(this.mapId)) return;
       const T = E.terrainFor(this.mapId),
         base = T.height(x, y),
         co = Math.cos(angle),
@@ -1317,7 +1317,7 @@
       ];
     }
     occlude(c, x, y, z, r = 90) {
-      if (!["highlands", "districts", "districts-east"].includes(this.mapId)) return;
+      if (!E.hasRelief(this.mapId)) return;
       const T = E.terrainFor(this.mapId);
       for (let yy = Math.ceil(y / 40) * 40; yy < y + 200; yy += 40)
         for (let xx = Math.floor((x - r) / 40) * 40; xx < x + r; xx += 40) {
@@ -1332,7 +1332,7 @@
         }
     }
     covered(u) {
-      if (!["highlands", "districts", "districts-east"].includes(this.mapId)) return false;
+      if (!E.hasRelief(this.mapId)) return false;
       const p = this.screen(u.x, u.y),
         q = this.world(p.x, p.y - 30 * this.camera.scale * Y);
       return q.y > u.y + 1 && this.z(q.x, q.y) > this.z(u.x, u.y) + 30;
@@ -1394,7 +1394,7 @@
       const a = this.camera;
       const wx = (x - this.origin.x) / a.scale + a.x,
         flat = (y - this.origin.y) / (a.scale * Y) + a.y;
-      if (!["highlands", "districts", "districts-east"].includes(this.mapId))
+      if (!E.hasRelief(this.mapId))
         return { x: wx, y: flat };
       let best = null,
         error = Infinity;
@@ -1511,7 +1511,7 @@
                   : 0.65,
           });
           if (["blast", "destroy"].includes(e.type))
-            this.shake = Math.min(2, this.shake + 0.8);
+            this.shake = Math.min(1, this.shake + 0.38);
         }
       }
       this.scars = this.scars.slice(-40);
@@ -1587,7 +1587,7 @@
             : h * 0.49,
       };
       if (
-        ["highlands", "districts", "districts-east"].includes(world.id) &&
+        E.hasRelief(world.id) &&
         !overview &&
         !menu &&
         w > h &&
@@ -1597,6 +1597,12 @@
       if (bounds) {
         this.origin.x = (bounds.x + bounds.right) / 2;
         this.origin.y = (bounds.y + bounds.bottom) / 2;
+        // A shorter selection strip reveals more of the map below, but must
+        // not move units under the pointer during a drag or a Shift-click.
+        if (overview && !this.tactical.overview && !ui.placement) {
+          this.origin.y = this.tactical.anchorY =
+            Math.min(this.origin.y, this.tactical.anchorY ?? this.origin.y);
+        }
       }
       let scale = overview
         ? this.tactical.overview
@@ -1604,7 +1610,7 @@
           : this.tactical.zoom
         : menu
           ? Math.max(w / (world.W * 1.25), h / world.H)
-          : ["highlands", "districts", "districts-east"].includes(world.id)
+          : E.hasRelief(world.id)
             ? w < h
               ? Math.min(0.72, Math.max(0.52, w / 600))
               : h < 500
@@ -1612,7 +1618,8 @@
                 : Math.min(1.05, Math.max(0.86, h / 1000))
             : Math.min(1.32, Math.max(0.95, h / 660));
       scale = Math.max(
-        overview && this.tactical.overview ? 0.04 : overview ? 0.1 : 0.22,
+        overview && this.tactical.frameZoom ? 0.014 :
+          overview && (this.tactical.overview || s.arc) ? 0.04 : overview ? 0.1 : 0.22,
         scale,
       );
       let tx = overview
@@ -1643,7 +1650,7 @@
         this.tactical.x = tx;
         this.tactical.y = ty;
       } else if (!overview && !menu) {
-        const high = ["highlands", "districts", "districts-east"].includes(world.id),
+        const high = E.hasRelief(world.id),
           portrait = w < h,
           short = w > h && h < 500;
         // Aim changes the weapon, not the camera. Follow the hero while keeping
@@ -1719,6 +1726,7 @@
     makeGround(world) {
       if(root.SignalTerrainArt){
         const requests=[root.SignalTerrainArt.request(world.id),root.SignalTerrainArt.request("cliff")];
+        if(world.id===E.arc.id)requests.push(root.SignalTerrainArt.request("sites"));
         if(requests.some(r=>r.state==="loading"))Promise.all(requests.map(r=>r.ready)).then(()=>{
           if(this.mapId===world.id&&requests.some(r=>r.image)){
             this.groundArtPending=world.id;this.memoryNeedsRefine=true;
@@ -1749,10 +1757,10 @@
       c.translate(this.origin.x, this.origin.y);
       if (this.shake && active && !ui.touch && !ui.reduced && !ui.selecting)
         c.translate(
-          Math.sin(this.time * 87) * this.shake,
-          Math.cos(this.time * 71) * this.shake,
+          Math.sin(this.time * 54) * this.shake,
+          Math.cos(this.time * 48) * this.shake,
         );
-      this.shake = Math.max(0, this.shake - dt * 15);
+      this.shake = Math.max(0, this.shake - dt * 8);
       c.scale(cam.scale, cam.scale * Y);
       c.translate(-cam.x, -cam.y);
       if (s.fog) {
@@ -1785,7 +1793,7 @@
         c.lineDashOffset = ui.reduced ? 0 : -this.time * 15;
         line(
           c,
-          ["highlands", "districts", "districts-east"].includes(this.mapId)
+          E.hasRelief(this.mapId)
             ? (this.networkRoute ||= E.pathTo(
                 s.units.find((u) => u.kind === "base"),
                 { ...s.relay, map: this.mapId },
@@ -1817,7 +1825,7 @@
       this.strategy(c, s, ui);
       this.relay(c, s, ui);
       this.watch(c, s, ui);
-      if (["highlands", "districts", "districts-east"].includes(this.mapId)) {
+      if (E.hasRelief(this.mapId)) {
         for (const b of world.walls)
           if (
             this.inView(b.x + b.w / 2, b.y + b.h / 2, b.w + 120, b.h + 120) &&
@@ -1916,6 +1924,7 @@
         }
       }
       const objects = [];
+      if(s.arc)this.collectFieldSites(objects,s,ui);
       if(s.east)for(const p of [{x:5280,y:2080,dock:true},{x:4880,y:3000}])if(this.inView(p.x,p.y,180)&&E.visible(s,0,p))objects.push({...p,archiveFacility:true,sort:p.y+80});
       for (const b of world.walls.filter(w=>!w.unitId))
         if (
@@ -2021,7 +2030,7 @@
         } else if (b.kind === "shell") {
           const arcHeight =
             (b.z0 === undefined ? Math.sin(progress * Math.PI) * 55 : 0) + z;
-          if (!["highlands", "districts", "districts-east"].includes(this.mapId))
+          if (!E.hasRelief(this.mapId))
             ellipse(c, b.x, b.y, 5, 3, "#0004");
           line(
             c,
@@ -2078,7 +2087,7 @@
       this.effects(c, dt, ui, active, s);
       const task = s.observationTask || E.objective(s),
         objective = task.target;
-      if (objective && s.status === "playing") {
+      if (objective && !ui.fieldTask && s.status === "playing") {
         const radius = task.radius;
         const pulse = ui.reduced ? 0 : Math.sin(this.time * 2) * 3;
         this.groundRing(
@@ -2119,7 +2128,7 @@
           }
       }
       c.restore();
-      if (!menu && s.status === "playing" && objective) {
+      if (!menu && !ui.fieldTask && s.status === "playing" && objective) {
         const p = this.screen(objective.x, objective.y),
           pad = mobile ? 35 : 55;
         if (p.x < pad || p.x > w - pad || p.y < 105 || p.y > h - 140) {
@@ -2142,7 +2151,7 @@
         }
       }
       if (!menu) this.productionBars(s, ui);
-      if (overview) {
+      if (overview && (!s.campaign || cam.scale >= .25)) {
         c.font = "9px Segoe UI";
         c.textAlign = "center";
         c.textBaseline = "middle";
@@ -2227,7 +2236,7 @@
       if (this.planes?.map === this.mapId) return this.planes.list;
       const world = E.map(this.mapId),
         list = [];
-      if (!["highlands", "districts", "districts-east"].includes(this.mapId))
+      if (!E.hasRelief(this.mapId))
         list.push({ x: 0, y: 0, w: world.W, h: world.H, a: 0, b: 0, z: 0 });
       else
         for (let y = 0; y < world.H; y += 40) {
@@ -2356,7 +2365,39 @@
       cached?.set(w, false);
       return false;
     }
+    collectFieldSites(objects,s,ui) {
+      const A=E.arc, t=ui.reduced||ui.memory ? 0 : s.t;
+      const seen=ui.memory?E.explored:E.visible;
+      const add=(p,row,count=1,hz=0)=>{
+        if(!this.inView(p.x,p.y,150)||s.fog&&!seen(s,0,p))return;
+        objects.push({x:p.x,y:p.y,sort:p.y+16,site:true,row,frame:Math.floor(t*hz*count)%count});
+      };
+      if(s.arc.rescue)add(A.capsule,1);
+      else add(A.capsule,0,8,1.6);
+      for(const p of A.antennae)add(p,s.arc.sync===A.SYNC?3:2,14,.42);
+      for(const side of [-1,1]){
+        const p={x:A.ring.x+side*102,y:A.ring.y},row=side<0?4:6;
+        if(s.arc.hold===A.HOLD)add(p,row+1,10,.86);
+        else add(p,row);
+      }
+    }
+    fieldSite(c,p) {
+      const sheet=root.SignalTerrainArt?.peek("sites");
+      c.save();
+      c.translate(p.x,p.y-this.z(p.x,p.y));
+      if(sheet){
+        c.imageSmoothingEnabled=false;
+        c.drawImage(sheet,p.frame*80,p.row*80,80,80,-40,-58/Y,80,80/Y);
+      }else{
+        // Keep a physical beacon if the classic renderer is offline.
+        slab(c,0,0,34,21,0,8,0,MAT.graphite);
+        slab(c,0,0,18,14,8,10,0,MAT.ceramic);
+        lamp(c,0,0,19,0,4,p.row===0?"#ffaa67":"#a4edd9");
+      }
+      c.restore();
+    }
     fogObject(c, object, s, ui, kind) {
+      if(object.site){this.fieldSite(c,object);return;}
       if(object.archiveFacility){this.archiveFacility(c,object,s);return;}
       if (object.cliff) {
         c.save();
@@ -2417,7 +2458,7 @@
         path = this.projectFog(polygons);
       }
       const mask = fog[kind];
-      if (["highlands", "districts", "districts-east"].includes(this.mapId)) {
+      if (E.hasRelief(this.mapId)) {
         const terrain = this.fogTerrain(fog),
           faces = new Path2D(),
           rows = new Map();
@@ -2545,6 +2586,7 @@
             known.campaign?.mines,
             known.campaign?.id,
             known.phase,
+            s.arc && [!!s.arc.rescue,s.arc.sync===E.arc.SYNC,s.arc.hold===E.arc.HOLD],
             E.pads(known),
           ],
           (name, value) => (name === "seenAt" ? undefined : value),
@@ -2665,6 +2707,7 @@
             54,
           );
         else this.objectShadow(m, o);
+      if(s.arc)this.collectFieldSites(objects,s,still);
       for (const f of this.ground.faces || [])
         if (this.inView(f.x, f.y, 80, 200)) objects.push({ ...f, cliff: true });
       objects.sort((a, b) => a.sort - b.sort);
@@ -2705,7 +2748,7 @@
           37,
         );
         c.translate(p.x, p.y - this.z(p.x, p.y));
-        if (!["highlands", "districts", "districts-east"].includes(this.mapId))
+        if (!E.hasRelief(this.mapId))
           ellipse(c, 3, 6, 25, 16, "#06192280");
         for (let i = 0; i < 3; i++)
           slab(c, 12, 0, 22, 10, 0, 5, (i * TAU) / 3, MAT.graphite);
@@ -2755,7 +2798,7 @@
             c.fillText(m.remaining+" ◇ · "+E.development.mineWorkers(s,m).length+"/2",0,54);}
           c.restore();continue;
         }
-        if (!["highlands", "districts", "districts-east"].includes(this.mapId))
+        if (!E.hasRelief(this.mapId))
           ellipse(c, m.x, m.y + 5, 34, 21, "#071b2866");
         else
           this.shadow(
@@ -2978,7 +3021,7 @@
           12,
         );
         c.translate(cache.x, cache.y - this.z(cache.x, cache.y));
-        if (!["highlands", "districts", "districts-east"].includes(this.mapId))
+        if (!E.hasRelief(this.mapId))
           ellipse(c, 3, 4, 16, 11, "#0b202970");
         slab(c, 0, 0, 28, 20, 0, 3, 0, MAT.graphite);
         const gold = {
@@ -3052,7 +3095,7 @@
         36,
       );
       c.translate(x, y - this.z(x, y));
-      if (!["highlands", "districts", "districts-east"].includes(this.mapId))
+      if (!E.hasRelief(this.mapId))
         ellipse(c, 3, 5, 27, 18, "#071d2670");
       slab(c, 0, 0, 48, 32, 0, 5, 0, MAT.dark);
       slab(c, 0, 0, 31, 24, 5, 10, 0, MAT.enemy);
@@ -3143,7 +3186,7 @@
         c.lineDashOffset = ui.reduced ? 0 : -t * 18;
         line(
           c,
-          ["highlands", "districts", "districts-east"].includes(this.mapId)
+          E.hasRelief(this.mapId)
             ? [
                 this.p(x, y),
                 this.p(
@@ -3187,7 +3230,7 @@
         36,
       );
       c.translate(x, y - this.z(x, y));
-      if (!["highlands", "districts", "districts-east"].includes(this.mapId))
+      if (!E.hasRelief(this.mapId))
         ellipse(c, 4, 6, 43, 30, "#061d2770");
       ring(c, 0, 0, 43, online ? "#a3d9c947" : "#869a8a29");
       for (let i = 0; i < 3; i++) {
@@ -3460,11 +3503,14 @@
       }
     }
     focus(x, y) {
+      delete this.tactical.anchorY;
+      delete this.tactical.frameIds;
       this.tactical.overview = false;
       this.tactical.x = x;
       this.tactical.y = y - this.z(x, y);
     }
     pan(x, y) {
+      if (x || y) delete this.tactical.frameIds;
       if (this.tactical.overview) {
         this.tactical.overview = false;
         this.tactical.x = this.camera.x;
@@ -3475,9 +3521,16 @@
       this.camera.x += x;
       this.camera.y += y;
     }
+    // A group can require more room than the full-map fit accounts for
+    // (notably the floating minimap). Zooming out must never zoom back in.
+    zoomFloor() {
+      return Math.min(this.fitScale || .1, this.tactical.frameZoom || Infinity);
+    }
     zoomAt(factor, x, y) {
       const anchor = this.world(x, y),
-        next = E.clamp(this.camera.scale * factor, this.fitScale || 0.1, 1.7);
+        next = E.clamp(this.camera.scale * factor, this.zoomFloor(), 1.7);
+      if (!this.tactical.overview && next === this.tactical.zoom) return;
+      delete this.tactical.frameIds;
       this.tactical.overview = false;
       this.tactical.zoom = next;
       this.tactical.x = anchor.x - (x - this.origin.x) / next;
@@ -3498,7 +3551,7 @@
         this.z(b.x + b.w / 2, b.y + b.h / 2),
         b.w / 2 + 80,
       );
-      if (!["highlands", "districts", "districts-east"].includes(this.mapId)) {
+      if (!E.hasRelief(this.mapId)) {
         c.save();
         if (fog) this.fogClip(c, fog, kind);
         ellipse(
@@ -3660,8 +3713,8 @@
       if (!preview) return;
       const b = E.construction.rect(preview),
         good = placement.result.allowed,
-        color = good ? "#b8edce" : "#f2ac88",
-        fill = good ? "#84cdb32a" : "#e38b6535";
+        color = good ? "#8ff6e4" : "#ffad92",
+        fill = good ? "#6ee9d829" : "#e16b5954";
       c.save();
       if (s.fog) this.fogClip(c, s.fog, "visible");
       const world = E.map(s),
@@ -3697,7 +3750,7 @@
             continue;
           c.rect(x, y - z, 40, 40);
         }
-      c.strokeStyle = "#bad5c32c";
+      c.strokeStyle = "#bbdae62c";
       c.lineWidth = 1 / Math.max(0.6, this.camera.scale);
       c.stroke();
       for (let y = b.y; y < b.y + b.h; y += 40)
@@ -3849,7 +3902,7 @@
           ? { phase: 0, move: 0, angle: u.angle }
           : this.pose(u, s, ui);
         if (
-          ["highlands", "districts", "districts-east"].includes(this.mapId) &&
+          E.hasRelief(this.mapId) &&
           (E.C[u.kind].speed > 0 || u.kind === "outpost") &&
           u.hp > 0 &&
           u.kind !== "drone"
@@ -4002,7 +4055,7 @@
             ? { phase: 0, move: 0, angle: u.angle || 0 }
             : this.pose(u, s, ui)),
         onRamp =
-          ["highlands", "districts", "districts-east"].includes(this.mapId) &&
+          E.hasRelief(this.mapId) &&
           def.speed &&
           !Number.isInteger(E.terrainFor(this.mapId).level(u.x, u.y)),
         p = onRamp
@@ -4015,7 +4068,7 @@
             }
           : rawPose;
       c.save();
-      if (!["highlands", "districts", "districts-east"].includes(this.mapId)) {
+      if (!E.hasRelief(this.mapId)) {
         c.save();
         if (s.fog) this.fogClip(c, s.fog, ui.memory ? "explored" : "visible");
         ellipse(c, u.x + 4, u.y + 7, r * 1.25, r * 0.85, "#07192270");
@@ -4088,10 +4141,138 @@
       c.fillStyle='#12232e';c.fillRect(-28,32,56,4);c.fillStyle=u.hp<=0?'#e2ae83':'#8cdbec';c.fillRect(-28,32,56*Math.max(0,u.hp)/E.C[u.kind].hp,4);
       c.restore();
     }
+    // Keep signal waypoints legible at tactical zoom without drawing a
+    // single hidden unit, building or contour underneath a reported position.
+    fieldMarkers(s, ui) {
+      if (!s.arc || ui.mode==="menu" || ui.placement || ui.modelPreview || s.status!=="playing") return;
+      const c=this.c, A=E.arc, scale=this.camera.scale, pinned=ui.fieldTask;
+      const area=ui.mapArea||{x:0,y:0,right:this.width,bottom:this.height};
+      c.save();
+      c.setTransform(this.dpr,0,0,this.dpr,0,0);
+      c.lineJoin="round";
+      for(const key of A.names){
+        const complete=A.complete(s,key),active=pinned===key;
+        if(complete && !active && key!=="ring")continue;
+        const points=A.points(s,key);
+        let edge=null,distance=Infinity;
+        for(const [index,p] of points.entries()){
+          const known=!s.fog||E.explored(s,0,p);
+          if(!active&&!known)continue;
+          const spot=this.screen(p.x,p.y);
+          const r=key==="array"?82:key==="ring"?(complete?175:136):key==="rescue"?(s.arc.rescue?128:76):0;
+          // Keep the flag outside the dish, service crew and recovery circle
+          // at close zoom. An on-screen target must not turn into an edge arrow
+          // just because the space above it is under the HUD.
+          const offset=key==="rim"?(complete?0:78):key==="glass"?63:Math.max(58,r*Y+8);
+          const x=spot.x;
+          let y=spot.y-(known?offset*scale:0);
+          if(y<area.y+13&&spot.y>=area.y+13&&spot.y<=area.bottom-13)
+            y=Math.min(area.bottom-13,spot.y+Math.max(19,r*scale*Y+8));
+          if(known&&r&&scale>.23&&(!s.fog||E.visible(s,0,p))){
+            c.beginPath();c.ellipse(x,spot.y,r*scale,r*scale*Y,0,0,Math.PI*2);
+            c.strokeStyle=complete?"#78e9bcac":active?"#d4b8ffbd":"#cab0fa6e";
+            c.lineWidth=1.5;c.setLineDash([6,5]);c.stroke();c.setLineDash([]);
+          }
+          if(complete&&!active)continue;
+          const mini=ui.minimapRect;
+          const boundedX=E.clamp(x,area.x+13,area.right-13),
+            boundedY=E.clamp(y,area.y+13,area.bottom-13);
+          let ex=boundedX,ey=boundedY;
+          if(mini&&ex>mini.left-12&&ex<mini.right+12&&ey>mini.top-12&&ey<mini.bottom+12){
+            if(mini.top-15>area.y+12)ey=mini.top-15;else ex=mini.right+15;
+          }
+          if(x!==ex||y!==ey){
+            if(active){
+              const d=Math.hypot(x-ex,y-ey);
+              if(d<distance){edge={x:ex,y:ey,angle:Math.atan2(y-ey,x-ex)};distance=d;}
+            }
+            continue;
+          }
+          if(active)distance=0;
+          const size=active?10:scale<.14?4:7;
+          c.save();c.translate(Math.round(x),Math.round(y));
+          c.rotate(Math.PI/4);c.fillStyle=complete?"#142d29":"#201e36";c.fillRect(-size*.72,-size*.72,size*1.44,size*1.44);
+          c.strokeStyle=complete?"#91dbc0":active?"#ead6ff":"#c5a1f2";c.lineWidth=1.7;c.strokeRect(-size*.72,-size*.72,size*1.44,size*1.44);
+          c.rotate(-Math.PI/4);c.fillStyle="#e5ceff";
+          if(complete){
+            c.beginPath();c.moveTo(-4,0);c.lineTo(-1,3);c.lineTo(4,-3);c.stroke();
+          }else if(active&&points.length>1){
+            c.font="bold 10px sans-serif";c.textAlign="center";c.fillText(String(index+1),0,3.5);
+          }else c.fillRect(-1.5,-1.5,3,3);
+          const progress=key==="array"?s.arc.sync/A.SYNC:key==="ring"?s.arc.hold/A.HOLD:key==="rescue"&&!s.arc.rescue?s.arc.charge:0;
+          if(progress&&!complete)arc(c,0,0,size+3,-Math.PI/2,-Math.PI/2+progress*TAU,"#b8f4dc",2);
+          c.restore();
+        }
+        if(edge&&distance>0){
+          c.save();c.translate(edge.x,edge.y);c.rotate(edge.angle);
+          poly(c,[[10,0],[-6,-7],[-3,0],[-6,7]],"#debfff","#37284e");
+          c.restore();
+        }
+      }
+      c.restore();
+    }
+    // At full-map scale a soldier can be narrower than a CSS pixel. Use
+    // the minimap legend on the observed frame, never the live enemy list.
+    // Paint the selection last and leave each centre at its real hit point.
+    tacticalSignals(s, ui) {
+      const map = root.SignalMiniMap, c = this.c, zoom = this.camera.scale;
+      if (!map || !map.unitSymbol || typeof Path2D === "undefined") return;
+      const selected = new Set(ui.selectionIds), top = [], paths = this.signalPaths ||= new Map();
+      const mark = (u, focus) => {
+        const pos = this.screen(u.x, u.y);
+        if (pos.x < -14 || pos.x > this.width + 14 || pos.y < -14 || pos.y > this.height + 14) return;
+        const name = map.unitSymbol(u, s), style = map.SYMBOLS[name];
+        if (!paths.has(name)) paths.set(name, new Path2D(style.path));
+        const icon = paths.get(name), hero = name === "hero";
+        c.save();
+        c.translate(Math.round(pos.x), Math.round(pos.y));
+        c.globalAlpha = E.clamp(((focus ? .38 : .25) - zoom) / .1, 0, 1);
+        c.strokeStyle = "#071325";
+        c.lineJoin = "round";
+        if (focus) {
+          c.beginPath();
+          c.arc(0, 0, 8.5, 0, TAU);
+          c.fillStyle = "#071325d9";
+          c.fill();
+          c.lineWidth = 4;
+          c.stroke();
+          c.strokeStyle = "#95fff1";
+          c.lineWidth = 2;
+          c.stroke();
+        }
+        if (hero) c.rotate((u.angle || 0) + Math.PI / 2);
+        if (!focus && zoom < .09 && !hero) c.scale(.75,.75);
+        c.lineWidth = 1.5;
+        c.strokeStyle = "#071325";
+        c.stroke(icon);
+        c.fillStyle = focus ? "#edfffa" : style.color;
+        c.fill(icon);
+        c.restore();
+      };
+      let scout;
+      for (const u of s.units) {
+        if (u.hp <= 0 && u.kind !== "carrier") continue;
+        if (!u.team && selected.has(u.id)) top.push(u);
+        else if (zoom < .25 && !u.care?.inside && u.kind !== "drone") {
+          if (u.kind === "hero") scout = u;
+          else mark(u, false);
+        }
+      }
+      if (scout) mark(scout, false);
+      for (const u of top) mark(u, true);
+    }
     productionBars(s, ui) {
       if (!s.campaign) return;
+      const distant = ui.mode === "tactical" && this.camera.scale < .38 && !ui.placement;
+      if (distant && this.camera.scale < .25) {
+        if (s.arc) this.fieldMarkers(s, ui);
+        this.tacticalSignals(s, ui);
+        return;
+      }
       const c = this.c,
-        items = E.development.items(s);
+        items = E.development.items(s),
+        hero = s.arc && ui.mode==="playing" ? E.hero(s) : null,
+        scout = hero && !hero.care?.inside ? this.screen(hero.x,hero.y) : null;
       c.save();
       c.font = "10px Segoe UI, sans-serif";
       c.textAlign = "center";
@@ -4111,10 +4292,12 @@
             36,
             Math.min(156, (box?.w || E.C[u.kind].r * 3) * this.camera.scale),
           ),
-          y =
-            p.y + ((box?.h / 2 || E.C[u.kind].r) + 16) * this.camera.scale * Y,
-          job = u.jobs?.[0];
+          job = u.jobs?.[0],
+          depth = ((box?.h / 2 || E.C[u.kind].r) + 16) * this.camera.scale * Y;
+        let y = p.y + depth;
         const crew = this.buildingActivity.get(u.id)?.filter((v) => v.kind === "repair") || [];
+        if (hero && ui.selectedBuilding !== u.id && !job && !u.build && !crew.length &&
+            ["barracks","foundry","arsenal","logistics"].includes(u.kind)) continue;
         let progress = 0,
           label = "Очередь пуста",
           color = "#9edcc6";
@@ -4148,10 +4331,19 @@
               w.node === u.id &&
               !w.buildingId && !w.workerTask,
           ).length;
-          label = "Добыча · " + n + " дрона";
+          // A depleted landing pad directly north of a new workshop can
+          // cover its moving gantry. Keep its count on selection and pause.
+          if(!n&&hero&&u.kind==="base"&&ui.selectedBuilding!==u.id)continue;
+          const unit = E.development.logistics(s) ? "зонд" : "дрон";
+          const ending = n%100>=11&&n%100<=14 ? "ов" :
+            n%10===1 ? "" : n%10>=2&&n%10<=4 ? "а" : "ов";
+          label = "Добыча · " + n + " " + unit + ending;
           progress = n ? 1 : 0;
-        } else if (u.kind === "condenser") { label = "Материя · " + E.development.mineWorkers(s,E.development.mineFor(s,u)).length + "/2"; progress=1; }
-        else if (u.kind === "arsenal") label = "Нет исследований";
+        } else if (u.kind === "condenser") {
+          const assigned=E.development.mineWorkers(s,E.development.mineFor(s,u)).length;
+          label="Материя · "+assigned+"/2";
+          progress=assigned/2;
+        } else if (u.kind === "arsenal") label = "Нет исследований";
         else if (u.kind === "logistics") { label = "+12 · +4"; progress = 1; }
         else if (u.kind === "bunker") {
           const crew = this.garrisonActivity.get(u.id) || [], inside = crew.filter((v) => v.care.inside).length;
@@ -4159,6 +4351,13 @@
           label = "Гарнизон " + inside + "/4" + (crew.length > inside ? " · в пути " + (crew.length - inside) : "");
         }
         const patients = this.infirmaryActivity.get(u.id);
+        // A scout can walk along a hangar or carry the crew past its door.
+        // Keep the silhouette clear of labels while crossing the apron.
+        if (scout && Math.abs(scout.x-p.x)<width/2+18*this.camera.scale &&
+            scout.y>y-12 && scout.y<y+22+34*this.camera.scale) {
+          if (!job && !u.build && !crew.length && !patients?.length && ui.selectedBuilding !== u.id) continue;
+          y = p.y - depth - 32*this.camera.scale - (patients?.length ? 52 : 24);
+        }
         c.fillStyle = "#07171ee8";
         c.fillRect(p.x - width / 2 - 3, y - 3, width + 6, width >= 66 ? 23 : 9);
         c.fillStyle = "#334b4b";
@@ -4179,6 +4378,8 @@
         if (patients?.length) this.infirmaryBar(c, patients, p.x, y + (width >= 66 ? 24 : 10), width + 6);
       }
       c.restore();
+      if (s.arc) this.fieldMarkers(s,ui);
+      if (distant) this.tacticalSignals(s, ui);
     }
     infirmaryBar(c, patients, x, y, width) {
       // Screen-space artwork stays crisp at any zoom. No blur, gradients or per-patient DOM.
@@ -4301,7 +4502,7 @@
       c.save();
       c.translate(...p);
       c.rotate(a);
-      const k = (0.4 + flash * 6) * size;
+      const k = (0.27 + flash * 4.8) * size;
       poly(
         c,
         [

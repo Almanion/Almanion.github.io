@@ -24,6 +24,9 @@ async function fixture(page, state, once = false) {
   );
   await page.goto(route);
   await page.locator("#continue").click();
+  // The field stylesheet may still be loading when the menu click resolves.
+  // Wait for the first screen that accepts Tab before issuing any commands.
+  await expect(page.locator("#hud")).toBeVisible();
 }
 
 test("desktop: tactical orders, movement, pause, resume and isolated save", async ({
