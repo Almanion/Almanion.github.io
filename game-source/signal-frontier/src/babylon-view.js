@@ -136,6 +136,7 @@ export class BabylonView extends Legacy {
     this.tactical.y=a.worldY-(y-this.origin.y)/(next*Y);
     a.targetX=this.tactical.x;a.targetY=this.tactical.y;
   }
+  pinchAt(anchor,a,b){this.zoomAnchor=null;super.pinchAt(anchor,a,b);}
   pan(x,y){if(x||y)this.zoomAnchor=null;super.pan(x,y);}
   focus(x,y){this.zoomAnchor=null;super.focus(x,y);}
   prepareFrame(s,ui,dt) {

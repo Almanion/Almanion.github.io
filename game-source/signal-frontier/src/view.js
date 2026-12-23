@@ -3526,6 +3526,26 @@
     zoomFloor() {
       return Math.min(this.fitScale || .1, this.tactical.frameZoom || Infinity);
     }
+    // A touch gesture pins the projected terrain under the midpoint. Both
+    // fingers are dispatched separately and several events can arrive before
+    // the next draw, so measure from the original span, never a partial frame.
+    beginPinch(a, b) {
+      return {
+        span: Math.max(12, Math.hypot(a.x - b.x, a.y - b.y)),
+        scale: this.camera.scale,
+        x: this.camera.x + ((a.x + b.x) / 2 - this.origin.x) / this.camera.scale,
+        y: this.camera.y + ((a.y + b.y) / 2 - this.origin.y) / (this.camera.scale * Y),
+      };
+    }
+    pinchAt(anchor, a, b) {
+      const span = Math.max(12, Math.hypot(a.x - b.x, a.y - b.y)),
+        scale = E.clamp(anchor.scale * span / anchor.span, this.zoomFloor(), 1.7);
+      delete this.tactical.frameIds;
+      this.tactical.overview = false;
+      this.camera.scale = this.tactical.zoom = scale;
+      this.camera.x = this.tactical.x = anchor.x - ((a.x + b.x) / 2 - this.origin.x) / scale;
+      this.camera.y = this.tactical.y = anchor.y - ((a.y + b.y) / 2 - this.origin.y) / (scale * Y);
+    }
     zoomAt(factor, x, y) {
       const anchor = this.world(x, y),
         next = E.clamp(this.camera.scale * factor, this.zoomFloor(), 1.7);

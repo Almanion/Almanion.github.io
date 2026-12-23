@@ -43,7 +43,7 @@
     label.textContent=requested==="pixel"?"Готовим спрайты…":"Готовим 3D-сцену…";
     document.querySelector(".home-content").append(label);
   }
-  const ready=requested==="canvas"?Promise.resolve():import("./babylon-view.js?v=0.40.0").then(async module=>{
+  const ready=requested==="canvas"?Promise.resolve():import("./babylon-view.js?v=0.41.0").then(async module=>{
     if(requested==="pixel")prepared=await module.createPixelView(document.getElementById("field"),surface);
     else View=module.BabylonView;
   }).catch(error=>{status.error=String(error.message||error);}).finally(()=>{surface=null;});

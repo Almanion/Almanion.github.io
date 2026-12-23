@@ -30,12 +30,13 @@ const files = [
   "account-ui.js",
   "selection-ui.js",
   "field-tasks.js",
+  "touch-controls.js",
   "app.js",
   "renderer-loader.js",
   "babylon-view.js",
   "babylon-LICENSE.txt",
 ];
-const embedded = ["cloud-core.js", "persistence.js", "account-ui.js", "renderer-loader.js", "field-tasks.js"];
+const embedded = ["cloud-core.js", "persistence.js", "account-ui.js", "renderer-loader.js", "field-tasks.js", "touch-controls.js"];
 // Cache terrain-only construction links. Runtime walls and buildings stay dynamic.
 // Use the canonical sample tests on every build, including asymmetric ramp edges.
 function constructionSource(source, text) {
@@ -118,7 +119,7 @@ function render(root = path.resolve(__dirname, "..")) {
       text = result.styles + "\n";
     } else if (file === "index.html")
       text = text.replace(
-        /^\s*<script src="(?:terrain|districts|east|arc|matter|tactics|recon|construction|support|unit-models|minimap|terrain-art|cloud-core|persistence|account-ui|selection-ui|field-tasks|renderer-loader)\.js[^\"]*" defer><\/script>\n/gm,
+        /^\s*<script src="(?:terrain|districts|east|arc|matter|tactics|recon|construction|support|unit-models|minimap|terrain-art|cloud-core|persistence|account-ui|selection-ui|field-tasks|touch-controls|renderer-loader)\.js[^\"]*" defer><\/script>\n/gm,
         "",
       );
     out[file] = text;

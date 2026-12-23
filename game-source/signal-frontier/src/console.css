@@ -746,7 +746,7 @@ body[data-mode="tactical"] .dock-mode { color:var(--amber); }
   }
   body[data-mode="playing"] #hud:has(#control-groups:not([hidden])) { --groups:40px; }
   body[data-mode="playing"] #hud:has(.command-dock[data-empty="true"]) { --battle-size:104px; }
-  body[data-mode="playing"] #hud:has(#selection-content[data-detail="false"]):not(:has(.roster-switch, .roster-pages button)) { --battle-size:156px; }
+  body[data-mode="playing"] #hud:has(#selection-content[data-detail="false"]):not(:has([data-strip="compact"], .roster-switch, .roster-pages button)) { --battle-size:156px; }
   body[data-mode="playing"] .command-dock { --dock-height:var(--battle-size); }
   body[data-mode="playing"] .dock-header { height:44px; }
   body[data-mode="playing"] .dock-workspace { height:calc(100% - 44px); }
@@ -781,7 +781,8 @@ body[data-mode="tactical"] .dock-mode { color:var(--amber); }
 @media (max-width:759px) and (orientation:portrait) and (max-height:696px) {
   /* On shorter screens, leave the map tools accessible above the left thumb. */
   body[data-mode="playing"] .minimap { left:max(8px,env(safe-area-inset-left)); }
-  body[data-mode="playing"] .stick::before { width:78px; height:78px; }
+  body[data-mode="playing"] .stick:not(.engaged) { --track:37px; }
+  body[data-mode="playing"] .stick:not(.engaged)::before { width:78px; height:78px; }
   body[data-mode="playing"] .actions { bottom:calc(var(--battle-edge) + 105px); }
   .actions #reload, .actions #dash, .actions #interact { width:48px; height:48px; }
   body[data-mode="playing"] #move-stick {
@@ -823,10 +824,11 @@ body[data-mode="tactical"] .dock-mode { color:var(--amber); }
 }
 @media (orientation:landscape) and (max-height:355px) {
   body[data-mode="playing"] #move-stick { --base-y:calc(100% - 218px); }
-  body[data-mode="playing"] #move-stick::before { width:76px; height:76px; }
+  body[data-mode="playing"] .stick:not(.engaged) { --track:37px; }
+  body[data-mode="playing"] .stick:not(.engaged)::before { width:78px; height:78px; }
   body[data-mode="tactical"] .command-dock[data-view="shop"] { --profile-width:max(142px,27%); }
 }
-@media (orientation:landscape) and (max-width:680px) and (max-height:500px) {
+@media (orientation:landscape) and (max-width:680px) {
   /* Put orders below the roster, so the opening squad fits on one line. */
   body[data-mode="playing"]:not(.has-production) .dock-workspace { flex-direction:column; }
   body[data-mode="playing"]:not(.has-production) .dock-main { min-height:0; height:auto; }
@@ -873,6 +875,229 @@ body[data-mode="tactical"] .dock-mode { color:var(--amber); }
   stroke-linejoin:round; stroke-linecap:round;
 }
 .squad-tools:not([hidden]) ~ .dock-mode { margin-left:12px; }
+#pin-group { display:none; }
+@media (pointer:coarse) {
+  .control-groups button { min-height:36px; }
+  .squad-tools { flex:1 1 0; min-width:0; justify-content:flex-end; container:squad-tools / inline-size; }
+  #pin-group { display:flex; }
+  #pin-group svg { width:21px; height:21px; }
+  #pin-group text { stroke:none; fill:var(--panel); font-size:12px; font-weight:700; }
+  #pin-group[aria-pressed="true"] { color:var(--accent); }
+  #pin-group[aria-pressed="true"] path:first-child { fill:currentColor; }
+  #pin-group[aria-pressed="true"] path + path { display:none; }
+  #pin-group span { display:none; }
+}
+@container squad-tools (max-width:220px) {
+  .squad-tools #frame-squad span { display:none; }
+}
+@container squad-tools (max-width:178px) {
+  .squad-tools #follow-scout svg { display:none; }
+}
+@container squad-tools (min-width:288px) {
+  #pin-group { min-width:106px; }
+  #pin-group span { display:block; }
+}
+/* Thumb controls. Only the mobile combat strip collapses. The shop and
+   the tactical roster retain their distinct layouts and tap targets. */
+#strip-label, #strip-portrait, .strip-chevron { display:none; }
+.command-dock[data-strip] #dock-selection {
+  display:flex; align-items:center; justify-content:center; gap:4px;
+  min-width:0; font-size:12px; color:var(--ink);
+}
+.command-dock[data-strip] #dock-selection .dock-tab-name,
+.command-dock[data-strip] #dock-selection .dock-tab-icon { display:none; }
+.command-dock[data-strip] #strip-label { display:inline; }
+.command-dock[data-strip] .strip-chevron { display:block; width:15px; height:15px; flex:none; color:var(--sky); }
+.command-dock[data-strip="open"] .strip-chevron { transform:rotate(180deg); }
+.command-dock[data-strip] #dock-count { color:var(--accent); margin:0; font-size:12px; }
+#hud .command-dock[data-strip="compact"] {
+  height:48px; display:grid; grid-template-columns:1.28fr 1fr 1.12fr;
+  align-items:stretch; grid-template-rows:46px; gap:0; padding:0;
+}
+#hud .command-dock[data-strip="compact"][data-empty="false"] {
+  grid-template-columns:minmax(44px,1.46fr) minmax(44px,.94fr) minmax(44px,1fr) minmax(44px,.85fr) minmax(50px,1.04fr);
+}
+#hud .command-dock[data-strip="compact"] :is(.dock-header,.dock-tabs,.dock-workspace,.dock-orders,.dock-order-actions) {
+  display:contents;
+}
+#hud .command-dock[data-strip="compact"] :is(.dock-main,.dock-mode,#tactical-hint) { display:none; }
+#hud .command-dock[data-strip="compact"] :is(.dock-tabs,.dock-order-actions) button {
+  position:relative; min-width:0; min-height:44px; margin:0; padding:0 2px;
+  background:none; border:0; border-radius:0; box-shadow:none; grid-column:auto;
+  align-items:center; justify-content:center; color:var(--ink);
+}
+#hud .command-dock[data-strip="compact"] :is(.dock-order-actions button,#dock-shop) {
+  flex-direction:column; gap:2px; font-size:10px; border-left:1px solid var(--line);
+}
+#hud .command-dock[data-strip="compact"] #dock-shop { display:flex; }
+#hud .command-dock[data-strip="compact"] :is(.dock-order-actions,#dock-shop) svg {
+  display:block; width:19px; height:19px; stroke:var(--sky);
+}
+#hud .command-dock[data-strip="compact"] :is(.dock-tabs,.dock-order-actions) button:active { background:var(--raised); }
+#hud .command-dock[data-strip="compact"] #order-move { color:var(--accent); background:#1b3c4888; }
+#hud .command-dock[data-strip="compact"] #order-move svg { stroke:currentColor; }
+#hud .command-dock[data-strip="compact"] #order-move[aria-pressed="true"] { color:#081c26; background:var(--accent); }
+#hud .command-dock[data-strip="compact"][data-empty="true"] :is(#select-army,#dock-shop) {
+  flex-direction:row; gap:5px; font-size:11px; color:var(--ink);
+}
+#hud .command-dock[data-strip="compact"][data-empty="true"] #select-army svg { stroke:var(--accent); }
+.hud-art .command-dock[data-strip="compact"] #strip-portrait { display:block; width:28px; height:28px; flex:none; }
+@media (max-width:415px), (orientation:landscape) and (max-width:711px) {
+  .hud-art .command-dock[data-strip="compact"][data-empty="false"] #strip-portrait { display:none; }
+}
+@media (max-width:365px), (orientation:landscape) and (max-width:600px) {
+  .command-dock[data-strip] #dock-selection { font-size:11px; gap:3px; }
+  .hud-art .command-dock[data-strip="compact"] #strip-portrait { width:21px; height:21px; }
+}
+/* Inline-size containment here would anchor the fixed action buttons to
+   the dock in Android WebView. Use the already measured width instead. */
+#hud .command-dock[data-tight-strip] #strip-portrait,
+#hud .command-dock[data-tight-strip][data-empty="false"] #strip-label { display:none; }
+#hud .command-dock[data-tight-strip] #dock-selection { gap:1px; }
+#hud .command-dock[data-tight-strip][data-empty="true"] :is(#select-army,#dock-shop) {
+  flex-direction:column; gap:2px; font-size:10px;
+}
+@media (pointer:coarse) {
+  .roster-pages small { display:none; }
+  #hud #interact kbd {
+    color:inherit; font:inherit; font-size:9px; line-height:1; letter-spacing:0; text-transform:uppercase;
+  }
+  #hud #interact { color:var(--amber); border-color:currentColor; }
+  #hud #interact .interact-progress { display:none; }
+  body[data-mode="playing"]:not(.has-production) .command-dock:not([data-strip="compact"]) .dock-order-actions {
+    grid-template-columns:1fr 1fr 1.26fr;
+  }
+  body[data-mode="playing"] #hud .minimap .map-tools {
+    position:static; width:auto; border:0; border-bottom:1px solid var(--line); background:none;
+  }
+}
+@media (pointer:coarse) and (orientation:landscape) and (min-width:681px),
+       (pointer:coarse) and (min-width:760px) {
+  body[data-mode="playing"]:not(.has-production) .command-dock:not([data-strip="compact"]) .dock-orders {
+    width:174px; padding:6px;
+  }
+  body[data-mode="playing"]:not(.has-production) .dock-order-actions button {
+    flex-direction:column; min-height:46px;
+  }
+}
+@media (pointer:coarse) and (max-width:759px) and (orientation:portrait) {
+  body[data-mode="playing"] #hud:has(.command-dock[data-strip="compact"]) { --battle-size:48px; }
+  body[data-mode="playing"] #hud:not([data-left-hand]):has(.command-dock[data-strip="compact"]) #move-stick { --base-x:calc(70px + env(safe-area-inset-left)); }
+  /* When the map nudges the pad across the midline, the entire visible
+     ring still belongs to movement. In order mode the field inherits it. */
+  body[data-mode="playing"] #move-stick:not(.engaged) { z-index:1; }
+  body[data-mode="playing"] #move-stick:not(.engaged)::before { pointer-events:inherit; }
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px) {
+  body[data-mode="tactical"] .command-dock {
+    /* Match the minimap's left inset, 112px frame and 8px gap. */
+    left:calc(max(14px,env(safe-area-inset-left)) + 120px);
+    right:max(10px,env(safe-area-inset-right));
+    bottom:max(10px,env(safe-area-inset-bottom));
+  }
+}
+@media (pointer:coarse) and (orientation:landscape) and ((max-height:500px) or (max-width:759px)) {
+  body[data-mode="playing"] #hud {
+    --pad-x:clamp(70px,10.5vw,110px);
+    --pad-y:max(79px,calc(64px + env(safe-area-inset-bottom)));
+    --strip-edge:calc(var(--pad-x) + 54px);
+    --thumb-room:max(130px,var(--strip-edge));
+    --action-room:max(160px,calc(var(--pad-x) + 76px));
+  }
+  body[data-mode="playing"] #hud .command-dock:not([data-strip="compact"]) {
+    left:calc(var(--thumb-room) + env(safe-area-inset-left));
+    right:calc(var(--action-room) + env(safe-area-inset-right));
+    bottom:max(10px,env(safe-area-inset-bottom));
+  }
+  body[data-mode="playing"] #hud .command-dock[data-strip="compact"] {
+    left:max(calc(var(--strip-edge) + env(safe-area-inset-left)),50% - 255px);
+    right:max(calc(var(--strip-edge) + env(safe-area-inset-right)),50% - 255px);
+    bottom:max(10px,env(safe-area-inset-bottom));
+  }
+  body[data-mode="playing"] #hud #move-stick {
+    --base-x:calc(var(--pad-x) + env(safe-area-inset-left)); --base-y:calc(100% - var(--pad-y));
+  }
+  body[data-mode="playing"] #hud #aim-stick {
+    --base-x:calc(100% - var(--pad-x) - env(safe-area-inset-right)); --base-y:calc(100% - var(--pad-y));
+  }
+  body[data-mode="playing"] #hud .minimap[data-flank] {
+    bottom:auto;
+    width:clamp(98px,26dvh,108px); left:max(24px,env(safe-area-inset-left));
+  }
+  body[data-mode="playing"] #hud .actions {
+    display:flex; justify-content:flex-end; align-items:end; gap:8px;
+    bottom:calc(var(--pad-y) + 54px); width:auto; height:auto;
+    right:max(14px,calc(var(--pad-x) - 48px + env(safe-area-inset-right)));
+  }
+  #hud .actions :is(#reload,#dash,#interact) { position:static; width:52px; height:52px; }
+  #hud .actions #interact-panel { position:absolute; right:30px; bottom:calc(100% + 6px); }
+}
+@media (pointer:coarse) and (min-width:760px) and (min-height:501px) {
+  body[data-mode="playing"] #hud {
+    --pad-x:82px;
+    --pad-y:calc(300px + max(0px,env(safe-area-inset-bottom) - 16px));
+  }
+  body[data-mode="playing"] #hud:has([data-strip="compact"]) {
+    --pad-y:max(102px,calc(84px + env(safe-area-inset-bottom)));
+  }
+  body[data-mode="playing"] #hud .command-dock[data-strip="compact"] {
+    left:max(182px,50% - 268px); right:max(182px,50% - 268px);
+  }
+  body[data-mode="playing"] #hud .command-dock:not([data-strip="compact"]) .control-groups {
+    right:calc(122px + env(safe-area-inset-right));
+  }
+  body[data-mode="playing"] #hud :is(#move-stick,#aim-stick) {
+    --base-y:calc(100% - var(--pad-y));
+  }
+  body[data-mode="playing"] #hud .actions {
+    width:auto; height:auto; bottom:calc(var(--pad-y) + 55px);
+    right:calc(22px + env(safe-area-inset-right));
+  }
+  #hud .actions :is(#reload,#dash,#interact) { position:static; width:56px; height:56px; }
+  #hud .actions #interact-panel { position:absolute; right:calc(100% + 8px); bottom:0; }
+  body[data-mode="playing"] #hud:has([data-strip="compact"]) .minimap { width:148px; bottom:calc(var(--pad-y) + 68px); }
+}
+
+/* Mirror only the combat areas. Captured pointers, tactical controls and all
+   battlefield coordinates retain their original meaning. */
+body[data-mode="playing"] #hud[data-left-hand] #aim-stick {
+  left:0; right:auto; --base-x:calc(var(--pad-x,70px) + env(safe-area-inset-left));
+}
+body[data-mode="playing"] #hud[data-left-hand] #move-stick {
+  left:auto; right:0; --base-x:calc(100% - var(--pad-x,70px) - env(safe-area-inset-right));
+}
+body[data-mode="playing"] #hud[data-left-hand] .actions {
+  right:auto; left:max(22px,env(safe-area-inset-left)); flex-direction:row-reverse;
+}
+body[data-mode="playing"] #hud[data-left-hand] .actions #interact-panel { right:auto; left:calc(100% + 9px); }
+@media (max-width:759px) and (orientation:portrait) {
+  body[data-mode="playing"] #hud[data-left-hand] .minimap { left:auto; right:max(10px,env(safe-area-inset-right)); }
+  body[data-mode="playing"] #hud[data-left-hand]:not(:has([data-strip="compact"])) #aim-stick {
+    --base-x:calc(70px + env(safe-area-inset-left));
+  }
+  body[data-mode="playing"] #hud[data-left-hand]:not(:has([data-strip="compact"])) #move-stick {
+    --base-x:calc(100% - clamp(62px,calc((var(--battle-edge) + 387px - 100dvh) * 5 + 65px),146px));
+  }
+}
+@media (orientation:landscape) and ((max-height:500px) or (max-width:759px)) {
+  body[data-mode="playing"] #hud[data-left-hand] .minimap[data-flank] {
+    left:auto; right:max(24px,env(safe-area-inset-right));
+  }
+  body[data-mode="playing"] #hud[data-left-hand] .actions {
+    left:max(14px,calc(var(--pad-x) - 48px + env(safe-area-inset-left)));
+  }
+  body[data-mode="playing"] #hud[data-left-hand] .actions #interact-panel { left:30px; }
+  body[data-mode="playing"] #hud[data-left-hand] .command-dock:not([data-strip="compact"]) {
+    left:calc(var(--action-room) + env(safe-area-inset-left));
+    right:calc(var(--thumb-room) + env(safe-area-inset-right));
+  }
+}
+@media (min-width:760px) and (min-height:501px) {
+  body[data-mode="playing"] #hud[data-left-hand]:has([data-strip="compact"]) .minimap {
+    left:auto; right:max(18px,env(safe-area-inset-right));
+  }
+  body[data-mode="playing"] #hud[data-left-hand] .actions { left:calc(22px + env(safe-area-inset-left)); }
+}
 #order-cue { align-self:center; font-size:12px; color:var(--accent); white-space:nowrap; }
 #order-cue:not([hidden]) ~ button { display:none; }
 #order-preview {
@@ -882,6 +1107,23 @@ body[data-mode="tactical"] .dock-mode { color:var(--amber); }
 }
 #order-preview[data-kind="attack"] { color:#ffb1a3; }
 #order-preview[data-kind="worker"] { color:var(--amber); }
+#order-move { touch-action:none; }
+#order-move[data-drag="target"] { outline:2px solid var(--accent); outline-offset:-2px; }
+#order-move[data-drag="cancel"] { outline:2px solid #ff978a; outline-offset:-2px; }
+#touch-order {
+  position:fixed; z-index:9; top:0; left:0; pointer-events:none; color:var(--accent);
+}
+#touch-order svg {
+  position:absolute; width:42px; height:42px; left:-21px; top:-21px;
+  filter:drop-shadow(0 1px 2px #030b18);
+}
+#touch-order span {
+  position:absolute; top:0; left:0; white-space:nowrap; padding:5px 9px;
+  border:1px solid currentColor; border-radius:3px; background:var(--well);
+  font-size:12px; font-weight:600; box-shadow:0 2px 6px #0006;
+}
+#touch-order[data-kind="worker"] { color:var(--amber); }
+#touch-order[data-kind="attack"], #touch-order[data-kind="blocked"] { color:#ffa998; }
 body[data-mode="tactical"] .command-dock:is([data-formation="unit"],[data-formation="squad"]) { --dock-height:148px; }
 body[data-mode="tactical"] .command-dock[data-formation="force"] { --dock-height:188px; }
 body[data-mode="tactical"] .command-dock[data-formation="squad"][data-mixed] { --dock-height:168px; }

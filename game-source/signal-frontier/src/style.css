@@ -321,7 +321,7 @@ body[data-mode="menu"] :is(#field, .vignette) { visibility:hidden; }
   flex:none;
   width:clamp(80px,7vw,104px);
   aspect-ratio:2;
-  background:url("assets/interface/operations.png?v=0.40.0") 0 0 / 100% 300% no-repeat;
+  background:url("assets/interface/operations.png?v=0.41.0") 0 0 / 100% 300% no-repeat;
   image-rendering:pixelated;
 }
 #start-east .mission-art { background-position:0 50%; }
@@ -575,7 +575,7 @@ svg {
 
 /* Each cell is 32 × 32. See art/interface.cjs for the row order. */
 .hud-art [data-glyph]:not([data-glyph="node"]) {
-  background-image:url("assets/interface/commands.png?v=0.40.0");
+  background-image:url("assets/interface/commands.png?v=0.41.0");
   background-position:var(--gx) var(--gy);
   background-size:800% 400%;
   background-repeat:no-repeat;
@@ -901,8 +901,8 @@ body[data-mode="tactical"] #dash {
     min-height: 0;
     padding: 7px;
     border-radius: 50%;
-    border-color: #9be0ff7d;
-    background: radial-gradient(circle at 40% 25%, #344d74f2, #13213af5);
+    border-color: #94bedaa8;
+    background: #142841ed;
     box-shadow:
       0 3px 12px #0b132969,
       inset 0 1px 1px #bce6d32b;
@@ -942,7 +942,7 @@ body[data-mode="tactical"] #dash {
   }
   .action-caption {
     display: block;
-    font-size: 8px;
+    font-size: 9px;
     letter-spacing: 0.04em;
     line-height: 1;
     text-transform: uppercase;
@@ -980,10 +980,16 @@ body[data-mode="tactical"] #dash {
   #move-stick {
     left: 0;
     --base-x: calc(82px + env(safe-area-inset-left));
+    --stick-ink: #88fae0;
+    --stick-tint: #58dac5;
+    --stick-core: #163e4f;
   }
   #aim-stick {
     right: 0;
     --base-x: calc(100% - 82px - env(safe-area-inset-right));
+    --stick-ink: #ffe0aa;
+    --stick-tint: #ffba68;
+    --stick-core: #53392f;
   }
   .stick::before,
   .stick::after {
@@ -998,59 +1004,75 @@ body[data-mode="tactical"] #dash {
   .stick::before {
     width: 92px;
     height: 92px;
-    background: radial-gradient(circle, #30b7e217 0 48%, #08132966 70%);
-    border: 1px solid #97c8fb59;
-    box-shadow: inset 0 0 18px #0b132969;
+    border: 1px solid color-mix(in srgb, var(--stick-tint) 48%, transparent);
+    background:
+      radial-gradient(transparent 62%, #09162b20 63%, #09162b66),
+      radial-gradient(#0b173096 0 42%, #14223e70 43% 68%, #09162ba6 69%);
+    box-shadow: inset 0 0 0 3px #0e162854, 0 2px 6px #050d2140;
   }
   .stick::after {
-    width: 10px;
-    height: 10px;
-    border: 1px solid #97c8fb59;
+    width: calc(2 * var(--track, 44px));
+    height: calc(2 * var(--track, 44px));
+    border-radius: 50%;
+    background: repeating-conic-gradient(from -2deg, var(--stick-ink) 0deg 4deg, transparent 4deg 45deg);
+    mask: radial-gradient(closest-side, transparent calc(100% - 5px), black calc(100% - 4px));
+    opacity: .8;
   }
   .stick span {
-    display: block;
+    display: grid;
+    place-items: center;
     position: absolute;
     left: var(--base-x);
     top: var(--base-y);
-    width: 38px;
-    height: 38px;
-    border: 1px solid #9be0ff7d;
-    background: #2b5077a3;
+    width: 42px;
+    height: 42px;
+    color: var(--stick-ink);
+    border: 1px solid var(--stick-tint);
+    background: color-mix(in srgb, var(--stick-core) 80%, transparent);
     border-radius: 50%;
     pointer-events: none;
-    transform: translate(
-      calc(-50% + var(--stick-x)),
-      calc(-50% + var(--stick-y))
-    );
-    box-shadow: 0 3px 12px #0b132969;
+    transform: translate(calc(-50% + var(--stick-x)),calc(-50% + var(--stick-y)));
+    box-shadow: 0 2px 6px #030b215c, inset 0 0 0 2px #0b152855;
   }
-  .stick small {
-    position: absolute;
-    left: var(--base-x);
-    top: calc(var(--base-y) + 58px);
-    transform: translateX(-50%);
-    text-align: center;
-    font-size: 8px;
-    letter-spacing: 0.13em;
-    color: #d3e4ffb9;
+  .stick svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: bevel;
     pointer-events: none;
   }
-  .stick.engaged small {
-    opacity: 0;
+  .stick.engaged { --track: var(--stick-range, 38px); }
+  .stick.engaged::before {
+    width: calc(2 * var(--track, 44px));
+    height: calc(2 * var(--track, 44px));
+    border-color: var(--stick-tint);
+    background: #0c19395c;
   }
-  .stick.active::before {
-    border-color: #79eeddbf;
+  .stick.active span { background:var(--stick-core); color:white; }
+  #aim-stick.active:not(.firing) { --stick-tint:var(--sky); --stick-ink:#d3f0ff; --stick-core:#224569; }
+  #aim-stick.firing span {
+    background:#86502b;
+    box-shadow:0 0 0 4px #ffae5230, inset 0 0 0 2px #23151455;
   }
-  .stick.active span {
-    background: #48adaadc;
+  #aim-guide {
+    position:fixed; top:0; left:0; width:0; height:0;
+    color:var(--sky); pointer-events:none;
   }
-  #aim-stick.active::before {
-    border-color: #eab09699;
+  #aim-guide.firing { color:var(--amber); }
+  #aim-guide.locked { color:#ffb49a; }
+  #aim-guide i {
+    position:absolute; width:1px; height:2px; left:0; top:-1px;
+    transform-origin:left center; background:currentColor; opacity:.64;
+    box-shadow:0 1px 0 #020914a8;
   }
-  #aim-stick.active span {
-    background: #ab7459cc;
-    border-color: #e8ac89cc;
+  #aim-guide svg {
+    position:absolute; top:-14px; left:-14px; width:28px; height:28px;
+    filter:drop-shadow(0 1px 1px #030b18);
   }
+  #aim-guide.locked svg { width:36px; height:36px; left:-18px; top:-18px; }
+  #aim-guide:not(.locked) path:first-child { opacity:.62; }
   #interact {
     position: absolute;
     right: 8px;
@@ -2365,6 +2387,48 @@ body.placing #field {
 #dialog .renderer-links { display:flex; margin:0; gap:2px; padding:2px; border:1px solid var(--line); background:var(--well); border-radius:3px; }
 #dialog .renderer-links a { min-width:54px; min-height:44px; display:grid; place-items:center; padding:0 12px; text-decoration:none; }
 #dialog .renderer-links a:hover { background:var(--raised); color:white; }
+#touch-options { display:none; }
+@media (pointer:coarse) {
+  #touch-options {
+    display:block; min-width:0; margin:9px 0 16px; padding:0;
+    border:0; border-top:1px solid var(--line); font-size:13px;
+  }
+  #touch-options legend { padding:0 10px 0 0; font-weight:600; color:var(--sky); }
+  #touch-options .check-setting { border:0; min-height:44px; margin:0; gap:8px; }
+  .travel-setting { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px; }
+  .travel-setting > div {
+    display:flex; padding:2px; border:1px solid var(--line); background:var(--well); border-radius:3px;
+  }
+  .travel-setting button {
+    background:none; border:none; font-size:12px; min-height:44px; padding:0 clamp(6px,2vw,14px);
+  }
+  .travel-setting button[aria-pressed="true"] { background:var(--lit); color:var(--accent); box-shadow:inset 0 -2px var(--accent); }
+  #dialog #travel-note { color:var(--muted); font-size:12px; line-height:1.45; margin:6px 0 0; }
+}
+@media (pointer:coarse) and (min-height:431px) {
+  #dialog:has(#menu-sections:not([hidden])) { height:min(632px,calc(100dvh - 28px)); }
+}
+@media (pointer:coarse) and (min-height:431px) and (max-height:664px) {
+  #menu-sections:not([hidden]) ~ #settings-content { padding-block:clamp(7px,2dvh,13px); }
+  #settings-content h2 { font-size:21px; margin-bottom:8px; }
+  #settings-content .setting { display:flex; align-items:center; gap:12px; font-size:13px; }
+  #settings-content .setting output { order:1; min-width:36px; text-align:right; }
+  #settings-content #volume { flex:1; min-width:50px; margin:0; }
+  #settings-content .check-setting { line-height:1.35; min-height:44px; margin:0; }
+  #dialog #settings-content .graphics-setting { min-height:54px; margin-top:3px; }
+  #settings-content #touch-options { margin:8px 0 10px; }
+  #settings-content #settings-back { min-height:44px; padding-block:6px; margin:0; }
+}
+@media (pointer:coarse) and (max-height:545px) and (orientation:portrait) {
+  #settings-content h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  #menu-sections:not([hidden]) ~ #settings-content { padding-block:6px; }
+  #dialog #travel-note { font-size:11px; line-height:1.3; margin-top:3px; }
+  #settings-content #touch-options { margin:4px 0 6px; }
+}
+@media (pointer:coarse) and (max-width:380px) {
+  .travel-setting { font-size:12px; }
+  .travel-setting button { padding:0 6px; font-size:11px; }
+}
 #dialog .renderer-links a[aria-current] { background:var(--lit); color:var(--accent); box-shadow:inset 0 -2px var(--accent); }
 #dialog .primary { justify-content:center; border-radius:3px; box-shadow:inset 0 -3px #13668163; }
 #dialog .menu-list { margin-top:12px; }
@@ -2427,6 +2491,24 @@ body.placing #field {
   #settings-content #settings-back { margin:5px 0 0; min-height:44px; padding-block:6px; }
 }
 
+@media (pointer:coarse) and (orientation:landscape) and (max-height:632px) and (min-width:480px) {
+  #dialog #settings-content:not([hidden]) {
+    display:grid; grid-template-columns:1fr 1.08fr; align-content:center; align-content:safe center;
+    grid-template-rows:auto auto auto auto; column-gap:18px; padding:8px 14px;
+  }
+  #settings-content h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  #settings-content .setting { display:flex; flex-wrap:wrap; align-content:center; gap:0 12px; }
+  #settings-content .setting output { margin-left:auto; order:0; }
+  #settings-content #volume { flex:1 0 100%; margin:0; }
+  #settings-content .check-setting { line-height:1.35; min-height:44px; margin:0; font-size:12px; }
+  #dialog #settings-content .graphics-setting { flex-wrap:nowrap; margin:0; gap:4px; font-size:12px; }
+  #settings-content #touch-options { grid-column:2; grid-row:1 / 4; margin:0; align-self:center; font-size:12px; }
+  #settings-content .travel-setting { flex-wrap:nowrap; }
+  #settings-content .travel-setting button { padding:0 6px; font-size:11px; }
+  #dialog #settings-content .renderer-links a { min-width:44px; padding:0 7px; }
+  #dialog #travel-note { font-size:11px; margin-top:3px; line-height:1.3; }
+  #settings-content #settings-back { grid-column:1 / -1; margin:6px 0 0; min-height:44px; padding:6px; }
+}
 @media (max-width:480px) {
   #menu-sections { padding-left:4px; padding-right:44px; gap:0; }
   #menu-sections button { flex:1; min-width:0; padding:0 2px; font-size:clamp(10px,3vw,12px); }

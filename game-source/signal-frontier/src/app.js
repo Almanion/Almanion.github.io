@@ -4,7 +4,7 @@
   // This request does not block the menu or the graphics fallback.
   const glyphAtlas = new Image();
   glyphAtlas.onload = () => document.documentElement.classList.add("hud-art");
-  glyphAtlas.src = "assets/interface/commands.png?v=0.40.0";
+  glyphAtlas.src = "assets/interface/commands.png?v=0.41.0";
   if(window.SignalGraphics)await window.SignalGraphics.ready;
   const E = window.SignalEngine,
     $ = (id) => document.getElementById(id),
@@ -30,7 +30,7 @@
     aim = { x: 700, y: 650 },
     mousePoint = null,
     saved = null,
-    settings = { volume: 40, reduced: motionPref.matches },
+    settings = { volume: 40, reduced: motionPref.matches, assist: true, leftHand: false, travel: 38 },
     lastMode = "playing",
     dialogTrigger = null,
     saveAvailable = true,
@@ -45,12 +45,12 @@
     acc = 0,
     phase = -1,
     resultShown = false;
-  let foldedOffer = null, lastArmyKey = -Infinity;
+  let foldedOffer = null, lastArmyKey = -Infinity, combatDetails = false;
   let combatFocus = null,
     miniDrag = null,
     miniRect = null;
   const mapPointers = new Map();
-  const controlGroups = new Map();
+  const controlGroups = new Map(), groupKeys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
   let dockTab = "shop", selectionPanel, mobileDockView = "selection", productionContext = null, keyboardShop = false;
   const actionPointers = new Map();
   let edge = null,
@@ -76,8 +76,9 @@
           settings.volume = E.clamp(data.settings.volume, 0, 100);
         if (typeof data.settings.reduced === "boolean")
           settings.reduced = data.settings.reduced;
-        if (typeof data.settings.minimapFold === "boolean")
-          settings.minimapFold = data.settings.minimapFold;
+        for (const key of ["minimapFold", "assist", "leftHand"])
+          if (typeof data.settings[key] === "boolean") settings[key] = data.settings[key];
+        if ([30, 38, 42].includes(data.settings.travel)) settings.travel = data.settings.travel;
         if (
           data.settings.controlGroups &&
           typeof data.settings.controlGroups === "object"
@@ -162,6 +163,8 @@
     );
   }
   function resetInput() {
+    touchOrders.cancel();
+    for (const p of mapPointers.values()) restorePlot(p);
     cancelMiniGesture();
     closeMiniLegend();
     keys.clear();
@@ -209,6 +212,7 @@
       const troops = mode === "playing" && dockTab === "selection" ? selectedUnits() : [];
       if (!troops.length || !troops.every(inArmy)) dockTab = "shop";
     }
+    if (mode !== "paused" && next !== "paused") combatDetails = false;
     mode = next;
     lastArmyKey = -Infinity;
     document.body.dataset.mode = mode;
@@ -228,18 +232,22 @@
     measureMapArea();
   }
   function measureMapArea() {
-    layoutMiniMap();
-    if (!["playing", "tactical"].includes(mode)) return;
+    if (!["playing", "tactical"].includes(mode)) {
+      miniRect = null;
+      return;
+    }
     const panel = (placement ? $("placement-panel") : !$("return-deck").hidden ? $("return-deck") : $("command-dock")).getBoundingClientRect(),
       topbar = document.querySelector(".topbar").getBoundingClientRect(),
-      objective = document.querySelector(".objective").getBoundingClientRect();
+      objective = document.querySelector(".objective").getBoundingClientRect(),
+      headerBottom = Math.max(topbar.bottom, objective.bottom);
+    layoutMiniMap(headerBottom);
     const obstructions = [panel.top];
     if (!placement && $("return-deck").hidden) {
       if (!$("control-groups").hidden) obstructions.push($("control-groups").getBoundingClientRect().top);
       if (mode === "playing") obstructions.push($("combat-vitals").getBoundingClientRect().top);
     }
     const next = {
-      x: 14, y: Math.max(topbar.bottom, objective.bottom) + 12,
+      x: 14, y: headerBottom + 12,
       right: innerWidth - 14,
       bottom: Math.min(...obstructions) - 12,
     };
@@ -449,6 +457,9 @@
       (inArmy(u) || u.kind === "drone" ||
         ["base", "outpost", "barracks", "foundry", "arsenal", "bunker", "logistics", "condenser"].includes(u.kind));
   }
+  function groupMatches(ids, selection) {
+    return ids?.length === selection.size && ids.every(id => selection.has(id));
+  }
   function refreshControlGroups(members) {
     const live = new Map(state.units.filter(selectable).map((u) => [u.id, u])),
       selectedIds = new Set(members.map((u) => u.id)),
@@ -464,8 +475,8 @@
       if (changed) settings.controlGroups = Object.fromEntries(controlGroups);
     }
     const buttons = new Map([...el.children].map((b) => [Number(b.dataset.controlGroup), b]));
-    let index = 0;
-    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]) {
+    let index = 0, pinned;
+    for (const n of groupKeys) {
       const ids = controlGroups.get(n);
       if (!ids?.length) { buttons.get(n)?.remove(); continue; }
       let button = buttons.get(n);
@@ -479,9 +490,10 @@
       if (el.children[index] !== button) el.insertBefore(button, el.children[index] || null);
       index++;
       const count = button.querySelector("small"),
-        active = ids.length === selectedIds.size && ids.every((id) => selectedIds.has(id)),
+        active = groupMatches(ids, selectedIds),
         buildings = ids.filter((id) => !E.C[live.get(id)?.kind]?.speed).length,
         label = `Группа ${n} · объектов: ${ids.length} · войск: ${ids.length - buildings} · зданий: ${buildings}`;
+      if (active) pinned ??= n;
       if (count.textContent !== String(ids.length)) count.textContent = ids.length;
       if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
       if (button.getAttribute("aria-pressed") !== String(active)) button.setAttribute("aria-pressed", String(active));
@@ -489,13 +501,38 @@
       if (button.title !== title) button.title = title;
     }
     el.hidden = !controlGroups.size || !["playing", "tactical"].includes(mode) || !!placement || $("dialog").open;
+    if (mode === "tactical" && coarse.matches && members.length) {
+      const pin = $("pin-group"), active = pinned !== undefined,
+        label = active ? "Открепить" : "Закрепить",
+        title = active ? "Открепить группу " + pinned : "Закрепить группу";
+      if (pin.title !== title) {
+        pin.title = title;
+        pin.setAttribute("aria-label", title);
+        pin.setAttribute("aria-pressed", String(active));
+        pin.querySelector("text").textContent = pinned ?? "";
+        pin.querySelector("span").textContent = label;
+      }
+    }
     if (document.body.classList.contains("has-control-groups") !== !el.hidden) {
       document.body.classList.toggle("has-control-groups", !el.hidden);
       measureMapArea();
     }
   }
-  function assignGroup(n, add) {
-    const ids = selectedUnits().map((u) => u.id), before = controlGroups.get(n) || [];
+  $("pin-group").onclick = () => {
+    if (mode !== "tactical" || placement || orderMode || rallyBuilding) return;
+    const selection = new Set(selectedUnits().map(u => u.id));
+    if (!selection.size) return;
+    // Share the keyboard slots. Never overwrite another squad on a phone.
+    const pinned = groupKeys.find(n => groupMatches(controlGroups.get(n), selection));
+    if (pinned !== undefined) return assignGroup(pinned, false, []);
+    const free = groupKeys.find(n => !controlGroups.has(n));
+    if (free === undefined) return notice("Все 10 групп заняты. Выберите группу и открепите её.");
+    assignGroup(free, false, [...selection]);
+    $("control-groups").querySelector('[data-control-group="' + free + '"]')
+      ?.scrollIntoView({ block:"nearest", inline:"nearest" });
+  };
+  function assignGroup(n, add, ids = selectedUnits().map(u => u.id)) {
+    const before = controlGroups.get(n) || [];
     if (!ids.length && add) return;
     if (ids.length) controlGroups.set(n, [...new Set([...(add ? before : []), ...ids])]);
     else controlGroups.delete(n);
@@ -505,9 +542,12 @@
     notice(ids.length ? `Группа ${n} сохранена · объектов: ${controlGroups.get(n).length}` : `Группа ${n} очищена`);
   }
   function recallGroup(n, add) {
-    if (!controlGroups.has(n)) return;
+    const ids = controlGroups.get(n);
+    if (!ids) return;
     cancelMapGesture();
-    selectHits(controlGroups.get(n), add);
+    if (coarse.matches && !add && ids.every(id => state.units.some(u => u.id === id && inArmy(u))))
+      mobileDockView = dockTab = "selection";
+    selectHits(ids, add);
   }
   function refreshSelection() {
     const members = selectedUnits(),
@@ -586,6 +626,36 @@
   function dockVisible() {
     return ["playing", "tactical"].includes(mode) && !placement && $("return-deck").hidden;
   }
+  // The field stays at the same height when switching from pilot to squad.
+  // Facilities, workers and passengers keep their live contextual actions.
+  function combatStrip(panel, members) {
+    const canFold = coarse.matches && mode === "playing" &&
+      (members.length ? members.every(inArmy) && (members.length > 1 ||
+        (!members[0].care && members[0].kind !== "carrier")) : !E.hero(state).care);
+    if (!canFold && !panel.hasAttribute("data-strip")) return false;
+    const toggle = $("dock-selection"), strip = combatDetails ? "open" : "compact";
+    if (!canFold) {
+      panel.removeAttribute("data-strip");
+      toggle.removeAttribute("aria-expanded");
+      toggle.setAttribute("aria-label", "Выделение");
+      toggle.title = "Выделение";
+      return true;
+    }
+    const label = members.length ? "Отряд" : "Разведчик",
+      kind = members[0]?.kind || "hero",
+      title = (combatDetails ? "Свернуть" : "Показать") +
+        (members.length ? " состав отряда" : " характеристики разведчика");
+    if ($("strip-label").textContent !== label) $("strip-label").textContent = label;
+    if ($("strip-portrait").dataset.glyph !== kind) $("strip-portrait").dataset.glyph = kind;
+    if (toggle.title !== title) {
+      toggle.setAttribute("aria-label", title);
+      toggle.setAttribute("aria-expanded", String(combatDetails));
+      toggle.title = title;
+    }
+    if (panel.dataset.strip === strip) return false;
+    panel.dataset.strip = strip;
+    return true;
+  }
   function refreshDock(members = selectedUnits()) {
     const active = dockVisible(),
       shop = mode === "tactical" && dockTab === "shop" && !!state.campaign,
@@ -616,6 +686,7 @@
     }
     const label = mode === "tactical" ? "Пауза" : "Бой";
     if ($("dock-mode").textContent !== label) $("dock-mode").textContent = label;
+    const stripChanged = combatStrip(panel, members);
     if (active && shop) development.render();
     if (active && !$("selection-content").hidden) selectionPanel?.render();
     else if (selectionPanel) selectionPanel.renderProduction(state, null);
@@ -626,7 +697,7 @@
     panel.dataset.mobileView = showingProduction ? "production" : "selection";
     $("dock-production").setAttribute("aria-pressed", String(showingProduction));
     $("dock-selection").setAttribute("aria-pressed", String(!shop && !showingProduction));
-    if (changed) measureMapArea();
+    if (changed || stripChanged) measureMapArea();
   }
   function selectedUnits() {
     const ids = new Set(selected || []);
@@ -654,6 +725,8 @@
     box.style.height = Math.abs(d.y - d.startY) + "px";
   }
   function cancelMapGesture() {
+    touchOrders.cancel();
+    for (const p of mapPointers.values()) restorePlot(p);
     cancelSelection();
     const ids = [...mapPointers.keys()];
     mapPointers.clear();
@@ -663,6 +736,7 @@
   }
   function clearSelection() {
     cancelMapGesture();
+    combatDetails = false;
     selected = [];
     selectedBuilding = rallyBuilding = null;
     development.setBuilding();
@@ -835,6 +909,7 @@
     return success;
   }
   function selectHits(hits, add, toggle = false) {
+    touchOrders.cancel();
     if(hits.length)returnDeck();
     const before = add ? selectedUnits().map((u) => u.id) : [];
     selected =
@@ -848,6 +923,7 @@
         : null;
     rallyBuilding = null;
     selectionVisible = true;
+    combatDetails = selected.length === 1;
     orderMode = false;
     if (mode === "tactical" && dockTab === "shop" && E.construction.enabled(state)) development.setBuilding(selectedBuilding);
     else if (mode === "tactical" && selected.length) dockTab = "selection";
@@ -993,6 +1069,7 @@
     if (which === "settings") {
       updateVolumeControl();
       $("motion").checked = settings.reduced;
+      updateTouchSettings();
     }
   }
   function updateHelp(operation) {
@@ -1202,8 +1279,14 @@
                 : "Взломать терминал"
               : "Нужен модуль взлома"
             : "Запустить узел";
-      $("interact-progress").style.width = act.progress * 100 + "%";
-      const label = $("interact-label").textContent + (act.allowed ? " · удерживайте E или кнопку" : "");
+      const progress = act.progress * 100 + "%", key = coarse.matches ? SignalTouch.actionName(act.type) : "E";
+      if ($("interact-key").textContent !== key) $("interact-key").textContent = key;
+      if ($("interact-progress").style.width !== progress) {
+        $("interact-progress").style.width = progress;
+        $("interact").style.setProperty("--cooldown", progress);
+      }
+      const label = $("interact-label").textContent +
+        (act.allowed ? coarse.matches ? " · удерживайте кнопку" : " · удерживайте E или кнопку" : "");
       $("interact").title = label;
       $("interact").setAttribute("aria-label", label);
       if ($("interact").dataset.type !== act.type) {
@@ -1673,7 +1756,14 @@
   }
   $("dock-shop").onclick = () => openShop(true);
   $("command-dock").addEventListener("pointerdown", () => { keyboardShop = false; });
-  $("dock-selection").onclick = () => { dockTab = "selection"; mobileDockView = "selection"; refreshDock(selectedUnits()); };
+  $("dock-selection").onclick = () => {
+    if ($("command-dock").hasAttribute("data-strip")) {
+      combatDetails = !combatDetails;
+      touchOrders.cancel();
+    }
+    dockTab = mobileDockView = "selection";
+    refreshDock();
+  };
   $("dock-production").onclick = () => { dockTab = "selection"; mobileDockView = "production"; refreshDock(selectedUnits()); };
 
 
@@ -1689,6 +1779,10 @@
     keyboardShop = false;
     mobileDockView = dockTab = "selection";
     selectHits(ids, false);
+    if (combatDetails && mode === "playing" && coarse.matches) {
+      combatDetails = false;
+      refreshDock();
+    }
     measureMapArea();
     renderDirty = true;
     return true;
@@ -1767,22 +1861,25 @@
       (settings.minimapFold ? "Показать мини-карту" : "Свернуть мини-карту") +
       " <kbd>M</kbd>";
   }
-  function layoutMiniMap() {
-    if (!["playing", "tactical"].includes(mode)) {
-      miniRect = null;
-      return;
-    }
+  function layoutMiniMap(headerBottom) {
     const el = $("minimap-panel"),
-      world = E.map(state),
+      flank = mode === "playing" && coarse.matches && innerWidth > innerHeight &&
+        (innerHeight <= 500 || innerWidth < 760);
+    if (el.hasAttribute("data-flank") !== flank) el.toggleAttribute("data-flank", flank);
+    const top = flank ? Math.ceil(headerBottom + 7) + "px" : "";
+    if (el.style.top !== top) el.style.top = top;
+    const world = E.map(state),
       bounds = el.getBoundingClientRect(),
       dock = $("command-dock"), panel = dock.getBoundingClientRect(),
-      alongside = !placement && !dock.hidden && panel.left >= bounds.right,
+      alongside = !flank && dock.dataset.strip !== "compact" && !placement && !dock.hidden && panel.left >= bounds.right,
       width = bounds.width,
+      tight = dock.dataset.strip === "compact" && panel.width < 285,
       drawer = $("dialog").open,
       folded =
         !!settings.minimapFold ||
         !$("return-deck").hidden ||
         (mode === "tactical" && view.tactical.overview);
+    if (dock.hasAttribute("data-tight-strip") !== tight) dock.toggleAttribute("data-tight-strip", tight);
     if (el.dataset.dockAligned !== String(alongside)) el.dataset.dockAligned = String(alongside);
     const placementBox = placement && $("placement-panel").getBoundingClientRect();
     const bottom = placementBox && placementBox.left < bounds.right + 4
@@ -1795,9 +1892,11 @@
     // Keep the overview readable and its hit targets fixed while switching
     // between command rows or between the catalogue and a group of soldiers.
     const sideHeight = mode === "tactical" && innerHeight > 500 ? 226 : panel.height;
-    const wanted = (alongside
-      ? Math.max(40, sideHeight - $("map-tools").getBoundingClientRect().height - 2)
-      : Math.round(((width - 2) * world.H) / world.W)) + "px";
+    const natural = Math.round(((width - 2) * world.H) / world.W);
+    const wanted = (flank
+      ? Math.max(44, Math.min(natural, innerHeight - bounds.top - 188))
+      : alongside ? Math.max(40, sideHeight - $("map-tools").getBoundingClientRect().height - 2)
+      : natural) + "px";
     el.dataset.folded = String(folded);
     if (miniCanvas.style.height !== wanted) {
       miniCanvas.style.height = wanted;
@@ -2016,6 +2115,12 @@
   $("new-game").onclick = $("start").onclick;
   $("start-east").onclick=()=>begin(false,"frontier-10");
   $("tactical").onclick = toggleTactical;
+  for (const id of ["tactical", "select-army", "army-shortcut", "order-cancel", "dock-selection",
+    "dock-shop", "dock-production", "menu-button", "field-journal"])
+    SignalTouch.secondaryTap($(id), () => mode === "playing");
+  SignalTouch.secondaryTap($("control-groups"), () => mode === "playing", "[data-control-group]");
+  SignalTouch.secondaryTap($("selection-content"), () => mode === "playing",
+    "[data-member], [data-squad-type], [data-roster-page], [data-roster-view], [data-producer-page]");
   $("collapse-deck").onclick = (event) => collapseDeck(event.detail === 0);
   $("return-deck").onclick = (event) => returnDeck(event.detail === 0);
   $("pause-journal").onclick = () => { if (state.arc) openDialog("tasks"); };
@@ -2023,12 +2128,34 @@
     if(state.arc && !placement && ["playing","tactical"].includes(mode))
       openDialog("tasks",$("field-journal"));
   };
-  $("order-move").onclick = () => {
+  function toggleOrder() {
     cancelMapGesture();
     orderMode = !orderMode;
     rallyBuilding = null;
     refreshSelection();
-  };
+  }
+  const touchOrders = SignalTouch.orderPad({
+    button: $("order-move"), marker: $("touch-order"),
+    canStart: (button) => !placement && !storageConflict && (!button || !mapPointers.size) &&
+      (mode === "tactical" || mode === "playing"),
+    top: () => mapArea?.y || 0,
+    onMap(x, y) {
+      const hit = document.elementFromPoint(x, y);
+      return hit === canvas || (mode === "playing" && !!hit?.closest(".stick"));
+    },
+    read(e) {
+      const members = selectedUnits(), target = orderTargetAt(e);
+      const point = target || view.world(e.clientX, e.clientY), map = E.map(state),
+        valid = point.x >= 24 && point.y >= 24 && point.x <= map.W - 24 && point.y <= map.H - 24,
+        at = target ? view.screen(target.x, target.y) : { x: e.clientX, y: e.clientY };
+      const label = !valid ? ["blocked", "За картой"]
+        : rallyBuilding || selectedBuilding ? ["move", "Точка сбора"]
+        : orderLabel(target, members) || (target ? ["move", "Приказ"] : ["move", "Идти"]);
+      return { x: at.x, y: at.y, text: label[1], kind: label[0], valid, point, target };
+    },
+    commit: ({point, target}) => issueOrder(point, target),
+    toggle: toggleOrder,
+  });
   $("order-cancel").onclick = () => {
     cancelMapGesture();
     if (orderMode || rallyBuilding) {
@@ -2116,6 +2243,37 @@
     document.body.classList.toggle("reduced-motion", settings.reduced);
     persist();
   };
+  function updateTouchSettings() {
+    $("touch-left").checked = settings.leftHand;
+    $("touch-assist").checked = settings.assist;
+    $("hud").toggleAttribute("data-left-hand", settings.leftHand && coarse.matches);
+    $("touch-controls").style.setProperty("--stick-range", settings.travel + "px");
+    for (const button of $("touch-options").querySelectorAll("[data-travel]"))
+      button.setAttribute("aria-pressed", String(Number(button.dataset.travel) === settings.travel));
+  }
+  for (const [id, key] of [["touch-assist", "assist"], ["touch-left", "leftHand"]])
+    $(id).onchange = e => {
+      settings[key] = e.target.checked;
+      updateTouchSettings();
+      persist();
+    };
+  $("touch-options").addEventListener("click", e => {
+    const button = e.target.closest("button[data-travel]");
+    if (!button) return;
+    settings.travel = Number(button.dataset.travel);
+    updateTouchSettings();
+    persist();
+  });
+  updateTouchSettings();
+  coarse.addEventListener("change", () => {
+    resetInput();
+    updateTouchSettings();
+    if (mode === "playing" || mode === "tactical") {
+      updateUI();
+      measureMapArea();
+      renderDirty = true;
+    }
+  });
   for (const action of ["dash", "reload"]) {
     const button = $(action);
     let lastTouch = -Infinity;
@@ -2249,6 +2407,11 @@
     if (mode === "tactical") dockTab = "shop";
     development.select(u.id);
   }
+  function restorePlot(p) {
+    if (p.plot && placement === p.plot.site && placement.turn === p.plot.turn)
+      previewPlacement(p.plot.anchor, p.plot.result);
+    p.plot = null;
+  }
   function edgeAt(e) {
     const margin = e.pointerType === "touch" ? 30 : 24;
     return {
@@ -2263,6 +2426,11 @@
     )
       buildingPress.moved = true;
     const p = mapPointers.get(e.pointerId);
+    if (p?.kind === "order" && e.pointerType === "touch") {
+      touchOrders.move(e);
+      e.preventDefault();
+      return;
+    }
     if (mode === "tactical" && p) {
       const dx = e.clientX - p.x,
         dy = e.clientY - p.y;
@@ -2271,21 +2439,12 @@
       if (Math.hypot(p.x - p.startX, p.y - p.startY) > 9) p.moved = true;
       if (mapPointers.size > 1) {
         renderDirty = true;
-        const [a, b] = [...mapPointers.values()],
-          d = Math.hypot(a.x - b.x, a.y - b.y),
-          mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-        if (pinch) {
-          view.zoomAt(d / Math.max(1, pinch.d), mid.x, mid.y);
-          view.pan(
-            (pinch.x - mid.x) / view.camera.scale,
-            (pinch.y - mid.y) / (view.camera.scale * 0.73),
-          );
-        }
-        pinch = { d, ...mid };
+        const [a, b] = mapPointers.values();
+        if (pinch) view.pinchAt(pinch, a, b);
         edge = null;
-      } else if (p.kind === "placement")
-        previewPlacement(view.world(e.clientX, e.clientY));
-      else if (p.kind === "select") paintSelection();
+      } else if (p.kind === "placement") {
+        if (!p.plot || p.moved) previewPlacement(view.world(e.clientX, e.clientY));
+      } else if (p.kind === "select") paintSelection();
       else if (p.kind === "pan" && p.moved) {
         renderDirty = true;
         view.pan(-dx / view.camera.scale, -dy / (view.camera.scale * 0.73));
@@ -2326,6 +2485,13 @@
     if (!mapPointers.size) edge = null;
   });
   fieldEvent("pointerdown", (e) => {
+    // A second touch on the map cancels a held order button. Never turn
+    // that contact into a new selection or commit to the old selection.
+    if (e.pointerType === "touch" && touchOrders.fromButton) {
+      touchOrders.cancel();
+      e.preventDefault();
+      return;
+    }
     if ((mode === "tactical" || (mode === "playing" && (orderMode || rallyBuilding) && e.button === 0)) && [0, 1, 2].includes(e.button)) {
       if (placement && e.button === 2) {
         cancelPlacement();
@@ -2365,21 +2531,23 @@
       mapPointers.set(e.pointerId, p);
       edge = kind === "edge" ? boundary : null;
       if (mapPointers.size > 1) {
+        touchOrders.cancel();
         cancelSelection(false);
         for (const v of mapPointers.values()) {
+          restorePlot(v);
           v.kind = "pan";
           v.moved = true;
         }
-        const [a, b] = [...mapPointers.values()];
-        pinch = {
-          d: Math.hypot(a.x - b.x, a.y - b.y),
-          x: (a.x + b.x) / 2,
-          y: (a.y + b.y) / 2,
-        };
+        const [a, b] = mapPointers.values();
+        pinch = view.beginPinch(a, b);
         edge = null;
-      } else if (kind === "placement")
-        previewPlacement(view.world(e.clientX, e.clientY));
-      else if (kind === "select") orderDrag = p;
+      } else if (kind === "placement") {
+        // A second finger can arrive after the first has already moved.
+        // Never displace the proposed plot on pinch or system cancellation.
+        if (touch) p.plot = { site: placement, anchor: placement.anchor, turn: placement.turn, result: placement.result };
+        else previewPlacement(view.world(e.clientX, e.clientY));
+      } else if (kind === "select") orderDrag = p;
+      else if (kind === "order" && touch) touchOrders.start(e, false);
       canvas.setPointerCapture(e.pointerId);
       e.preventDefault();
       return;
@@ -2430,11 +2598,13 @@
       if (p) {
         mapPointers.delete(e.pointerId);
         if (orderDrag === p) cancelSelection(false);
-        pinch = null;
+        if (p.plot && (type !== "pointerup" || !onField(e))) restorePlot(p);
+        pinch = mapPointers.size > 1 ? view.beginPinch(...mapPointers.values()) : null;
         edge = null;
         if (canvas.hasPointerCapture(e.pointerId))
           canvas.releasePointerCapture(e.pointerId);
-        if (type === "pointerup" && (mode === "tactical" || (mode === "playing" && p.kind === "order")) && onField(e)) {
+        if (p.kind === "order" && e.pointerType === "touch") touchOrders.finish(e);
+        else if (type === "pointerup" && (mode === "tactical" || (mode === "playing" && p.kind === "order")) && onField(e)) {
           if (p.kind === "placement") {
             previewPlacement(view.world(e.clientX, e.clientY));
             if (e.pointerType !== "touch" && !p.moved)
@@ -2485,31 +2655,17 @@
     const pointer = stick.id;
     stick.id = null;
     stick.x = stick.y = 0;
-    stick.active = false;
-    el.classList.remove("active", "engaged");
+    stick.active = stick.firing = stick.pending = false;
+    stick.lock = stick.building = null;
+    if (stick === aimStick) $("aim-guide").hidden = true;
+    el.classList.remove("active", "engaged", "firing");
     for (const key of ["--base-x", "--base-y", "--stick-x", "--stick-y"])
       el.style.removeProperty(key);
     if (pointer !== null && el.hasPointerCapture(pointer))
       el.releasePointerCapture(pointer);
   }
-  function quickFire() {
-    const h = E.hero(state);
-    const target = state.units
-      .filter(
-        (u) =>
-          u.team &&
-          u.hp > 0 &&
-          E.dist(h, u) < E.C.hero.range &&
-          !(u.kind === "citadel" && E.shielded(state)) &&
-          E.clear(h, u) &&
-          E.visible(state, 0, u),
-      )
-      .sort((a, b) => E.dist(h, a) - E.dist(h, b) || a.id - b.id)[0];
-    aim = target
-      ? { x: target.x, y: target.y }
-      : { x: h.x + Math.cos(h.angle) * 600, y: h.y + Math.sin(h.angle) * 600 };
-    mousePoint = null;
-    input.tapFire = true;
+  function aimByTouch(stick, tap) {
+    return SignalTouch.bearing(E, state, view, stick, settings.assist, tap);
   }
   for (const [id, stick, isAim] of [
     ["move-stick", moveStick, false],
@@ -2520,23 +2676,17 @@
       el.style.setProperty("--stick-x", stick.visualX + "px");
       el.style.setProperty("--stick-y", stick.visualY + "px");
       el.classList.toggle("active", stick.active);
+      if (isAim) el.classList.toggle("firing", stick.firing);
     }
     function move(e) {
       if (e.pointerId !== stick.id) return;
-      const dx = e.clientX - stick.cx,
-        dy = e.clientY - stick.cy,
-        len = Math.hypot(dx, dy);
-      // The origin belongs to this touch, even after crossing the screen centre.
-      // Only the knob and input vector move; the base stays at pointerdown.
-      const dead = 5,
-        strength = E.clamp((len - dead) / (stick.radius - dead), 0, 1);
-      stick.x = len ? (dx / len) * strength : 0;
-      stick.y = len ? (dy / len) * strength : 0;
-      stick.active = strength > 0;
-      stick.used ||= stick.active;
-      const visual = Math.min(stick.radius, len);
-      stick.visualX = len ? (dx / len) * visual : 0;
-      stick.visualY = len ? (dy / len) * visual : 0;
+      // The base belongs to the first contact, even across the centre line.
+      const firing = stick.firing;
+      SignalTouch.deflect(stick, e.clientX, e.clientY, isAim);
+      if (isAim) {
+        if (!stick.active) stick.lock = null;
+        if (stick.firing !== firing) stick.pending = stick.firing;
+      }
       paint();
       e.preventDefault();
     }
@@ -2546,13 +2696,19 @@
         combatFocus = null;
         miniControls();
       }
-      const r = el.getBoundingClientRect();
+      const r = el.getBoundingClientRect(), knob = el.querySelector("span").getBoundingClientRect();
+      // An ally moving behind the visible knob must not intercept quick fire.
+      const onKnob = Math.hypot(e.clientX - knob.x - knob.width / 2,
+        e.clientY - knob.y - knob.height / 2) <= knob.width / 2;
       Object.assign(stick, {
         id: e.pointerId,
         cx: e.clientX,
         cy: e.clientY,
-        radius: Math.min(42, r.width * 0.29),
-        building: resourceAt(e) || troopAt(e) || buildingAt(e),
+        radius: settings.travel,
+        building: onKnob ? null : resourceAt(e) || troopAt(e) || buildingAt(e),
+        firing: false,
+        pending: false,
+        lock: null,
         started: performance.now(),
         used: false,
         visualX: 0,
@@ -2582,9 +2738,16 @@
           tap && stick.building && (resourceAt(e) || troopAt(e) || buildingAt(e))?.id === stick.building.id
             ? stick.building
             : null;
+        if (type === "pointerup" && isAim && mode === "playing" && !building &&
+            (tap || stick.pending)) {
+          // A fast flick may begin and end between two simulation steps.
+          // Preserve its bearing exactly once, never on a cancelled contact.
+          aim = aimByTouch(stick.pending ? stick : null, tap ? e : null);
+          mousePoint = null;
+          input.tapFire = true;
+        }
         clearStick(stick, el);
         if (building) selectEntity(building, e);
-        else if (tap && isAim) quickFire();
         e.preventDefault();
       });
   }
@@ -2774,7 +2937,9 @@
   addEventListener("resize", () => {
     delete view.tactical.anchorY;
     view.resize();
+    const ordering = orderMode || rallyBuilding;
     resetInput();
+    if (ordering) refreshSelection();
     measureMapArea();
     const framed = view.tactical.frameIds;
     if (framed && mode === "tactical" && !view.tactical.overview && !placement &&
@@ -2843,18 +3008,16 @@
       if (mousePoint && !aimStick.active)
         aim = view.aim(mousePoint.x, mousePoint.y, E.hero(state));
       while (acc >= E.DT && state.status === "playing") {
-        const h = E.hero(state),
-          mx =
+        const mx =
             (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) -
             (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0),
           my =
             (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) -
             (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0);
-        if (aimStick.active)
-          aim = {
-            x: h.x + aimStick.x * 600,
-            y: h.y + (aimStick.y * 600) / 0.73,
-          };
+        if (aimStick.active) {
+          aim = aimByTouch(aimStick);
+          aimStick.pending = false;
+        }
         const strength = Math.hypot(moveStick.x, moveStick.y),
           projected = Math.hypot(moveStick.x, moveStick.y / 0.73) || 1;
         view.captureStep?.(state);
@@ -2862,7 +3025,7 @@
           x: mx + (moveStick.x / projected) * strength,
           y: my + (moveStick.y / 0.73 / projected) * strength,
           aim,
-          fire: input.fire || aimStick.active || input.tapFire,
+          fire: input.fire || aimStick.firing || input.tapFire,
           dash: input.dash,
           reload: input.reload,
           interact: input.interact || keys.has("KeyE"),
@@ -2907,6 +3070,8 @@
         lastSaved = now;
       }
     }
+    // Sample an order at most once per frame, including while its target moves.
+    if (touchOrders.active) touchOrders.paint(mode === "playing");
     // At most one hover hit test per frame, even with a high-polling mouse.
     // Moving the mouse over a stationary battlefield never forces a redraw.
     if (hoverPoint && view.cameraSettled && !renderDirty) {
@@ -2965,6 +3130,8 @@
       },
       Math.min(0.1, (now - lastDraw) / 1000),
     );
+    if (aimStick.id !== null) SignalTouch.paintSight($("aim-guide"), E, state, view,
+      aimStick, mode === "playing" && !combatFocus);
     if (!$("minimap-panel").hidden && miniRect)
       minimap.draw(
         scene,

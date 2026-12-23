@@ -26,7 +26,9 @@ async function boot(page, s, renderer, groups = {}) {
     }
   }, { s, groups });
   await page.goto("/games/signal-frontier/?renderer=" + renderer);
-  await page.locator("#continue").click(); await page.clock.runFor(200);
+  await page.locator("#continue").click();
+  await page.locator("#hud").waitFor();
+  await page.clock.runFor(200);
   await page.waitForFunction((renderer) => SignalGame.renderer().active === renderer, renderer);
 }
 const snap = (page) => page.evaluate(() => SignalGame.snapshot());
@@ -78,7 +80,10 @@ for (const [width, height, mobile, renderer, engine] of [
     await page.keyboard.press("7");
     await page.locator('[data-purchase="staff-condenser"]').click();
     expect(E.development.mineWorkers(await snap(page), s.campaign.mines.find((m) => m.id === "M01"))).toHaveLength(2);
-    await page.reload(); await page.locator("#continue").click(); await page.clock.runFor(200);
+    await page.reload(); await page.locator("#continue").click();
+    // The local save is applied after console.css loads, independently of the simulation clock.
+    await page.locator("#hud").waitFor();
+    await page.clock.runFor(200);
     expect((await snap(page)).economy.matter).toBe(returned.economy.matter);
     // Stress the typography without granting resources or changing the operation.
     const beforeLayout = await snap(page);
