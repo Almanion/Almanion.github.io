@@ -4,7 +4,10 @@ const os = require('os');
 const path = require('path');
 const { parseEntries, build, cleanText } = require('../performance/build-search-index');
 
-const { plainText, formulaKey, formulaRows, writtenFormulas, formulaQuery, formulaScore } = require('../search-text');
+const {
+    plainText, formulaKey, formulaRows, writtenFormulas, formulaQuery, formulaScore,
+    wordQuery, matchedWords, bestBlock
+} = require('../search-text');
 
 for (const [formula, expected] of [
     ['', ''],
@@ -73,6 +76,37 @@ assert.strictEqual(parsed[0].id, 'law');
 assert.strictEqual(parsed[0].title, 'Закон Ньютона');
 assert.match(parsed[0].text, /мера взаимодействия/);
 assert.doesNotMatch(parsed[0].text, /Не индексировать|duplicate formula/);
+
+// Block offsets refer to decoded source, not HTML bytes or flattened TeX.
+const [topic] = parseEntries(
+    '<article class="topic" id="gas"><h3>Газ &amp; температура</h3>' +
+    '<div class="theorem-box">Закон <div class="proof-box">Внутри \\(T_0\\).</div> Верно.</div>' +
+    '<button><div class="formula-box">Не включать</div></button><div class="remark-box"></div>' +
+    '<div class="definition-box">Диффузия&nbsp;—<br> перенос частиц.</div></article>',
+    { path: 'physics.html', label: 'Физика' }
+);
+const parts = topic.blocks.map(([start, end, kind]) => [kind, topic.text.slice(start, end)]);
+assert.deepStrictEqual(parts, [
+    ['proof', 'Внутри \\(T_0\\).'],
+    ['statement', 'Закон Внутри \\(T_0\\). Верно.'],
+    ['definition', 'Диффузия — перенос частиц.']
+]);
+
+const request = wordQuery(['определение', 'диффузии']);
+assert.deepStrictEqual(matchedWords('диффузия — явление', request), ['диффузия']);
+assert.strictEqual(matchedWords('электромагнитные линзы и ломаные', wordQuery(['ома'])), null);
+assert.deepStrictEqual(matchedWords('закон ома', wordQuery(['формула', 'закона', 'ома'])), ['закон', 'ома']);
+assert.deepStrictEqual(matchedWords('закон дальтона', wordQuery(['дальтон'])), ['дальтона']);
+assert.strictEqual(matchedWords('тепловая машина', wordQuery(['формула'])), null);
+assert.strictEqual(matchedWords('газа', wordQuery(['газ', 'масса'])), null);
+assert.strictEqual(bestBlock([
+    { kind: 'remark', normalizedText: 'пример диффузии' },
+    { kind: 'definition', normalizedText: 'диффузия - перенос частиц' }
+], request).block.kind, 'definition');
+assert.strictEqual(bestBlock([
+    { kind: 'formula', normalizedText: 'формула тонкой линзы' },
+    { kind: 'derivation', normalizedText: 'вывод формулы кпд двигателя η = a/q' }
+], wordQuery(['формула', 'кпд'])).block.kind, 'derivation');
 
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'almanion-search-'));
 try {

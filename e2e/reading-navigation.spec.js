@@ -13,6 +13,33 @@ test.beforeEach(async ({ page }) => {
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
 });
 
+for (const origin of ['home', 'section']) {
+    test('search ranks the requested passage and opens the same block from ' + origin, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(origin === 'home' ? '/' : physicsUrl(gasLaws));
+        await page.locator(origin === 'home' ? '#homeSearchOpen' : '#expBottomNav [aria-label="Поиск"]').click();
+        const input = page.locator('#searchInput');
+        const first = page.locator('a.search-result-item').first();
+        await input.fill('дифузия');
+        await page.getByRole('button', { name: /Искать «диффузия»/i }).click();
+        await expect(first).toContainText('Диффузия — явление');
+        await input.fill('закон Ома');
+        if (origin === 'home') await expect(first).toContainText('Электрическая цепь. Закон Ома');
+        else await expect(page.locator('.site-search-count')).toHaveText('Ничего не найдено');
+        const formula = origin === 'home';
+        const query = formula ? 'формула КПД' : 'определение диффузии';
+        const block = formula ? 'thermo-engine-efficiency' : 'diffuziya-definition';
+        await input.fill(query);
+        await expect(first).toContainText(formula ? 'Вывод формулы КПД' : 'Диффузия — явление');
+        await first.click();
+        await expect.poll(() => page.evaluate(() => {
+            const hit = CSS.highlights.get('note-search-match')?.values().next().value;
+            return hit?.startContainer.parentElement.closest('[data-note-block]')?.dataset.noteBlock;
+        })).toBe(block);
+        expect(new URL(page.url()).searchParams.get('find')).toBe(query);
+    });
+}
+
 for (const width of [390, 820, 1440]) {
     test('a direct topic link clears the sticky controls at ' + width + 'px', async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
@@ -51,6 +78,24 @@ for (const origin of ['subject', 'home']) {
         })).toBe(true);
     });
 }
+
+test('a late fragment scroll cannot override a search hit or fight a reader gesture', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(physics + '?find=' + encodeURIComponent('формула КПД') + '#teplovye-mashiny-kpd');
+    const hit = current(page).locator('[data-note-block="thermo-engine-efficiency"]');
+    await expect(hit).toBeInViewport();
+    const jump = () => current(page).evaluate(el => new Promise(resolve => {
+        el.scrollIntoView({ block: 'start', behavior: 'instant' });
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    }));
+    await jump();
+    await expect(hit).toBeInViewport();
+    await page.mouse.wheel(0, -50);
+    await page.waitForFunction(() => !CSS.highlights.has('note-search-match'));
+    await jump();
+    await expect(hit).not.toBeInViewport();
+    await expect(current(page).locator('.topic-title')).toBeInViewport();
+});
 
 test('a shared formula link opens the equation even when its block type is filtered out', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('note-block-filter:/physics-10.html', '["definition"]'));

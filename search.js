@@ -4,6 +4,7 @@
     'use strict';
 
     const { plainText, mathParts, formulaKey, formulaRows, writtenFormulas, formulaQuery, formulaScore, loadMath } = window.AlmanionSearchText;
+    const { blockKind, blockSelector, wordQuery, matchedWords, bestBlock } = window.AlmanionSearchText;
     const FALLBACK_INDEX_VERSION = '2026-10-02';
     const CACHE_KEY = 'almanion_search_prebuilt_v5';
     const PAGES = [
@@ -38,6 +39,7 @@
     };
     let localCache = new WeakMap();
     const formulaCache = new WeakMap();
+    const blockCache = new WeakMap();
     let restoredEntry = false;
     const home = document.body.classList.contains('home-page');
     const currentPath = pagePath(location.href);
@@ -78,7 +80,20 @@
             block.before(' ');
             block.after(' ');
         });
-        return clone.textContent.replace(/\s+/g, ' ').trim();
+        const compact = el => el.textContent.replace(/\s+/g, ' ').trim();
+        const source = compact(clone);
+        const blocks = [];
+        let start = 0;
+        for (const element of clone.querySelectorAll(blockSelector)) {
+            const text = compact(element);
+            if (!text) continue;
+            // Advance past the start only: a proof can be nested in a theorem.
+            const position = source.indexOf(text, start);
+            if (position < 0) continue;
+            blocks.push([position, position + text.length, blockKind(element.classList)]);
+            start = position + 1;
+        }
+        return { source, blocks };
     }
 
     function entriesFromDocument(doc, page) {
@@ -91,14 +106,14 @@
                 ? node.querySelector('.accent-word')
                 : node.querySelector('.topic-title, .part-title, h1, h2, h3');
             const title = plainText(heading?.textContent) || `Раздел ${order + 1}`;
-            const source = textFromNode(node);
+            const { source, blocks } = textFromNode(node);
             const text = plainText(source);
             return {
                 page: page.path,
                 subject: page.label,
                 id: node.id,
                 title,
-                text, source,
+                text, source, blocks,
                 normalizedTitle: normalize(title),
                 normalizedText: normalize(text)
             };
@@ -133,6 +148,7 @@
             page: pagePath(entry?.page),
             subject: String(entry?.subject || ''),
             source,
+            blocks: Array.isArray(entry?.blocks) ? entry.blocks : [],
             id: String(entry?.id || ''),
             title,
             text,
@@ -290,15 +306,23 @@
         return normalize(plainText(query)).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     }
 
-    const abbreviations = new Map([
-        ['мкт', /молекулярно[- ]кинетическ\p{L}* теори/u],
-        ['кпд', /коэффициент полезного действия/u],
-        ['эдс', /электродвижущ\p{L}* сил/u],
-        ['овр', /окислительно[- ]восстановительн\p{L}* реакци/u]
-    ]);
+    function blocksFor(entry) {
+        if (blockCache.has(entry)) return blockCache.get(entry);
+        const blocks = [];
+        for (const range of entry.blocks || []) {
+            if (!Array.isArray(range)) continue;
+            const [start, end, kind] = range;
+            if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start || end > entry.source.length) continue;
+            const source = entry.source.slice(start, end);
+            const text = plainText(source);
+            blocks.push({ kind, source, text, normalizedText: normalize(text) });
+        }
+        blockCache.set(entry, blocks);
+        return blocks;
+    }
 
     function oneEdit(a, b) {
-        if (Math.abs(a.length - b.length) > 1) return false;
+        if (a === b || Math.abs(a.length - b.length) > 1) return false;
         let i = 0;
         while (i < a.length && a[i] === b[i]) i++;
         if (a.length !== b.length) {
@@ -313,30 +337,42 @@
         if (tokens.length > 8) return '';
         for (const entry of entries) {
             const words = entry.title.match(/[\p{L}]+/gu) || [];
+            // Many terms (e.g. «Диффузия») are defined only in the body.
+            for (const block of blocksFor(entry)) {
+                if (block.kind !== 'definition') continue;
+                const headword = block.text.slice(0, 60).split(/[—–:]/, 1)[0];
+                words.push(...(headword.match(/[а-яё]+/giu) || []));
+            }
             for (let i = 0; i < tokens.length; i++) {
                 if (tokens[i].length < 4 || entry.normalizedTitle.includes(tokens[i])) continue;
                 const word = words.find(word => oneEdit(tokens[i], normalize(word)));
                 if (!word) continue;
                 const corrected = tokens.slice(); corrected[i] = word;
-                if (scoreEntry(entry, corrected.map(normalize)) >= 0) return corrected.join(' ');
+                if (matchedWords(entry.normalizedText, wordQuery(corrected.map(normalize)))) return corrected.join(' ');
             }
         }
         return '';
     }
 
-    function scoreEntry(entry, tokens) {
-        if (!tokens.every(token => entry.normalizedText.includes(token) || abbreviations.get(token)?.test(entry.normalizedText))) return -1;
+    function rankText(entry, query) {
+        const words = matchedWords(entry.normalizedText, query);
+        if (!words) return null;
         let score = currentPath === entry.page ? 4 : 0;
-        tokens.forEach(token => {
-            if (abbreviations.get(token)?.test(entry.normalizedTitle)) score += 85 + (entry.normalizedTitle.includes('основные положения') ? 25 : 0);
-            if (entry.normalizedTitle === token) score += 120;
-            else if (entry.normalizedTitle.startsWith(token)) score += 72;
-            else if (entry.normalizedTitle.includes(token)) score += 44;
+        const title = entry.normalizedTitle.replace(/^\d+(?:\.\d+)*\.?\s+/, '');
+        if (title.split(/[.:]\s+/).includes(query.phrase)) score += 40;
+        for (const { word: token, abbreviation, forms, exact } of query.terms) {
+            if (abbreviation?.test(title)) score += 85 + (title.includes('основные положения') ? 25 : 0);
+            if (title === token) score += 120;
+            else if (title.startsWith(token)) score += 72;
+            else if (exact ? exact.test(title) : title.includes(token)) score += 44;
+            else if (forms?.test(title)) score += 36;
             else score += 4;
             const first = entry.normalizedText.indexOf(token);
             if (first >= 0) score += Math.max(0, 12 - first / 250);
-        });
-        return score;
+        }
+        const hit = bestBlock(blocksFor(entry), query);
+        if (!hit) return { entry: { ...entry, matchedWords: words }, score };
+        return { entry: { ...entry, ...hit.block, matchedWords: hit.words }, score: score + hit.score };
     }
 
     function addTex(candidates, tex, display, location) {
@@ -414,6 +450,7 @@
     }
 
     function snippetFor(entry, tokens, rich = false) {
+        if (entry.matchedWords) tokens = entry.matchedWords;
         if (entry.formula) {
             const formula = entry.formula;
             if (!rich) return plainText(formula.text);
@@ -570,11 +607,11 @@
             if (!localCache.has(root)) localCache.set(root, entriesFromDocument(root, { path: pagePath(location.pathname), label: document.querySelector('.page-header h1')?.textContent || document.title }));
             entries = localCache.get(root);
         }
-        const words = formula ? tokensFor(formula.words) : tokens;
+        const words = wordQuery(formula ? tokensFor(formula.words) : tokens);
         const ranked = entries
             .map(entry => {
-                if (!formula) return { entry, score: scoreEntry(entry, tokens) };
-                const context = words.length ? scoreEntry(entry, words) : 0;
+                if (!formula) return rankText(entry, words);
+                const context = words.terms.length ? rankText(entry, words)?.score ?? -1 : 0;
                 const match = context < 0 ? null : bestFormula(formulasInEntry(entry), formula);
                 return match ? { entry: { ...entry, formula: match.formula }, score: match.score + Math.min(context / 15, 5) } : null;
             })
@@ -652,7 +689,14 @@
 
     // Keep ranges in the original DOM so emphasis, formulas and buttons retain their behavior.
     function findPassage(root, query) {
-        const tokens = tokensFor(query).map(tokenPattern);
+        const request = wordQuery(tokensFor(query));
+        const blocks = Array.from(root.querySelectorAll(blockSelector), el => ({
+            el, kind: blockKind(el.classList), normalizedText: normalize(plainText(textFromNode(el).source))
+        }));
+        const hit = bestBlock(blocks, request);
+        if (hit) root = hit.block.el;
+        const words = hit?.words || matchedWords(normalize(plainText(textFromNode(root).source)), request);
+        const tokens = (words || tokensFor(query)).map(tokenPattern);
         if (!tokens.length) return null;
         const phrase = new RegExp(tokens.join('[\\s\\p{P}]+'), 'iu');
         const terms = tokens.map(token => new RegExp(token, 'iu'));
@@ -740,6 +784,14 @@
         }
         for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'popstate', 'almanion:topic-visible']) {
             window.addEventListener(event, clear, { capture: true, passive: true, signal: stop.signal });
+        }
+        // WebKit can apply #topic again *after* load without a resize. Correct
+        // only that fragment jump, and stop on the very first reader gesture.
+        if (incoming && match) {
+            const inset = parseFloat(getComputedStyle(root).scrollMarginTop) || 0;
+            window.addEventListener('scroll', () => {
+                if (Math.abs(root.getBoundingClientRect().top - inset) <= 2) schedule();
+            }, { passive: true, signal: stop.signal });
         }
         document.fonts?.ready.then(() => { if (!stop.signal.aborted) schedule(); });
         releaseHighlight = clear;

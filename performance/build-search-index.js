@@ -4,7 +4,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { plainText } = require('../search-text');
+const { plainText, blockKind } = require('../search-text');
 
 const VOID_ELEMENTS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 const IGNORED_ELEMENTS = new Set(['script', 'style', 'button', 'noscript', 'template']);
@@ -56,6 +56,9 @@ function parseEntries(html, page) {
     const tokens = String(html || '').match(/<!--[\s\S]*?-->|<![^>]*>|<\/?[^>]+>|[^<]+/g) || [];
 
     function finishFrame(frame) {
+        for (const { entry, start, kind } of frame.blocks || []) {
+            if (start < entry.text.length) entry.blocks.push([start, entry.text.length, kind]);
+        }
         (frame.headingEntries || []).forEach(entry => {
             if (!entry.title) entry.title = plainText(entry.heading.join(' '));
             entry.heading = [];
@@ -63,7 +66,7 @@ function parseEntries(html, page) {
         if (frame.entry) {
             const index = activeEntries.lastIndexOf(frame.entry);
             if (index >= 0) activeEntries.splice(index, 1);
-            const text = frame.entry.text.join(' ').replace(/\s+/g, ' ').trim();
+            const { text, blocks } = frame.entry;
             if (!frame.entry.title && frame.entry.accentWord) frame.entry.title = text;
             if (frame.entry.id && text && !frame.entry.hasAccentChildren) {
                 entries.push({
@@ -71,7 +74,9 @@ function parseEntries(html, page) {
                     subject: page.label,
                     id: frame.entry.id,
                     title: frame.entry.title || `Раздел ${entries.length + 1}`,
-                    text
+                    text,
+                    // Offsets into the original source, before converting TeX to plain text.
+                    ...(blocks.length ? { blocks } : {})
                 });
             }
         }
@@ -105,9 +110,13 @@ function parseEntries(html, page) {
             const accentWord = tag.classes.has('accent-word-card');
             if (!frame.ignored && tag.id && (tag.classes.has('topic') || tag.classes.has('content-section') || accentWord)) {
                 if (accentWord) activeEntries.forEach(entry => { entry.hasAccentChildren = true; });
-                frame.entry = { id: tag.id, title: '', text: [], heading: [], accentWord, hasAccentChildren: false };
+                frame.entry = { id: tag.id, title: '', text: '', blocks: [], heading: [], accentWord, hasAccentChildren: false };
                 activeEntries.push(frame.entry);
             }
+            const kind = !frame.ignored && blockKind(tag.classes);
+            if (kind) frame.blocks = activeEntries.map(entry => ({
+                entry, start: entry.text.length ? entry.text.length + 1 : 0, kind
+            }));
             const heading = !frame.ignored && (/^h[1-3]$/.test(tag.name)
                 || tag.classes.has('topic-title') || tag.classes.has('part-title'));
             if (heading) {
@@ -115,18 +124,15 @@ function parseEntries(html, page) {
                 frame.headingEntries.forEach(entry => { entry.heading = []; });
             }
 
-            if (tag.name === 'br') {
-                activeEntries.forEach(entry => entry.text.push(' '));
-                frame.headingEntries.forEach(entry => entry.heading.push(' '));
-            }
             if (tag.void) finishFrame(frame);
             else stack.push(frame);
             return;
         }
 
         if (!stack.length || stack[stack.length - 1].ignored) return;
-        const text = decodeEntities(token);
-        activeEntries.forEach(entry => entry.text.push(text));
+        const text = decodeEntities(token).replace(/\s+/g, ' ').trim();
+        if (!text) return;
+        activeEntries.forEach(entry => { entry.text += (entry.text ? ' ' : '') + text; });
         stack.forEach(frame => frame.headingEntries.forEach(entry => entry.heading.push(text)));
     });
     while (stack.length) finishFrame(stack.pop());

@@ -191,6 +191,92 @@
         return best;
     }
 
+    // Both the static index and the current document retain note boundaries.
+    // A type is a ranking hint, never a hard filter: a formula can be in a proof.
+    const kinds = new Map([
+        ['definition', 'definition'], ['formula', 'formula'], ['system', 'formula'],
+        ['derivation', 'derivation'], ['proof', 'proof'], ['experiment', 'experiment'],
+        ['theorem', 'statement'], ['statement', 'statement'], ['lemma', 'statement'],
+        ['example', 'example'], ['exercise', 'example'], ['properties', 'properties'],
+        ['corollary', 'corollary'], ['remark', 'remark'], ['reminder', 'remark']
+    ]);
+    const blockSelector = [...kinds.keys()].map(name => '.' + name + '-box').join(',');
+
+    function blockKind(classes) {
+        for (const name of classes) {
+            const kind = name.endsWith('-box') && kinds.get(name.slice(0, -4));
+            if (kind) return kind;
+        }
+    }
+
+    const requests = new Map([
+        ['формула', 'formula'], ['формулы', 'formula'], ['формулу', 'formula'],
+        ['определение', 'definition'], ['определения', 'definition'],
+        ['доказательство', 'proof'], ['вывод', 'derivation'], ['пример', 'example'],
+        ['опыт', 'experiment'], ['эксперимент', 'experiment']
+    ]);
+    const abbreviations = new Map([
+        ['мкт', /молекулярно[- ]кинетическ\p{L}* теори\p{L}*/u],
+        ['кпд', /коэффициент полезного действия/u],
+        ['эдс', /электродвижущ\p{L}* сил\p{L}*/u],
+        ['овр', /окислительно[- ]восстановительн\p{L}* реакци\p{L}*/u]
+    ]);
+
+    // Try the exact spelling first. Only substitute noun/adjective endings on
+    // whole Russian words, leaving short symbols, chemical names and TeX alone.
+    const endings = 'ыми|ими|ого|его|ому|ему|ами|ями|ая|яя|ое|ее|ые|ие|ую|юю|ый|ий|ой|ей|ом|ем|ым|им|ых|их|ам|ям|ах|ях|ов|ев|[аяуюыеиоьй]';
+    const ending = new RegExp('(?:' + endings + ')$');
+    function wordQuery(tokens) {
+        const kind = tokens.length > 1 && (requests.get(tokens[0]) || requests.get(tokens.at(-1)));
+        const words = !kind ? tokens : requests.has(tokens[0]) ? tokens.slice(1) : tokens.slice(0, -1);
+        const terms = words.map((word, i) => {
+            const russian = /^[а-я]{2,48}$/.test(word);
+            const stem = russian ? word.replace(ending, '') : '';
+            const exact = russian ? new RegExp('(?<![а-я])' + word + '(?![а-я])') : null;
+            const forms = stem.length >= 4 ? new RegExp('(?<![а-я])' + stem + '(?:' + endings + ')?(?![а-я])') : null;
+            const prefix = russian && i === words.length - 1 ? new RegExp('(?<![а-я])' + word + '[а-я]*') : null;
+            return { word, exact, forms, prefix, abbreviation: abbreviations.get(word) };
+        });
+        return { kind, terms, phrase: words.join(' ') };
+    }
+
+    function matchedWords(text, query) {
+        const words = [];
+        for (const { word, exact, forms, prefix, abbreviation } of query.terms) {
+            if (exact ? exact.test(text) : text.includes(word)) {
+                words.push(word);
+                continue;
+            }
+            const match = abbreviation?.exec(text) || forms?.exec(text) || prefix?.exec(text);
+            if (!match) return null;
+            words.push(...match[0].split(/[- ]/));
+        }
+        return words;
+    }
+
+    function bestBlock(blocks, query) {
+        let best;
+        for (const block of blocks) {
+            const text = block.normalizedText;
+            const words = matchedWords(text, query);
+            if (!words) continue;
+            const phrase = words.join(' ');
+            const at = text.indexOf(phrase);
+            const equation = /[=≈≡]/.test(text);
+            let score = at === 0 ? 35 : at >= 0 ? 20 : 5;
+            // An exact headword («работа — …») beats the start of a longer
+            // one («работа газа — …»). An incidental mention ranks last.
+            if (at === 0 && block.kind === 'definition' && /^\s*[-:]/.test(text.slice(phrase.length))) score += 35;
+            if (query.terms.length > 1 && text.includes(query.phrase)) score += 45;
+            if (at >= 0 && at < 30 && equation) score += 10;
+            if (block.kind === query.kind) score += 60;
+            if (query.kind === 'formula' && equation) score += 30;
+            if (query.kind === 'formula' && text.includes('формул')) score += 20;
+            if (!best || score > best.score) best = { block, words, score };
+        }
+        return best;
+    }
+
     const scriptUrl = root.document?.currentScript?.src || root.location?.href;
     let mathAssets;
     function loadMath() {
@@ -220,7 +306,10 @@
         return mathAssets;
     }
 
-    const searchText = { plainText, mathParts, formulaKey, formulaRows, writtenFormulas, formulaQuery, formulaScore, loadMath };
+    const searchText = {
+        plainText, mathParts, formulaKey, formulaRows, writtenFormulas, formulaQuery, formulaScore, loadMath,
+        blockKind, blockSelector, wordQuery, matchedWords, bestBlock
+    };
     if (typeof module === 'object' && module.exports) module.exports = searchText;
     else root.AlmanionSearchText = searchText;
 }(typeof window !== 'undefined' ? window : globalThis));
