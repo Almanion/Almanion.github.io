@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="styles/physics-forecast.css?v=20261224-editor">
     <link rel="stylesheet" href="styles/physics-forecast-feed.css?v=20261224-find">
     <link rel="stylesheet" href="styles/physics-forecast-desk.css?v=20261215-overview">
-    <link rel="stylesheet" href="styles/physics-forecast-market.css?v=20261224-status">
+    <link rel="stylesheet" href="styles/physics-forecast-market.css?v=20261224-reserve">
 </head>
 <body class="forecast-page" data-no-math>
     <script>window.AlmanionThemeBootstrap.applyBody();</script>
@@ -397,7 +397,7 @@
         </dialog>
         <dialog id="tradeSheet" aria-labelledby="ticketTitle"></dialog>
         <dialog id="tradeReview" aria-labelledby="reviewTitle">
-            <header><h2 id="reviewTitle" tabindex="-1">Проверка сделки</h2><span id="reviewSummary"></span></header>
+            <header><h2 id="reviewTitle" tabindex="-1">Проверка сделки</h2><span id="reviewSummary" hidden></span></header>
             <div class="forecast-review-body">
                 <p role="status" aria-atomic="true" id="reviewStatus"></p>
                 <p id="reviewEvent"></p>
@@ -590,6 +590,6 @@
     <script defer src="physics-forecast-feed.js?v=20261224-trades"></script>
     <script defer src="physics-forecast-desk.js?v=20261224-status"></script>
     <script defer src="physics-forecast-drafts.js?v=20261224-trades"></script>
-    <script defer src="physics-forecast.js?v=20261224-status"></script>
+    <script defer src="physics-forecast.js?v=20261224-reserve"></script>
 </body>
 </html>

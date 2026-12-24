@@ -283,21 +283,20 @@
     margin: 0 0 10px; padding: 9px 10px; border-radius: 10px; background: var(--selection);
     color: var(--ink); font-size: .94rem; line-height: 1.4; font-variant-numeric: tabular-nums;
 }
-#tradeReview[data-receipt] #reviewSummary:not(:empty) { display: block; }
-#tradeReview[data-receipt] #reviewEvent { margin-bottom: 0; }
+#reviewSummary[data-reserve] { display: block; }
 #reviewOrder { line-height: 1.4; }
 #reviewSummary {
     display: none; font-size: .84rem; line-height: 1.35; font-weight: 640; margin-top: 6px;
     font-variant-numeric: tabular-nums; text-wrap: balance; overflow-wrap: anywhere;
 }
 @media (max-width: 759px), (max-height: 540px) and (max-width: 1024px) and (pointer: coarse) {
-    #reviewSummary:not(:empty) { display: block; }
+    #reviewSummary { display: block; }
 }
 #tradeReview footer button { overflow-wrap: anywhere; }
 @container trade-review (max-width: max(300px, 17.5rem)) {
     #tradeReview header { padding: 8px 12px; }
     #tradeReview h2 { font-size: .96rem; line-height: 1.2; }
-    #reviewSummary:not(:empty) { display: block; font-size: .8rem; }
+    #reviewSummary { display: block; font-size: .8rem; }
     #tradeReview footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 8px; }
     #tradeReview footer button { font-size: .85rem; padding: 6px; }
 }

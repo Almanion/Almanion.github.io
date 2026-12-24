@@ -1240,6 +1240,15 @@
         return { title, text: parts.join(' · '), summary, includesOutcome: open || order.filled > 0 };
     }
 
+    function setReviewSummary(text = '', receipt = false) {
+        const label = $('reviewSummary');
+        if (label.textContent !== text) label.textContent = text;
+        // Change the label itself. WebKit can leave it at zero size until the next
+        // layout if the rule depends on both an ancestor and a newly inserted text node.
+        label.toggleAttribute('data-reserve', receipt && !!text);
+        label.toggleAttribute('hidden', !text);
+    }
+
     function renderReceipt(m, phase) {
         if (review.open && review.hasAttribute('data-sending')) {
             const status = connected ? 'Ждём ответа сервера…' : 'Связь прервалась. Ждём подключения, чтобы узнать результат.';
@@ -1255,11 +1264,10 @@
         const order = m.orderHistory.get(receivedOrder);
         if (!order) return;
         const { title, text, summary = '', includesOutcome } = orderReceipt(m, order, phase);
-        if (!review.hasAttribute('data-receipt')) review.setAttribute('data-receipt','');
         $('reviewOrder').hidden = !!includesOutcome;
         if ($('reviewTitle').textContent !== title) $('reviewTitle').textContent = title;
         if ($('reviewStatus').textContent !== withUnits(text)) $('reviewStatus').textContent = withUnits(text);
-        if ($('reviewSummary').textContent !== withUnits(summary)) $('reviewSummary').textContent = withUnits(summary);
+        setReviewSummary(withUnits(summary), true);
         if ($('feedback').textContent !== text) notice(text);
         $('reviewOrders').hidden = order.mode !== 'limit';
     }
@@ -1869,7 +1877,7 @@
     }
 
     function clearReviewEstimate() {
-        $('reviewSummary').textContent = '';
+        setReviewSummary();
         $('reviewQuote').replaceChildren();
         $('reviewImpact').hidden = true;
         review.querySelector('.forecast-review-body').scrollTop = 0;
@@ -1894,11 +1902,10 @@
         desk.impact($('reviewImpact'), market(), user.uid, ticket, M.preview(engine, ticket, now()), $('tradeImpact'));
         review.querySelector('.forecast-review-body').scrollTop = 0;
         receivedOrder = ''; receiptCheck = null;
-        review.removeAttribute('data-receipt');
         review.removeAttribute('data-sending');
         $('reviewRetry').hidden = true;
         $('reviewTitle').textContent = 'Проверка сделки';
-        $('reviewSummary').textContent = $('submitSummary').textContent;
+        setReviewSummary($('submitSummary').textContent);
         $('reviewEvent').textContent = market().question;
         const action = ticket.action === 'buy' ? 'Покупка' : 'Продажа';
         $('reviewOrder').hidden = false;
@@ -1919,7 +1926,7 @@
     review.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
     review.addEventListener('close', () => {
         if (review.open) return;
-        $('reviewSummary').textContent = '';
+        setReviewSummary();
         reviewedOrder = null;
         if (receivedOrder || receiptCheck) closeTradeSheet();
         receivedOrder = ''; receiptCheck = null;

@@ -1578,6 +1578,8 @@ test('the receipt follows a resting order filled while its submission is being c
     await page.locator('#reviewConfirm').click();
     await expect(page.locator('#reviewStatus')).toContainText('Покупка · 2 доли «Да» за 1 оч.');
     await expect(page.locator('#reviewStatus')).toContainText('В открытой заявке 1 доля');
+    await expect(page.locator('#reviewSummary')).toHaveText('Покупка · в резерве 0,5 оч.');
+    await expect(page.locator('#reviewSummary')).toBeInViewport({ratio:1});
     await expect(page.locator('#walletYes')).toHaveText('2');
     await expect(page.locator('#walletHeld')).toHaveText('0,5 оч.');
     await page.evaluate(async () => {
@@ -1589,6 +1591,8 @@ test('the receipt follows a resting order filled while its submission is being c
     });
     await expect(page.locator('#reviewTitle')).toHaveText('Сделка принята');
     await expect(page.locator('#reviewStatus')).toHaveText('Покупка · 3 доли «Да» за 1,5 оч.');
+    await expect(page.locator('#reviewSummary')).toBeHidden();
+    await expect(page.locator('#reviewSummary')).toBeEmpty();
     await page.locator('#reviewOrders').click();
     await expect(page.locator('#orderHistory [data-order]')).toBeFocused();
     await expect(page.locator('#orderHistory')).toContainText('Исполнено · 3 доли за 1,5 оч.');
