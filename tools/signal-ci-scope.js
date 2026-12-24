@@ -68,6 +68,43 @@ const adminFiles = new Set([
   "e2e/site.spec.js", "tests/admin-structure.test.js", "tests/admin-login.test.js",
   "tests/analytics-identity.test.js",
 ]);
+// Forecasts share the non-game browser suite, including the admin panel,
+// account UI, Firebase access checks and the game asset parity checks.
+const forecastFiles = new Set([
+  "forecast.html", "physics-forecast.html", "admin-forecasts.js", "physics-forecast.js",
+  "physics-forecast-admin.js", "physics-forecast-composer.js", "physics-forecast-core.js",
+  "physics-forecast-desk.js", "physics-forecast-drafts.js", "physics-forecast-feed.js",
+  "physics-forecast-ledger.js", "styles/physics-forecast.css", "styles/physics-forecast-feed.css",
+  "styles/physics-forecast-market.css", "tests/physics-forecast.test.js",
+  "tests/physics-forecast-rules.integration.js", "e2e/helpers/forecast-class.cjs",
+  "e2e/physics-forecast.spec.js", "e2e/physics-forecast-authors.spec.js",
+  "e2e/physics-forecast-drafts.spec.js", "e2e/physics-forecast-feed.spec.js",
+]);
+const mixedForecastFiles = new Set(["account.js", "tools/site-files.json", "firebase/database.rules.json"]);
+function normalizeForecastEdit(file, source) {
+  if (file === "account.js") {
+    // Only the asset version inside the forecast notification loader may differ.
+    return source.replace(/^    function loadForecastAssets\(\) \{[\s\S]*?^    \}$/m, loader =>
+      loader.replace(/script\.src = new URL\(file \+ '\?v=\d{8}-[\w-]+', profileUrl\)\.href;/,
+        "script.src = new URL(file + '?v=VERSION', profileUrl).href;"));
+  }
+  if (file === "tools/site-files.json") {
+    const config = JSON.parse(source);
+    config.rootFiles = config.rootFiles.filter(path =>
+      path !== "physics-forecast-composer.js" && path !== "physics-forecast-drafts.js");
+    return JSON.stringify(config);
+  }
+  if (file === "firebase/database.rules.json") {
+    const config = JSON.parse(source);
+    const roles = config.rules.adminRoles.$uid;
+    if (JSON.stringify(roles.forecastCreator) === JSON.stringify({ ".validate": "newData.isBoolean()" })) {
+      delete roles.forecastCreator;
+    }
+    delete config.rules.physicsForecast;
+    return JSON.stringify(config);
+  }
+  return source;
+}
 // These assets only feed MatCenter. Its interface and access checks still run
 // with the other educational pages.
 const matcenterFiles = new Set([
@@ -304,9 +341,14 @@ function sameOutsideEdits(base, file, normalize) {
   }
 }
 
-function classify(files, { known = true, forceCampaign = false, appearanceEdit = () => false, homeShellEdit = () => false, studyEdit = () => false, webEdit = () => false } = {}) {
+function classify(files, { known = true, forceCampaign = false, appearanceEdit = () => false, homeShellEdit = () => false, studyEdit = () => false, webEdit = () => false, forecastEdit = () => false } = {}) {
   const changed = files.filter(file => !routing.has(file));
   if (forceCampaign || !known || !changed.length) return { suite: "all", campaign: true };
+  if (changed.some(file => forecastFiles.has(file)) && changed.every(file =>
+    forecastFiles.has(file) || adminFiles.has(file) || file === "tests/site-build.test.js" ||
+    (mixedForecastFiles.has(file) && forecastEdit(file)))) {
+    return { suite: "reader", campaign: false };
+  }
   const reviewed = new Set(changed.filter(file => mixedStudyFiles.has(file) && studyEdit(file)));
   if (changed.some(file => !file.startsWith("tests/") && !file.startsWith("e2e/")) &&
       changed.every(file => mixedStudyFiles.has(file) ? reviewed.has(file) : studyFiles.has(file))) {
@@ -421,6 +463,7 @@ async function run() {
     forceCampaign: process.env.SCOPE_FORCE_CAMPAIGN === "true",
     studyEdit: file => sameOutsideEdits(base, file, normalizeStudyEdit),
     webEdit: file => sameOutsideEdits(base, file, normalizeWebEdit),
+    forecastEdit: file => sameOutsideEdits(base, file, normalizeForecastEdit),
     appearanceEdit: file => mayReferenceAppearance(file) && sameOutsideEdits(base, file, normalizeAppearanceReferences),
     homeShellEdit: () => sameOutsideEdits(base, "performance/sw-shell.json", withoutHomeShellAssets),
   });
@@ -439,4 +482,4 @@ if (require.main === module)
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { classify, publishedBase, gamePatch, normalizeAppearanceReferences, withoutHomeShellAssets, normalizeStudyEdit, normalizeWebEdit, studyChecks };
+module.exports = { classify, publishedBase, gamePatch, normalizeAppearanceReferences, withoutHomeShellAssets, normalizeStudyEdit, normalizeWebEdit, normalizeForecastEdit, studyChecks };

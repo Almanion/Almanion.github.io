@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { classify, gamePatch } = require("../tools/signal-ci-scope");
+const { classify, gamePatch, normalizeForecastEdit } = require("../tools/signal-ci-scope");
 const games = ["games/lumen/index.html", "games/signal-frontier/app.js", "game-source/signal-frontier/src/app.js"];
 assert.ok(gamePatch(games));
 assert.ok(gamePatch(["games/orbital-courier/offline.html"]));
@@ -343,6 +343,35 @@ const admin = [
   "tests/analytics-identity.test.js",
 ];
 assert.deepEqual(classify(admin), { suite: "reader", campaign: false });
+const forecasts = ["forecast.html", "physics-forecast.js", "physics-forecast-drafts.js", "admin-forecasts.js",
+  "admin.html", "styles/physics-forecast-market.css", "e2e/physics-forecast-drafts.spec.js",
+  "tests/physics-forecast-rules.integration.js", "tests/site-build.test.js"];
+const shared = ["firebase/database.rules.json", "account.js", "tools/site-files.json"];
+const checked = { forecastEdit: file => shared.includes(file) };
+const fullForecastCheck = { suite: "all", campaign: true };
+assert.deepEqual(classify(forecasts), { suite: "reader", campaign: false });
+assert.deepEqual(classify([...forecasts, ...shared], checked), { suite: "reader", campaign: false });
+assert.deepEqual(classify(forecasts, { forceCampaign: true }), fullForecastCheck);
+assert.deepEqual(classify(forecasts, { known: false }), fullForecastCheck);
+assert.deepEqual(classify(shared, checked), fullForecastCheck);
+for (const file of shared) assert.deepEqual(classify([...forecasts, file]), fullForecastCheck);
+for (const file of ["games/signal-frontier/app.js", "game-source/signal-frontier/src/engine.js",
+  "forecast-new.js", "tools/build-site.js", "sw.js"]) {
+  assert.deepEqual(classify([...forecasts, file], checked), fullForecastCheck);
+}
+const forecastRules = (forecastCreator, extra = {}) => normalizeForecastEdit("firebase/database.rules.json",
+  JSON.stringify({ rules: { adminRoles: { $uid: { forecastCreator } }, physicsForecast: { change: !!forecastCreator }, ...extra } }));
+assert.equal(forecastRules(), forecastRules({ ".validate": "newData.isBoolean()" }));
+assert.notEqual(forecastRules(), forecastRules({ ".write": true }));
+assert.notEqual(forecastRules(), forecastRules(undefined, { gameProgress: { ".read": true } }));
+const forecastAssets = rootFiles => normalizeForecastEdit("tools/site-files.json", JSON.stringify({ rootFiles }));
+assert.equal(forecastAssets(["index.html"]), forecastAssets(["index.html", "physics-forecast-drafts.js", "physics-forecast-composer.js"]));
+assert.notEqual(forecastAssets(["index.html"]), forecastAssets(["index.html", "other.js"]));
+const forecastLoader = "    function loadForecastAssets() {\n        script.src = new URL(file + '?v=20261127-results', profileUrl).href;\n    }";
+const normalizedLoader = code => normalizeForecastEdit("account.js", code);
+assert.equal(normalizedLoader(forecastLoader), normalizedLoader(forecastLoader.replace("20261127-results", "20261224-creators")));
+assert.notEqual(normalizedLoader(forecastLoader), normalizedLoader(forecastLoader.replace("file +", "other +")));
+assert.notEqual(normalizedLoader(forecastLoader), normalizedLoader(forecastLoader + "\ninit();"));
 for (const file of ["firebase/database.rules.json", "games/signal-frontier/engine.js", "admin-new.js"]) {
   assert.deepEqual(classify([...admin, file]), { suite: "all", campaign: true });
 }
