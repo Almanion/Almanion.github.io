@@ -395,6 +395,121 @@ test("the control pilot reserves command research before replacements and can sp
   assert(E.purchase(mining, miner.action, miner.site).allowed);
 });
 
+test("the free-construction pilot funds the siege or hack after exhausting both home mines", () => {
+  const { ExpeditionPilot } = require("./helpers/signal-frontier-expedition-pilot.cjs");
+  const s = field();
+  fund(s, 2500);
+  s.campaign.tier = 3;
+  s.campaign.weapons = true;
+  build(s, "barracks", E.hero(s));
+  build(s, "arsenal", E.hero(s));
+  build(s, "outpost", s.campaign.mines.find(m => m.id === "west"));
+  const north = s.campaign.mines.find(m => m.id === "north");
+  Object.assign(E.hero(s), { x: north.x, y: north.y });
+  E.refreshRecon(s);
+  build(s, "outpost", north);
+  for (const node of E.development.nodes(s)) node.defense = true;
+  assert(E.purchase(s, "scout").allowed);
+  frames(s, 60 * 45);
+  assert(E.living(s, "scout"));
+  assert.equal(s.units.filter(u => u.kind === "rifle" && u.hp > 0).length, 3);
+  const staffed = E.restore(E.snapshot(s));
+  fund(s, s.campaign.mines.reduce((n, m) => n + m.remaining, 0));
+  restored(s);
+  const items = E.development.items(s);
+  for (const [route, action] of [["siege", "foundry"], ["infiltration", "hack"]]) {
+    const price = items[action].cost + items.drone.cost;
+    for (const [cash, lostGuard] of [[price - 1, false], [price, false], [price * 2, false], [price, true], [price * 2, true]]) {
+      const current = E.snapshot(s);
+      if (lostGuard) {
+        for (const u of current.units) if (!u.team && ["rifle", "scout"].includes(u.kind)) u.hp = 0;
+      }
+      current.economy.spent += current.economy.alloy - cash;
+      current.economy.alloy = cash;
+      restored(current);
+      assert(E.supplyStatus(current, "rifle").allowed);
+      const pilot = Object.assign(new ExpeditionPilot(route, 22), { stage: 4, rushCleared: true });
+      const before = E.snapshot(current);
+      const purchases = pilot.decide(current).commands.filter(c => c.kind === "purchase");
+      assert.deepEqual(E.snapshot(current), before);
+      assert.deepEqual(purchases.map(c => c.action), cash < price ? [] : [action]);
+      for (const c of purchases) assert(E.purchase(current, c.action, c.site).allowed);
+      restored(current);
+      if (lostGuard && cash === price * 2) {
+        const next = pilot.decide(current).commands.filter(c => c.kind === "purchase");
+        // The breach is funded immediately. A foundry still needs to train its gun.
+        assert.equal(next.some(c => c.action === "rifle"), action === "hack");
+        assert(!next.some(c => c.action === action), "Do not buy the same foundation or research twice");
+        for (const c of next) assert(E.purchase(current, c.action, c.site).allowed);
+        restored(current);
+      }
+    }
+  }
+
+  // A working remote mine with all four probes can spare the worker reserve.
+  const node = E.development.nodes(staffed).find(u => u.site === "north");
+  for (let i = 0; i < 4; i++) {
+    assert(E.purchase(staffed, "drone", node.id).allowed);
+    frames(staffed, 60 * items.drone.time + 1);
+  }
+  assert.equal(E.development.usedSlots(staffed, node), 4);
+  for (const mine of staffed.campaign.mines) if (mine.id !== "north") {
+    staffed.campaign.deposited += mine.remaining;
+    staffed.economy.alloy += mine.remaining;
+    mine.remaining = 0;
+  }
+  const siege = E.restore(E.snapshot(staffed));
+  staffed.economy.spent += staffed.economy.alloy - items.hack.cost;
+  staffed.economy.alloy = items.hack.cost;
+  restored(staffed);
+  const pilot = Object.assign(new ExpeditionPilot("infiltration", 22), { stage: 4, rushCleared: true });
+  const commands = pilot.decide(staffed).commands.filter(c => c.kind === "purchase");
+  assert.deepEqual(commands.map(c => c.action), ["hack"]);
+  assert(E.purchase(staffed, "hack").allowed);
+  restored(staffed);
+
+  // Infantry must not drain the artillery budget while the relay comes online.
+  build(siege, "foundry", E.hero(siege));
+  siege.economy.spent += siege.economy.alloy - items.artillery.cost;
+  siege.economy.alloy = items.artillery.cost;
+  const gunner = Object.assign(new ExpeditionPilot("siege", 22), { stage: 7, rushCleared: true });
+  assert(E.supplyStatus(siege, "rifle").allowed);
+  assert(!gunner.decide(siege).commands.some(c => c.kind === "purchase"));
+  siege.phase = 3;
+  Object.assign(siege.relay, { online: true, charge: 1, stability: 1 });
+  restored(siege);
+  const orders = gunner.decide(siege).commands.filter(c => c.kind === "purchase");
+  assert.deepEqual(orders.map(c => c.action), ["artillery"]);
+  assert(E.purchase(siege, "artillery").allowed);
+  fund(siege, items.rifle.cost + items.drone.cost);
+  assert(gunner.decide(siege).commands.some(c => c.action === "rifle"));
+  restored(siege);
+});
+
+test("the scout fires through an open breach if its escort is still at home", () => {
+  const { ExpeditionPilot } = require("./helpers/signal-frontier-expedition-pilot.cjs");
+  const s = field(), fort = E.living(s, "citadel"), hero = E.hero(s);
+  s.phase = 1;
+  s.campaign.tier = 3;
+  s.economy.kit = true;
+  Object.assign(hero, { x: s.terminal.x, y: s.terminal.y });
+  Object.assign(s.terminal, { charge: 1, window: 7, alarm: true });
+  const aim = () => {
+    E.refreshRecon(s);
+    assert(E.visible(s, 0, fort));
+    assert(E.interaction(s)?.allowed);
+    return Object.assign(new ExpeditionPilot("infiltration", 22), { stage: 9 }).decide(s).input;
+  };
+  const exposed = aim();
+  assert(exposed.fire && !exposed.interact);
+  s.terminal.window = 2;
+  assert(aim().interact);
+  s.terminal.window = 7;
+  const escort = s.units.filter(u => u.kind === "rifle" && u.hp > 0).slice(0, 2);
+  escort.forEach((u, i) => Object.assign(u, { x: fort.x - 180 + i * 60, y: fort.y + 120 }));
+  assert(aim().interact);
+});
+
 test("the control pilot routes serialized snapshots around buildings and replans after cancellation", () => {
   const s = field();
   fund(s, 400);

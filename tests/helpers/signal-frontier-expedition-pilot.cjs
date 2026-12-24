@@ -100,7 +100,8 @@ class ExpeditionPilot {
 
         if (E.construction.enabled(s) && E.construction.shapes[action]) {
           if (
-            alive(action).some((u) => action !== "outpost" || u.site === site)
+            (planned || s).units.some((u) => u.hp > 0 && u.kind === action &&
+              (action !== "outpost" || u.site === site))
           )
             return;
           const available = E.construction.availability(planned || s, action);
@@ -121,6 +122,10 @@ class ExpeditionPilot {
           );
           if (!site) return;
         }
+        // Once the last mine is fully staffed, its spare worker budget can
+        // pay for the first gun or the breach kit without stopping deliveries.
+        const staffedRoute = (action === "hack" || action === "artillery") && saveForRoute && relay &&
+          D.usedSlots(s, relay) >= 4;
         const o = E.supplyStatus(planned || s, action, site);
         if (
           o.allowed &&
@@ -134,7 +139,7 @@ class ExpeditionPilot {
                   )
                   ? (reserveCommand ? 0 : reserve)
                   : 0
-                : (this.stage && !restartingMine ? D.items(s).drone.cost : 0) +
+                : (this.stage && !restartingMine && !staffedRoute ? D.items(s).drone.cost : 0) +
                   (["outpost", "defense", "hack"].includes(action) ||
                   (action === "command" && reserveCommand) ? 0 : reserve))
         ) {
@@ -220,6 +225,17 @@ class ExpeditionPilot {
     // miner funds command research. Keep the objective affordable, and let
     // that purchase consume its own reserve instead of demanding it twice.
     if (reserveCommand) reserve = Math.max(reserve, D.items(s).command.cost);
+    // If both local mines have run dry, the last remote income must cover
+    // the factory AND its first gun, or the breach kit. Resume recruitment
+    // as soon as the purchase is made, or when a node comes under attack.
+    const freeBuild = s.campaign.id === "frontier-8";
+    const holdingPass = freeBuild && this.stage === 4;
+    const saveForRoute = freeBuild && this.stage >= 4 &&
+      base?.defense && west?.defense && !ore(base) && !ore(west) &&
+      ![base, west, relay].some(threatened) &&
+      (this.route === "siege"
+        ? !alive("artillery").length && !D.queued(s, "artillery").length
+        : !s.economy.kit && !D.queued(s, "hack").length);
     const rifleTarget =
       mapped && this.route === "siege" && this.stage >= 4
         ? 5
@@ -249,7 +265,7 @@ class ExpeditionPilot {
         buy("assign-builder", u.id);
     if (!alive("barracks").length) buy("barracks");
     const assembling = mapped && this.stage === 4 && s.campaign.tier === 3;
-    if (E.fogged(s) && !assembling && !alive("scout").length && !D.queued(s, "scout").length)
+    if (E.fogged(s) && !assembling && !saveForRoute && !alive("scout").length && !D.queued(s, "scout").length)
       buy("scout");
     if (base && !threatened(base) && ore(base) && D.usedSlots(s, base) < 4)
       buy("drone");
@@ -276,13 +292,13 @@ class ExpeditionPilot {
       }
       // Keep a home guard while saving for the factory or infiltration kit.
       // Replacing the whole escort here can exhaust the last working mine.
-      let quota = rifleTarget;
+      let quota = holdingPass ? 3 : rifleTarget;
       if (s.campaign.tier === 3) {
         if (s.campaign.id === "frontier-7" && this.stage === 4) quota = 3;
         if (siegeDistrict && this.stage >= 4 && alive("artillery").length < 4) quota = 1;
         if (assembling && !siegeDistrict && !s.economy.kit) quota = 2;
       }
-      if (rifleCount < quota) buy("rifle");
+      if (!saveForRoute && rifleCount < quota) buy("rifle");
       buy("weapons");
       if (base && !base.defense) buy("defense", base.id);
       if (west && !west.defense) buy("defense", west.id);
@@ -459,7 +475,10 @@ class ExpeditionPilot {
           } else {
             dest = point(1800, 1450);
             order(1, point(1840, 1440));
-            order(2, point(1850, 1460));
+            const fort = E.living(s, "citadel");
+            order(2, freeBuild && fort && E.visible(s, 0, fort)
+              ? { x: fort.x, y: fort.y, targetId: fort.id }
+              : point(1850, 1460));
           }
         }
       } else {
@@ -726,8 +745,13 @@ class ExpeditionPilot {
     const target = enemies[0];
     // Channeling occupies the scout's weapon. If its escort has been lost,
     // use the open breach to fire, then refresh it before the shield returns.
-    if (interact && target && s.terminal.window > 4 && activeRifles().length < 2)
-      interact = false;
+    if (interact && target && s.terminal.window > 4) {
+      // Riflemen regrouping at home cannot cover an open terminal.
+      const escort = freeBuild
+        ? activeRifles().filter(u => E.dist(u, target) <= E.stats(s, u).range && E.clear(u, target))
+        : activeRifles();
+      if (escort.length < 2) interact = false;
+    }
     let aim = target;
     if (target) {
       const prev = this.last[target.id],

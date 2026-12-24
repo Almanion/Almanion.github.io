@@ -494,4 +494,16 @@ test("published files exactly match canonical sources and stay self-contained", 
   );
   assert.doesNotMatch(js, /orbital-courier-save|orbital-eclipse|fetch\(/);
 });
+test("the model gallery and load lab include all dependencies through the shared view", () => {
+  const root = path.resolve(__dirname, "..");
+  const scripts = entry => Array.from(
+    fs.readFileSync(path.join(root, entry), "utf8").matchAll(/<script\s+src="([^"?]+\.js)(?:\?[^"]*)?"/g),
+    match => path.resolve(root, path.dirname(entry), match[1]),
+  );
+  const game = scripts("games/signal-frontier/index.html");
+  const view = game.findIndex(file => path.basename(file) === "view.js");
+  assert(view > 0);
+  for (const page of ["BABYLON_LAB.html", "BABYLON_MODELS.html"])
+    assert.deepEqual(scripts("game-source/signal-frontier/design/" + page), game.slice(0, view + 1), page);
+});
 console.log(`${passed} Signal Frontier checks passed.`);
