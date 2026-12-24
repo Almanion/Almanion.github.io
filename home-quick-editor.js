@@ -1,7 +1,7 @@
 (function (win) {
     'use strict';
 
-    const MAX_ITEMS = 5;
+    const MAX_ITEMS = 3;
     const CATEGORY_ORDER = ['grade-10-11', 'grade-10', 'grade-9', 'services', 'class-10-1', 'archive'];
     const CATEGORY_LABELS = {
         'grade-10-11': '10–11 классы',

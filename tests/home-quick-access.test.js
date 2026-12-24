@@ -6,11 +6,11 @@ const dashboard = require('../home-dashboard.js');
 const allIds = dashboard.catalog.map(item => item.id);
 const publicIds = dashboard.catalog.filter(item => !item.requiresEnglish).map(item => item.id);
 
-assert.equal(dashboard.maxItems, 5);
+assert.equal(dashboard.maxItems, 3);
 assert.deepEqual(
     dashboard.normalizeSelection(['physics-10', 'physics-10', 'matcenter', 'likbez', 'tour-10-1'], allIds),
-    ['physics-10', 'matcenter', 'likbez', 'tour-10-1'],
-    'selection must be unique and capped at five items'
+    ['physics-10', 'matcenter', 'likbez'],
+    'selection must be unique and capped at three items'
 );
 assert.deepEqual(
     dashboard.normalizeSelection(['english', 'matcenter'], publicIds),
@@ -20,8 +20,8 @@ assert.deepEqual(
 
 assert.deepEqual(
     dashboard.normalizeSelection(allIds, allIds),
-    allIds.slice(0, 5),
-    'desktop shows no more than five different pages'
+    allIds.slice(0, 3),
+    'all screens show no more than three different pages'
 );
 
 // The normal entry point of every eligible page records its canonical ID.

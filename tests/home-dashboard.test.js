@@ -56,7 +56,7 @@ assert.match(css, /@media \(max-width: 1000px\)[\s\S]*?\.home-quick-grid\s*\{\s*
     'tablet shortcuts keep their published three-column default');
 assert.match(css, /#homeControls > button, #homeAdminTools > summary\s*\{[^}]*height:\s*var\(--header-control-height\);/s,
     'header tools must keep a full-height touch target inside the compact strip');
-assert.match(client, /const MAX_ITEMS = 5/);
+assert.match(client, /const MAX_ITEMS = 3/);
 assert.doesNotMatch(client, /homeQuickAccessByUser|saveSelection|home-quick-editor/);
 assert.match(client, /AlmanionHomeRecents\?\.read/);
 assert.ok(shell.includes('/' + dashboardStyle[0].slice(6, -1)), 'precache the stylesheet actually requested by the homepage');

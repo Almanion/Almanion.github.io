@@ -1451,7 +1451,7 @@
                     '<div class="kc-select-heading"><h3 id="kcTopicsHeading">Темы</h3><small id="kcTopicCount" aria-live="polite"></small></div>' +
                     '<div class="kc-topic-tools">' +
                         '<label class="kc-topic-search"><span class="kc-visually-hidden">Поиск тем</span>' +
-                            '<input type="search" id="kcTopicSearch" placeholder="Найти тему" autocomplete="off"></label>' +
+                            '<input type="search" id="kcTopicSearch" placeholder="Найти тему" autocomplete="off" enterkeyhint="search"></label>' +
                         '<button type="button" class="kc-btn kc-btn-ghost" id="kcSelectAll">Снять выбор</button>' +
                     '</div>' +
                     '<div class="kc-deck-list" id="kcDeckList"></div>' +
@@ -1572,6 +1572,7 @@
         });
         document.getElementById('kcSelectAll').addEventListener('click', toggleSelectAll);
         document.getElementById('kcTopicSearch').addEventListener('input', renderDeckList);
+        initTopicSelection(document.getElementById('kcDeckList'));
         document.getElementById('kcStart').addEventListener('click', event => requestStart(selectedTopics(), selectedKinds, sessionLimit, event.currentTarget));
         document.getElementById('kcCancelStart').addEventListener('click', cancelStart);
         document.getElementById('kcResetReviews')?.addEventListener('click', event =>
@@ -1701,6 +1702,7 @@
     }
 
     function closeSelect() {
+        cancelTopicDrag();
         pendingStart = null;
         document.getElementById('kcSelectOverlay').classList.add('hidden');
     }
@@ -1948,21 +1950,45 @@
         return studyGuide ? sectionTopics().filter(t => selected.includes(t.id) && matchesKinds(t)).map(t => t.id) : selected;
     }
 
+    // Topic numbers are tuples, not decimals: 1.10 follows 1.9.
+    function topicRange(query) {
+        const match = query.match(/^§?\s*(\d+)(?:[.,](\d+))?\s*(?:[-‐‑‒–—−]\s*§?\s*(\d+)(?:[.,](\d+))?)?$/);
+        if (!match || (!match[2] && !match[3])) return null;
+        const start = [Number(match[1]), Number(match[2] || 0)];
+        let end = start;
+        if (match[3]) {
+            end = match[2] && !match[4] ? [start[0], Number(match[3])] : [Number(match[3]), Number(match[4] || 0)];
+        }
+        const compare = (a, b) => a[0] - b[0] || a[1] - b[1];
+        const [low, high] = compare(start, end) <= 0 ? [start, end] : [end, start];
+        return name => {
+            const number = name.match(/^§?\s*(\d+)(?:\.(\d+))?(?:[.)\s]|$)/);
+            if (!number || Boolean(number[2]) !== Boolean(match[2] || match[4])) return false;
+            const value = [Number(number[1]), Number(number[2] || 0)];
+            return compare(low, value) <= 0 && compare(value, high) <= 0;
+        };
+    }
+
     function matchingTopics() {
         const query = normalizeTopicQuery(document.getElementById('kcTopicSearch').value);
+        const range = topicRange(query);
         const words = query.split(/\s+/).filter(Boolean);
         return sectionTopics().filter(topic => {
             if (!matchesKinds(topic)) return false;
+            if (range && /^§?\s*\d/.test(topic.name)) return range(topic.name);
             const label = normalizeTopicQuery(topic.group + ' ' + topic.name);
             return words.every(word => label.includes(word));
         });
     }
 
     function renderDeckList() {
+        cancelTopicDrag();
         const list = document.getElementById('kcDeckList');
         const focusedTopic = document.activeElement?.dataset.topic;
         const topics = matchingTopics();
-        const searching = !!normalizeTopicQuery(document.getElementById('kcTopicSearch').value);
+        const search = document.getElementById('kcTopicSearch');
+        const numbered = TOPICS.some(topic => /^\d+\.\d+\s/.test(topic.name));
+        search.placeholder = numbered ? 'Тема или 1.7–1.14' : 'Найти тему';
         const groups = new Map();
         topics.forEach(topic => {
             const group = topic.group || 'Темы';
@@ -1973,20 +1999,19 @@
         groups.forEach((entries, name) => {
             const section = document.createElement('section');
             section.className = 'kc-topic-group';
-            const selectedCount = entries.filter(topic => selected.includes(topic.id)).length;
             const heading = document.createElement('h4');
             heading.className = 'kc-topic-group-heading';
-            heading.innerHTML = '<span>' + escapeHtml(name) + '</span><small>' + selectedCount + ' / ' + entries.length + '</small>';
+            heading.innerHTML = '<span>' + escapeHtml(name) + '</span>' +
+                '<button type="button" class="kc-group-toggle"><span class="kc-group-count"></span>' +
+                '<span class="kc-deck-check" aria-hidden="true">' + IC.check + '</span></button>';
             const cards = document.createElement('div');
             cards.className = 'kc-topic-group-list';
             entries.forEach(t => {
-                const checked = selected.includes(t.id);
                 const { due, fresh } = selectedKinds.length ? topicCounts(t.id, selectedKinds) : { due: 0, fresh: 0 };
                 const card = document.createElement('button');
                 card.type = 'button';
-                card.className = 'kc-deck' + (checked ? ' selected' : '');
+                card.className = 'kc-deck';
                 card.dataset.topic = t.id;
-                card.setAttribute('aria-pressed', String(checked));
                 card.innerHTML =
                     '<span class="kc-deck-check" aria-hidden="true">' + IC.check + '</span>' +
                     '<span class="kc-deck-name">' + escapeHtml(t.name) + '</span>' +
@@ -1994,12 +2019,6 @@
                         (due ? '<span class="kc-pill kc-pill-due" title="К повторению">' + due + '</span>' : '') +
                         (fresh ? '<span class="kc-pill kc-pill-new" title="Новые">' + fresh + '</span>' : '') +
                     '</span>';
-                card.addEventListener('click', () => {
-                    selected = checked ? selected.filter(id => id !== t.id) : selected.concat(t.id);
-                    savePreferences();
-                    renderTypeFilters();
-                    renderDeckList();
-                });
                 cards.append(card);
             });
             section.append(heading, cards);
@@ -2007,12 +2026,42 @@
         });
         if (focusedTopic) list.querySelector('[data-topic="' + CSS.escape(focusedTopic) + '"]')?.focus({ preventScroll: true });
         document.getElementById('kcNoTopics').hidden = topics.length > 0;
+        syncTopicSelection();
+    }
+
+    // Keep the original buttons in place while the user moves through the list.
+    function syncTopicSelection() {
+        const active = new Set(selected);
+        const searching = !!document.getElementById('kcTopicSearch').value.trim();
+        const groups = document.querySelectorAll('#kcDeckList .kc-topic-group');
+        let allChecked = true;
+        groups.forEach(group => {
+            const cards = group.querySelectorAll('.kc-deck');
+            let count = 0;
+            cards.forEach(card => {
+                const checked = active.has(card.dataset.topic);
+                if (checked) count++;
+                if (card.getAttribute('aria-pressed') === String(checked)) return;
+                card.setAttribute('aria-pressed', String(checked));
+                card.classList.toggle('selected', checked);
+            });
+            const complete = count === cards.length;
+            if (!complete) allChecked = false;
+            const button = group.querySelector('.kc-group-toggle');
+            const action = complete
+                ? (searching ? 'Снять выбор с найденных тем' : 'Снять выбор со всех тем')
+                : (searching ? 'Выбрать найденные темы' : 'Выбрать все темы');
+            const name = group.querySelector('.kc-topic-group-heading > span').textContent;
+            button.setAttribute('aria-pressed', complete ? 'true' : count ? 'mixed' : 'false');
+            button.querySelector('.kc-group-count').textContent = count + ' / ' + cards.length;
+            button.title = action + ' в «' + name + '»';
+            button.setAttribute('aria-label', button.title + ', выбрано ' + count + ' из ' + cards.length);
+        });
         const selectedCount = selectedTopics().length;
         document.getElementById('kcTopicCount').textContent = 'Выбрано ' + selectedCount + ' ' + plural(selectedCount, 'тема', 'темы', 'тем');
         updateStartBtn();
         const selectAll = document.getElementById('kcSelectAll');
-        const allChecked = topics.every(topic => selected.includes(topic.id));
-        selectAll.disabled = !topics.length;
+        selectAll.disabled = !groups.length;
         if (searching) selectAll.textContent = allChecked ? 'Снять найденные' : 'Выбрать найденные';
         else selectAll.textContent = allChecked ? 'Снять выбор' : 'Выбрать всё';
     }
@@ -2040,13 +2089,167 @@
     }
 
     function toggleSelectAll() {
-        const ids = matchingTopics().map(topic => topic.id);
-        selected = ids.every(id => selected.includes(id))
-            ? selected.filter(id => !ids.includes(id))
-            : Array.from(new Set(selected.concat(ids)));
+        toggleTopics(matchingTopics().map(topic => topic.id));
+    }
+
+    function toggleTopics(ids) {
+        const next = new Set(selected);
+        const remove = ids.every(id => next.has(id));
+        ids.forEach(id => remove ? next.delete(id) : next.add(id));
+        selected = Array.from(next);
         savePreferences();
         renderTypeFilters();
-        renderDeckList();
+        syncTopicSelection();
+    }
+
+    let cancelTopicDrag = () => {};
+
+    function initTopicSelection(list) {
+        const scroll = list.closest('.kc-select-scroll');
+        let drag = null;
+        let ignoreClick = false;
+
+        list.addEventListener('click', event => {
+            if (ignoreClick && event.detail) return;
+            const card = event.target.closest('.kc-deck');
+            if (card) toggleTopics([card.dataset.topic]);
+            const group = event.target.closest('.kc-group-toggle')?.closest('.kc-topic-group');
+            if (group) toggleTopics(Array.from(group.querySelectorAll('.kc-deck'), item => item.dataset.topic));
+        });
+
+        // Always start from the original selection, even after reversing direction.
+        function paint(index) {
+            if (index === drag.last) return;
+            drag.last = index;
+            const next = new Set(drag.initial);
+            const min = Math.min(drag.anchor, index);
+            const max = Math.max(drag.anchor, index);
+            for (let i = min; i <= max; i++) {
+                const id = drag.cards[i].dataset.topic;
+                if (drag.remove) next.delete(id);
+                else next.add(id);
+            }
+            selected = Array.from(next);
+            syncTopicSelection();
+        }
+
+        function track(time, final = false) {
+            drag.frame = 0;
+            const box = scroll.getBoundingClientRect();
+            if (!box.height) return;
+            const edge = Math.min(48, box.height / 5);
+            const y = Math.max(box.top, Math.min(box.bottom, drag.y));
+            const speed = Math.max(0, y - box.bottom + edge) - Math.max(0, box.top + edge - y);
+            const elapsed = Math.max(0, Math.min(35, time - drag.time));
+            drag.time = time;
+            const bounds = list.getBoundingClientRect();
+            const remaining = speed > 0 ? bounds.bottom - box.bottom : box.top - bounds.top;
+            if (!final && speed && remaining > 1) {
+                const step = Math.min(remaining, Math.abs(speed) / edge * elapsed * .52);
+                scroll.scrollTop += Math.sign(speed) * Math.max(1, step);
+                drag.frame = requestAnimationFrame(track);
+            }
+            let index = drag.last;
+            while (index > 0 && drag.cards[index].getBoundingClientRect().top > y) index--;
+            while (index < drag.cards.length - 1 && drag.cards[index + 1].getBoundingClientRect().top <= y) index++;
+            paint(index);
+        }
+
+        function finish(commit) {
+            if (!drag) return;
+            clearTimeout(drag.timer);
+            cancelAnimationFrame(drag.frame);
+            // A release can arrive before the next animation frame.
+            if (commit && drag.frame) track(performance.now(), true);
+            const { initial, card, pointer } = drag;
+            drag = null;
+            if (pointer != null && card.hasPointerCapture(pointer)) card.releasePointerCapture(pointer);
+            if (!initial) return;
+            list.classList.remove('is-selecting');
+            card.classList.remove('is-anchor');
+            if (commit) {
+                savePreferences();
+                renderTypeFilters();
+            } else {
+                selected = initial;
+                syncTopicSelection();
+            }
+        }
+
+        cancelTopicDrag = () => finish(false);
+        function begin(target, x, y, pointer) {
+            cancelTopicDrag();
+            ignoreClick = false;
+            const card = target.closest('.kc-deck');
+            if (!card) return;
+            if (pointer != null) card.setPointerCapture(pointer);
+            drag = { card, pointer, x, y, frame: 0 };
+            drag.timer = setTimeout(() => {
+                if (!card.isConnected || !card.getClientRects().length) return cancelTopicDrag();
+                ignoreClick = true;
+                drag.initial = selected;
+                drag.cards = Array.from(list.querySelectorAll('.kc-deck'));
+                drag.anchor = drag.cards.indexOf(card);
+                drag.remove = selected.includes(card.dataset.topic);
+                list.classList.add('is-selecting');
+                card.classList.add('is-anchor');
+                paint(drag.anchor);
+            }, 300);
+        }
+
+        function move(event, point) {
+            if (!drag.initial) {
+                if (Math.hypot(point.clientX - drag.x, point.clientY - drag.y) > 8) {
+                    ignoreClick = true;
+                    cancelTopicDrag();
+                }
+                return;
+            }
+            if (event.cancelable) event.preventDefault();
+            if (drag.time == null && Math.abs(point.clientY - drag.y) < 5) return;
+            drag.y = point.clientY;
+            if (!drag.frame) {
+                drag.time = performance.now();
+                drag.frame = requestAnimationFrame(track);
+            }
+        }
+
+        // Leave native scrolling alone until a stationary hold activates selection.
+        list.addEventListener('touchstart', event => {
+            if (event.touches.length !== 1) return cancelTopicDrag();
+            const finger = event.touches[0];
+            begin(event.target, finger.clientX, finger.clientY, null);
+        }, { passive: true });
+        list.addEventListener('touchmove', event => {
+            if (!drag || drag.pointer != null) return;
+            if (event.touches.length !== 1 || !event.cancelable) return cancelTopicDrag();
+            move(event, event.touches[0]);
+        }, { passive: false });
+        list.addEventListener('touchend', event => {
+            if (!drag || drag.pointer != null) return;
+            if (drag.initial && event.cancelable) event.preventDefault();
+            finish(true);
+        }, { passive: false });
+        list.addEventListener('touchcancel', cancelTopicDrag);
+        list.addEventListener('contextmenu', event => {
+            if (drag) event.preventDefault();
+        });
+        list.addEventListener('pointerdown', event => {
+            if (event.pointerType !== 'touch' && event.isPrimary && event.button === 0) {
+                begin(event.target, event.clientX, event.clientY, event.pointerId);
+            }
+        });
+        list.addEventListener('pointermove', event => {
+            if (drag?.pointer === event.pointerId) move(event, event);
+        });
+        list.addEventListener('pointerup', event => {
+            if (drag?.pointer === event.pointerId) finish(true);
+        });
+        list.addEventListener('lostpointercapture', event => {
+            if (drag?.pointer === event.pointerId) cancelTopicDrag();
+        });
+        window.addEventListener('blur', cancelTopicDrag);
+        window.addEventListener('pagehide', cancelTopicDrag);
     }
 
     // ============================================

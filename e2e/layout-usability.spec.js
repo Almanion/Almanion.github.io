@@ -140,7 +140,7 @@ test('additional services stay visible alongside recent pages and English remain
     await expect(english).not.toHaveAttribute('href');
 });
 
-test('three phone and five desktop shortcuts fit dark and legacy home layouts', async ({ page }, info) => {
+test('three shortcuts fit dark and legacy home layouts at every width', async ({ page }, info) => {
     await page.goto('/');
     await page.waitForFunction(() => window.AlmanionHomeDashboard && window.AlmanionSettings?.ready);
     await page.evaluate(() => {
@@ -153,7 +153,7 @@ test('three phone and five desktop shortcuts fit dark and legacy home layouts', 
         await page.setViewportSize({ width, height: 844 });
         await page.evaluate(experimental => window.AlmanionSettings.update({ experimental, expMode: 'graphite', expTheme: 'dark', theme: 'dark' }), experimental);
 
-        await expect(page.locator('#homeQuickGrid a')).toHaveCount(width === 390 ? 3 : 5);
+        await expect(page.locator('#homeQuickGrid a')).toHaveCount(3);
         expect(await page.locator('#homeQuickGrid a').first().evaluate(el => el === window.layoutQuickCard)).toBe(true);
         await page.waitForTimeout(450);
         expect(await page.locator('#homeQuickGrid a').first().evaluate(el => Number(getComputedStyle(el).opacity))).toBe(1);

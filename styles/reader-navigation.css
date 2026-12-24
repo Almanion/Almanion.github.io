@@ -88,17 +88,18 @@
         font: inherit;
         cursor: pointer;
     }
-    .exp-reader-topic > :is(.reader-subject, .reader-context) {
+    .exp-reader-topic > :is(.reader-subject, .reader-context, .reader-short-topic) {
         white-space: nowrap;
         text-overflow: ellipsis;
         overflow: hidden;
         min-width: 0;
     }
-    .exp-reader-topic .reader-subject { flex-shrink: 0; max-width: 65%; color: var(--reader-ink); font-weight: 650; }
+    .exp-reader-topic .reader-short-topic { display: none; }
+    .exp-reader-topic :is(.reader-subject, .reader-short-topic) { flex-shrink: 0; max-width: 65%; color: var(--reader-ink); font-weight: 650; }
     .exp-reader-topic .reader-context { color: var(--reader-dim); }
     .exp-reader-topic svg { flex: 0 0 13px; width: 13px; height: 13px; }
     .exp-reader-topic:focus-visible { outline: 2px solid var(--reader-link); outline-offset: 2px; border-radius: 6px; }
-    .exp-reader-topic:hover .reader-subject { color: var(--reader-link); }
+    .exp-reader-topic:hover :is(.reader-subject, .reader-short-topic) { color: var(--reader-link); }
     .note-reader-controls :is(.exp-reader-part, .exp-reader-progress) {
         position: absolute;
         width: 1px;
@@ -160,6 +161,8 @@
     body.reader-page.experimental.exp-reader-active .note-reader-controls > .exp-reader-toolbar { gap: 0; }
     .note-reader-controls .exp-reader-topic .reader-subject { max-width: 100%; }
     .exp-reader-topic > :is(.reader-context, svg) { display: none; }
+    .exp-reader-topic.is-past-heading .reader-subject { display: none; }
+    .exp-reader-topic.is-past-heading .reader-short-topic { display: block; max-width: 100%; }
     .note-reader-controls .exp-reader-count { font-size: 13px; }
     body.reader-page.experimental.exp-reader-active .note-reader-controls > .note-filter {
         padding-inline-start: 3px;

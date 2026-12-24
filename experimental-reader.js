@@ -144,6 +144,7 @@
             <div class="exp-reader-status" aria-live="polite">
                 <button type="button" class="exp-reader-topic" aria-controls="sidebar" aria-expanded="false">
                     <span class="reader-subject"></span>
+                    <span class="reader-short-topic"></span>
                     ${ICON_RIGHT}<span class="reader-context"></span>
                 </button>
                 <span class="exp-reader-part" id="readerCurrentPart"></span>
@@ -851,17 +852,24 @@
         const context = entry.querySelector('.reader-context');
         const section = getPartTitle(current).replace(/^\d+\.\s+/, '');
         current.dataset.readerSection = section;
+        // Keep the number and the first clause. The button's accessible name
+        // and the desktop breadcrumb still have the complete heading.
+        entry.querySelector('.reader-short-topic').textContent = topic.replace(/([а-яёa-z)]{2})[.:]\s+.*$/i, '$1');
         context.textContent = topic;
         entry.title = [document.documentElement.lang === 'en' ? 'Open contents' : 'Открыть оглавление',
             entry.querySelector('.reader-subject').textContent, section !== topic && section, topic].filter(Boolean).join(' · ');
         entry.setAttribute('aria-label', entry.title);
-        if (!('IntersectionObserver' in window)) return;
         const heading = current.querySelector('.topic-title');
-        if (!heading) return;
+        if (!heading || !('IntersectionObserver' in window)) {
+            entry.classList.remove('is-past-heading');
+            return;
+        }
         const inset = Math.ceil(state.controls.getBoundingClientRect().height + (parseFloat(getComputedStyle(state.controls).top) || 0));
+        entry.classList.toggle('is-past-heading', heading.getBoundingClientRect().bottom <= inset);
         state.headingObserver = new IntersectionObserver(([record], observer) => {
             if (observer === state.headingObserver) {
                 context.textContent = record.isIntersecting ? section : topic;
+                entry.classList.toggle('is-past-heading', !record.isIntersecting && record.boundingClientRect.bottom <= inset + 1);
             }
         }, { rootMargin: '-' + Math.max(0, inset) + 'px 0px 0px' });
         state.headingObserver.observe(heading);

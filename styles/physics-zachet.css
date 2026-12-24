@@ -27,8 +27,78 @@
 .guide-images img { min-width: 0; max-width: 100%; }
 .guide-images img:not(:only-child) { flex: 1 1 17rem; object-fit: contain; }
 .guide-sources { color: var(--text-secondary); }
-.guide-downloads a, .guide-sources a, .constructor-note-image figcaption a {
+.guide-sources a, .constructor-note-image figcaption a {
     color: var(--reader-link, var(--accent-color));
     text-underline-offset: .15em;
 }
 .guide-sources a { white-space: nowrap; }
+
+.guide-downloads {
+    box-sizing: border-box;
+    width: min(27rem, calc(100% - 1.5rem));
+    max-height: calc(100dvh - 2rem);
+    padding: .65rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    box-shadow: var(--shadow-lg);
+}
+.guide-downloads::backdrop { background: rgb(12 15 26 / 54%); }
+body:has(.guide-downloads[open]) { overflow: hidden; }
+.guide-downloads header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0 .4rem .7rem;
+}
+.guide-downloads h2 { margin: 0; font-size: 1.15rem; }
+.guide-downloads button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    color: var(--text-secondary);
+    background: transparent;
+    cursor: pointer;
+}
+.guide-downloads a {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto 20px;
+    min-height: 54px;
+    padding: .65rem .7rem;
+    gap: .6rem;
+    border-radius: 11px;
+    text-decoration: none;
+    font-weight: 550;
+    line-height: 1.35;
+    color: inherit;
+}
+.guide-downloads a small { color: var(--text-secondary); font-size: .79rem; white-space: nowrap; }
+.guide-downloads svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    width: 20px;
+    height: 20px;
+}
+.guide-downloads a svg { color: var(--reader-link, var(--accent-color)); }
+.guide-downloads #guidePdf { background: color-mix(in srgb, var(--accent-color) 12%, transparent); }
+.guide-downloads :is(a, button):is(:hover, :focus-visible) {
+    color: var(--reader-link, var(--accent-color));
+    background: var(--bg-primary);
+}
+@media (max-width: 419px) {
+    .guide-downloads a { grid-template-columns: 1fr 20px; gap: .2rem .6rem; }
+    .guide-downloads a small { grid-column: 1; }
+    .guide-downloads a svg { grid-area: 1 / 2 / 3; }
+}
+@media print { .guide-downloads { display: none; } }

@@ -46,7 +46,7 @@ body.kc-dialog-open { overflow: hidden; }
 .kc-select-heading { margin-block-end: .35rem; }
 .kc-select-heading h3 { margin: 0; font-size: .95rem; line-height: 1.3; }
 .kc-select-heading small,
-.kc-topic-group-heading small {
+.kc-topic-group-heading .kc-group-count {
     color: var(--kc-muted);
     font-size: .77rem;
     font-weight: 550;
@@ -196,13 +196,52 @@ body.kc-dialog-open { overflow: hidden; }
 }
 .kc-topic-group-heading {
     margin: 0;
-    padding: .6rem .7rem .45rem;
+    padding: .2rem .4rem .2rem .7rem;
+    flex-wrap: nowrap;
     font-size: .83rem;
     line-height: 1.35;
 }
-.kc-topic-group-heading span { min-width: 0; overflow-wrap: anywhere; }
+.kc-topic-group-heading > span { min-width: 0; overflow-wrap: anywhere; }
+#kcSelectModal .kc-group-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: .45rem;
+    min-height: 44px;
+    padding: 0 .45rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--accent-color);
+    white-space: nowrap;
+    cursor: pointer;
+    font: inherit;
+}
+#kcSelectModal .kc-group-toggle:is(:hover, :focus-visible) { background: var(--kc-subtle); }
+#kcSelectModal .kc-group-toggle[aria-pressed="true"] .kc-deck-check {
+    background: var(--accent-color);
+    border-color: var(--accent-color);
+    color: var(--accent-contrast, var(--bg-primary));
+}
+.kc-group-toggle[aria-pressed="true"] svg { opacity: 1; }
+.kc-group-toggle[aria-pressed="mixed"] .kc-deck-check { border-color: currentColor; }
+.kc-group-toggle[aria-pressed="mixed"] svg { display: none; }
+.kc-group-toggle[aria-pressed="mixed"] .kc-deck-check::before {
+    content: "";
+    inline-size: 55%;
+    block-size: 2px;
+    border-radius: 1px;
+    background: currentColor;
+}
 .kc-topic-group-list { display: grid; gap: .35rem; padding: 0 .4rem .45rem; }
 #kcDeckList { margin: 0; gap: .55rem; }
+#kcDeckList .kc-deck {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+#kcDeckList.is-selecting, #kcDeckList.is-selecting .kc-deck { cursor: grabbing; }
+#kcDeckList .kc-deck.is-anchor { box-shadow: inset 0 0 0 2px var(--accent-color); }
 
 .kc-study-settings {
     display: grid;

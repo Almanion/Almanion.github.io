@@ -278,6 +278,14 @@
         });
     }
 
+    function resetScope() {
+        if (!state.panel) return;
+        const scope = home ? 'all' : currentSection() ? 'section' : 'page';
+        if (state.scope === scope) return;
+        setScope(scope);
+        if (state.input.value.trim()) run(state.input.value);
+    }
+
     function show() {
         state.panel?.classList.remove('hidden');
         state.input?.setAttribute('aria-expanded', 'true');
@@ -802,6 +810,7 @@
         const dialog = state.input.closest('dialog');
         const searchReturn = {
             url: location.href, query: state.query, scope: state.scope, limit: state.results.length,
+            readerDialog: dialog?.id === 'readerSearchDialog',
             page: result.page, id: result.id, listTop: state.list.scrollTop,
             panelTop: state.panel.scrollTop, dialogTop: dialog?.scrollTop || 0
         };
@@ -820,7 +829,9 @@
         } else if (window.innerWidth <= 768) {
             window.openReaderSearch?.(document.querySelector('#expBottomNav [aria-controls="readerSearchDialog"]'), false);
         } else if (document.getElementById('sidebar')?.inert) {
-            window.expandSidebar?.(null, false);
+            // History can be restored before the deferred rail styles arrive.
+            if (saved.readerDialog) window.openReaderSearch?.(null, false);
+            else window.expandSidebar?.(null, false);
         }
         state.input.value = saved.query;
         setScope(saved.scope);
@@ -940,5 +951,5 @@
         if (state.input.value.trim()) run(state.input.value);
     }
 
-    window.AlmanionSearch = { init, close };
+    window.AlmanionSearch = { init, close, resetScope };
 })();

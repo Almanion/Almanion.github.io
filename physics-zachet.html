@@ -23,7 +23,7 @@
  <link rel="stylesheet" href="style-new.css?v=20260929-2">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
- <link rel="stylesheet" href="styles/physics-zachet.css?v=20261215-2">
+ <link rel="stylesheet" href="styles/physics-zachet.css?v=20261224-1">
  <style>
   /* Keep a quantity, its exponent and its units together. */
   [data-study-guide] :not(.katex-display) > .katex:not(.kc-math-inline) {
@@ -191,12 +191,6 @@
    <h2 class="part-title">1. Определения и законы</h2>
    <article id="study-p2" class="topic constructor-topic" data-note-block="study-p2" data-pdf-layout="compact">
     <h3 class="topic-title">1.1 Частицы вещества и методы изучения</h3>
-    <div class="remark-box guide-downloads" data-kc-ignore="true" data-print-exclude="true"><strong>Скачать PDF</strong><br>
-     <a href="physics-zachet.pdf" id="guidePdf" download="Физика зачёт 16.12.pdf">Весь сборник</a> ·
-     <a href="physics-zachet-definitions.pdf" download="Физика 16.12 — Определения и законы.pdf">Определения и законы</a> ·
-     <a href="physics-zachet-experiments.pdf" download="Физика 16.12 — Опыты.pdf">Опыты</a> ·
-     <a href="physics-zachet-derivations.pdf" download="Физика 16.12 — Выводы и доказательства.pdf">Выводы и доказательства</a>
-    </div>
     <div class="definition-box" data-note-block="study-p2-block-1">
      <p><strong>Молекулярная физика</strong> — раздел физики, который изучает физические свойства тел на основе представлений о движении и взаимодействии частиц, составляющих физическое тело.</p>
     </div>
@@ -1739,6 +1733,30 @@
   </section>
   <footer class="page-footer"><p>Физика зачёт 16.12</p></footer>
  </main>
+ <dialog id="guideDownloads" class="guide-downloads" aria-labelledby="guideDownloadsTitle" data-print-exclude="true">
+  <header>
+   <h2 id="guideDownloadsTitle">Скачать PDF</h2>
+   <form method="dialog"><button type="submit" aria-label="Закрыть" autofocus>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+   </button></form>
+  </header>
+  <a href="physics-zachet.pdf" id="guidePdf" download="Физика зачёт 16.12.pdf">
+   <span>Весь сборник</span><small>2,5 МБ</small>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path id="guideDownloadIcon" d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+  </a>
+  <a href="physics-zachet-definitions.pdf" download="Физика 16.12 — Определения и законы.pdf">
+   <span>Определения и законы</span><small>478 КБ</small>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#guideDownloadIcon"/></svg>
+  </a>
+  <a href="physics-zachet-experiments.pdf" download="Физика 16.12 — Опыты.pdf">
+   <span>Опыты</span><small>1,1 МБ</small>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#guideDownloadIcon"/></svg>
+  </a>
+  <a href="physics-zachet-derivations.pdf" download="Физика 16.12 — Выводы и доказательства.pdf">
+   <span>Выводы и доказательства</span><small>1,2 МБ</small>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#guideDownloadIcon"/></svg>
+  </a>
+ </dialog>
  <button class="scroll-to-top" id="scrollToTop" aria-label="Наверх"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
  <div class="snow-container" id="snowContainer"></div><div class="easter-eggs-container" id="easterEggsContainer"></div>
  <!-- Чтение доступно сразу; тяжёлые инструменты догружаются без блокировки страницы. -->

@@ -151,7 +151,7 @@ for (const width of [390, 1280]) {
     });
 }
 
-test('five recent pages survive reopening and three fit on phones', async ({ page }) => {
+test('only the three most recent pages are shown after reopening and resizing', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await page.goto('/');
     await page.waitForFunction(() => window.AlmanionHomeDashboard && window.AlmanionSettings?.ready);
@@ -177,7 +177,7 @@ test('five recent pages survive reopening and three fit on phones', async ({ pag
     await expect(page.locator('.home-additional-section a[href="matcenter.html"]')).toBeVisible();
     await expect(page.locator('.home-additional-section a[href="likbez.html"]')).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(page.locator('#homeQuickGrid a')).toHaveCount(5);
+    await expect(page.locator('#homeQuickGrid a')).toHaveCount(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThan(2);
 });
 

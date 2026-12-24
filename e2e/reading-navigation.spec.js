@@ -13,6 +13,87 @@ test.beforeEach(async ({ page }) => {
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
 });
 
+test('phone bar keeps the current topic in view without adding height', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(physicsUrl(gasLaws));
+    const toolbar = page.locator('.note-reader-controls');
+    const opener = toolbar.locator('.exp-reader-topic');
+    await expect(opener).toHaveJSProperty('innerText', 'Физика · 10 класс');
+    const { height } = await toolbar.boundingBox();
+    await current(page).locator('.topic-title').evaluate(heading =>
+        window.scrollBy({ top: heading.getBoundingClientRect().bottom + 150, behavior: 'instant' }));
+    await expect(opener).toHaveJSProperty('innerText', '1.9 Изопроцессы');
+    await expect(opener).toHaveAccessibleName(/1.9 Изопроцессы. Газовые законы/);
+    expect((await toolbar.boundingBox()).height).toBe(height);
+    await opener.click();
+    await expect(page.locator('#sidebar .nav-link[aria-current="location"]')).toHaveAttribute('href', '#' + gasLaws);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(opener).toHaveJSProperty('innerText', 'Физика · 10 класс');
+});
+
+for (const width of [820, 1024]) {
+    test('rail search starts in the section and restores results without opening contents at ' + width, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(physicsUrl(gasLaws));
+        const search = page.locator('#readerRail [data-reader-tool="search"]');
+        const dialog = page.locator('#readerSearchDialog');
+        const input = dialog.locator('#searchInput');
+        const section = dialog.getByRole('button', { name: 'Этот раздел' });
+        await search.click();
+        await expect(input).toBeFocused();
+        await expect(section).toHaveAttribute('aria-pressed', 'true');
+        await dialog.getByRole('button', { name: 'Весь сайт' }).click();
+        await page.keyboard.press('Escape');
+        await expect(search).toBeFocused();
+        await search.click();
+        await expect(section).toHaveAttribute('aria-pressed', 'true');
+        await input.fill('изопроцесс');
+        await dialog.getByRole('option').first().click();
+        await expect(dialog).toBeHidden();
+        await expect(page.locator('#sidebar')).toHaveJSProperty('inert', true);
+        await expect(page).toHaveURL(/[?&]find=/);
+        await page.goBack();
+        await expect(input).toHaveValue('изопроцесс');
+        await expect(dialog.locator('[aria-selected="true"]')).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(search).toBeFocused();
+        await expect(page.locator('#sidebar #searchInput')).toHaveCount(1);
+        await expect(page.locator('#sidebar')).toHaveJSProperty('inert', true);
+    });
+}
+
+test('returning from another subject restores the search before the tablet rail loads', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 900 });
+    await page.goto(physicsUrl(gasLaws));
+    const search = page.locator('#readerRail [data-reader-tool="search"]');
+    const dialog = page.locator('#readerSearchDialog');
+    await search.click();
+    await dialog.getByRole('button', { name: 'Весь сайт' }).click();
+    await dialog.locator('#searchInput').fill('закон Ома');
+    await dialog.getByRole('option').first().click();
+    await expect(page).toHaveURL(/physics-8\.html.*#p8-tsep/);
+
+    let resume;
+    const waitForRail = new Promise(resolve => { resume = resolve; });
+    await page.route('**/styles/note-filter.css*', async route => {
+        await waitForRail;
+        await route.continue();
+    });
+    try {
+        await page.goBack({ waitUntil: 'domcontentloaded' });
+        await expect(dialog.locator('#searchInput')).toHaveValue('закон Ома');
+        await expect(dialog.getByRole('button', { name: 'Весь сайт' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#sidebar')).toHaveJSProperty('inert', true);
+    } finally {
+        resume();
+    }
+    await expect(search).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(search).toHaveAttribute('aria-expanded', 'false');
+    await expect(search).toBeFocused();
+});
+
 for (const origin of ['home', 'section']) {
     test('search ranks the requested passage and opens the same block from ' + origin, async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });

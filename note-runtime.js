@@ -20,10 +20,10 @@
         filter: 'note-filter.js?v=20261215-1',
         settings: 'settings.js?v=20261217-1',
         searchText: 'search-text.js?v=20261223-1',
-        search: 'search.js?v=20261223-1',
+        search: 'search.js?v=20261224-1',
         print: 'print-export.js?v=20261217-2',
-        knowledge: 'knowledge-check.js?v=20261215-2',
-        knowledgeStyles: 'styles/knowledge-check.css?v=20261216-ratings',
+        knowledge: 'knowledge-check.js?v=20261224-1',
+        knowledgeStyles: 'styles/knowledge-check.css?v=20261224-1',
         studyInk: 'study-ink.js?v=2',
         newyear: 'newyear.js?v=20261210-home',
         firebaseApp: 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app-compat.js',
@@ -190,6 +190,20 @@
         }
     }
 
+    function bindGuideDownloads(button) {
+        const dialog = document.getElementById('guideDownloads');
+        if (!dialog) return false;
+        button.setAttribute('aria-controls', dialog.id);
+        button.addEventListener('click', event => {
+            // Ctrl+P can load the general print handler later. This specific
+            // button always opens the four prebuilt files, even after printing.
+            event.stopImmediatePropagation();
+            button.focus({ preventScroll: true });
+            dialog.showModal();
+        });
+        return true;
+    }
+
     function mountReaderRail(icons) {
         if (document.getElementById('readerRail')) return true;
         const arrow = document.querySelector('.sidebar-expand-btn');
@@ -203,7 +217,9 @@
         rail.setAttribute('role', 'group');
         rail.setAttribute('aria-label', english ? 'Reader shortcuts' : 'Быстрые действия конспекта');
         const actions = [
-            { key: 'learn', label: english ? 'Learn' : 'Учить', icon: icons.knowledge },
+            { key: 'search', label: english ? 'Search' : 'Поиск', icon: icons.search,
+                open: button => window.openReaderSearch(button) },
+            { key: 'learn', label: english ? 'Learn' : 'Учить', icon: icons.knowledge, open: openLearning },
             { key: 'bookmarks', label: english ? 'Bookmarks' : 'Закладки', icon: icons.bookmarks,
                 feature: 'bookmarks', open: () => window.AlmanionBookmarks.open() },
             { key: 'pdf', label: english ? 'Download PDF' : 'Скачать PDF', icon: icons.print,
@@ -223,10 +239,16 @@
             button.setAttribute('aria-label', action.label);
             if (action.key === 'bookmarks') button.setAttribute('aria-controls', 'bookmarksOverlay');
             else button.setAttribute('aria-haspopup', 'dialog');
+            if (action.key === 'search') {
+                button.setAttribute('aria-controls', 'readerSearchDialog');
+                button.setAttribute('aria-expanded', String(!!document.getElementById('readerSearchDialog')?.open));
+            }
             button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + action.icon + '</svg>';
+            group.append(button);
+            if (action.key === 'pdf' && bindGuideDownloads(button)) continue;
             button.addEventListener('click', async () => {
                 if (!action.feature) {
-                    await openLearning(button);
+                    action.open(button);
                     return;
                 }
                 if (button.getAttribute('aria-busy') === 'true') return;
@@ -243,7 +265,6 @@
                     button.removeAttribute('aria-busy');
                 }
             });
-            group.append(button);
         }
         const sidebar = document.getElementById('sidebar');
         const keepArrowFocus = document.activeElement === arrow;
@@ -325,6 +346,7 @@
         if (new URLSearchParams(location.search).has('find')) filterReady.then(loadSearch).catch(function () {});
         window.addEventListener('almanion-load-newyear', function () { ensure('newyear').catch(function () {}); });
         const icons = {
+            search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
             knowledge: '<path d="M2 8l10-5 10 5-10 5zM6 10v7l6 3 6-3v-7m4-2v8"/>',
             print: '<path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h5"/>',
             bookmarks: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
@@ -344,10 +366,7 @@
                 container.appendChild(button);
                 return button;
             }
-            const guidePdf = feature === 'print' && document.getElementById('guidePdf');
-            if (guidePdf) {
-                button.removeAttribute('aria-haspopup');
-                button.addEventListener('click', () => guidePdf.click());
+            if (feature === 'print' && bindGuideDownloads(button)) {
                 container.appendChild(button);
                 return button;
             }
@@ -385,6 +404,16 @@
         }
         addReaderShortcuts();
         window.addEventListener('almanion:content-ready', addReaderShortcuts);
+        const downloads = document.getElementById('guideDownloads');
+        downloads?.addEventListener('keydown', event => {
+            if (event.key === 'Escape') event.stopPropagation();
+        });
+        downloads?.addEventListener('click', event => {
+            if (event.target !== downloads) return;
+            const bounds = downloads.getBoundingClientRect();
+            if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                event.clientY < bounds.top || event.clientY > bounds.bottom) downloads.close();
+        });
         document.addEventListener('keydown', event => {
             if (window.AlmanionPrintExport || !(event.ctrlKey || event.metaKey) || event.altKey || event.code !== 'KeyP') return;
             event.preventDefault();

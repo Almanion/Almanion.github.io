@@ -1,6 +1,7 @@
 'use strict';
 
 const { test, expect } = require('@playwright/test');
+const { readFile } = require('node:fs/promises');
 test.use({ serviceWorkers: 'block' });
 test.beforeEach(async ({ page }) => {
     await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
@@ -81,6 +82,134 @@ test('physics study guide keeps the original wording of the course definitions a
     expect(audit.missing).toEqual([]);
     expect(audit.count).toBeGreaterThanOrEqual(76);
     expect(audit.macro).toBe(true);
+});
+
+test('guide downloads are available midway through the guide on the phone, rail and desktop', async ({ page }) => {
+    const files = ['physics-zachet.pdf', 'physics-zachet-definitions.pdf', 'physics-zachet-experiments.pdf', 'physics-zachet-derivations.pdf'];
+    const dialog = page.locator('#guideDownloads');
+    for (const width of [320, 820, 1440]) {
+        await page.setViewportSize({ width, height: 650 });
+        await page.goto('/physics-zachet.html#study-p40');
+        await expect(page.locator('#study-p40')).toBeVisible();
+        await expect(page.locator('article .guide-downloads')).toHaveCount(0);
+        if (width === 320) await page.locator('#expBottomNav').getByRole('button', { name: 'Меню' }).click();
+        const pdf = page.locator(width === 820 ? '#readerRail [data-reader-tool="pdf"]' : '#printExportButton');
+        await pdf.click();
+        await expect(dialog).toBeInViewport({ ratio: 1 });
+        await expect(dialog.locator('a[download]')).toHaveCount(4);
+        expect(await dialog.locator('a[download]').evaluateAll(links => links.map(a => a.getAttribute('href')))).toEqual(files);
+        expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        if (width === 820) {
+            for (const file of files) {
+                const link = dialog.locator('a[href="' + file + '"]');
+                const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
+                expect(download.suggestedFilename()).toBe(await link.getAttribute('download'));
+                expect(await download.failure()).toBeNull();
+                const bytes = await readFile(await download.path());
+                expect(bytes.equals(await readFile(file)), file).toBe(true);
+            }
+        }
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(pdf).toBeFocused();
+        await expect(page).toHaveURL(/#study-p40$/);
+        expect(await page.evaluate(() => Boolean(window.AlmanionPrintExport))).toBe(false);
+    }
+});
+
+test('chapter toggles and numeric ranges keep manual choices outside the filter', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/physics-10.html');
+    const launch = page.locator('#expBottomNav').getByRole('button', { name: 'Учить' });
+    await launch.click();
+    const search = page.locator('#kcTopicSearch');
+    const first = page.locator('#kcDeckList .kc-group-toggle').first();
+    const selected = page.locator('#kcDeckList .kc-deck.selected');
+    const chapters = page.locator('#kcDeckList .kc-topic-group');
+    const otherChapter = chapters.nth(1).locator('.kc-deck');
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    const otherCount = await otherChapter.count();
+    expect(otherCount).toBeGreaterThan(0);
+    await first.click();
+    await expect(selected).toHaveCount(otherCount);
+    await expect(first).toHaveAttribute('aria-pressed', 'false');
+    await search.fill('1.7–1.14');
+    await expect(page.locator('.kc-deck-name')).toHaveCount(8);
+    await page.locator('#kcSelectAll').click();
+    await expect(selected).toHaveCount(8);
+    await search.fill('1.14 — 1.7');
+    await expect(first).toHaveText('8 / 8');
+    await first.press('Space');
+    await expect(selected).toHaveCount(0);
+    await search.fill('1.7-14');
+    await first.click();
+    await search.fill('1.1');
+    await expect(page.locator('.kc-deck-name')).toHaveCount(1);
+    await expect(selected).toHaveCount(0);
+    await search.fill('изопроцесс');
+    await page.locator('.kc-deck').first().click();
+    await search.clear();
+    await expect(first).toHaveAttribute('aria-pressed', 'mixed');
+    await expect(selected).toHaveCount(7 + otherCount);
+    await expect(chapters.nth(1).locator('.kc-group-toggle')).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await launch.click();
+    await expect(selected).toHaveCount(7 + otherCount);
+    await first.click();
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#kcDeckList .kc-deck:not(.selected)')).toHaveCount(0);
+});
+
+test.describe('touch selection in the study list', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    test('a hold paints a reversible range and scrolls, a quick swipe just scrolls', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'The touch sequence uses the Chromium input protocol.');
+        await page.goto('/physics-10.html');
+        await page.locator('#expBottomNav').getByRole('button', { name: 'Учить' }).tap();
+        await page.locator('#kcSelectAll').tap();
+        const list = page.locator('#kcDeckList');
+        const scroll = page.locator('#kcSelectModal .kc-select-scroll');
+        const chosen = list.locator('.kc-deck.selected');
+        const client = await page.context().newCDPSession(page);
+        const touch = (type, y) => client.send('Input.dispatchTouchEvent', {
+            type, touchPoints: y == null ? [] : [{ x: 118, y: Math.round(y) }]
+        });
+        await scroll.evaluate(el => { el.scrollTop = 295; });
+        const centers = await list.locator('.kc-deck').evaluateAll(cards =>
+            cards.map(b => b.getBoundingClientRect().top + b.offsetHeight / 2));
+        await touch('touchStart', centers[1]);
+        await expect(chosen).toHaveCount(1);
+        await touch('touchMove', centers[5]);
+        await expect(chosen).toHaveCount(5);
+        await touch('touchMove', centers[3]);
+        await expect(chosen).toHaveCount(3);
+        await touch('touchEnd');
+        await expect(chosen).toHaveCount(3);
+        await touch('touchStart', centers[3]);
+        await expect(chosen).toHaveCount(2);
+        await touch('touchMove', centers[1]);
+        await expect(chosen).toHaveCount(0);
+        await touch('touchCancel');
+        await expect(chosen).toHaveCount(3);
+        const bounds = await scroll.boundingBox();
+        await touch('touchStart', centers[4]);
+        await expect(chosen).toHaveCount(4);
+        await touch('touchMove', bounds.y + bounds.height - 4);
+        await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBeGreaterThan(410);
+        await touch('touchEnd');
+        const count = await chosen.count();
+        expect(count).toBeGreaterThan(7);
+        const before = await scroll.evaluate(el => el.scrollTop);
+        await touch('touchStart', 490);
+        await touch('touchMove', 420);
+        await touch('touchMove', 310);
+        await touch('touchEnd');
+        await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBeGreaterThan(before + 40);
+        await expect(chosen).toHaveCount(count);
+        await page.reload();
+        await page.locator('#expBottomNav').getByRole('button', { name: 'Учить' }).tap();
+        await expect(chosen).toHaveCount(count);
+    });
 });
 
 test('physics study guide keeps experiments, definitions and derivations independently reviewable', async ({ page }) => {
@@ -293,7 +422,7 @@ test('collapsed reader shortcuts have a consistent size and leave room for the n
         await page.setViewportSize({ width, height: 900 });
         await expect(rail).toBeVisible();
         await expect(arrow).toHaveAttribute('aria-expanded', 'false');
-        await expect(rail.locator('button > svg')).toHaveCount(5);
+        await expect(rail.locator('button > svg')).toHaveCount(6);
         const layout = await rail.evaluate(element => {
             const panel = element.getBoundingClientRect();
             const note = document.querySelector('article.exp-reader-current').getBoundingClientRect();
@@ -314,7 +443,7 @@ test('collapsed reader shortcuts have a consistent size and leave room for the n
         expect(layout.clearance).toBeGreaterThanOrEqual(8);
         expect(layout.rightInset).toBeGreaterThanOrEqual(8);
         expect(layout.divider).toBe('1px');
-        expect(layout.buttons).toEqual(Array(5).fill({ width: 44, height: 44, icon: 18, text: '' }));
+        expect(layout.buttons).toEqual(Array(6).fill({ width: 44, height: 44, icon: 18, text: '' }));
     }
     await arrow.focus();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -332,6 +461,7 @@ test('collapsed reader shortcuts open the existing dialogs and reclaim focus', a
     const rail = page.locator('#readerRail');
     await expect(page.locator('#sidebar')).toHaveJSProperty('inert', true);
     for (const [name, selector] of [
+        ['Поиск', '#readerSearchDialog'],
         ['Учить', '#kcSelectModal'],
         ['Закладки', '#bookmarksModal'],
         ['Скачать PDF', '#printExportDialog'],

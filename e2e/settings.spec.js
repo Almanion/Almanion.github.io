@@ -71,7 +71,7 @@ test('the saved experiment applies across subject pages', async ({ page }) => {
     }
 });
 
-test('the toolbar keeps the subject on phones and adds the section or scrolled topic on desktop', async ({ page }) => {
+test('the toolbar switches between subject and topic on phones and keeps both on desktop', async ({ page }) => {
     await page.setViewportSize({ width: 384, height: 824 });
     await page.goto('/physics-10.html#opytnye-obosnovaniya-mkt');
     const topic = page.locator('.exp-reader-current .topic-title');
@@ -95,9 +95,11 @@ test('the toolbar keeps the subject on phones and adds the section or scrolled t
         await expect(context).toHaveText(fullTitle);
         await page.setViewportSize({ width: 384, height: 824 });
         await expect(context).toBeHidden();
-        await expect(subject).toBeInViewport();
+        await expect(subject).toBeHidden();
+        await expect(opener.locator('.reader-short-topic')).toBeInViewport();
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         await expect(context).toHaveText('Молекулярная физика');
+        await expect(subject).toBeInViewport();
     }
 });
 

@@ -9,8 +9,7 @@
 }(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const MAX_ITEMS = 5;
-    const MAX_PHONE_ITEMS = 3;
+    const MAX_ITEMS = 3;
     const DEFAULT_PUBLIC = ['physics-10', 'matcenter', 'duty-10-1'];
     const CATALOG = [
         { id: 'physics-10', href: 'physics-10.html', title: 'Физика', context: '10 класс', subject: 'physics', icon: 'academic-physics', category: 'grade-10' },
@@ -78,6 +77,15 @@
 
     function init(win) {
         const doc = win.document;
+        // The permanent link lives in the subject. Removing expired shortcuts
+        // keeps the grid's last/odd card rules correct on narrow screens.
+        function updateExamCards(today = schoolDate()) {
+            doc.querySelectorAll('.grade-panel [data-exam-until]').forEach(card => {
+                if (today > card.dataset.examUntil) card.remove();
+                else card.hidden = false;
+            });
+        }
+        updateExamCards();
         doc.querySelectorAll('.grade-panel > .subjects-grid').forEach(function (subjects) {
             const cards = Array.from(subjects.children);
             cards.sort((a, b) => Number(!!b.querySelector('.status-active')) - Number(!!a.querySelector('.status-active')));
@@ -144,9 +152,13 @@
                 doc.head.appendChild(script);
             }
             win.addEventListener('almanion-account-ready', watchDuty);
-            doc.addEventListener('visibilitychange', function () { if (!doc.hidden) renderDuty(); });
+            doc.addEventListener('visibilitychange', function () {
+                if (!doc.hidden) { updateExamCards(); renderDuty(); }
+            });
             win.setInterval(function () {
-                if (!doc.hidden && dutyDate !== schoolDate(new Date())) renderDuty();
+                if (doc.hidden) return;
+                const today = schoolDate();
+                if (dutyDate !== today) { updateExamCards(today); renderDuty(); }
             }, 60000);
             win.addEventListener('pagehide', function () {
                 if (dutyRef) dutyRef.off('value', dutyHandler);
@@ -169,8 +181,7 @@
             const allowed = items.map(item => item.id);
             const recent = win.AlmanionHomeRecents?.read(user?.uid, allowed) || [];
             const onPhone = phoneNav && !phoneNav.hidden;
-            const selection = normalizeSelection(!onPhone && !recent.length ? DEFAULT_PUBLIC : recent, allowed);
-            return onPhone ? selection.slice(0, MAX_PHONE_ITEMS) : selection;
+            return normalizeSelection(!onPhone && !recent.length ? DEFAULT_PUBLIC : recent, allowed);
         }
 
         function quickCard(item) {
@@ -304,6 +315,7 @@
         win.addEventListener('pagehide', function () { renderGeographyLink(null); });
         win.addEventListener('pageshow', function (event) {
             if (event.persisted) {
+                updateExamCards();
                 const api = win.AlmanionAccount;
                 setAccount(api && api.getUser ? api.getUser() : null);
             } else render();

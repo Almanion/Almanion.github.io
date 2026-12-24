@@ -283,7 +283,8 @@ function build(options) {
             .replace(/(src=["'](?:\.\.\/)?(?:settings|script|experimental-reader)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261217-1$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?styles\/(?:duty|planner|tour-10-1|contests|admin|physics-forecast)\.css)(?:\?[^"']*)?(["'])/g, '$1?v=20261219-1$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:account\.js|styles\/site\/(?:index|reader)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261220-1$2')
-            .replace(/(src=["'](?:\.\.\/)?(?:note-runtime|search|search-text)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261223-1$2');
+            .replace(/(src=["'](?:\.\.\/)?search-text\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261223-1$2')
+            .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:note-runtime|search|script|experimental-reader|knowledge-check)\.js|styles\/site\/reader\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261224-1$2');
         // The browser decides whether to take a navigation snapshot before
         // deferred scripts run. Make the opt-in available with the first bytes of HTML.
         const transitionLink = /[ \t]*<link rel="stylesheet" href="styles\/page-transitions\.css[^"]*">\n/;

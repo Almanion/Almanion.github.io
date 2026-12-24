@@ -454,7 +454,7 @@
                         </div>
                     </a>
 
-                    <a title="Физика зачёт 16.12" href="physics-zachet.html" class="subject-card" data-subject="physics-exam" tabindex="0">
+                    <a title="Физика зачёт 16.12" href="physics-zachet.html" class="subject-card" data-subject="physics-exam" data-exam-until="2026-12-16" hidden tabindex="0">
                         <div class="card-header">
                             <div class="subject-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#academic-physics-exam"/></svg></div>
                         </div>
@@ -639,7 +639,7 @@
             function loadHomeDashboard() {
                 if (document.querySelector('script[data-home-dashboard]')) return;
                 var script = document.createElement('script');
-                script.src = 'home-dashboard.js?v=20261214-2';
+                script.src = 'home-dashboard.js?v=20261224-1';
                 script.dataset.homeDashboard = 'true';
                 document.head.appendChild(script);
             }

@@ -1357,7 +1357,13 @@ function openReaderSearch(opener, focusInput = true) {
     if (box.closest('dialog[open]')) { if (focusInput) input.focus(); return; }
     const sidebar = box.closest('#sidebar');
     if (!sidebar) return;
-    const trigger = opener?.getClientRects().length && !sidebar.contains(opener) ? opener : mobileMenuButton();
+    const phone = matchMedia('(max-width: 768px)');
+    function searchTrigger() {
+        if (opener?.getClientRects().length && !sidebar.contains(opener)) return opener;
+        if (phone.matches) return mobileMenuButton();
+        return document.querySelector('#readerRail [data-reader-tool="search"]') || document.querySelector('.sidebar-expand-btn');
+    }
+    const trigger = searchTrigger();
     if (sidebar.classList.contains('open')) closeMobileMenu(false);
     const place = document.createComment('reader search');
     box.before(place);
@@ -1377,8 +1383,7 @@ function openReaderSearch(opener, focusInput = true) {
     document.body.append(dialog);
     const viewport = window.visualViewport;
     const size = () => dialog.style.setProperty('--search-viewport', (viewport?.height || innerHeight) + 'px');
-    const phone = matchMedia('(max-width: 768px)');
-    const resized = () => { if (!phone.matches && dialog.open) dialog.close(); };
+    const resized = () => { if (dialog.open) dialog.close(); };
     size();
     viewport?.addEventListener('resize', size);
     phone.addEventListener('change', resized);
@@ -1398,9 +1403,12 @@ function openReaderSearch(opener, focusInput = true) {
         if (panel) box.after(panel);
         dialog.remove();
         if (trigger?.getAttribute('aria-controls') === dialog.id) trigger.setAttribute('aria-expanded', 'false');
-        if (trigger?.getClientRects().length) trigger.focus({ preventScroll: true });
+        const current = searchTrigger();
+        if (current?.getAttribute('aria-controls') === dialog.id) current.setAttribute('aria-expanded', 'false');
+        if (current?.getClientRects().length) current.focus({ preventScroll: true });
         else if (!sidebar.inert) input.focus({ preventScroll: true });
     }, { once: true });
+    if (trigger?.dataset.readerTool === 'search' && focusInput) window.AlmanionSearch?.resetScope?.();
     dialog.showModal();
     if (trigger?.getAttribute('aria-controls') === dialog.id) trigger.setAttribute('aria-expanded', 'true');
     if (focusInput) input.focus({ preventScroll: true });

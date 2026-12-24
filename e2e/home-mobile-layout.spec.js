@@ -330,7 +330,25 @@ test('a late history load and clearing the last visit leave only the selected gr
     await expect(nav.getByRole('tab', { selected: true })).toBeFocused();
 });
 
-test('actual visits survive Back and reload with three phone and five desktop shortcuts', async ({ page }) => {
+test('the exam shortcut expires after the Moscow school day, the physics navigation keeps its link', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-16T20:59:59Z'));
+    await openHome(page, 390, null);
+    const shortcut = page.locator('#gradePanel10 a[href="physics-zachet.html"]');
+    await expect(shortcut).toBeVisible();
+    await page.clock.setFixedTime(new Date('2026-12-16T21:00:00Z'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(shortcut).toHaveCount(0);
+    await page.reload();
+    await page.waitForFunction(() => window.AlmanionHomeDashboard);
+    await expect(shortcut).toHaveCount(0);
+    await page.goto('/physics-10.html');
+    await page.locator('#expBottomNav').getByRole('button', { name: 'Меню' }).click();
+    const group = page.locator('#sidebar .nav-group').filter({ hasText: 'Зачёты' });
+    await group.locator('a[href="physics-zachet.html"]').click();
+    await expect(page).toHaveURL(/physics-zachet\.html/);
+});
+
+test('actual visits survive Back and reload with three shortcuts on every device', async ({ page }) => {
     // Visit order compares timestamps across real document navigations.
     await openHome(page, 390, null);
     await expectPhoneBar(page, []);
@@ -350,22 +368,22 @@ test('actual visits survive Back and reload with three phone and five desktop sh
         await page.goto(path);
     }
     await page.goto('/');
-    const five = ['games', 'physics-9', 'likbez', 'geometry-9', 'chemistry-10'];
-    await expect.poll(() => shortcutIds(page)).toEqual(five.slice(0, 3));
+    const three = ['games', 'physics-9', 'likbez'];
+    await expect.poll(() => shortcutIds(page)).toEqual(three);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await expect.poll(() => shortcutIds(page)).toEqual(five);
-    await page.locator('#homeQuickGrid [data-quick-id="geometry-9"]').click();
+    await expect.poll(() => shortcutIds(page)).toEqual(three);
+    await page.locator('#homeQuickGrid [data-quick-id="likbez"]').click();
     await page.waitForLoadState('domcontentloaded');
-    await expect(page).toHaveURL(/geometry\.html/);
+    await expect(page).toHaveURL(/likbez\.html/);
     await page.goBack();
-    const reordered = ['geometry-9', 'games', 'physics-9', 'likbez', 'chemistry-10'];
+    const reordered = ['likbez', 'games', 'physics-9'];
     await expect.poll(() => shortcutIds(page)).toEqual(reordered);
-    await page.locator('#homeQuickGrid a').nth(4).focus();
+    await page.locator('#homeQuickGrid a').last().focus();
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect.poll(() => shortcutIds(page)).toEqual(reordered.slice(0, 3));
-    await expect(page.locator('#homeQuickGrid a').first()).toBeFocused();
+    await expect.poll(() => shortcutIds(page)).toEqual(reordered);
+    await expect(page.locator('#homeQuickGrid a').last()).toBeFocused();
     await page.reload();
-    await expect.poll(() => shortcutIds(page)).toEqual(reordered.slice(0, 3));
+    await expect.poll(() => shortcutIds(page)).toEqual(reordered);
     await page.setViewportSize({ width: 820, height: 1180 });
     await expect.poll(() => shortcutIds(page)).toEqual(reordered);
 });
