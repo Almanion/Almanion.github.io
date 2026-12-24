@@ -219,8 +219,8 @@ const shellWithoutHome = assets => require("../tools/signal-ci-scope").withoutHo
 assert.equal(shellWithoutHome(["/home-quick-editor.js?v=1", "/home-dashboard.js?v=1", "/sw.js"]),
   shellWithoutHome(["/home-dashboard.js?v=2", "/sw.js"]));
 assert.notEqual(shellWithoutHome(["/sw.js", "/home-motion.js"]), shellWithoutHome(["/other.js", "/home-motion.js"]));
-// A mixed homepage, study and search release needs all web interfaces but
-// cannot change the gameplay. Never transfer that exemption to an unknown file.
+// The reader suite runs every non-game page, including home and search.
+// Never transfer that exemption to an unknown file.
 const { normalizeWebEdit } = require("../tools/signal-ci-scope");
 const mixedWeb = [...home, "home-quick-editor.js", "physics-10.html", "physics-zachet.html",
   "styles/physics-zachet.css", "knowledge-check.js", "experimental-reader.js", "styles/site/reader.css",
@@ -228,7 +228,9 @@ const mixedWeb = [...home, "home-quick-editor.js", "physics-10.html", "physics-z
   "tests/search-index.test.js", "tests/site-build.test.js", "e2e/settings.spec.js",
   "tools/build-site.js", "performance/sw-shell.json"];
 const webCheck = { webEdit: () => true };
-assert.deepEqual(classify(mixedWeb, webCheck), { suite: "web", campaign: false });
+assert.deepEqual(classify(mixedWeb, webCheck), { suite: "reader", campaign: false });
+for (const name of ["site-build", "performance-budget", "search-index", "home-dashboard", "home-quick-access",
+  "service-worker-resilience"]) assert.ok(readerTests.some(file => file.endsWith(name + ".test.js")), name);
 assert.deepEqual(classify(mixedWeb), full);
 assert.deepEqual(classify(mixedWeb, { ...webCheck, known: false }), full);
 assert.deepEqual(classify(mixedWeb, { ...webCheck, forceCampaign: true }), full);

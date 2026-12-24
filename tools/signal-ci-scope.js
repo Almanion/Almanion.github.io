@@ -265,9 +265,9 @@ const homeFiles = new Set([
   "e2e/home-mobile-layout.spec.js", "e2e/home-redesign.spec.js", "e2e/layout-usability.spec.js", "e2e/helpers/home-recents.cjs",
 ]);
 
-// A cross-page release still exercises all browser interfaces, offline
-// navigation, access rules and size budgets. It cannot change a campaign.
-const webFiles = new Set([
+// The reader suite covers the homepage, notes, search, watch and offline
+// navigation, checks size budgets and compares the game assets byte for byte.
+const pageFiles = new Set([
   ...homeFiles, "home-quick-editor.js", "physics-zachet.html", "styles/physics-zachet.css",
   "performance/build-search-index.js", "tests/search-index.test.js", "performance/budgets.json",
 ]);
@@ -326,9 +326,9 @@ function classify(files, { known = true, forceCampaign = false, appearanceEdit =
   const educational = file => isReaderFile(file) || isNoteContent(file) || reviewed.has(file);
   if (changed.every(educational)) return { suite: "reader", campaign: false };
   if (changed.every(file => educational(file) || offlineFiles.has(file))) return { suite: "web", campaign: false };
-  if (changed.every(file => educational(file) || webFiles.has(file) ||
+  if (changed.every(file => educational(file) || pageFiles.has(file) ||
       (["tools/build-site.js", "performance/sw-shell.json"].includes(file) && webEdit(file)))) {
-    return { suite: "web", campaign: false };
+    return { suite: "reader", campaign: false };
   }
   const signalOnly = changed.every(signalFile);
   // Worker changes can affect the games' offline navigation, but do not
