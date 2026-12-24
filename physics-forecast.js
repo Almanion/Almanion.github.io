@@ -1054,7 +1054,8 @@
         if (plan.filled) parts.push(shares(plan.filled) + ' · ' + (buy ? '−' : '+') + points(plan.cash));
         if (plan.left) parts.push('В резерв ' + (buy ? points(plan.reserved) + ' за ' + shares(plan.left, true)
             : shares(plan.left) + ' · при продаже от ' + points(plan.left * order.limit)));
-        summary.textContent = parts.join('  /  ');
+        // Keep each amount and its unit on the same line in the ticket and the review.
+        summary.textContent = parts.join('  /  ').replace(/(\d) (?=оч\.|дол)/gu, '$1\u00a0');
         summary.hidden = false;
         showEstimate(order, plan, free, unusedLimit);
         desk.impact($('tradeImpact'), m, user.uid, order, plan);

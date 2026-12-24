@@ -1,4 +1,6 @@
 'use strict';
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
 const M = require('../physics-forecast-core');
 const { mockClass, chooseOutcome } = require('./helpers/forecast-class.cjs');
@@ -249,7 +251,7 @@ test('unavailable storage and malformed draft data do not block the author form'
 
 const readOrders = page => page.evaluate(() => JSON.parse(sessionStorage.getItem('forecast-test-data')).head.n);
 const readTicket = page => page.evaluate(() => JSON.parse(sessionStorage.getItem('almanion:forecast:trade-drafts:v1')));
-async function openMarket(page, width) {
+async function openMarket(page, width, choices = answers) {
     await page.setViewportSize(size(width));
     await page.clock.install({time:start});
     await mockClass(page);
@@ -259,11 +261,86 @@ async function openMarket(page, width) {
         const m = window.PhysicsForecast, day = m.dayKey(Date.now());
         return forecastFixtureAppend({kind:'open',question, endAt:m.deadline(day,'14:00'),eventEnd:m.endOfDay(day),
             answers:Object.fromEntries(m.SIDE_IDS.map((s,i)=>[s,answers[i]]))});
-    },{question,answers});
+    },{question,answers:choices});
     const card = page.locator('#feedCards [data-event="'+id+'"]');
     await card.locator('a').click();
     return {id,card};
 }
+
+test('both local addresses preserve the event, portfolio, feed search and trade draft on disk', async ({page}) => {
+    const errors = [];
+    page.on('pageerror',err => errors.push(err.message));
+    await page.setViewportSize(size(320));
+    await page.clock.install({time:start});
+    await page.route(/^https?:\/\//,route=>route.abort());
+    await mockClass(page,'classmate',false,{},true);
+    const local = name => pathToFileURL(path.resolve(__dirname,'../_site',name)).href;
+    const suffix = '?event=' + M.dayKey(start.getTime()) + '#portfolio';
+    for (const name of ['forecast.html','physics-forecast.html']) {
+        await page.goto(local(name) + suffix);
+        await expect(page).toHaveURL(local('forecast.html') + suffix);
+        await expect(page.locator('#portfolio')).toHaveJSProperty('open',true);
+        await expect(page.locator('#lessonQuestion')).toHaveText('Будет ли работа по физике?');
+    }
+    await page.goto(local('physics-forecast.html') + '?view=events');
+    await page.locator('#feedSearchToggle').click();
+    await page.locator('#feedSearch').fill('физике');
+    await page.reload();
+    await expect(page.locator('#feedSearch')).toHaveValue('физике');
+    await page.locator('#feedCards a').click();
+    await chooseOutcome(page,'no');
+    await page.locator('#budget').fill('3,27');
+    await page.locator('#closeTradeSheet').click();
+    await page.locator('#openFeed').click();
+    await page.locator('#feedCards a').click();
+    await page.locator('#resumeTrade').click();
+    await expect(page.locator('#budget')).toHaveValue('3,27');
+    await expect(page.locator('#ticketOutcome')).toHaveText('Нет');
+    await expect(page.locator('#tradeReview')).toBeHidden();
+    expect(errors).toEqual([]);
+});
+
+test('trade headings, large presets and long outcome labels fit a 320px phone with enlarged text', async ({page}) => {
+    const longName = 'ЮжныйШкольноСпортивныйКлубСтаршеклассник';
+    const {card} = await openMarket(page,320,[answers[0],longName,...answers.slice(2)]);
+    const el = selector => page.locator(selector);
+    await chooseOutcome(page,'no');
+    await el('#orderMode label:has([value=limit])').click();
+    await el('#limitPrice').fill('0,19');
+    await el('#budget').fill('4,55');
+    await el('#closeTradeSheet').click();
+    await el('#openFeed').click();
+    await card.locator('a').click();
+    await page.evaluate(async () => {
+        document.documentElement.style.setProperty('font-size','150%','important');
+        document.body.classList.add('exp-dark');
+        await document.fonts.ready;
+    });
+    const fits = selector => expect.poll(() => el(selector).evaluate(node =>
+        [node,...node.querySelectorAll('button, span, strong, small, h2, #sizeFields, #sizePresets')]
+            .every(child => !child.clientWidth || child.scrollWidth <= child.clientWidth+1))).toBe(true);
+    await expect(el('#resumeTrade')).toContainText(longName);
+    await fits('#marketOutcomes');
+    await el('#resumeTrade').click();
+    await expect(el('#ticketOutcome')).toHaveText(longName);
+    for (const scale of ['150%','200%']) {
+        await page.evaluate(scale => document.documentElement.style.setProperty('font-size',scale,'important'),scale);
+        await fits('#tradeSheet');
+        await expect.poll(() => el('#ticketTitle').evaluate(node => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return range.getClientRects().length;
+        })).toBe(1);
+        await expect(el('#closeTradeSheet')).toBeInViewport({ratio:1});
+        await expect(el('#submitSummary')).toBeInViewport({ratio:1});
+        await expect(el('#placeOrder')).toBeInViewport({ratio:1});
+    }
+    await el('#placeOrder').click();
+    await expect(el('#reviewSummary')).toHaveText('В резерв 4,37 оч. за 23 доли');
+    await expect(el('#reviewConfirm')).toBeInViewport({ratio:1});
+    await fits('#tradeReview');
+    expect(await readOrders(page)).toBe(2);
+});
 
 for (const width of sizes) test('a resumed purchase and sale use current offers and free shares at ' + width, async ({page}) => {
     const errors = [];

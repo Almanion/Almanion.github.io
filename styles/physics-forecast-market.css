@@ -20,9 +20,10 @@
 }
 #resumeTrade strong { display: block; color: var(--ink); font-variant-numeric: tabular-nums; }
 #resumeTrade small { display: block; margin-top: 3px; font-size: .81rem; color: var(--quiet); }
+#draftTradeSide { position: relative; padding-inline-start: 13px; }
 #draftTradeSide::before {
-    display: inline-block; content: ''; width: 7px; height: 7px; margin-inline-end: 6px;
-    background: var(--outcome); border-radius: 50%; vertical-align: .08em;
+    position: absolute; inset-inline-start: 0; top: calc(.675em - 3.5px);
+    content: ''; width: 7px; height: 7px; background: var(--outcome); border-radius: 50%;
 }
 #resumeTrade span:last-child { display: flex; align-items: center; gap: 4px; font-size: .84rem; font-weight: 610; }
 #resumeTrade svg { width: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.65; }
@@ -145,16 +146,26 @@
     }
     #tradeSheet #tradeForm { gap: 8px; }
     #tradeSheet .forecast-quote { border: 0; background: var(--inset); }
-    #tradeSheet #ticketTitle { overflow-wrap: anywhere; min-width: 0; }
-    #tradeSheet #tradeForm .forecast-section-head { min-height: 46px; margin: 0; }
+    #tradeSheet #ticketTitle { min-width: min-content; overflow-wrap: normal; }
+    #tradeSheet #tradeForm .forecast-section-head { min-height: 46px; margin: 0; column-gap: 6px; }
+    #tradeSheet .forecast-ticket-actions { gap: 6px; }
+    #tradeSheet #closeTradeSheet { flex: none; }
+    #tradeSheet #changeOutcome { line-height: 1.2; }
     #tradeSheet .forecast-quote-row:first-child { font-size: .83rem; column-gap: 5px; }
     #tradeSheet .forecast-quote-row:first-child strong { font-size: .98rem; }
     #tradeSheet .forecast-size-entry select { font-size: max(16px, .92rem); }
     #tradeSheet input { font-size: max(16px, 1rem); }
     #tradeSheet :is(#quantity, #budget) { font-size: max(18px, 1.25rem); }
-    #tradeSheet #tradeTicket { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+    #tradeSheet #tradeTicket {
+        container: trade-ticket / inline-size;
+        padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    }
     #tapeSide { font-size: 16px; }
     #tapeSummary { font-size: .78rem; }
+}
+@container trade-ticket (max-width: 13rem) {
+    #tradeForm .forecast-ticket-outcome { flex-direction: column; align-items: start; gap: 0; }
+    #sizePresets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) and (max-height: 620px) {
     #outcomeList { gap: 4px; }
@@ -267,7 +278,7 @@
     .overview-switch { width: 51%; justify-self: center; padding: 0; margin: 2px 0; }
     .overview-caption { padding-block: 6px; }
 }
-#tradeReview { container: trade-review / inline-size; }
+#tradeReview { container: trade-review / inline-size; max-width: calc(100% - 20px); }
 #reviewSummary {
     display: none; font-size: .84rem; line-height: 1.35; font-weight: 640; margin-top: 6px;
     font-variant-numeric: tabular-nums; text-wrap: balance; overflow-wrap: anywhere;
@@ -276,7 +287,7 @@
     #reviewSummary:not(:empty) { display: block; }
 }
 #tradeReview footer button { overflow-wrap: anywhere; }
-@container trade-review (max-width: 17.5rem) {
+@container trade-review (max-width: max(300px, 17.5rem)) {
     #tradeReview header { padding: 8px 12px; }
     #tradeReview h2 { font-size: .96rem; line-height: 1.2; }
     #reviewSummary:not(:empty) { display: block; font-size: .8rem; }

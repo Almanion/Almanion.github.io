@@ -51,7 +51,15 @@ function fixture({ who, owner, firstVisit, accounts, withAccount }) {
         push:()=>({key:String(serial++).padStart(20,'0')}), on:(_type,cb)=>{
             if (!listeners.has(path)) listeners.set(path,new Set());
             listeners.get(path).add(cb); queueMicrotask(()=>{ if(listeners.get(path)?.has(cb)) cb(snap(path)); });
-        }, off:(_type,cb)=>listeners.get(path)?.delete(cb), update:async patches=>{
+        }, off:(_type,cb)=>listeners.get(path)?.delete(cb),
+        set:async record=>{
+            const uid = auth.currentUser?.uid;
+            if (!uid || path !== 'accountDirectory/' + uid) throw Error('Unexpected fixture write to ' + path);
+            data.accountDirectory[uid] = {...record, lastSeen:Date.now()};
+            emit('accountDirectory');
+            emit(path);
+        },
+        update:async patches=>{
             for(const [key,original] of Object.entries(patches)) {
                 const val=JSON.parse(JSON.stringify(original,(_key,x)=>x?.['.sv']==='timestamp'?Date.now():x));
                 const keys=(path+'/'+key).split('/').filter(Boolean), last=keys.pop();
