@@ -171,7 +171,7 @@
     .forecast-card-meta, .forecast-card-footer { font-size: .745rem; gap: 4px 7px; }
     .forecast-card-meta .forecast-star { margin-inline-end: -7px; }
 }
-@container feed-heading (max-width: 17rem) {
+@container feed-heading (max-width: 21rem) {
     #forecastShell[data-view="events"] :is(#rankOpen span, .forecast-hero-actions .forecast-mobile-only) { display: none; }
 }
 @container event-feed (max-width: 18rem) {
@@ -187,4 +187,47 @@
 @media (forced-colors: active) {
     .forecast-shell button[aria-pressed="true"], .forecast-card-outcomes .is-winner { outline: 2px solid Highlight; }
     .forecast-event-card h2 a { color: LinkText; }
+}
+
+/* Search stays out of the way until requested and uses the same controls in the picker. */
+#feedSearchToggle { margin-inline-start: auto; }
+#feedSearchToggle[aria-expanded=true] { color: var(--signal); background: var(--selection); border-radius: 10px; }
+#forecastShell[data-view="events"] #rankOpen { margin-inline-start: 0; }
+.forecast-search-box {
+    display: flex; flex: none; align-items: center; gap: 2px; min-width: 0;
+    border: 1px solid var(--rule); border-radius: 12px; color: var(--quiet); background: var(--surface);
+}
+#feedSearchBox { flex: 1 1 16rem; }
+#pickerSearchBox { margin: 8px 12px 0; }
+.forecast-search-box:focus-within { border-color: var(--signal); box-shadow: 0 0 0 3px var(--selection); }
+.forecast-shell .forecast-search-box input {
+    flex: 1 1 0; min-width: 0; width: 100%; font-size: 1rem; padding: 8px 10px;
+    background: transparent; appearance: none; border: 0; color: var(--ink);
+}
+.forecast-shell .forecast-search-box input:focus-visible { outline: none; }
+.forecast-search-box input::-webkit-search-cancel-button { appearance: none; }
+.forecast-shell .forecast-search-box button {
+    flex: none; width: 44px; padding: 0; font-size: 1.3rem; line-height: 1;
+    color: var(--quiet); background: transparent; border: 0;
+}
+#feedMatches { font-size: .82rem; font-variant-numeric: tabular-nums; color: var(--signal); }
+#feedMatches:not(:empty) { border-radius: 12px; padding: 2px 8px; background: var(--selection); }
+#forecastEventList .forecast-footnote { margin: 6px 6px 12px; }
+@container event-feed (max-width: 73rem) {
+    #feedSearchBox { order: -1; flex-basis: 100%; }
+}
+@media (max-width: 759px), (orientation: landscape) and (max-width: 1024px) and (max-height: 540px) and (pointer: coarse) {
+    #feedSearchToggle span { display: none; }
+    #feedSearchBox { grid-column: 1 / -1; margin-block: 4px; }
+    #forecastEvents:has(#pickerSearchBox:not([hidden])) {
+        bottom: var(--picker-bottom, 0px);
+        height: 34rem;
+        max-height: calc(var(--picker-height, 100dvh) - max(12px, env(safe-area-inset-top)));
+    }
+    #pickerSearchBox { margin-inline: var(--sheet-left) var(--sheet-right); }
+    #forecastEvents:has(#pickerSearchBox:not([hidden])) .forecast-event-list { padding-top: 4px; }
+    #forecastEvents:has(#pickerSearchBox:not([hidden])) .forecast-event-group h3 { top: -4px; }
+}
+@media (forced-colors: active) {
+    .forecast-shell .forecast-search-box input:focus-visible { outline: 2px solid Highlight; }
 }

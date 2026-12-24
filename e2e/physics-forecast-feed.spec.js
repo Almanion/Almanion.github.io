@@ -195,6 +195,130 @@ test.describe('event feed', () => {
         await expect(page.locator('#feedCards [data-event="' + match + '"] a')).toBeFocused();
     });
 
+    for (const width of [320, 390, 1280]) test('search finds outcomes, survives return and clears on account change at ' + width, async ({page}) => {
+        await page.setViewportSize({width,height:800});
+        const {match, snow} = await openFeed(page);
+        const search = page.locator('#feedSearch'), picker = page.locator('#pickerSearch');
+        const cards = page.locator('#feedCards a');
+        await page.locator('#feedSearchToggle').click();
+        await expect(search).toBeFocused();
+        await search.fill('  СЕВЕРНОГО   финал  ');
+        await expect(cards).toHaveText(question);
+        await expect(page.locator('#feedMatches')).toHaveText('1');
+        await expect(page).not.toHaveURL(/СЕВЕР|%D0%A1/i);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await search.press('Enter');
+        await expect(page.locator('#lessonQuestion')).toHaveText(question);
+        await page.locator('#eventPicker').click();
+        await expect(page.locator('#forecastEventList [aria-current]')).toBeFocused();
+        const dialog = page.locator('#forecastEvents');
+        await dialog.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+        const before = await dialog.boundingBox();
+        await picker.fill('северного');
+        await expect(page.locator('#forecastEventList button')).toContainText('Сборная северного учебного корпуса');
+        await picker.fill('ничего нет');
+        if (width < 760) {
+            expect((await dialog.boundingBox()).y).toBeCloseTo(before.y);
+            await page.evaluate(() => {
+                Object.defineProperty(visualViewport, 'height', {configurable:true, value:300});
+                visualViewport.dispatchEvent(new Event('resize'));
+            });
+            const rect = await dialog.boundingBox();
+            expect(rect.y + rect.height).toBeLessThanOrEqual(301);
+            expect(rect.y).toBeGreaterThanOrEqual(0);
+            await page.evaluate(() => {
+                delete visualViewport.height;
+                visualViewport.dispatchEvent(new Event('resize'));
+            });
+        }
+        await expect(page.locator('#forecastEventList')).toContainText('Совпадений нет');
+        await picker.press('Escape');
+        await expect(picker).toHaveValue('');
+        await picker.fill('снег');
+        await expect(page.locator('#forecastEventList button')).toHaveAttribute('data-event-id',snow);
+        await picker.press('ArrowDown');
+        await expect(page.locator('#forecastEventList button')).toBeFocused();
+        await page.keyboard.press('ArrowUp');
+        await expect(picker).toBeFocused();
+        await picker.press('Enter');
+        await expect(page.locator('#lessonQuestion')).toContainText('снег');
+        await page.locator('#openFeed').click();
+        await expect(search).toHaveValue('  СЕВЕРНОГО   финал  ');
+        await expect(page.locator('#feedCards [data-event="'+match+'"] a')).toBeFocused();
+        await page.locator('#feedSearchClear').click();
+        await expect(cards).toHaveCount(3);
+        await search.fill('14.12');
+        await expect(cards).toHaveCount(3);
+        await page.evaluate(() => changeForecastAccount({uid:'another'}));
+        await expect(search).toBeHidden();
+        await expect(search).toHaveValue('');
+        await expect(picker).toHaveValue('');
+        await expect(page.locator('#feedSearchToggle')).toHaveAttribute('aria-expanded','false');
+    });
+
+    test('empty search results retain the query when broadening a category or switching to results', async ({page}) => {
+        await openFeed(page);
+        const category = page.locator('#feedCategory'), search = page.locator('#feedSearch');
+        await category.selectOption('weather');
+        await page.locator('#feedSearchToggle').click();
+        await search.fill('финал');
+        await expect(page.locator('#feedReset')).toHaveText('Искать во всех темах');
+        await page.locator('#feedReset').click();
+        await expect(category).toHaveValue('all');
+        await expect(page.locator('#feedCards a')).toHaveText(question);
+        await search.fill('начнется концерт');
+        await expect(page.locator('#feedReset')).toHaveText('Посмотреть итоги');
+        await page.locator('#feedReset').click();
+        await expect(search).toHaveValue('начнется концерт');
+        await expect(page.locator('#feedCards a')).toContainText('концерт');
+        await search.fill('нет совпадений');
+        await page.locator('#feedReset').click();
+        await expect(search).toHaveValue('');
+        await expect(search).toBeFocused();
+        await search.press('Escape');
+        await expect(page.locator('#feedSearchToggle')).toBeFocused();
+        await expect(search).toBeHidden();
+    });
+
+    test('a new quote does not move unrelated card elements or steal search focus', async ({page}) => {
+        const {match} = await openFeed(page);
+        await page.locator('#feedSearchToggle').click();
+        const removed = await page.evaluate(async day => {
+            const list = document.getElementById('feedCards'), removed = [];
+            const observer = new MutationObserver(changes => {
+                for (const change of changes) for (const child of change.removedNodes) removed.push(child.dataset.event);
+            });
+            observer.observe(list,{childList:true});
+            await forecastFixtureAppend({day, kind:'order', action:'buy', mode:'market', actor:'peer', side:'yes', qty:5, limit:99});
+            await Promise.resolve();
+            observer.disconnect();
+            return removed;
+        },match);
+        expect(removed).toEqual([match]);
+        await expect(page.locator('#feedSearch')).toBeFocused();
+    });
+
+    test('a live popularity change keeps the visible card at the same reading position', async ({page}) => {
+        await page.setViewportSize({width:390,height:760});
+        const { day } = await openFeed(page);
+        await expect(page.locator('#feedCards [data-event="'+day+'"] time')).toHaveText('До полуночи мск');
+        await page.evaluate(async () => {
+            const m = PhysicsForecast, at = Date.now(), endAt = m.endOfDay(m.dayKey(at));
+            for (let i=0; i<14; i++) await forecastFixtureAppend({kind:'open', endAt, eventEnd:endAt, at, question:'Вопрос ' + i + '?'});
+        });
+        const cards = page.locator('#feedCards > li');
+        const later = await cards.last().getAttribute('data-event');
+        const key = await cards.nth(7).getAttribute('data-event');
+        const reading = page.locator('#feedCards [data-event="'+key+'"]');
+        await reading.evaluate(row => window.scrollBy({top:row.getBoundingClientRect().top -
+            document.getElementById('portfolio').getBoundingClientRect().bottom + 8,behavior:'instant'}));
+        const top = (await reading.boundingBox()).y;
+        await page.evaluate(day => forecastFixtureAppend({ day, kind:'order', action:'buy',
+            mode:'market', actor:'peer', side:'yes', qty:2, limit:99 }), later);
+        await expect(cards.nth(8)).toHaveAttribute('data-event',key);
+        await expect.poll(async () => Math.abs((await reading.boundingBox()).y - top)).toBeLessThan(3);
+    });
+
     test('one Back restores the same card after loading more and a live reorder', async ({ page }) => {
         await page.setViewportSize({ width:390, height:844 });
         await openFeed(page);

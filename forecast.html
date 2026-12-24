@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="style-new.css?v=20260929-2">
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
     <link rel="stylesheet" href="styles/physics-forecast.css?v=20261224-creators">
-    <link rel="stylesheet" href="styles/physics-forecast-feed.css?v=20261215-overview">
+    <link rel="stylesheet" href="styles/physics-forecast-feed.css?v=20261224-find">
     <link rel="stylesheet" href="styles/physics-forecast-desk.css?v=20261215-overview">
     <link rel="stylesheet" href="styles/physics-forecast-market.css?v=20261215-overview">
 </head>
@@ -86,6 +86,10 @@
                     <span>События</span>
                     <svg class="forecast-event-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
                 </button>
+                <button type="button" class="forecast-guide-link" id="feedSearchToggle" aria-label="Поиск событий" title="Поиск событий" aria-controls="feedSearchBox" aria-expanded="false" hidden>
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.6"/><path d="m13 13 4.5 4.5" stroke-linecap="round"/></svg>
+                    <span>Поиск</span>
+                </button>
                 <button id="rankOpen" type="button" class="forecast-guide-link" aria-label="Рейтинг" title="Рейтинг" aria-haspopup="dialog" aria-controls="forecastRanking" hidden>
                     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 16.5v-6h5v6m0 0v-12h5v12m0 0v-8h5v8h-15Z"/></svg>
                     <span>Рейтинг</span>
@@ -146,6 +150,11 @@
                         <button type="button" data-view="mine" aria-pressed="false">Мои</button>
                         <button type="button" data-view="saved" aria-pressed="false">Избранное</button>
                         <button type="button" data-view="finished" aria-pressed="false" aria-label="Завершённые"><span>Завершённые</span><span class="feed-short">Итоги</span></button>
+                    </div>
+                    <div id="feedSearchBox" class="forecast-search-box" role="search" hidden>
+                        <input type="search" id="feedSearch" aria-label="Поиск по вопросу, исходу, теме или дате" aria-controls="feedCards" placeholder="Вопрос, исход или дата" autocomplete="off" maxlength="160" enterkeyhint="search">
+                        <small id="feedMatches" aria-hidden="true"></small>
+                        <button id="feedSearchClear" type="button" aria-label="Очистить поиск" hidden>×</button>
                     </div>
                     <button type="button" id="feedFilterToggle" aria-controls="feedFilters" aria-expanded="false" aria-label="Фильтры и сортировка">
                         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h3m4 0h9M2 14h9m4 0h3"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>
@@ -508,6 +517,10 @@
                     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
                 </button>
             </header>
+            <div class="forecast-search-box" id="pickerSearchBox" role="search" hidden>
+                <input type="search" id="pickerSearch" aria-label="Найти событие" aria-controls="forecastEventList" placeholder="Вопрос, исход или дата" autocomplete="off" maxlength="160" enterkeyhint="search">
+                <button id="pickerClear" type="button" aria-label="Очистить поиск" hidden>×</button>
+            </div>
             <div class="forecast-event-list" id="forecastEventList"></div>
         </dialog>
         <dialog id="forecastRanking" aria-labelledby="rankTitle">
@@ -561,8 +574,8 @@
     <script defer src="physics-forecast-notifications.js?v=20261127-results"></script>
     <script defer src="physics-forecast-guide.js?v=20261215-overview"></script>
     <script defer src="physics-forecast-ranking.js?v=20261219-1"></script>
-    <script defer src="physics-forecast-feed.js?v=20261215-overview"></script>
+    <script defer src="physics-forecast-feed.js?v=20261224-find"></script>
     <script defer src="physics-forecast-desk.js?v=20261215-overview"></script>
-    <script defer src="physics-forecast.js?v=20261224-creators"></script>
+    <script defer src="physics-forecast.js?v=20261224-find"></script>
 </body>
 </html>

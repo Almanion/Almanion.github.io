@@ -49,6 +49,7 @@
     const ranking = window.createForecastRanking(api, amount);
     const feed = window.createForecastFeed({ node, shares, percentFmt, now, navigate: openFromFeed });
     const eventPicker = $('eventPicker'), eventDialog = $('forecastEvents'), eventList = $('forecastEventList');
+    const pickerSearch = $('pickerSearch'), pickerClear = $('pickerClear');
     let eventListVersion = '';
     const execution = tradeForm.elements.execution;
     const market = () => engine.markets.get(selectedId);
@@ -277,7 +278,16 @@
     }
 
     function positionEventDialog() {
-        if (!eventDialog.open || phone.matches) return;
+        if (!eventDialog.open) return;
+        if (phone.matches) {
+            // Search can shrink the visible viewport without resizing the layout viewport.
+            if (window.visualViewport) {
+                const { height, offsetTop } = window.visualViewport;
+                eventDialog.style.setProperty('--picker-height', height + 'px');
+                eventDialog.style.setProperty('--picker-bottom', Math.max(0, innerHeight - offsetTop - height) + 'px');
+            }
+            return;
+        }
         const rect = eventPicker.getBoundingClientRect();
         const { clientWidth, clientHeight } = document.documentElement;
         const gap = 8, edge = 12;
@@ -291,6 +301,9 @@
     }
 
     function renderEventList(markets, at) {
+        $('pickerSearchBox').hidden = markets.length < 4;
+        pickerClear.hidden = !pickerSearch.value;
+        if (pickerSearch.value.trim()) markets = markets.filter(feed.matcher(pickerSearch.value));
         const info = markets.map(item => {
             const phase = M.status(item, at);
             const position = M.position(item, user.uid);
@@ -298,7 +311,7 @@
             const orders = phase === 'open' ? item.orders.filter(order => order.actor === user.uid).length : 0;
             return { phase, quantity, orders };
         });
-        const version = JSON.stringify([selectedId, markets.map((item, i) => [item.id, item.endAt, info[i]])]);
+        const version = JSON.stringify([selectedId, pickerSearch.value, markets.map((item, i) => [item.id, item.endAt, info[i]])]);
         if (eventListVersion === version) return;
         eventListVersion = version;
         const focusedId = document.activeElement?.dataset?.eventId;
@@ -316,10 +329,15 @@
             button.type = 'button';
             button.dataset.eventId = item.id;
             if (item.id === selectedId) button.setAttribute('aria-current', 'true');
-            const detail = phase === 'open' ? 'До ' + ledger.cutoff(item.endAt, item.date)
+            const detail = phase === 'open' ? (item.endAt === item.eventEnd ? 'До полуночи мск' : 'До ' + ledger.cutoff(item.endAt, item.date))
                 : phase !== 'lock' ? phaseLabel(item, phase) : '';
             button.append(node('span', item.question, 'forecast-event-question'),
                 node('span', date(item.date) + (detail ? ' · ' + detail : ''), 'forecast-event-caption'));
+            if (pickerSearch.value.trim()) {
+                const outcomes = feed.matchedOutcomes(item, pickerSearch.value);
+                if (outcomes.length) button.append(node('span', 'Исход' + (outcomes.length > 1 ? 'ы' : '') + ' · ' +
+                    outcomes.join(' / '), 'forecast-event-exposure'));
+            }
             if ((phase === 'open' || phase === 'lock') && (quantity || orders)) {
                 const exposure = [quantity && 'У тебя ' + shares(quantity), orders && 'Заявки · ' + orders].filter(Boolean).join(' · ');
                 button.append(node('span', exposure, 'forecast-event-exposure'));
@@ -330,15 +348,46 @@
             if (item.id === focusedId) restoreFocus = button;
         });
         eventList.replaceChildren(...lists.filter(({ list }) => list.childElementCount).map(({ group }) => group));
+        if (!markets.length) {
+            const empty = node('p', 'Совпадений нет. Введи часть вопроса или названия исхода.', 'forecast-footnote');
+            empty.setAttribute('role','status');
+            eventList.append(empty);
+        }
         eventList.scrollTop = scroll;
         restoreFocus?.focus({ preventScroll: true });
         positionEventDialog();
     }
 
+    function filterEvents() {
+        if (!ready || !eventDialog.open) return;
+        const at = now();
+        eventList.scrollTop = 0;
+        renderEventList(ledger.orderedMarkets(engine, at), at);
+    }
+    function clearPickerSearch() {
+        pickerSearch.value = '';
+        filterEvents();
+        pickerSearch.focus();
+    }
+    pickerSearch.addEventListener('input', filterEvents);
+    pickerClear.addEventListener('click', clearPickerSearch);
+    pickerSearch.addEventListener('keydown', event => {
+        if (event.isComposing) return;
+        if (event.key === 'Escape' && pickerSearch.value) {
+            event.preventDefault();
+            clearPickerSearch();
+        } else if (event.key === 'ArrowDown' || event.key === 'Enter') {
+            event.preventDefault();
+            const buttons = eventList.querySelectorAll('[data-event-id]');
+            if (event.key === 'Enter' && buttons.length === 1) buttons[0].click();
+            else buttons[0]?.focus();
+        }
+    });
     eventPicker.addEventListener('click', () => {
         if (busy || !ready || eventDialog.open) return;
         const at = now(), markets = ledger.orderedMarkets(engine, at);
         if (!markets.length) return;
+        pickerSearch.value = '';
         renderEventList(markets, at);
         eventDialog.showModal();
         positionEventDialog();
@@ -352,6 +401,7 @@
         if (e.clientX < rect.left || e.clientX >= rect.right || e.clientY < rect.top || e.clientY >= rect.bottom) eventDialog.close();
     });
     eventDialog.addEventListener('close', () => {
+        pickerSearch.value = '';
         eventPicker.setAttribute('aria-expanded', 'false');
         if (!eventPicker.hidden && !eventPicker.disabled) eventPicker.focus({ preventScroll: true });
     });
@@ -371,9 +421,12 @@
         if (index < 0) return;
         const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : index + (e.key === 'ArrowUp' ? -1 : 1);
         e.preventDefault();
-        buttons[next]?.focus();
+        if (next === -1 && !$('pickerSearchBox').hidden) pickerSearch.focus();
+        else buttons[next]?.focus();
     });
     window.addEventListener('resize', positionEventDialog);
+    window.visualViewport?.addEventListener('resize', positionEventDialog);
+    window.visualViewport?.addEventListener('scroll', positionEventDialog);
 
     function gate(title, body, action) {
         resetOverview();
@@ -458,6 +511,7 @@
         $('eventResultTime').removeAttribute('datetime');
         if (eventDialog.open) eventDialog.close();
         eventList.replaceChildren();
+        pickerSearch.value = '';
         eventListVersion = '';
         for (const id of ['outcomeList', 'tradeHistory', 'myOrders', 'orderHistory', 'bookAsks', 'bookBids',
             'marketTapeList', 'tapeSide', 'tapeSideLabel', 'tapeSummary', 'tapeCount', 'submitSummary']) $(id).replaceChildren();

@@ -8,6 +8,30 @@
     const people = { one: 'участник', few: 'участника', many: 'участников' };
     const batch = 24;
 
+    // The title, date and outcomes belong to the immutable opening record.
+    // Index them only when someone actually searches, without rescanning the tape.
+    const searchIndex = new WeakMap();
+    const normalize = value => value.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
+    const searchTerms = query => normalize(query).split(/\s+/u).filter(Boolean);
+    function matchedOutcomes(m, query) {
+        const title = normalize(m.question);
+        const terms = searchTerms(query).filter(word => !title.includes(word));
+        return Object.values(m.answers).filter(label => terms.some(word => normalize(label).includes(word)));
+    }
+    function matcher(query) {
+        const words = searchTerms(query);
+        if (!words.length) return () => true;
+        return m => {
+            if (!searchIndex.has(m)) {
+                const date = m.date.split('-').reverse().join('.');
+                const topic = M.TOPICS[m.category || ledger.topic(m.question)];
+                searchIndex.set(m, normalize([m.question, ...Object.values(m.answers), topic, ledger.date(m.date), date, m.date].join(' ')));
+            }
+            const value = searchIndex.get(m);
+            return words.every(word => value.includes(word));
+        };
+    }
+
     function movement(m, at) {
         const end = m.closedAt ?? Math.min(m.endAt, Math.max(at, m.openedAt));
         const start = Math.max(end - M.DAY, m.openedAt);
@@ -65,6 +89,9 @@
     window.createForecastFeed = function ({ node, shares, percentFmt, now, navigate }) {
         const feed = $('eventFeed'), cards = $('feedCards'), favorite = $('favoriteEvent');
         const category = $('feedCategory'), sort = $('feedSort');
+        const searchBox = $('feedSearchBox'), search = $('feedSearch'), searchToggle = $('feedSearchToggle');
+        const clearSearch = $('feedSearchClear'), matches = $('feedMatches');
+        let emptyAction = '';
         const filters = $('feedFilterToggle'), clear = $('feedClearFilters');
         const tabs = [...feed.querySelectorAll('button[data-view]')];
         ledger.fillTopics(category);
@@ -82,6 +109,42 @@
             setView(view);
             draw();
             filters.focus();
+        });
+
+        function showSearch(open) {
+            searchBox.hidden = !open;
+            searchToggle.setAttribute('aria-expanded', String(open));
+            if (!open) search.value = '';
+        }
+        function changeQuery() {
+            limit = batch;
+            draw();
+        }
+        function clearQuery() {
+            search.value = '';
+            changeQuery();
+            search.focus();
+        }
+        searchToggle.addEventListener('click', () => {
+            const opening = searchBox.hidden;
+            showSearch(opening);
+            if (opening) search.focus();
+            else changeQuery();
+        });
+        clearSearch.addEventListener('click', clearQuery);
+        search.addEventListener('input', changeQuery);
+        search.addEventListener('keydown', event => {
+            if (event.isComposing) return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                if (search.value) clearQuery();
+                else { showSearch(false); searchToggle.focus(); }
+            } else if (event.key === 'Enter') {
+                event.preventDefault();
+                const link = cards.querySelector('a');
+                if (cards.childElementCount === 1) link.click();
+                else (link || $('feedReset')).focus();
+            }
         });
 
         function readSaved() {
@@ -126,8 +189,11 @@
             li.dataset.topic = category;
             li.querySelector('.forecast-category').textContent = M.TOPICS[category];
             const time = li.querySelector('time'), link = li.querySelector('a');
-            const deadline = M.dayKey(m.endAt) === today ? 'До ' : shortDate.format(m.endAt) + ' · ';
-            time.textContent = phase === 'open' ? deadline + ledger.time.format(m.endAt) + ' мск'
+            // Midnight is the end of the event's Moscow day, not the next day's forecast.
+            const midnight = m.endAt === m.eventEnd;
+            const on = midnight ? m.endAt - 1 : m.endAt;
+            const deadline = M.dayKey(on) === today ? 'До ' : shortDate.format(on) + ' · ' + (midnight ? 'до ' : '');
+            time.textContent = phase === 'open' ? deadline + (midnight ? 'полуночи' : ledger.time.format(m.endAt)) + ' мск'
                 : phase === 'lock' ? 'Ждём итог' : (phase === 'void' ? 'Отменён' : 'Итог') + ' · ' + shortDate.format(m.resolution.at);
             time.dateTime = new Date(m.resolution?.at ?? m.closedAt ?? m.endAt).toISOString();
             link.href = ledger.eventUrl(location.href, m.id).href;
@@ -164,8 +230,20 @@
             return li;
         }
 
-        function emptyState() {
+        function emptyState(found, inView) {
             const filtered = category.value !== 'all';
+            emptyAction = '';
+            if (search.value.trim()) {
+                const other = found.find(row => !filtered || category.value === row.category);
+                const widen = filtered && found.some(inView);
+                emptyAction = widen ? 'topic' : other ? (other.active ? 'active' : 'finished') : 'clear';
+                $('feedEmptyTitle').textContent = 'Совпадений в списке нет';
+                $('feedEmptyHint').textContent = widen ? 'Есть совпадения в других темах.'
+                    : other ? (other.active ? 'Есть совпадения среди текущих событий.' : 'Есть совпадения среди завершённых событий.')
+                    : 'Проверь написание или введи часть вопроса, исхода или даты.';
+                $('feedReset').textContent = widen ? 'Искать во всех темах' : other ? (other.active ? 'Все события' : 'Посмотреть итоги') : 'Очистить поиск';
+                return;
+            }
             const archive = view === 'active' && !filtered && rows.some(row => !row.active);
             const [title, hint] = filtered
                 ? ['В этой теме событий нет', 'Выбери другую тему или посмотри все.']
@@ -188,6 +266,8 @@
                     lines.map(({ line, first, end, p, delta }) => [line.length, first, Math.floor(end / 60000), p, delta])]);
                 const previous = rendered.get(m.id);
                 const item = previous?.key === key ? previous : { key, element: card(row, today) };
+                // A new price should not detach every following card from the document.
+                if (previous && item !== previous) previous.element.replaceWith(item.element);
                 next.set(m.id, item);
                 if (cards.children[i] !== item.element) cards.insertBefore(item.element, cards.children[i] || null);
             }
@@ -202,12 +282,17 @@
             clear.hidden = !applied.length;
             clear.textContent = applied.join(' · ') + '  ×';
             clear.setAttribute('aria-label', 'Сбросить фильтры и сортировку. ' + applied.join(', '));
-            const visible = rows.filter(row => {
-                if (category.value !== 'all' && category.value !== row.category) return false;
+            const match = matcher(search.value);
+            const found = search.value.trim() ? rows.filter(row => match(row.m)) : rows;
+            const inView = row => {
                 if (view === 'saved') return saved.has(row.m.id);
                 if (view === 'mine') return row.qty || row.orders;
                 return view === 'finished' ? !row.active : row.active;
-            }).sort((a, b) => compare(sort.value, a, b));
+            };
+            const visible = found.filter(row => (category.value === 'all' || category.value === row.category) && inView(row))
+                .sort((a, b) => compare(sort.value, a, b));
+            clearSearch.hidden = !search.value;
+            matches.textContent = search.value.trim() ? String(visible.length) : '';
             if (revealId) {
                 const index = visible.findIndex(row => row.m.id === revealId);
                 if (index >= limit) limit = batch * (1 + Math.floor(index / batch));
@@ -216,9 +301,10 @@
             const index = focusedCard ? [...cards.children].indexOf(focusedCard) : -1;
             renderCards(visible.slice(0, limit));
             $('feedEmpty').hidden = !!visible.length;
-            if (!visible.length) emptyState();
+            if (!visible.length) emptyState(found, inView);
             $('feedMore').hidden = visible.length <= limit;
-            $('feedStatus').textContent = 'Событий в списке · ' + visible.length;
+            const status = 'Событий в списке · ' + visible.length;
+            if ($('feedStatus').textContent !== status) $('feedStatus').textContent = status;
             const hint = $('feedHint');
             hint.textContent = volatile ? 'Браузер запретил сохранение. Избранное доступно до перезагрузки.'
                 : view === 'saved' ? 'Избранное сохраняется для твоего аккаунта в этом браузере.'
@@ -251,7 +337,9 @@
             draw();
         });
         $('feedReset').addEventListener('click', () => {
-            if (category.value !== 'all') category.value = 'all';
+            if (emptyAction === 'clear') { clearQuery(); return; }
+            if (emptyAction === 'active' || emptyAction === 'finished') setView(emptyAction);
+            else if (category.value !== 'all') category.value = 'all';
             else setView(view === 'active' ? 'finished' : 'active');
             draw();
             tabs.find(tab => tab.dataset.view === view).focus();
@@ -281,7 +369,7 @@
             current = market;
             favorite.hidden = !market;
             if (market) star(favorite, market);
-            feed.hidden = !showFeed;
+            searchToggle.hidden = feed.hidden = !showFeed;
             if (!showFeed) return;
             rows = markets.map(m => summary(m, at, uid));
             if (!view) setView(rows.some(row => row.active) ? 'active' : 'finished');
@@ -294,6 +382,7 @@
             const card = rendered.get(id)?.element;
             return {
                 owner: storageKey, view, activeSort, archiveSort, category: category.value, limit,
+                query: search.value, searching: !searchBox.hidden,
                 expanded: filters.getAttribute('aria-expanded') === 'true',
                 id, index: card ? [...cards.children].indexOf(card) : -1,
                 top: card?.getBoundingClientRect().top, scroll: scrollY
@@ -307,6 +396,8 @@
             archiveSort = valid(sort, state.archiveSort) && state.archiveSort !== 'closing' ? state.archiveSort : 'recent';
             category.value = valid(category, state.category) ? state.category : 'all';
             filters.setAttribute('aria-expanded', String(!!state.expanded));
+            showSearch(state.searching === true);
+            if (!searchBox.hidden && typeof state.query === 'string') search.value = state.query.slice(0, search.maxLength);
             setView(state.view);
             if (Number.isSafeInteger(state.limit)) limit = Math.max(batch, Math.min(state.limit, rows.length));
             draw(state.id);
@@ -338,12 +429,15 @@
             filters.setAttribute('aria-expanded', 'false');
             rendered.clear();
             cards.replaceChildren();
+            showSearch(false);
+            searchToggle.hidden = clearSearch.hidden = true;
+            matches.textContent = $('feedStatus').textContent = '';
             favorite.hidden = feed.hidden = true;
             favorite.removeAttribute('title');
             favorite.setAttribute('aria-label', 'В избранное');
             favorite.setAttribute('aria-pressed', 'false');
         }
 
-        return { update, capture, restore, reset };
+        return { update, capture, restore, reset, matcher, matchedOutcomes };
     };
 }());
