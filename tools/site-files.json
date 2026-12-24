@@ -94,6 +94,7 @@
     "physics-forecast-chart.js",
     "physics-forecast-guide.js",
     "physics-forecast-ranking.js",
+    "physics-forecast-composer.js",
     "physics-forecast-admin.js",
     "physics.html",
     "poll.js",

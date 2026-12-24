@@ -535,7 +535,7 @@
                     ['ForecastLedger', 'physics-forecast-ledger.js'], ['ForecastNotifications', 'physics-forecast-notifications.js']]) {
                     if (window[name]) continue;
                     const script = document.createElement('script');
-                    script.src = new URL(file + '?v=20261127-results', profileUrl).href;
+                    script.src = new URL(file + '?v=20261224-creators', profileUrl).href;
                     await loadNotificationAsset(script);
                 }
             })().catch(error => { forecastAssets = null; throw error; });

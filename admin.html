@@ -13,8 +13,8 @@
     <link rel="stylesheet" href="style-new.css?v=20260929-2">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
-    <link rel="stylesheet" href="styles/physics-forecast.css?v=20261127-results">
-    <link rel="stylesheet" href="styles/admin.css?v=20261125-balances">
+    <link rel="stylesheet" href="styles/physics-forecast.css?v=20261224-creators">
+    <link rel="stylesheet" href="styles/admin.css?v=20261224-creators">
     <link rel="stylesheet" href="styles/admin-reviews.css?v=20261126-art">
 </head>
 <body class="admin-page">
@@ -128,6 +128,7 @@
                 <label class="admin-role-check"><input type="checkbox" id="dutyEditorRole"> <span><b>Редактор дежурства</b><small>Изменение списка дежурства 10-1</small></span></label>
                 <label class="admin-role-check"><input type="checkbox" id="tourEditorRole"> <span><b>Редактор турслёта</b><small>Участники, палатки, мероприятия и питание класса 10-1</small></span></label>
                 <label class="admin-role-check"><input type="checkbox" id="contestsAccessRole"> <span><b>Доступ к контестам</b><small>Просмотр таблицы результатов</small></span></label>
+                <label class="admin-role-check"><input type="checkbox" id="forecastCreatorRole"> <span><b>Создание прогнозов</b><small>Публикация новых событий со страницы прогнозов. Итоги и балансы доступны только владельцу.</small></span></label>
                 <label class="admin-role-check"><input type="checkbox" id="englishAccessRole"> <span><b>Доступ к английскому</b><small>Закрытый словарь в разделе «Дополнительно»</small></span></label>
                 <div class="admin-role-footer"><span id="adminRoleSelection" aria-live="polite"></span><button class="btn btn-outline" id="adminRoleReset" type="button">Сбросить</button><button class="btn btn-primary admin-role-save" type="submit">Сохранить роли</button></div>
             </form>
@@ -257,40 +258,72 @@
                             <div><dt title="Уникальные участники с исполненными сделками">Участники</dt><dd id="forecastTraders">—</dd></div>
                             <div><dt>Сделки</dt><dd id="forecastFills">—</dd></div>
                         </dl>
-                        <details class="forecast-panel admin-forecast-balances" id="forecastBalances">
-                            <summary>Балансы участников</summary>
-                            <label class="admin-balance-field" for="forecastBalanceSearch">
-                                Найти участника
-                                <input id="forecastBalanceSearch" type="search" placeholder="Имя, почта или UID" autocomplete="off">
-                            </label>
-                            <form class="admin-balance-editor" id="forecastBalanceEditor" aria-labelledby="forecastBalanceAccount" hidden>
-                                <div class="admin-balance-editor-title">
-                                    <h3 id="forecastBalanceAccount"></h3>
-                                    <p id="forecastBalanceIdentity"></p>
-                                    <p id="forecastBalanceCurrent"></p>
-                                </div>
-                                <label class="admin-balance-field" for="forecastBalanceAmount">
-                                    Новый доступный баланс, оч.
-                                    <input id="forecastBalanceAmount" type="text" inputmode="decimal" autocomplete="off" maxlength="20" required>
+                        <div class="forecast-people">
+                            <details class="forecast-panel admin-forecast-balances" id="forecastAuthors">
+                                <summary><span>Авторы прогнозов <span id="forecastAuthorsCount"></span></span></summary>
+                                <p class="forecast-footnote">Авторы открывают торги на странице «Прогнозы». Только владелец может изменить срок, объявить итог, отменить событие или изменить баланс.</p>
+                                <label class="admin-balance-field" for="forecastAuthorSearch">Найти аккаунт
+                                    <input id="forecastAuthorSearch" type="search" placeholder="Имя, почта или UID" autocomplete="off">
                                 </label>
-                                <div class="admin-balance-actions">
-                                    <button type="button" class="forecast-secondary" id="forecastBalanceCancel">Отмена</button>
-                                    <button type="submit" class="forecast-primary" id="forecastBalanceSave">Сохранить</button>
+                                <div class="forecast-author-info">
+                                    <p id="forecastAuthorStatus" class="forecast-footnote" role="status"></p>
+                                    <button type="button" class="forecast-secondary" id="refreshForecastAuthors">Обновить</button>
                                 </div>
-                            </form>
-                            <p class="forecast-feedback" id="forecastBalanceFeedback" role="status"></p>
-                            <p class="forecast-footnote" id="forecastBalanceStatus" role="status"></p>
-                            <ul id="forecastBalanceList" class="admin-balance-list" aria-label="Балансы участников"></ul>
-                            <button type="button" id="forecastMoreBalances" class="forecast-secondary" hidden>Показать ещё</button>
-                        </details>
-                        <label class="admin-forecast-picker" id="forecastPickerLabel">Событие<select id="forecastPicker"></select></label>
+                                <ul id="forecastAuthorList"></ul>
+                                <button type="button" class="forecast-secondary" id="moreForecastAuthors" hidden>Показать ещё</button>
+                            </details>
+                            <details class="forecast-panel admin-forecast-balances" id="forecastBalances">
+                                <summary>Балансы участников</summary>
+                                <label class="admin-balance-field" for="forecastBalanceSearch">
+                                    Найти участника
+                                    <input id="forecastBalanceSearch" type="search" placeholder="Имя, почта или UID" autocomplete="off">
+                                </label>
+                                <form class="admin-balance-editor" id="forecastBalanceEditor" aria-labelledby="forecastBalanceAccount" hidden>
+                                    <div class="admin-balance-editor-title">
+                                        <h3 id="forecastBalanceAccount"></h3>
+                                        <p id="forecastBalanceIdentity"></p>
+                                        <p id="forecastBalanceCurrent"></p>
+                                    </div>
+                                    <label class="admin-balance-field" for="forecastBalanceAmount">
+                                        Новый доступный баланс, оч.
+                                        <input id="forecastBalanceAmount" type="text" inputmode="decimal" autocomplete="off" maxlength="20" required>
+                                    </label>
+                                    <div class="admin-balance-actions">
+                                        <button type="button" class="forecast-secondary" id="forecastBalanceCancel">Отмена</button>
+                                        <button type="submit" class="forecast-primary" id="forecastBalanceSave">Сохранить</button>
+                                    </div>
+                                </form>
+                                <p class="forecast-feedback" id="forecastBalanceFeedback" role="status"></p>
+                                <p class="forecast-footnote" id="forecastBalanceStatus" role="status"></p>
+                                <ul id="forecastBalanceList" class="admin-balance-list" aria-label="Балансы участников"></ul>
+                                <button type="button" id="forecastMoreBalances" class="forecast-secondary" hidden>Показать ещё</button>
+                            </details>
+                        </div>
+                        <section id="forecastPickerLabel" aria-label="Выбор прогноза" hidden>
+                            <div class="forecast-switcher">
+                                <label class="admin-forecast-picker"><span class="forecast-sr">Событие</span><select id="forecastPicker"></select></label>
+                                <button id="forecastFind" type="button" aria-expanded="false" aria-controls="forecastFinder">Найти событие</button>
+                            </div>
+                            <div id="forecastFinder" class="forecast-panel" hidden>
+                                <input id="forecastQuery" type="search" aria-label="Поиск по вопросу, дате или автору" placeholder="Вопрос, дата или автор" autocomplete="off">
+                                <div id="forecastFilters" role="group" aria-label="Статус события">
+                                    <button type="button" data-phase="all" aria-pressed="true">Все</button>
+                                    <button type="button" data-phase="open" aria-pressed="false">Открыты</button>
+                                    <button type="button" data-phase="lock" aria-pressed="false">Ждут итога</button>
+                                    <button type="button" data-phase="done" aria-pressed="false">Завершены</button>
+                                </div>
+                                <p class="forecast-footnote" id="forecastMatches" role="status"></p>
+                                <div id="forecastMatchList"></div>
+                            </div>
+                        </section>
                         <section class="forecast-panel forecast-admin" id="ownerTools" aria-label="Действия с событием" hidden>
                             <div class="forecast-admin-switch" role="group" aria-label="Действия владельца">
                                 <button type="button" id="showManage" aria-controls="manageRound" aria-pressed="true">Торги и итог</button>
                                 <button type="button" id="showCreate" aria-controls="createRound" aria-pressed="false">Новое событие</button>
                             </div>
                             <section id="manageRound" aria-labelledby="manageTitle" hidden>
-                                <h3 id="manageTitle"></h3>
+                                <div class="forecast-owner-meta"><span id="managePhase"></span><span id="manageAuthor"></span></div>
+                                <h3 id="manageTitle" tabindex="-1"></h3>
                                 <p class="forecast-footnote" id="manageStatus"></p>
                                 <p class="forecast-definition" id="manageResultNote" hidden></p>
                                 <a id="manageResultSource" target="_blank" rel="noopener noreferrer" hidden>Источник итога</a>
@@ -343,6 +376,15 @@
                                     </fieldset>
                                     <label class="forecast-field-wide">Как определить итог <small>Необязательно</small><textarea id="newCriteria" rows="2"></textarea></label>
                                 </fieldset>
+                                <details id="forecastDraft">
+                                    <summary>Предпросмотр</summary>
+                                    <div class="forecast-draft-content">
+                                        <p id="creatorTiming"></p>
+                                        <h3 id="creatorQuestion"></h3>
+                                        <ol id="creatorAnswers"></ol>
+                                        <p id="creatorCondition"></p>
+                                    </div>
+                                </details>
                                 <button type="submit" class="forecast-primary">Открыть прогноз</button>
                             </form>
                             <p class="forecast-feedback" id="adminFeedback" role="status"></p>
@@ -418,15 +460,16 @@
     <script src="firebase-config.js?v=20260903-3"></script>
     <script src="admin-dialogs.js?v=20261118-workspace"></script>
     <script src="admin-app.js?v=20261118-workspace"></script>
-    <script src="physics-forecast-core.js?v=20261127-results"></script>
-    <script src="physics-forecast-ledger.js?v=20261127-results"></script>
+    <script src="physics-forecast-core.js?v=20261224-creators"></script>
+    <script src="physics-forecast-ledger.js?v=20261224-creators"></script>
+    <script src="physics-forecast-composer.js?v=20261224-creators"></script>
     <script src="physics-forecast-chart.js?v=20261126-phone-layout"></script>
-    <script src="physics-forecast-admin.js?v=20261127-results"></script>
-    <script src="admin-forecasts.js?v=20261127-1"></script>
+    <script src="physics-forecast-admin.js?v=20261224-creators"></script>
+    <script src="admin-forecasts.js?v=20261224-creators"></script>
     <script src="constructor/config.js?v=20261126-1"></script>
     <script src="constructor/model.js?v=20261126-1"></script>
     <script src="constructor/review.js?v=20261126-1"></script>
     <script src="admin-reviews.js?v=20261126-2"></script>
-    <script src="admin-dashboard.js?v=20261126-reviews"></script>
+    <script src="admin-dashboard.js?v=20261224-creators"></script>
 </body>
 </html>

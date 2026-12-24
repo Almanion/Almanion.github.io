@@ -174,6 +174,12 @@
         } catch { return ''; }
     }
 
+    // The database checks the grant at write time. Revocation must not change replayed balances.
+    function canOpenMarket(e, id) {
+        return e.actor === OWNER || (e.delegated === true && typeof e.actor === 'string' && e.actor.length > 0 &&
+            e.actor !== MAKER && e.day === id && e.answers && e.eventEnd && e.liquidity === 1);
+    }
+
     function eventDetails(e, id) {
         if (!(e.endAt > e.at) || (e.liquidity !== undefined && e.liquidity !== 1)) return null;
         // The original ledger used the Moscow calendar date as the market key.
@@ -191,7 +197,7 @@
         const answers = e.answers || DEFAULT_ANSWERS;
         const sides = SIDE_IDS.filter(id => Object.hasOwn(answers, id));
         const series = Object.fromEntries(sides.map(id => [id, []]));
-        const market = { id: e.day, ...details, answers, sides, series, marks: {}, lastPrices: {},
+        const market = { id: e.day, creator: e.actor, ...details, answers, sides, series, marks: {}, lastPrices: {},
             openedAt: e.at, eventEnd: e.eventEnd ?? e.endAt, endAt: e.endAt, phase: 'open', orders: [],
             positions: new Map(), trades: [], updates: [], orderHistory: new Map(), closedAt: null, resolution: null };
         if (e.liquidity === 1) market.liquidity = { extraSets: 0 };
@@ -407,7 +413,7 @@
         let receipt = { error: 'invalid' };
         if (e.kind === 'balance') {
             receipt = changeBalance(state, e);
-        } else if (e.kind === 'open' && e.actor === OWNER && !market) {
+        } else if (e.kind === 'open' && !market && canOpenMarket(e, id)) {
             const details = eventDetails(e, id);
             if (details) {
                 state.markets.set(e.day, openMarket(e, details));

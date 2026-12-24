@@ -65,17 +65,18 @@
         };
     }
 
-    async function append({ database, actor, command, now, active }) {
+    async function append({ database, actor, command, now, active, canCreate = false }) {
         const admin = !['order', 'cancel'].includes(command.kind);
         const balance = command.kind === 'balance';
         const liquidity = command.kind === 'liquidity';
-        if (admin && (actor !== M.OWNER || !['open', 'deadline', 'lock', 'void', 'balance', 'liquidity', ...M.SIDE_IDS].includes(command.kind))) {
+        const delegated = command.kind === 'open' && actor !== M.OWNER && canCreate === true;
+        if (admin && !delegated && (actor !== M.OWNER || !['open', 'deadline', 'lock', 'void', 'balance', 'liquidity', ...M.SIDE_IDS].includes(command.kind))) {
             throw Error(M.errors.invalid);
         }
         if (balance && !M.validBalanceChange(command)) throw Error(M.errors.invalid);
         const root = database.ref('physicsForecast');
         const id = root.child('events').push().key;
-        if (command.kind === 'open') command = { ...command, day: id };
+        if (command.kind === 'open') command = { ...command, day: id, ...(delegated ? { delegated: true } : {}) };
         const expires = Math.floor(now()) + 30000;
         function checkSession() {
             if (!active() || now() > expires) throw Error('Подключись и подтверди действие заново.');
@@ -90,7 +91,9 @@
             const n = (head?.n || 0) + 1;
             const event = { ...command, actor, n, at: firebase.database.ServerValue.TIMESTAMP };
             const patch = { head: { n, id }, ['events/' + id]: event, ['lastBy/' + actor]: id };
-            if (head?.v === 5 || liquidity || command.liquidity === 1) patch.head.v = 5;
+            // Clients that cannot replay delegated events must refresh before their next write.
+            if (head?.v === 6 || delegated) patch.head.v = 6;
+            else if (head?.v === 5 || liquidity || command.liquidity === 1) patch.head.v = 5;
             else if (head?.v === 4 || balance) patch.head.v = 4;
             else if (head?.v === 3 || command.eventEnd !== undefined || command.answers || command.kind === 'deadline') patch.head.v = 3;
             else if (head?.v === 2 || command.kind === 'open') patch.head.v = 2;
@@ -114,7 +117,7 @@
                     const round = (await root.child('rounds/' + command.day).get()).val();
                     if (round && (round.phase !== 'open' || now() >= round.endAt)) throw Error(M.errors.closed);
                 }
-                if (!admin) {
+                if (!admin || delegated) {
                     const previous = (await root.child('lastBy/' + actor).get()).val();
                     const at = previous && (await root.child('events/' + previous + '/at').get()).val();
                     const delay = at && at + 550 - now();

@@ -1631,9 +1631,14 @@ body:is(.exp-graphite, .exp-sepia) #view-forecasts { --yes: var(--ink); --no: va
 }
 @container (min-width: 740px) {
     #forecastWorkspace { grid-template-columns: minmax(250px, .76fr) minmax(0, 1.24fr); align-items: start; }
-    .admin-forecast-metrics, .admin-forecast-picker, #forecastWorkspace:has(#forecastEventData[hidden]) #ownerTools { grid-column: 1 / -1; }
+    .admin-forecast-metrics, #forecastWorkspace:has(#createRound:not([hidden])) #ownerTools { grid-column: 1 / -1; }
     #forecastEventData { grid-column: 2; }
-    #forecastWorkspace:has(#forecastEventData:not([hidden])) .forecast-event-fields { grid-template-columns: 1fr; }
+    #ownerTools:has(#createRound:not([hidden])) .forecast-admin-switch { max-width: 24rem; }
+    #ownerTools #createRound { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+    #ownerTools #createRound > .forecast-primary { grid-column: 1; justify-self: start; }
+    #createRound #forecastDraft { margin: 0; grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 16px; }
+    #createRound .forecast-event-fields { min-width: 0; }
+    #view-forecasts .forecast-date-field { align-content: start; }
 }
 @media (min-width: 375px) and (max-width: 520px) {
     .admin-forecast-metrics > div { margin-block: 9px; padding-inline: 7px; }
@@ -1646,3 +1651,68 @@ body:is(.exp-graphite, .exp-sepia) #view-forecasts { --yes: var(--ink); --no: va
     .admin-forecast-metrics > div:nth-child(3) { border-inline-start: 0; }
     .admin-forecast-metrics > div:nth-child(n + 3) { border-top: 1px solid var(--rule); }
 }
+
+/* Forecasts: keep account tools independent of the selected market. */
+.forecast-people, #forecastPickerLabel { grid-column: 1 / -1; min-width: 0; display: grid; gap: 10px; }
+.forecast-people { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+#view-forecasts .forecast-people > details:not([open]) { grid-column: auto; }
+#view-forecasts .forecast-people:has(details[open]) > details { grid-column: 1 / -1; }
+#forecastAuthorsCount { padding: 3px 8px; border-radius: 20px; background: var(--selection); color: var(--signal); font-variant-numeric: tabular-nums; }
+#forecastAuthorsCount:empty { display: none; }
+#forecastAuthors > p { margin: 0 0 14px; max-width: 68ch; line-height: 1.5; }
+.forecast-author-info, #forecastAuthorList > li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 9px; }
+.forecast-author-info > p { margin: 0; }
+#refreshForecastAuthors { color: var(--signal); font-size: .86rem; background: transparent; border: 0; }
+#forecastAuthorList { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 24px; padding: 0; margin: 0; list-style: none; }
+#forecastAuthorList > li { min-width: 0; border-top: 1px solid var(--rule); flex-wrap: wrap; }
+#forecastAuthorList > li > div { min-width: 0; flex: 1 1 10rem; overflow-wrap: anywhere; }
+#forecastAuthorList small { display: block; margin-top: 3px; color: var(--quiet); font-size: .86rem; }
+#forecastAuthorList button { width: auto; font-size: .9rem; }
+.forecast-switcher { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+#forecastFind, #forecastFilters button { color: var(--signal); font-weight: 600; font-size: .88rem; }
+#forecastFind[aria-expanded=true], #forecastFilters button[aria-pressed=true],
+#forecastMatchList button:is([aria-current=true], :hover) { background: var(--selection); border-color: var(--signal); }
+#forecastFinder { min-width: 0; padding: 14px; }
+#forecastQuery { width: 100%; background: var(--inset); font-size: 1rem; }
+#forecastFilters { display: flex; gap: 6px; flex-wrap: wrap; margin-block: 10px; }
+#forecastMatches { margin: 10px 0; }
+#forecastMatchList { display: grid; gap: 6px; max-height: min(45vh, 23rem); overflow: auto; padding: 4px; margin: -4px; }
+#forecastMatchList button { text-align: left; display: grid; gap: 4px; overflow-wrap: anywhere; padding: 12px; }
+#forecastMatchList span, .forecast-owner-meta { color: var(--quiet); font-size: .84rem; line-height: 1.4; }
+.forecast-owner-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 10px; overflow-wrap: anywhere; }
+#managePhase { padding: 4px 9px; background: var(--inset); border-radius: 7px; color: var(--ink); font-weight: 600; }
+#managePhase[data-phase=open] { color: var(--signal); background: var(--selection); }
+#view-forecasts #ownerTools .forecast-admin-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#view-forecasts #ownerTools .forecast-admin-switch button { padding: 7px; }
+#view-forecasts #manageTitle { line-height: 1.35; }
+@container (max-width: 540px) {
+    .forecast-people, .forecast-switcher { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+    #forecastFilters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #forecastFilters button { padding-inline: 5px; font-size: .8rem; }
+    .admin-forecast-balances > summary { min-height: 48px; }
+    #forecastWorkspace { gap: 10px; }
+}
+
+#forecastWorkspace:has(#createRound:not([hidden])) #forecastEventData { display: none; }
+#forecastDraft { margin-top: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--inset); padding: 0 16px; min-width: 0; }
+#forecastDraft summary { min-height: 48px; color: var(--signal); }
+.forecast-draft-content { padding-bottom: 16px; overflow-wrap: anywhere; }
+#forecastDraft #creatorTiming { font-size: .85rem; color: var(--quiet); margin: 0 0 10px; }
+#forecastDraft #creatorQuestion { margin: 0; font-size: 1.1rem; line-height: 1.35; }
+#forecastDraft #creatorAnswers { display: grid; gap: 6px; list-style: none; padding: 0; margin: 14px 0 0; }
+#forecastDraft #creatorAnswers li { font-size: .95rem; line-height: 1.35; padding: 10px; background: var(--surface); border-radius: 8px; }
+#forecastDraft #creatorCondition { color: var(--quiet); font-size: .9rem; }
+#forecastDraft #creatorCondition:empty { display: none; }
+@container (max-width: 739px) {
+    #view-forecasts #createRound .forecast-event-fields { grid-template-columns: minmax(0,1fr); min-width: 0; }
+    #view-forecasts #ownerTools { scroll-margin-block-start: 124px; }
+}
+
+#ownerTools #editDeadline { padding: 4px 0; margin-top: 6px; }
+#ownerTools #editDeadline summary { min-height: 44px; font-size: .92rem; }
+#ownerTools .forecast-manager-actions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 6px; }
+#ownerTools .forecast-manager-actions button { width: 100%; font-size: .9rem; }
+#ownerTools [data-command=lock], #ownerTools [data-winner] { background: var(--selection); color: var(--signal); font-weight: 600; }
+#ownerTools [data-command=void] { color: var(--quiet); }
+#ownerTools [data-command=void]:is(:focus-visible,:hover) { color: var(--ink); background: var(--inset); }
+#ownerTools .forecast-admin-links { border-top: 1px solid var(--rule); margin-top: 16px; }

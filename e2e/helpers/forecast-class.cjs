@@ -58,7 +58,7 @@ function fixture({ who, owner, firstVisit, accounts, withAccount }) {
             }
             sessionStorage.setItem('forecast-test-data', JSON.stringify(data.physicsForecast)); emit('physicsForecast/events');
             const updated = Object.keys(patches).map(key => [path, key].filter(Boolean).join('/'));
-            for (const key of updated) if (key.startsWith('physicsForecast/lastBy/')) emit(key);
+            for (const key of updated) if (key.startsWith('physicsForecast/lastBy/') || key.startsWith('adminRoles/')) emit(key);
         } }; }
     const database = () => ({ref});
     database.ServerValue = {TIMESTAMP:{'.sv':'timestamp'}};

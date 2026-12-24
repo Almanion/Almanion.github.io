@@ -543,6 +543,7 @@
         byId('tourEditorRole').checked = role.tourEditor === true;
         byId('englishAccessRole').checked = role.englishAccess === true;
         byId('contestsAccessRole').checked = role.contestsAccess === true;
+        byId('forecastCreatorRole').checked = role.forecastCreator === true;
         byId('adminRoleSelection').textContent = account.email || uid;
         byId('adminRolesSection').classList.add('is-editing');
         byId('adminRolesSection').scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -574,7 +575,7 @@
         ownerIdentity.append(ownerEmail, ownerCaption);
         const ownerBadges = document.createElement('div');
         ownerBadges.className = 'admin-role-badges';
-        ownerBadges.append(roleBadge('Владелец', true), roleBadge('Сайт'), roleBadge('Матцентр'), roleBadge('Редактор'), roleBadge('Дежурство'), roleBadge('Турслёт'), roleBadge('Английский'), roleBadge('Контесты'));
+        ownerBadges.append(roleBadge('Владелец', true), roleBadge('Сайт'), roleBadge('Матцентр'), roleBadge('Редактор'), roleBadge('Дежурство'), roleBadge('Турслёт'), roleBadge('Английский'), roleBadge('Контесты'), roleBadge('Автор прогнозов'));
         ownerRow.append(ownerIdentity, ownerBadges);
         list.appendChild(ownerRow);
 
@@ -582,7 +583,7 @@
             return String((adminRoles[a] || {}).email || '').localeCompare(String((adminRoles[b] || {}).email || ''), 'ru');
         }).forEach(function (uid) {
             const role = adminRoles[uid] || {};
-            if (!role.siteAdmin && !role.matcenterAdmin && !role.contentEditor && !role.dutyEditor && !role.tourEditor && !role.englishAccess && !role.contestsAccess) return;
+            if (!role.siteAdmin && !role.matcenterAdmin && !role.contentEditor && !role.dutyEditor && !role.tourEditor && !role.englishAccess && !role.contestsAccess && !role.forecastCreator) return;
             if (uid === SITE_OWNER_UID) return;
             const account = accountDirectory[uid] || {};
             const row = document.createElement('div');
@@ -603,6 +604,7 @@
             if (role.tourEditor) badges.appendChild(roleBadge('Турслёт'));
             if (role.englishAccess) badges.appendChild(roleBadge('Английский'));
             if (role.contestsAccess) badges.appendChild(roleBadge('Контесты'));
+            if (role.forecastCreator) badges.appendChild(roleBadge('Автор прогнозов'));
             const edit = document.createElement('button');
             edit.type = 'button';
             edit.className = 'btn btn-outline btn-sm';
@@ -614,8 +616,106 @@
         root.appendChild(list);
     }
 
+    const authorSearch = byId('forecastAuthorSearch'), authorList = byId('forecastAuthorList');
+    const authorStatus = byId('forecastAuthorStatus'), moreAuthors = byId('moreForecastAuthors');
+    let authorLimit = 12, changingAuthor = false;
+
+    function renderAuthors() {
+        const owner = forecastOwner && isOwner(auth.currentUser);
+        authorList.replaceChildren();
+        moreAuthors.hidden = true;
+        byId('forecastAuthorsCount').textContent = '';
+        authorStatus.textContent = '';
+        authorSearch.disabled = !rolesLoaded;
+        byId('refreshForecastAuthors').disabled = changingAuthor;
+        if (!owner || !rolesLoaded) {
+            if (owner) authorStatus.textContent = 'Загружаем права…';
+            return;
+        }
+        const query = authorSearch.value.trim().toLowerCase();
+        const authors = Object.keys(adminRoles).filter(uid => uid !== SITE_OWNER_UID && adminRoles[uid]?.forecastCreator === true);
+        byId('forecastAuthorsCount').textContent = authors.length;
+        const matches = [...new Set([...authors, ...(query ? Object.keys(accountDirectory) : [])])]
+            .filter(uid => uid !== SITE_OWNER_UID)
+            .map(uid => {
+                const account = accountDirectory[uid] || {};
+                return { uid, name: account.displayName || '', email: account.email || adminRoles[uid]?.email || '',
+                    granted: adminRoles[uid]?.forecastCreator === true };
+            })
+            .filter(item => [item.name, item.email, item.uid].some(value => value.toLowerCase().includes(query)))
+            .sort((a,b) => Number(b.granted) - Number(a.granted) || (a.name || a.email).localeCompare(b.name || b.email, 'ru'));
+        authorStatus.textContent = query ? (matches.length ? 'Найдено аккаунтов · ' + matches.length : 'Аккаунтов не найдено.')
+            : authors.length ? 'Могут создавать прогнозы' : 'Пока создавать прогнозы можете только вы.';
+        for (const item of matches.slice(0, authorLimit)) {
+            const row = document.createElement('li'), identity = document.createElement('div');
+            const title = document.createElement('strong'), detail = document.createElement('small');
+            title.textContent = item.name || item.email || item.uid;
+            detail.textContent = item.name && item.email ? item.email : item.uid;
+            identity.append(title, detail);
+            const action = document.createElement('button');
+            action.type = 'button';
+            action.disabled = changingAuthor;
+            action.className = item.granted ? 'forecast-secondary' : 'forecast-primary';
+            action.textContent = item.granted ? 'Отозвать' : 'Выдать право';
+            action.addEventListener('click', () => changeAuthor(item));
+            row.append(identity, action);
+            authorList.append(row);
+        }
+        moreAuthors.hidden = matches.length <= authorLimit;
+    }
+
+    async function changeAuthor({uid, name, email, granted}) {
+        const session = dashboardGeneration;
+        const valid = () => session === dashboardGeneration && forecastOwner && isOwner(auth.currentUser);
+        if (!valid() || !rolesLoaded || changingAuthor || uid === SITE_OWNER_UID || activeView !== 'forecasts') return;
+        changingAuthor = true;
+        try {
+            const confirmed = await window.AdminUI.confirm([name, email, uid].filter(Boolean).join(' · ') + '. ' +
+                (granted ? 'Существующие прогнозы и сделки сохранятся.' : 'Пользователь сможет сразу публиковать события. Остальные права не изменятся.'),
+                { title: granted ? 'Отозвать право создания?' : 'Разрешить создавать прогнозы?',
+                    confirmLabel: granted ? 'Отозвать' : 'Выдать право', danger: granted });
+            if (!confirmed || !valid() || activeView !== 'forecasts' || !rolesLoaded) return;
+            renderAuthors();
+            const prefix = 'adminRoles/' + uid + '/';
+            const current = (await db.ref('adminRoles/' + uid).once('value')).val() || {};
+            if (!valid() || activeView !== 'forecasts') return;
+            if ((current.forecastCreator === true) !== granted) {
+                await loadRoleManager(auth.currentUser);
+                return;
+            }
+            const stamp = firebase.database.ServerValue.TIMESTAMP;
+            const updates = {
+                [prefix + 'forecastCreator']: !granted,
+                [prefix + 'updatedBy']: SITE_OWNER_UID,
+                [prefix + 'updatedAt']: stamp,
+                ['auditLog/' + db.ref('auditLog').push().key]: {
+                    actorUid: SITE_OWNER_UID, action: 'admin_roles_updated', targetUid: uid,
+                    summary: granted ? 'forecastCreator revoked' : 'forecastCreator granted', timestamp: stamp
+                }
+            };
+            // Only fill missing required fields. Never replace unrelated grants on this account.
+            for (const key of ['siteAdmin','matcenterAdmin','contentEditor','dutyEditor','tourEditor','englishAccess']) {
+                if (current[key] === undefined) updates[prefix + key] = false;
+            }
+            if (current.email === undefined) updates[prefix + 'email'] = email;
+            await db.ref().update(updates);
+            if (!valid()) return;
+            if (findAccount(byId('adminRoleAccount').value)?.uid === uid) byId('forecastCreatorRole').checked = !granted;
+            showAdminToast(granted ? 'Право создания отозвано' : 'Теперь пользователь может создавать прогнозы');
+            await loadRoleManager(auth.currentUser);
+        } catch {
+            if (valid()) showAdminToast('Не удалось изменить права. Обновите список и повторите.', true);
+        } finally {
+            if (valid()) {
+                changingAuthor = false;
+                renderAuthors();
+            }
+        }
+    }
+
     function setRolesReady(ready) {
         rolesLoaded = ready;
+        renderAuthors();
         byId('adminRoleForm').querySelectorAll('input, button').forEach(control => {
             control.disabled = !ready;
         });
@@ -648,6 +748,7 @@
             renderAdminRoles();
         } catch (error) {
             if (current !== dashboardGeneration) return;
+            authorStatus.textContent = 'Не удалось загрузить права. Обновите список.';
             console.error('Admin roles:', error);
             byId('adminRolesList').textContent = 'Не удалось загрузить права. Обновите список аккаунтов.';
             showAdminToast('Не удалось загрузить список администраторов', true);
@@ -675,6 +776,7 @@
         const tourEditor = byId('tourEditorRole').checked;
         const englishAccess = byId('englishAccessRole').checked;
         const contestsAccess = byId('contestsAccessRole').checked;
+        const forecastCreator = byId('forecastCreatorRole').checked;
         const saveButton = event.currentTarget.querySelector('button[type="submit"]');
         setButtonPending(saveButton, true, 'Сохранение…');
         try {
@@ -687,6 +789,7 @@
                 tourEditor: tourEditor,
                 englishAccess: englishAccess,
                 contestsAccess: contestsAccess,
+                forecastCreator: forecastCreator,
                 updatedAt: firebase.database.ServerValue.TIMESTAMP,
                 updatedBy: user.uid
             };
@@ -697,7 +800,8 @@
                 dutyEditor && 'dutyEditor',
                 tourEditor && 'tourEditor',
                 englishAccess && 'englishAccess',
-                contestsAccess && 'contestsAccess'
+                contestsAccess && 'contestsAccess',
+                forecastCreator && 'forecastCreator'
             ].filter(Boolean);
             const auditKey = db.ref('auditLog').push().key;
             const updates = {};
@@ -714,7 +818,7 @@
             byId('adminRoleForm').reset();
             byId('adminRoleSelection').textContent = '';
             byId('adminRolesSection').classList.remove('is-editing');
-            showAdminToast(siteAdmin || matcenterAdmin || contentEditor || dutyEditor || tourEditor || englishAccess || contestsAccess ? 'Роли пользователя сохранены' : 'Все дополнительные роли отозваны');
+            showAdminToast(siteAdmin || matcenterAdmin || contentEditor || dutyEditor || tourEditor || englishAccess || contestsAccess || forecastCreator ? 'Роли пользователя сохранены' : 'Все дополнительные роли отозваны');
             await loadRoleManager(user);
         } catch (error) {
             if (current !== dashboardGeneration) return;
@@ -821,6 +925,11 @@
 
     function initControls() {
         initNavigation();
+        authorSearch.addEventListener('input', () => { authorLimit = 12; renderAuthors(); });
+        moreAuthors.addEventListener('click', () => { authorLimit += 24; renderAuthors(); });
+        byId('refreshForecastAuthors').addEventListener('click', () => {
+            if (forecastOwner && !changingAuthor) loadRoleManager(auth.currentUser);
+        });
         byId('adminRoleReset').addEventListener('click', () => {
             byId('adminRoleForm').reset();
             byId('adminRoleSelection').textContent = '';
@@ -852,6 +961,11 @@
     initControls();
     auth.onAuthStateChanged(async function (user) {
         const current = ++dashboardGeneration;
+        if (changingAuthor) window.AdminUI.dismiss();
+        changingAuthor = false;
+        authorSearch.value = '';
+        authorLimit = 12;
+        byId('forecastAuthors').open = false;
         forecastOwner = isOwner(user) && !user.isAnonymous;
         byId('tab-forecasts').hidden = !forecastOwner;
         forecasts?.stop();

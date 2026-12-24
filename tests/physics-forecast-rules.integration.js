@@ -277,6 +277,69 @@ const M = require('../physics-forecast-core');
         await assertFails(lastPlayer.update(nextOrder));
         nextOrder.head.v = 5;
         await assertSucceeds(lastPlayer.update(nextOrder));
-        console.log('Forecast rules passed deadlines, immutable balance adjustments and owner-only liquidity upgrades.');
+        const writer = db('writer'), rolePath = 'adminRoles/writer';
+        const role = { email:'writer@example.test', siteAdmin:false, matcenterAdmin:false, contentEditor:false,
+            dutyEditor:false, tourEditor:false, englishAccess:false, forecastCreator:true, updatedAt:Date.now(), updatedBy:M.OWNER };
+        const proposed = { ...upgradedOpen, liquidity:1, delegated:true };
+        async function v6(actor, kind, fields) {
+            const change = await advanced(actor, kind, fields);
+            change.head.v = 6;
+            return change;
+        }
+        for (const [source, uid] of [[writer,'writer'],[siteAdmin,'site-admin']]) {
+            await assertFails(source.ref(rolePath).set({...role,updatedBy:uid}));
+            await assertFails(at(source).update(await v6(uid, 'open', proposed)));
+        }
+        await assertFails(owner.ref(rolePath).set({...role, forecastCreator:'true'}));
+        const grant = Object.fromEntries(Object.entries(role).map(([field,value]) => [rolePath + '/' + field, value]));
+        grant['auditLog/' + owner.ref('auditLog').push().key] = {
+            actorUid:M.OWNER, action:'admin_roles_updated', targetUid:'writer',
+            summary:'forecastCreator granted', timestamp:{'.sv':'timestamp'}
+        };
+        await assertSucceeds(owner.ref().update(grant));
+        await assertSucceeds(writer.ref(rolePath+'/forecastCreator').get());
+        await assertFails(writer.ref('adminRoles').get());
+        await assertFails(writer.ref('accountDirectory').get());
+        await assertFails(writer.ref('adminRoles/a').set(role));
+        await assertFails(at(db('writer', 'anonymous')).update(await v6('writer', 'open', proposed)));
+        await assertFails(at(writer).update(await v6('writer', 'open', {...proposed, answers:{yes:'Да'}})));
+        await assertFails(at(writer).update(await v6('writer', 'open', {...proposed, day:upgraded.head.id})));
+        const asOwner = await v6('writer','open',proposed);
+        asOwner['events/' + asOwner.head.id].actor = M.OWNER;
+        await assertFails(at(writer).update(asOwner));
+        const unmarked = await advanced('writer', 'open', {...upgradedOpen, liquidity:1});
+        unmarked.head.v = 5;
+        await assertFails(at(writer).update(unmarked));
+        const delegate = await v6('writer','open',proposed);
+        const topic = delegate.head.id;
+        delegate.head.v = 5;
+        await assertFails(at(writer).update(delegate));
+        delegate.head.v = 6;
+        await assertSucceeds(at(writer).update(delegate));
+        const play = await v6('topic-player','order',{ day:topic });
+        const participant = at(db('topic-player'));
+        play.head.v = 5;
+        await assertFails(participant.update(play));
+        play.head.v = 6;
+        await assertSucceeds(participant.update(play));
+        await new Promise(resolve => setTimeout(resolve, 520));
+        for (const target of [topic,upgraded.head.id]) {
+            for (const kind of ['lock','void','yes','deadline']) {
+                await assertFails(at(writer).update(await v6('writer',kind,{day:target})));
+            }
+        }
+        const bonus = await balanceChange('writer');
+        bonus.head.v = 6;
+        await assertFails(at(writer).update(bonus));
+        await assertFails(at(writer).child('events/'+topic+'/delegated').remove());
+        await assertSucceeds(owner.ref(rolePath+'/forecastCreator').set(false));
+        await assertFails(at(writer).update(await v6('writer','open',proposed)));
+        const journal = (await book.child('events').orderByChild('n').get());
+        const replayed = M.create();
+        journal.forEach(item => { M.apply(replayed,item.val(),item.key); });
+        assert.equal(replayed.markets.get(topic).creator, 'writer');
+        assert.equal(replayed.markets.get(topic).trades.length, 1);
+        await assertSucceeds(book.update(await v6(M.OWNER,'void',{day:topic})));
+        console.log('Forecast rules passed owner controls, delegated creation, revocation, replay and version checks.');
     } finally { await env.cleanup(); }
 })().catch(e => { console.error(e); process.exitCode=1; });

@@ -48,6 +48,68 @@
             paint();
         }
 
+        const finder = byId('forecastFinder'), findButton = byId('forecastFind');
+        const search = byId('forecastQuery'), matchList = byId('forecastMatchList');
+        const filters = [...byId('forecastFilters').querySelectorAll('button')];
+        let phaseFilter = 'all';
+        function creatorName(market) {
+            const uid = market.creator;
+            return !uid || uid === M.OWNER ? 'Владелец' : accounts[uid]?.displayName || accounts[uid]?.email || uid;
+        }
+        function renderFinder() {
+            if (finder.hidden || !active || !isOwner()) return;
+            const at = now(), query = search.value.toLowerCase().trim();
+            const markets = ledger.orderedMarkets(engine, at).filter(item => {
+                const phase = M.status(item, at);
+                const group = phase === 'open' || phase === 'lock' ? phase : 'done';
+                return (phaseFilter === 'all' || phaseFilter === group) &&
+                    [item.question, item.date, ledger.date(item.date), creatorName(item), accounts[item.creator]?.email, item.creator]
+                        .some(value => value?.toLowerCase().includes(query));
+            });
+            for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.phase === phaseFilter));
+            byId('forecastMatches').textContent = markets.length ? 'Событий · ' + markets.length : 'Нет подходящих событий. Измените запрос или статус.';
+            const focused = document.activeElement?.dataset.market;
+            matchList.replaceChildren(...markets.map(item => {
+                const row = document.createElement('button'), title = document.createElement('strong'), meta = document.createElement('span');
+                row.type = 'button';
+                row.dataset.market = item.id;
+                row.disabled = busy;
+                if (item.id === selected) row.setAttribute('aria-current', 'true');
+                const phase = M.status(item, at);
+                title.textContent = item.question;
+                meta.textContent = [ledger.date(item.date), ledger.phaseLabel(item, phase), creatorName(item)].join(' · ');
+                row.append(title, meta);
+                return row;
+            }));
+            if (focused) [...matchList.children].find(button => button.dataset.market === focused)?.focus({ preventScroll:true });
+        }
+        function toggleFinder(open) {
+            finder.hidden = !open;
+            findButton.setAttribute('aria-expanded', String(open));
+            if (open) {
+                renderFinder();
+                search.focus();
+            } else {
+                matchList.replaceChildren();
+                findButton.focus({ preventScroll:true });
+            }
+        }
+        findButton.addEventListener('click', () => toggleFinder(finder.hidden));
+        search.addEventListener('input', renderFinder);
+        for (const filter of filters) filter.addEventListener('click', () => {
+            phaseFilter = filter.dataset.phase;
+            renderFinder();
+            matchList.scrollTop = 0;
+        });
+        finder.addEventListener('keydown', event => { if (event.key === 'Escape') toggleFinder(false); });
+        matchList.addEventListener('click', event => {
+            const id = event.target.closest('button')?.dataset.market;
+            if (!id || busy) return;
+            toggleFinder(false);
+            selectMarket(id);
+            byId('manageTitle').focus({ preventScroll:true });
+            byId('ownerTools').scrollIntoView({ block:'nearest' });
+        });
         function actorName(uid) {
             return uid === M.MAKER ? 'Стартовая ликвидность' : accountName(uid) || 'Участник';
         }
@@ -237,7 +299,11 @@
             workspace.hidden = false;
             retry.hidden = connected;
             ledger.fillPicker(picker, markets, selected, at);
-            picker.disabled = busy;
+            picker.disabled = findButton.disabled = busy;
+            byId('manageAuthor').textContent = market ? 'Автор · ' + creatorName(market) : '';
+            byId('managePhase').textContent = market ? ledger.date(market.date) : '';
+            byId('managePhase').dataset.phase = market ? M.status(market, at) : '';
+            renderFinder();
             byId('forecastPickerLabel').hidden = !market;
             byId('forecastEventData').hidden = !market;
             marketLink.href = 'forecast.html' + (market ? '?event=' + encodeURIComponent(selected) : '');
@@ -308,6 +374,11 @@
             accounts = {}; directoryState = 'loading'; balanceLimit = balancePageSize; balanceSignature = '';
             closeBalanceEditor(false);
             balances.open = false; balanceSearch.value = '';
+            byId('forecastAuthors').open = false;
+            byId('manageAuthor').textContent = byId('managePhase').textContent = '';
+            search.value = ''; phaseFilter = 'all'; finder.hidden = true;
+            findButton.setAttribute('aria-expanded', 'false');
+            matchList.replaceChildren();
             balanceStatus.textContent = balanceFeedback.textContent = '';
             balanceList.replaceChildren(); moreBalances.hidden = true;
             form.reset(); chart.reset();
@@ -350,7 +421,7 @@
             listen(database.ref('accountDirectory'), snap => {
                 accounts = snap.val() || {};
                 directoryState = 'ready';
-                renderBalances();
+                if (initialized) paint();
             }, () => { directoryState = 'error'; renderBalances(); });
             listen(database.ref('physicsForecast/events').orderByChild('n'), snap => {
                 if (busy) pending = snap; else accept(snap);
@@ -366,7 +437,7 @@
         }
 
         retry.addEventListener('click', () => { stop(); start(); });
-        picker.addEventListener('change', () => selectMarket(picker.value));
+        picker.addEventListener('change', () => { if (!finder.hidden) toggleFinder(false); selectMarket(picker.value); });
         byId('forecastMoreTrades').addEventListener('click', () => { limit += 30; renderTrades(engine.markets.get(selected)); });
         return { start, stop, refreshNames: () => { if (active && isOwner() && initialized) renderTrades(engine.markets.get(selected)); } };
     };

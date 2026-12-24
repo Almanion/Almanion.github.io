@@ -1268,3 +1268,26 @@ html:has(#tradeSheet[open], #tradeReview[open]) { overflow: hidden; }
     .forecast-outcomes #outcomesTitle, .forecast-outcome-columns { font-size: .72rem; overflow-wrap: anywhere; }
     .forecast-outcome-position { overflow-wrap: anywhere; }
 }
+
+#forecastCreate { color: var(--signal); background: var(--selection); font-weight: 600; font-size: .9rem; }
+#forecastCreatorDialog {
+    margin: auto; width: min(94vw, 42rem); max-width: none; max-height: 92vh; max-height: 92dvh;
+    padding: clamp(14px, 3vw, 26px); overscroll-behavior: contain; color: var(--ink); background: var(--surface);
+}
+#forecastCreatorDialog::backdrop { background: rgb(9 14 31 / 55%); }
+#forecastCreatorDialog .forecast-section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#creatorClose { width: 44px; flex: none; font-size: 1.3rem; padding: 0; }
+#forecastCreatorDialog fieldset { min-width: 0; margin-inline: 0; }
+#creatorPreview { margin-top: 16px; overflow-wrap: anywhere; }
+#creatorPreview ol { display: grid; gap: 8px; padding: 14px 14px 14px 36px; border-radius: 12px; background: var(--inset); }
+#creatorPreview > div { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+#creatorPreview > div button { flex: 1 1 auto; }
+@media (max-width: 700px) {
+    #forecastShell .forecast-hero-actions:has(#forecastCreate:not([hidden])) #forecastCreate {
+        order: 10; width: 100%; margin-block: 5px;
+    }
+    #forecastCreatorDialog .forecast-event-fields { grid-template-columns: minmax(0, 1fr); }
+    #forecastShell[data-view="events"] .forecast-hero-actions:has(#forecastCreate:not([hidden])) { display: contents; }
+    #forecastShell[data-view="events"] #forecastCreate:not([hidden]) { flex-basis: 100%; }
+    #forecastShell[data-view="events"]:has(#forecastCreate:not([hidden])) :is(#forecastIntro, #lessonQuestion) { order: -1; }
+}

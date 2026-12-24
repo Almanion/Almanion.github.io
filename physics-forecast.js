@@ -442,6 +442,8 @@
         $('eventCalculation').open = false;
         resetShare();
         for (const id of ['walletBalances', 'walletEventOrders', 'walletOtherList', 'walletFinishedList']) $(id).replaceChildren();
+        creatorOff?.(); creatorOff = undefined;
+        setCreatorAccess(false);
         if (feedOff) feedOff();
         feedOff = undefined;
         epoch++; ready = busy = false; selectedId = null; readLedger = ledger.createReader(); engine = M.create(); ticket = pendingSnapshot = null;
@@ -461,6 +463,71 @@
             'marketTapeList', 'tapeSide', 'tapeSideLabel', 'tapeSummary', 'tapeCount', 'submitSummary']) $(id).replaceChildren();
     }
 
+    const creatorDialog = $('forecastCreatorDialog'), createButton = $('forecastCreate');
+    let canCreate = false, creatorOff, composer, proposal;
+    function editProposal(command = null) {
+        proposal = command;
+        $('adminFeedback').textContent = '';
+        $('createRound').hidden = !!command;
+        $('creatorPreview').hidden = !command;
+        $('creatorExisting').hidden = true;
+        if (command) window.renderForecastPreview(command);
+        else for (const id of ['creatorQuestion', 'creatorCondition', 'creatorTiming', 'creatorAnswers']) $(id).replaceChildren();
+        if (creatorDialog.open) {
+            creatorDialog.scrollTop = 0;
+            $(command ? 'creatorQuestion' : 'eventTemplate').focus({ preventScroll: true });
+        }
+    }
+
+    function updateCreator(markets) {
+        createButton.hidden = !canCreate || !ready;
+        createButton.disabled = busy;
+        if (!creatorDialog.open) return;
+        composer.render(markets, busy, connected);
+        $('creatorClose').disabled = $('creatorEdit').disabled = busy;
+        $('creatorPublish').disabled = busy || !connected;
+        if (!connected) $('adminFeedback').textContent = 'Нет связи. Публикация будет доступна после подключения.';
+        else if ($('adminFeedback').textContent.startsWith('Нет связи.')) $('adminFeedback').textContent = '';
+    }
+
+    function setCreatorAccess(granted) {
+        canCreate = granted;
+        createButton.hidden = !canCreate || !ready;
+        if (!canCreate && composer) {
+            if (creatorDialog.open) creatorDialog.close();
+            composer.resetForm();
+            editProposal();
+        }
+    }
+
+    createButton.addEventListener('click', () => {
+        if (busy || !ready || !canCreate) return;
+        composer ??= window.createForecastComposer({ now, send: editProposal, selectMarket: id => {
+            $('creatorExisting').dataset.event = id;
+            $('creatorExisting').hidden = false;
+        } });
+        editProposal();
+        creatorDialog.showModal();
+        updateCreator(ledger.orderedMarkets(engine, now()));
+        $('eventTemplate').focus({ preventScroll: true });
+    });
+    creatorDialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+    $('creatorExisting').addEventListener('click', () => {
+        creatorDialog.close();
+        openFromFeed($('creatorExisting').dataset.event);
+    });
+    $('createRound').addEventListener('input', () => {
+        if (connected) $('adminFeedback').textContent = '';
+        $('creatorExisting').hidden = true;
+    });
+    $('creatorClose').addEventListener('click', () => creatorDialog.close());
+    $('creatorEdit').addEventListener('click', () => editProposal());
+    $('creatorPublish').addEventListener('click', () => {
+        if (!proposal || busy || !canCreate || !creatorDialog.open) return;
+        // Re-run validation against the latest ledger and deadline after preview.
+        if (connected && composer.canPublish(proposal)) send(proposal);
+    });
+
     function subscribe() {
         gate('Загружаем рынок…', 'Получаем заявки и сделки класса.');
         const session = epoch;
@@ -470,6 +537,12 @@
                 publishNoticeFeed('error');
             }
         }, 8000);
+        if (user.uid !== M.OWNER) {
+            const role = api.database.ref('adminRoles/' + user.uid + '/forecastCreator');
+            const changed = snap => { if (session === epoch) setCreatorAccess(snap?.val() === true); };
+            creatorOff = () => role.off('value', changed);
+            role.on('value', changed, () => changed(null));
+        }
         const query = api.database.ref('physicsForecast/events').orderByChild('n');
         const loaded = snapshot => {
             if (session !== epoch) return;
@@ -1263,6 +1336,7 @@
         $('rankOpen').hidden = false;
         $('accessGate').hidden = true; $('gameSurface').hidden = false; $('connectionNotice').hidden = connected;
         const at = now(), markets = ledger.orderedMarkets(engine, at);
+        updateCreator(markets);
         const requested = new URLSearchParams(location.search).get('event');
         if (!markets.length || selectedId === null || (selectedId && !engine.markets.has(selectedId))) {
             selectedId = markets.length ? initialSelection(markets, at) : null;
@@ -1344,15 +1418,16 @@
 
     async function send(command) {
         if (busy || !ready || !user || !connected) return;
-        if (!['order', 'cancel'].includes(command.kind)) return;
+        const creating = command.kind === 'open' && canCreate && command === proposal;
+        if (!creating && !['order', 'cancel'].includes(command.kind)) return;
         const actor = user.uid, session = epoch;
         busy = true; pendingSnapshot = null;
-        const feedback = $(command.kind === 'cancel' ? 'orderFeedback' : 'feedback');
-        const report = text => { if (selectedId === command.day) feedback.textContent = text; };
+        const feedback = $(creating ? 'adminFeedback' : command.kind === 'cancel' ? 'orderFeedback' : 'feedback');
+        const report = text => { if (creating ? canCreate : selectedId === command.day) feedback.textContent = text; };
         feedback.textContent = ''; paint();
         try {
-            const { id, snapshot } = await ledger.append({ database: api.database, actor, command, now,
-                active: () => session === epoch && connected });
+            const { id, snapshot } = await ledger.append({ database: api.database, actor, command, now, canCreate: creating,
+                active: () => session === epoch && connected && (!creating || canCreate) });
             if (session !== epoch) return;
             // The append-only feed can advance while the read confirming our write is in flight.
             const latest = pendingSnapshot?.numChildren() > snapshot.numChildren() ? pendingSnapshot : snapshot;
@@ -1360,6 +1435,13 @@
             if (!syncSnapshot(latest)) return;
             const result = engine.receipts.get(id);
             if (!result || result.error) throw Error(M.errors[result?.error] || 'Не удалось подтвердить действие.');
+            if (creating) {
+                creatorDialog.close();
+                composer.resetForm();
+                editProposal();
+                openFromFeed(id);
+                return id;
+            }
             if (command.kind === 'cancel') report('Заявка снята.');
             else {
                 const m = engine.markets.get(command.day);
