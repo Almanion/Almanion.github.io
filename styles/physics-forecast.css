@@ -1290,6 +1290,15 @@ html:has(#tradeSheet[open], #tradeReview[open]) { overflow: hidden; }
     padding: clamp(14px, 3vw, 26px); overscroll-behavior: contain; color: var(--ink); background: var(--surface);
 }
 #forecastCreatorDialog::backdrop { background: rgb(9 14 31 / 55%); }
+html:has(#forecastCreatorDialog[open]) { overflow: hidden; }
+#forecastCreatorDialog[data-keyboard] {
+    position: fixed; inset: calc(var(--editor-top) + 5px) 0 auto; margin-block: 0;
+    box-sizing: border-box; max-height: calc(var(--editor-height) - 10px); overflow-y: auto;
+}
+#ownerTools #createRound[data-keyboard] { padding-block-end: max(0px, 100vh - var(--editor-height)); }
+:is(#forecastCreatorDialog, #createRound)[data-keyboard] textarea {
+    max-height: clamp(5rem, calc(var(--editor-height) - 98px), 16rem);
+}
 #forecastCreatorDialog .forecast-section-head {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
     position: sticky; top: calc(-1 * clamp(14px, 3vw, 26px)); z-index: 1;

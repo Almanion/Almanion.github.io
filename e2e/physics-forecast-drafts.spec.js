@@ -82,6 +82,45 @@ for (const width of sizes) test('author draft recovers all fields after preview 
         endAt:M.deadline('2026-12-15','13:05'), answers:Object.fromEntries(M.SIDE_IDS.map((id,i)=>[id,answers[i]]))});
 });
 
+for (const author of [true,false]) for (const width of [320,390]) {
+    test((author ? 'author' : 'owner') + ' can reach every question field above a phone keyboard at ' + width, async ({page}) => {
+        await page.setViewportSize(size(width));
+        if (author) await asAuthor(page);
+        else {
+            await mockClass(page,'owner');
+            await page.goto('/admin.html#forecasts');
+            await page.locator('#showCreate').click();
+        }
+        await page.locator('#eventQuestion').fill(question);
+        await page.locator('#addAnswer').click();
+        const answer = answerFields(page).last();
+        await answer.fill(answers[2]);
+        const surface = page.locator(author ? '#forecastCreatorDialog' : '#createRound');
+        await page.evaluate(() => {
+            Object.defineProperty(visualViewport,'height',{configurable:true,value:260});
+            Object.defineProperty(visualViewport,'offsetTop',{configurable:true,value:36});
+            visualViewport.dispatchEvent(new Event('resize'));
+        });
+        await expect(surface).toHaveAttribute('data-keyboard','');
+        for (const field of [answer, page.locator('#eventQuestion'), page.locator('#newCriteria'), page.locator('#newDay'), page.locator('#newTime')]) {
+            await field.focus();
+            await expect.poll(() => field.evaluate(el => {
+                const rect = el.getBoundingClientRect(), bar = el.closest('dialog')?.querySelector('.forecast-section-head');
+                const top = bar ? bar.getBoundingClientRect().bottom : visualViewport.offsetTop;
+                return rect.top >= top - 1 && rect.bottom <= visualViewport.height + visualViewport.offsetTop + 1;
+            })).toBe(true);
+        }
+        await page.evaluate(() => {
+            delete visualViewport.height; delete visualViewport.offsetTop;
+            visualViewport.dispatchEvent(new Event('resize'));
+        });
+        await expect(surface).not.toHaveAttribute('data-keyboard','');
+        await expect(answer).toHaveValue(answers[2]);
+        await expect(page.locator('#eventQuestion')).toHaveValue(question);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+}
+
 test('clearing, account changes and revoked author access remove private draft data', async ({page}) => {
     await page.setViewportSize(size(320));
     await asAuthor(page);

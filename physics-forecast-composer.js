@@ -160,6 +160,41 @@
                 fitFields();
             }).observe(form);
         }
+        // A software keyboard can shrink only the visual viewport. Keep the
+        // focused editor between the dialog header and the keyboard, including
+        // when an answer wraps onto a new line or the keyboard pans the page.
+        const dialog = form.closest('dialog'), viewport = window.visualViewport;
+        const surface = dialog || form;
+        let viewportFrame = 0;
+        function fitViewport() {
+            viewportFrame = 0;
+            const { height, offsetTop, scale } = viewport;
+            const keyboard = innerHeight - height > 90 && scale <= 1.05 && (dialog ? dialog.open : !!form.clientWidth);
+            surface.toggleAttribute('data-keyboard', keyboard);
+            if (!keyboard) return;
+            surface.style.setProperty('--editor-height', height + 'px');
+            surface.style.setProperty('--editor-top', offsetTop + 'px');
+            const field = document.activeElement;
+            if (!form.contains(field) || !field.matches('input, textarea, select')) return;
+            const bounds = field.getBoundingClientRect();
+            const top = dialog ? dialog.querySelector('header, .forecast-section-head').getBoundingClientRect().bottom + 6 : offsetTop + 10;
+            const bottom = offsetTop + height - 12;
+            if (bounds.top < top || bounds.bottom > bottom) {
+                (dialog || window).scrollBy({top:bounds.top - top - Math.max(0, (bottom - top - bounds.height) / 2), behavior:'instant'});
+            }
+        }
+        function queueViewport() {
+            if (!viewportFrame && (surface.hasAttribute('data-keyboard') || innerHeight - viewport.height > 90)) {
+                viewportFrame = requestAnimationFrame(fitViewport);
+            }
+        }
+        if (viewport) {
+            viewport.addEventListener('resize', queueViewport);
+            viewport.addEventListener('scroll', queueViewport);
+            form.addEventListener('focusin', queueViewport);
+            form.addEventListener('input', queueViewport);
+            dialog?.addEventListener('close', queueViewport);
+        }
         const draft = $('forecastDraft');
         if (draft) draft.open = window.matchMedia('(min-width: 1000px)').matches;
         function previewDraft() {
