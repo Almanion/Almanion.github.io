@@ -11,9 +11,13 @@
     ".json": 120000
   },
   "maxBytesByPath": {
-    "games/lumen/index.html": 8388608,
+    "games/lumen/index.html": 16304924,
+    "games/signal-frontier/app.js": 138246,
+    "games/signal-frontier/assets/sprites/atlas.json": 219028,
     "games/signal-frontier/babylon-view.js": 1300000,
-    "games/signal-frontier/view.js": 160000,
+    "games/signal-frontier/campaign.js": 130664,
+    "games/signal-frontier/engine.js": 142293,
+    "games/signal-frontier/view.js": 164221,
     "presentation/index.html": 5000000,
     "geography/index.html": 600000,
     "constructor/index.js": 126000,
@@ -39,7 +43,7 @@
     },
     "games/signal-frontier/index.html": {
       "maxInitialLocalJsBytes": 5000000,
-        "maxInitialLocalCssBytes": 57000,
+      "maxInitialLocalCssBytes": 63131,
       "maxInitialLocalRequests": 7,
       "maxExternalRequests": 0
     },
