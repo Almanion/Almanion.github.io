@@ -91,7 +91,7 @@
         const category = $('feedCategory'), sort = $('feedSort');
         const searchBox = $('feedSearchBox'), search = $('feedSearch'), searchToggle = $('feedSearchToggle');
         const clearSearch = $('feedSearchClear'), matches = $('feedMatches');
-        let emptyAction = '';
+        let emptyAction = '', resetTopic = false;
         const filters = $('feedFilterToggle'), clear = $('feedClearFilters');
         const tabs = [...feed.querySelectorAll('button[data-view]')];
         ledger.fillTopics(category);
@@ -232,13 +232,16 @@
 
         function emptyState(found, inView) {
             const filtered = category.value !== 'all';
-            emptyAction = '';
+            emptyAction = ''; resetTopic = false;
             if (search.value.trim()) {
-                const other = found.find(row => !filtered || category.value === row.category);
+                const inTopic = found.find(row => !filtered || category.value === row.category);
+                const other = inTopic || found[0];
                 const widen = filtered && found.some(inView);
+                resetTopic = !inTopic && !!other;
                 emptyAction = widen ? 'topic' : other ? (other.active ? 'active' : 'finished') : 'clear';
                 $('feedEmptyTitle').textContent = 'Совпадений в списке нет';
                 $('feedEmptyHint').textContent = widen ? 'Есть совпадения в других темах.'
+                    : resetTopic ? (other.active ? 'Есть текущие события в другой теме.' : 'Есть итоги в другой теме.')
                     : other ? (other.active ? 'Есть совпадения среди текущих событий.' : 'Есть совпадения среди завершённых событий.')
                     : 'Проверь написание или введи часть вопроса, исхода или даты.';
                 $('feedReset').textContent = widen ? 'Искать во всех темах' : other ? (other.active ? 'Все события' : 'Посмотреть итоги') : 'Очистить поиск';
@@ -338,7 +341,10 @@
         });
         $('feedReset').addEventListener('click', () => {
             if (emptyAction === 'clear') { clearQuery(); return; }
-            if (emptyAction === 'active' || emptyAction === 'finished') setView(emptyAction);
+            if (emptyAction === 'active' || emptyAction === 'finished') {
+                if (resetTopic) category.value = 'all';
+                setView(emptyAction);
+            }
             else if (category.value !== 'all') category.value = 'all';
             else setView(view === 'active' ? 'finished' : 'active');
             draw();
@@ -354,7 +360,12 @@
             const button = e.target.closest('button, a');
             if (!button) return;
             const id = button.closest('[data-event]').dataset.event;
-            if (button.matches('button')) toggle(rows.find(row => row.m.id === id)?.m);
+            if (button.matches('button')) {
+                // Safari does not focus a button when it was tapped. Keep the
+                // same focus destination when the card is replaced or removed.
+                button.focus({ preventScroll: true });
+                toggle(rows.find(row => row.m.id === id)?.m);
+            }
             else if (!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button)) {
                 e.preventDefault();
                 navigate(id);
@@ -371,6 +382,9 @@
             if (market) star(favorite, market);
             searchToggle.hidden = feed.hidden = !showFeed;
             if (!showFeed) return;
+            if (history.state?.forecastSelection !== '') {
+                history.replaceState({ ...history.state, forecastSelection: '' }, '');
+            }
             rows = markets.map(m => summary(m, at, uid));
             if (!view) setView(rows.some(row => row.active) ? 'active' : 'finished');
             draw();
@@ -389,6 +403,38 @@
             };
         }
 
+        // Browsers can freeze history.state before pagehide. Hand off this entry
+        // through tab storage once, without putting search terms into the URL.
+        const resumeKey = 'almanion:forecast:feed:v1:' + location.pathname;
+        try {
+            const raw = sessionStorage.getItem(resumeKey);
+            sessionStorage.removeItem(resumeKey);
+            const navigation = performance.getEntriesByType?.('navigation')[0];
+            if (raw && history.state?.forecastSelection === '' && (!navigation || navigation.type === 'reload')) {
+                const forecastFeed = JSON.parse(raw);
+                if (forecastFeed?.resume && !new URLSearchParams(location.search).has('event')) {
+                    history.scrollRestoration = 'manual';
+                    history.replaceState({ ...history.state, forecastSelection: '', forecastFeed }, '');
+                }
+            }
+        } catch { /* Reload with the existing history entry if storage is blocked. */ }
+        function remember() {
+            if (feed.hidden || !storageKey || !view) {
+                try { sessionStorage.removeItem(resumeKey); } catch { /* Storage is optional. */ }
+                return;
+            }
+            const edge = $('portfolio').getBoundingClientRect().bottom;
+            const anchor = scrollY > 0 && !location.hash ? [...cards.children].find(card => {
+                const rect = card.getBoundingClientRect();
+                return rect.bottom > edge + 30 && rect.top < innerHeight;
+            }) : null;
+            const forecastFeed = { ...capture(anchor?.dataset.event), resume: true };
+            try { sessionStorage.setItem(resumeKey, JSON.stringify(forecastFeed)); }
+            catch { /* Navigation back to an event still works through history.state. */ }
+        }
+        window.addEventListener('pagehide', remember);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) remember(); });
+
         function restore(state) {
             if (state?.owner !== storageKey || !tabs.some(tab => tab.dataset.view === state.view)) return;
             const valid = (field, value) => [...field.options].some(option => option.value === value);
@@ -401,15 +447,16 @@
             setView(state.view);
             if (Number.isSafeInteger(state.limit)) limit = Math.max(batch, Math.min(state.limit, rows.length));
             draw(state.id);
+            if (location.hash) return;
 
             const original = rendered.get(state.id)?.element;
             const card = original || cards.children[Math.min(state.index, cards.childElementCount - 1)];
             const link = card?.querySelector('a');
-            (link || (!cards.childElementCount ? $('feedReset') : $('lessonQuestion'))).focus({ preventScroll: true });
+            if (!state.resume) (link || (!cards.childElementCount ? $('feedReset') : $('lessonQuestion'))).focus({ preventScroll: true });
             let top = state.scroll || 0;
             if (card && Number.isFinite(state.top)) top = scrollY + card.getBoundingClientRect().top - state.top;
             window.scrollTo({ top, behavior: 'instant' });
-            if (!link) return;
+            if (!link || state.resume) return;
             const rect = link.getBoundingClientRect();
             if (rect.top < $('portfolio').getBoundingClientRect().bottom || rect.bottom > innerHeight) {
                 link.scrollIntoView({ block: 'center', behavior: 'instant' });

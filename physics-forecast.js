@@ -1440,7 +1440,7 @@
         $('ticketPosition').hidden = phase !== 'open';
         if (!m) {
             chart.reset(); pendingDestination = false;
-            if (enteringFeed && !location.hash) feed.restore(history.state?.forecastFeed);
+            if (enteringFeed) feed.restore(history.state?.forecastFeed);
             return;
         }
         $('roundSummary').textContent = phase === 'open' ? '' : phase === 'lock' ? 'Торги закрыты. Ждём итог события.' : phaseLabel(m, phase) + '.';

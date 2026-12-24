@@ -280,6 +280,61 @@ test.describe('event feed', () => {
         await expect(search).toBeHidden();
     });
 
+    for (const width of [320,390,1280]) test('refresh resumes the latest search in this history entry at ' + width, async ({page}) => {
+        await page.setViewportSize({width,height:width === 320 ? 568 : 844});
+        const {match} = await openFeed(page);
+        const search = page.locator('#feedSearch'), category = page.locator('#feedCategory');
+        await page.locator('#feedSearchToggle').click();
+        await search.fill('финал');
+        await search.press('Enter');
+        await page.locator('#openFeed').click();
+        await expect(page.locator('#feedCards [data-event="'+match+'"] a')).toBeFocused();
+        await search.fill('снег');
+        if (width < 760) await page.locator('#feedFilterToggle').click();
+        await category.selectOption('weather');
+        await page.locator('#feedSort').selectOption('closing');
+        await page.reload();
+        await expect(search).toHaveValue('снег');
+        await expect(search).not.toBeFocused();
+        await expect(category).toBeVisible();
+        await expect(category).toHaveValue('weather');
+        await expect(page.locator('#feedSort')).toHaveValue('closing');
+        await expect(page.locator('#feedCards a')).toContainText('снег');
+        await search.fill('концерт');
+        await expect(page.locator('#feedReset')).toHaveText('Посмотреть итоги');
+        await page.locator('#feedReset').click();
+        await expect(page.locator('#feedCards a')).toContainText('концерт');
+        await expect(category).toHaveValue('all');
+        await page.reload();
+        await expect(page.locator('[data-view="finished"]')).toHaveAttribute('aria-pressed','true');
+        await expect(search).toHaveValue('концерт');
+        expect(new URL(page.url()).search).toBe('');
+        await page.evaluate(() => changeForecastAccount({uid:'another'}));
+        await expect(search).toBeHidden();
+        await expect(search).toHaveValue('');
+        await page.goto('/forecast.html?view=events');
+        await expect(page.locator('#feedCards > li')).toHaveCount(3);
+        await expect(search).toBeHidden();
+    });
+
+    test('refresh preserves the reading position on a later page of the feed', async ({page}) => {
+        await page.setViewportSize({width:390,height:720});
+        await openFeed(page);
+        await page.evaluate(async () => {
+            const m = PhysicsForecast, endAt = m.endOfDay(m.dayKey(Date.now()));
+            for (let i=0; i<31; i++) await forecastFixtureAppend({kind:'open', endAt, eventEnd:endAt, question:'Вопрос ' + i + '?'});
+        });
+        await page.locator('#feedMore').click();
+        const card = page.locator('#feedCards > li').nth(26);
+        await card.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+        const top = (await card.boundingBox()).y;
+        const id = await card.getAttribute('data-event');
+        await page.reload();
+        await expect(card).toHaveAttribute('data-event',id);
+        await expect.poll(async () => Math.abs((await card.boundingBox()).y-top)).toBeLessThan(4);
+        await expect(card.locator('a')).not.toBeFocused();
+    });
+
     test('a new quote does not move unrelated card elements or steal search focus', async ({page}) => {
         const {match} = await openFeed(page);
         await page.locator('#feedSearchToggle').click();
