@@ -24,7 +24,7 @@ for(const name of expected){
 assert.ok(bytes<=2*1024*1024,"two MiB download budget for sprites, metadata and deck");
 const groundPrefix="games/signal-frontier/assets/landscape/";
 const groundDir=path.resolve(directory,"../landscape");
-const plates={"arc.png":[1760,1984],"east.png":[1960,1344],"orbit.png":[768,768],"sites.png":[1120,640],"west.png":[1440,1536]};
+const plates={"arc.png":[1760,1984],"east.png":[1960,1344],"front.png":[3300,2976],"orbit.png":[768,768],"sites.png":[1120,640],"west.png":[1440,1536]};
 let groundBytes=0;
 assert.deepEqual(fs.readdirSync(groundDir).sort(),Object.keys(plates));
 assert.deepEqual(fs.readdirSync(path.join(root,groundPrefix)).sort(),Object.keys(plates));
@@ -36,6 +36,11 @@ for(const [name,size] of Object.entries(plates)){
     assert.ok(source.equals(fs.readFileSync(path.join(process.env.ALMANION_TEST_SITE,file))),"missing or stale on site "+file);
   const {width,height}=PNG.sync.read(source);
   assert.deepEqual([width,height],size);
+  if(name==="front.png"){
+    assert.ok(Math.max(width,height)<=4096,"folded long front fits a mobile texture");
+    assert.ok(source.length<1.5*1024*1024,"separately loaded long front");
+    continue;
+  }
   assert.ok(Math.max(width,height)<=2048);
   // The legacy plate replaces the arc on a continued v11/v13 operation.
   if(name==="west.png")assert.ok(source.length<512*1024,"legacy surface download");

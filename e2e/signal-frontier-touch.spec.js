@@ -2,6 +2,7 @@
 
 const { test, expect } = require("@playwright/test");
 const { E, field, fund, findSite } = require("../tests/helpers/signal-frontier-construction.cjs");
+const { clinic } = require("../tests/helpers/signal-frontier-medic.cjs");
 const { revealPoint } = require("./helpers/signal-frontier-selection.cjs");
 
 test.use({
@@ -55,6 +56,18 @@ for (const renderer of ["pixel", "canvas"])
       const h = SignalEngine.hero(SignalGame.snapshot());
       return { ...SignalGame.screen(h.x, h.y), scale:SignalGame.camera().scale };
     });
+    // A two-finger camera gesture must not re-query the frozen battle or
+    // rebuild the order panel. The next order must retire that observation.
+    await page.evaluate(() => {
+      const observe = SignalEngine.observe, activity = window.cameraActivity = { observations:0, writes:0 };
+      SignalEngine.observe = (...args) => {
+        activity.observations++;
+        return observe(...args);
+      };
+      const observer = new MutationObserver(list => { activity.writes += list.length; });
+      for (const id of ["field-alloy", "objective-text", "selection-content"])
+        observer.observe(document.getElementById(id), { childList:true, characterData:true, subtree:true });
+    });
     const before = await camera(), { x, y } = before;
     await touch("Start", [{ id:1, x:x-45, y }, { id:2, x:x+45, y }]);
     for (let i=1; i<=8; i++) {
@@ -65,6 +78,7 @@ for (const renderer of ["pixel", "canvas"])
     const after = await camera();
     expect(after.scale / before.scale).toBeCloseTo(170/90, 2);
     expect(Math.hypot(after.x-x, after.y-y-16)).toBeLessThan(1);
+    expect(await page.evaluate(() => cameraActivity)).toEqual({ observations:0, writes:0 });
     expect(await action()).toMatchObject({ selected:3, issuing:true, orders:0 });
     await expect(page.locator("#touch-order")).toBeHidden();
     // A real tap commonly slips a few pixels. The endpoint remains adjustable.
@@ -72,6 +86,7 @@ for (const renderer of ["pixel", "canvas"])
     await touch("Move", [{ id:1, x:280, y:218 }]);
     await touch("End");
     expect(await action()).toMatchObject({ issuing:false, orders:3, shots:0 });
+    expect(await page.evaluate(() => cameraActivity.observations)).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
 
@@ -221,6 +236,48 @@ test("second thumb can choose, inspect and order a squad while moving, and pause
   expect(errors).toEqual([]);
 });
 
+for (const [width,height] of [[844,390],[390,844],[568,320],[320,568]]) {
+  test("order pad stays open through a split while the other thumb moves " + width + "x" + height, async ({page}) => {
+    await page.setViewportSize({width,height});
+    const save = clinic(), panel = page.locator("#command-dock"),
+      { tap, touch, hit, action, errors } = await boot(page,{save,renderer:"canvas",warmup:300});
+    await tap("#army-shortcut");
+    await expect(panel).toHaveAttribute("data-strip","compact");
+    await tap("#dock-selection");
+    const start = await hit("#move-stick span"), held = {...start,x:start.x+24};
+    await touch("Start",[start]);
+    await touch("Move",[held],120);
+    const before = await action();
+    const press = async selector => {
+      await expect(page.locator(selector)).toBeVisible();
+      const finger = await hit(selector,2);
+      await touch("Start",[held,finger]);
+      await touch("End",[finger],110);
+      await expect(page.locator("#move-stick")).toHaveClass(/active/);
+    };
+    await press("#plan-split");
+    await expect(panel).toHaveAttribute("data-strip","open");
+    await press("#plan-auto");
+    await expect(page.locator("#plan-auto")).toHaveAttribute("aria-pressed","true");
+    await press('[data-control-group="2"]');
+    await expect(page.locator("#plan-auto")).toHaveAttribute("aria-pressed","false");
+    await press('[data-control-group="1"]');
+    await expect(page.locator("#plan-auto")).toHaveAttribute("aria-pressed","true");
+    await press("#select-army");
+    await expect(panel).toHaveAttribute("data-strip","open");
+    const after = await action();
+    expect(after.selected).toBe(before.selected);
+    expect(after.x).toBeGreaterThan(before.x);
+    expect(after.shots).toBe(before.shots);
+    await press("#dock-selection");
+    await press('[data-control-group="1"]');
+    await expect(panel).toHaveAttribute("data-strip","compact");
+    await touch("End");
+    await expect(page.locator("#move-stick")).not.toHaveClass(/active|engaged/);
+    expect(errors).toEqual([]);
+  });
+}
+
 test("second thumb can recall groups and pick a fighter without interrupting the movement stick", async ({ page }) => {
   const save = E.make("frontier-9", { resources:2, arc:true }),
     ids = save.units.filter(u => u.kind === "rifle" && u.hp > 0).map(u => u.id),
@@ -311,14 +368,18 @@ test("the tenth phone slot is 0 and a full row never overwrites a keyboard group
   await expect(page.locator("#pin-group")).toHaveAccessibleName("Открепить группу 0");
   await expect(page.locator('[data-control-group="0"]')).toBeInViewport({ ratio:.95 });
   await tap('[data-member="' + ids[1] + '"]');
-  await tap("#pin-group");
+  await expect(page.locator("#pin-group")).toBeHidden();
+  await expect(page.locator("#plan-detach")).toBeHidden();
   expect(await page.evaluate(() => SignalGame.selection().groups)).toEqual({ ...controlGroups, 0:ids });
   await tap('[data-control-group="0"]');
   expect(await page.evaluate(() => SignalGame.selection().ids)).toEqual(ids);
+  await expect(page.locator("#pin-group")).toHaveAccessibleName("Открепить группу 0");
+  await tap("#pin-group");
+  expect(await page.evaluate(() => SignalGame.selection().groups)).toEqual(controlGroups);
   expect(errors).toEqual([]);
 });
 
-test("the full movement ring stays usable beside a saved group, even across the centre line", async ({ page }) => {
+test("the movement ring stays usable after opening the roster beside a saved group", async ({ page }) => {
   await page.setViewportSize({ width:320, height:568 });
   const { tap, tick, hit, touch, action, errors } = await boot(page, { renderer:"canvas", warmup:320 });
   await tap("#army-shortcut");
@@ -347,12 +408,23 @@ test("landscape cutouts leave the map tools, squad commands and return to combat
   const session = await page.context().newCDPSession(page);
   await session.send("Emulation.setSafeAreaInsetsOverride", { insets:{ left:44, right:44, bottom:21, top:0 } });
   await tick(240);
+  const scope = page.locator("#minimap-panel"), start = await scope.boundingBox();
+  // On this size the legend close target is directly over the play button.
+  // A compatibility click must not hit the button exposed on release.
+  await tap("#minimap-key");
+  await tap("#minimap-key-close");
+  await expect(page.locator("#minimap-legend")).toBeHidden();
+  expect(await page.evaluate(() => SignalGame.mode())).toBe("tactical");
   for (const selected of [false,true]) {
     if (selected) await tap("#army-shortcut");
     const panel = await page.locator("#command-dock").boundingBox(),
       mini = await page.locator("#minimap-panel").boundingBox();
+    expect(mini).toEqual(start);
     expect(mini.x).toBeGreaterThanOrEqual(44);
-    expect(mini.x+mini.width).toBeLessThan(panel.x);
+    expect(mini.y).toBeLessThanOrEqual(10);
+    expect(mini.x+mini.width).toBeLessThan((await page.locator(".topbar").boundingBox()).x);
+    expect(mini.y+mini.height).toBeLessThan(panel.y);
+    expect(panel.x).toBeCloseTo(mini.x, 0);
     expect(panel.x+panel.width).toBeLessThanOrEqual(568-44);
     expect(panel.y+panel.height).toBeLessThanOrEqual(320-21);
     for (const id of ["tactical","map-overview","collapse-deck",...(selected ? ["pin-group","frame-squad","follow-scout"] : [])]) {
@@ -364,6 +436,9 @@ test("landscape cutouts leave the map tools, squad commands and return to combat
   }
   await tap("#tactical");
   await expect(page.locator("#move-stick")).toBeVisible();
+  expect(await scope.boundingBox()).toEqual(start);
+  await tap("#dock-selection");
+  expect(await scope.boundingBox()).toEqual(start);
   expect(errors).toEqual([]);
 });
 
@@ -420,7 +495,8 @@ for (const leftHand of [false,true])
     const unobstructed = async () => {
       const bad = await page.evaluate(() => {
         const ids = ["move-stick","aim-stick","field-journal","menu-button","tactical","dash","reload",
-          "dock-selection","dock-shop","order-move","order-cancel","select-army","army-shortcut"];
+          "dock-selection","dock-shop","order-move","order-cancel","select-army","army-shortcut",
+          "minimap-canvas","map-overview","map-center","minimap-key"];
         return ids.filter(id => {
           const el = document.getElementById(id), pad = el.matches(".stick"),
             b = (pad ? el.querySelector("span") : el).getBoundingClientRect();
@@ -516,6 +592,11 @@ test("in landscape the pickup, roster and thumb controls remain reachable togeth
       const aim = await hit("#aim-stick span");
       const dash = await hit("#dash");
       expect(Math.abs(aim.x - dash.x)).toBeLessThan(72);
+      const map = await page.locator("#minimap-panel").boundingBox(),
+        pickup = await page.locator("#interact").boundingBox();
+      expect(map.x).toBeLessThan(16);
+      expect(map.y).toBeLessThan(16);
+      expect(map.x + map.width <= pickup.x || map.y + map.height <= pickup.y).toBe(true);
       for (const sel of ["#interact","#dash","#reload","#dock-selection","#order-move"]) {
         expect(await page.locator(sel).evaluate(el => {
           const b = el.getBoundingClientRect();
@@ -525,6 +606,9 @@ test("in landscape the pickup, roster and thumb controls remain reachable togeth
     }
     await tap("#dock-selection");
   }
+  // Exercise an actual pickup with the short landscape layout still open.
+  await page.setViewportSize({ width:568, height:320 });
+  await tick(200);
   await expect(page.locator("#interact-key")).toHaveText("Взять");
   await touch("Start", [await hit("#interact")], 310);
   const progress = await page.locator("#interact").evaluate(e => parseFloat(e.style.getPropertyValue("--cooldown")));

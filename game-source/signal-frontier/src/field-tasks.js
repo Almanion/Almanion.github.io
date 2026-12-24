@@ -28,27 +28,158 @@
   function create(choose){
     let tracked=null,mainTitle="",mainHint="";
     function update(s,title,hint,tactical){
-      const on=!!s.arc;
+      const on=!!s.arc || !!s.front;
       const button=$("field-journal");
-      button.hidden=!on;
-      if(on){
+      if(button.hidden!==!on) button.hidden=!on;
+      if(s.front){
+        const count=Math.min(5,s.front.stage+1)+"/5";
+        if($("field-count").textContent!==count || !button.hasAttribute("data-front")){
+          button.dataset.front="";
+          $("field-group").textContent="Район";
+          button.dataset.tracked="";
+          $("field-count").textContent=count;
+          button.setAttribute("aria-label","Маршрут операции · район "+count);
+        }
+        const radio=s.front.radio;
+        if(button.hasAttribute("data-raid")!==!!radio) button.toggleAttribute("data-raid",!!radio);
+        if(radio){
+          const from=E.front.bases[radio.index].name;
+          hint=from+" · "+(radio.count?"колонна в пути":"выход через "+Math.max(1,Math.ceil(radio.at-s.t))+" с");
+        }
+      }else if(on){
+        if(button.hasAttribute("data-front")){
+          delete button.dataset.front;
+          $("field-group").textContent="Задачи";
+          button.removeAttribute("data-raid");
+          button.removeAttribute("aria-label");
+        }
         // A completed site can still be inspected from the journal. Return
         // to the live objective on resuming combat.
         if(!tactical&&tracked&&A.complete(s,tracked))tracked=null;
         const count=A.count(s)+"/"+A.names.length;
-        $("field-count").textContent=count;
-        button.setAttribute("aria-label","Задачи операции · дополнительных выполнено "+count);
-        button.dataset.tracked=tracked||"";
+        if($("field-count").textContent!==count||!button.hasAttribute("aria-label")){
+          $("field-count").textContent=count;
+          button.setAttribute("aria-label","Задачи операции · дополнительных выполнено "+count);
+        }
+        if(button.dataset.tracked!==(tracked||""))button.dataset.tracked=tracked||"";
       }
       const phase=$("phase");
-      if (tracked) phase.dataset.glyph=tracked;
-      else if (phase.hasAttribute("data-glyph")) phase.removeAttribute("data-glyph");
+      if(tracked){
+        if(phase.dataset.glyph!==tracked)phase.dataset.glyph=tracked;
+      }else if(phase.hasAttribute("data-glyph"))phase.removeAttribute("data-glyph");
       mainTitle=title;mainHint=hint;
-      $("objective-text").textContent=tracked?A.tasks[tracked].name:title;
-      $("objective-sub").textContent=!tracked?hint:A.complete(s,tracked)?A.tasks[tracked].reward:A.progress(s,E,tracked);
+      const name=tracked?A.tasks[tracked].name:title,
+        sub=!tracked?hint:A.complete(s,tracked)?A.tasks[tracked].reward:A.progress(s,E,tracked);
+      if($("objective-text").textContent!==name)$("objective-text").textContent=name;
+      if($("objective-sub").textContent!==sub)$("objective-sub").textContent=sub;
+    }
+    function openFront(s){
+      const F=E.front, f=s.front, stage=f.stage, current=F.stages[stage],
+        task=E.objective(s), destination=E.living(s,"base"),
+        mapButton=(label,p)=>{
+          const b=element("button","front-jump");
+          b.type="button";
+          b.append(icon("map"),document.createTextNode(label));
+          b.setAttribute("aria-label","На карте · "+label);
+          b.onclick=()=>choose(p,true);
+          return b;
+        };
+      $("tasks-title").textContent="Дальний рубеж";
+      $("tasks-group").textContent="Районы на связи";
+      $("tasks-count").textContent=stage+" из 5";
+      const head=element("div","field-row current front-current");
+      head.append(element("b","",task.title),element("span","task-hint",current.detail));
+      const links=element("div","front-links");
+      for(const p of F.destinations(s,task)) links.append(mapButton(p.name,p));
+      if(destination) links.append(mapButton("База",destination));
+      head.append(links);
+      $("primary-task").replaceChildren(head);
+      const clock=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+      // A dispatch describes a launch, never the live position of a column.
+      function dispatch(report,live){
+        const origin=F.bases[report.index], alert=element("div","front-alert");
+        const home=destination && report.goal.x===destination.x && report.goal.y===destination.y;
+        const copy=element("span","task-copy");
+        const when=report.count ? (live ? "В пути" : clock(report.at))+" · "+report.count+" ед." :
+          "Выход через "+Math.max(1,Math.ceil(report.at-s.t))+" с";
+        copy.append(element("b","",origin.name+" → "+(home?"Штаб":"Передовая")),element("span","",when));
+        alert.append(copy,
+          mapButton("Откуда",{...origin,marker:origin.name}),mapButton("Куда",{...report.goal,marker:"Цель атаки"}));
+        const [from,to]=alert.querySelectorAll("button");
+        from.setAttribute("aria-label","Откуда · "+origin.name+" · "+clock(report.at));
+        to.setAttribute("aria-label","Куда · "+(home?"Штаб":"Передовая")+" · "+clock(report.at));
+        return alert;
+      }
+      if(f.radio) $("primary-task").append(dispatch(f.radio,true));
+      const stops=F.stops;
+      const rows=F.stages.map((site,i)=>{
+        const b=element("button","field-row front-stop"+(i===stage?" current":i<stage?" finished":""));
+        b.type="button";
+        b.dataset.task="front-"+i;
+        const copy=element("span","task-copy");
+        copy.append(element("b","",site.name),element("span","task-hint",site.action));
+        const status=i===stage?"Сейчас":i<stage?"На связи":"";
+        b.append(i<stage?icon("done"):element("span","front-index",String(i+1)),copy,
+          element("span","task-status",status),icon("map"));
+        b.setAttribute("aria-label","На карте · "+site.name+" · "+site.action);
+        if(i===stage)b.setAttribute("aria-current","step");
+        b.onclick=()=>choose(i===stage?task.target:stops[i],true);
+        return b;
+      });
+      $("side-tasks").replaceChildren(...rows,element("p","task-hint front-note",
+        "Генератор ускоряет подготовку волн, тяжёлый цех даёт танки и миномёты. Разрушьте штаб, чтобы остановить выход колонн. Без обеих баз захват района идёт втрое быстрее."));
+      const intel=$("front-intel");
+      function showIntel(){
+        const reports=(f.reports||[]).slice().reverse();
+        if(f.radio && !reports.some(r=>r.at===f.radio.at))reports.unshift(f.radio);
+        const bases=F.intelligence(s).sort((a,b)=>a.down-b.down);
+        const heading=(name,detail)=>{
+          const row=element("div","field-separator");
+          row.append(element("span","",name),element("span","",detail));
+          return row;
+        };
+        intel.replaceChildren(heading("Перехваты","Время операции "+clock(s.t)));
+        if(reports.length)intel.append(...reports.map(r=>dispatch(r,false)));
+        else intel.append(element("div","task-hint front-empty","Здесь появятся маршруты последних четырёх колонн."));
+        intel.append(heading("Известные базы","Последнее наблюдение"));
+        for(const site of bases){
+          const b=element("button","field-row front-stop"+(site.down?" finished":""));
+          b.type="button";
+          const copy=element("span","task-copy");
+          const detail=site.down?"Штаб разрушен":site.modules.join(" · ")||
+            (site.seenAt!=null?"Замечен штаб":"Требуется разведка");
+          copy.append(element("b","",site.name+" · "+F.stages[site.zone].name),element("span","task-hint",detail));
+          b.append(site.down?icon("done"):icon("array"),copy,
+            element("span","task-status",site.seenAt!=null?clock(site.seenAt):"—"),icon("map"));
+          b.onclick=()=>choose({...site,marker:site.name},true);
+          intel.append(b);
+        }
+        intel.append(element("p","task-hint front-note",
+          "Время указано на момент выхода колонны или осмотра базы. Разрушение штаба останавливает новые волны. Уже вышедшие отряды продолжат марш."));
+      }
+      function page(enemy){
+        if(enemy)showIntel();
+        else intel.replaceChildren();
+        $("front-route").setAttribute("aria-pressed",String(!enemy));
+        $("front-enemy").setAttribute("aria-pressed",String(enemy));
+        $("task-route").hidden=enemy;
+        intel.hidden=!enemy;
+        $("task-list").scrollTop=0;
+      }
+      $("front-route").onclick=()=>page(false);
+      $("front-enemy").onclick=()=>page(true);
+      page(false);
     }
     function open(s){
+      $("front-pages").hidden=!s.front;
       $("task-list").scrollTop=0;
+      if(s.front) return openFront(s);
+      $("front-route").onclick=$("front-enemy").onclick=null;
+      $("task-route").hidden=false;
+      $("front-intel").hidden=true;
+      $("front-intel").replaceChildren();
+      $("tasks-title").textContent="Задачи операции";
+      $("tasks-group").textContent="Дополнительные";
       function row(key,name,hint,status,reward,done=false){
         const primary=key==="main",chosen=primary?!tracked:key===tracked;
         const row=element("div","field-row");

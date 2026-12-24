@@ -3,9 +3,11 @@
   "use strict";
   const base=new URL("./assets/terrain/",document.currentScript?.src||location.href),
     version="15901ce623e4",images=new Map();
-  const url=id=>id==="districts-arc"
-    ? new URL("../landscape/arc.png?v=0.41.0",base).href
-    : id==="sites" ? new URL("../landscape/sites.png?v=0.41.0",base).href
+  const url=id=>id==="districts-front"
+    ? new URL("../landscape/front.png?v=0.45.0",base).href
+    : id==="districts-arc"
+    ? new URL("../landscape/arc.png?v=0.45.0",base).href
+    : id==="sites" ? new URL("../landscape/sites.png?v=0.45.0",base).href
     : new URL(id+".webp?v="+version,base).href;
   function request(id){
     if(images.has(id))return images.get(id);

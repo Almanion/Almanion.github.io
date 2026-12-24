@@ -7,18 +7,19 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#0c1128" />
+    <link rel="icon" href="../../favicons/favicon.svg?v=20260905-1" type="image/svg+xml" />
     <meta
       name="description"
-      content="Предел сигнала — тактическая операция на заброшенном кольце."
+      content="Предел сигнала — стратегия на заброшенном орбитальном кольце."
     />
     <title>Предел сигнала · Almanion</title>
-    <link id="signal-style" rel="stylesheet" href="style.css?v=0.41.0" />
-    <script src="campaign.js?v=0.41.0" defer></script>
-    <script src="engine.js?v=0.41.0" defer></script>
-    <script src="view.js?v=0.41.0" defer></script>
-    <script src="audio.js?v=0.41.0" defer></script>
-    <script src="development-ui.js?v=0.41.0" defer></script>
-    <script src="app.js?v=0.41.0" defer></script>
+    <link id="signal-style" rel="stylesheet" href="style.css?v=0.45.0" />
+    <script src="campaign.js?v=0.45.0" defer></script>
+    <script src="engine.js?v=0.45.0" defer></script>
+    <script src="view.js?v=0.45.0" defer></script>
+    <script src="audio.js?v=0.45.0" defer></script>
+    <script src="development-ui.js?v=0.45.0" defer></script>
+    <script src="app.js?v=0.45.0" defer></script>
   </head>
   <body data-mode="menu">
     <canvas
@@ -43,7 +44,7 @@
       </div>
       <header class="home-header">
         <a class="home-back" href="/games/"><span aria-hidden="true">←</span> Игры Almanion</a>
-        <span class="edition" title="Версия игры">0.41.0</span>
+        <span class="edition" title="Версия игры">0.45.0</span>
       </header>
       <div class="home-content">
         <h1 id="home-title">
@@ -83,11 +84,32 @@
         </h1>
         <div id="home-actions" class="home-actions">
           <button id="continue" class="mission-action primary" hidden>
-            <span class="mission-art" aria-hidden="true"></span><span class="mission-copy"><strong>Продолжить</strong><small id="continue-detail"></small></span>
+            <span class="mission-art" aria-hidden="true"></span>
+            <svg class="mission-art front-art" aria-hidden="true" viewBox="0 0 96 48"><use href="#front-art" width="96" height="48"/></svg>
+            <span class="mission-copy"><strong>Продолжить</strong><small id="continue-detail"></small></span>
             <span class="mission-arrow" aria-hidden="true"></span>
           </button>
           <h2 id="new-operation-label" class="mission-label">Операции</h2>
           <div class="mission-list" role="group" aria-labelledby="new-operation-label">
+            <button id="start-front" class="mission-action">
+              <svg id="front-art" class="mission-art" viewBox="0 0 96 48" aria-hidden="true" shape-rendering="crispEdges">
+                <path fill="#142142" d="M0 0h96v48H0z"/>
+                <path fill="#243561" d="M0 16h22v-4h14V8h16V6h26v3h18v39H0z"/>
+                <path fill="#475e89" d="M0 24h14v-3h26v-5h35v-4h21v24H0z"/>
+                <path fill="#c78164" d="M0 30h32v-3h17v-2h10v-4h37v13H0z"/>
+                <path fill="#ffc47b" d="M68 14h12v2h3v3h2v10H63V19h2v-3h3z"/>
+                <path fill="#fff1bc" d="M69 16h10v2h3v4H66v-4h3zm-4 8h18v2H65z"/>
+                <path fill="#293658" d="M0 26h8v-6h9v5h14v6h12v-2h12v3h8v-4h10v-2h9v-3h7v4h7v17H0z"/>
+                <path fill="#121e36" d="M0 34h12v-3h11v-4h18v5h9v4h13v-3h20v-3h13v18H0z"/>
+                <path fill="#779bb0" d="M18 28h5v-6h2v-6h2V5h2v11h3v6h2v6h3v3H18zm25 5h4V21h2v12h4v2H43z"/>
+                <path fill="#16354f" d="M26 27h5v-4h-5zm6-9h2v6h-2zm-6-5h4v6h-4z"/>
+                <path fill="#a5ffee" d="M25 10h6v4h-6zm-5-3h2v3h-2zm0 10h2v3h-2zm-2-7h2v7h-2zm16-3h2v3h-2zm0 10h2v3h-2zm2-7h2v7h-2zM47 19h2v3h-2zM8 35h8v2H8zm16 0h6v2h-6zm39 3h7v2h-7zm13 0h3v2h-3z"/>
+                <path fill="#ffb569" d="M27 3h2v3h-2zm57 29h7v2h-7zM4 41h33v2H4zm36 0h7v2h-7z"/>
+                <path fill="#d5e8ff" d="M9 10h2v2H9zm35-4h2v2h-2zm9 7h1v1h-1zm32-9h2v2h-2z"/>
+              </svg>
+              <span class="mission-copy"><strong>Дальний рубеж</strong><small>Провести сигнал через 5 районов</small></span>
+              <span class="mission-arrow" aria-hidden="true"></span>
+            </button>
             <button id="start" class="mission-action">
               <span class="mission-art" aria-hidden="true"></span><span class="mission-copy"><strong>Пепельный узел</strong><small>Подавить цитадель · 5 доп. задач</small></span>
               <span class="mission-arrow" aria-hidden="true"></span>
@@ -124,10 +146,10 @@
           <span id="matter-counter" class="matter-counter" hidden title="Тёмная материя · конденсаторы на кратерах"><i data-glyph="glass" aria-hidden="true"></i><small>Материя</small><strong id="field-matter">0</strong></span>
           <span
              id="army-capacity-counter"><i data-glyph="rifle" aria-hidden="true"></i><small>Армия</small
-            ><strong id="field-capacity"><span id="field-army-used">3</span><span id="field-army-denominator" class="counter-ratio-limit"> / <span id="field-army-limit">24</span></span></strong><em id="army-reserved" hidden></em>
+            ><strong id="field-capacity"><span id="field-army-used">3</span><span id="field-army-denominator" class="counter-ratio-limit"> / <span id="field-army-limit">24</span></span></strong><em id="army-reserved" hidden><span></span> в очереди</em>
             <button type="button" id="army-shortcut" aria-label="Выделить всю армию" aria-describedby="field-capacity" title="Выделить всю армию · F2"></button></span
           >
-          <span id="worker-capacity-counter"><i data-glyph="drone" aria-hidden="true"></i><small>Зонды</small><strong id="field-workers"><span id="field-worker-used">2</span><span class="counter-ratio-limit"> / <span id="field-worker-limit">16</span></span></strong><em id="worker-reserved" hidden></em></span>
+          <span id="worker-capacity-counter"><i data-glyph="drone" aria-hidden="true"></i><small>Зонды</small><strong id="field-workers"><span id="field-worker-used">2</span><span class="counter-ratio-limit"> / <span id="field-worker-limit">16</span></span></strong><em id="worker-reserved" hidden><span></span> в очереди</em></span>
         </div>
         <button id="tactical" class="tactical-button" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -144,7 +166,7 @@
           </div>
           <button type="button" id="field-journal" title="Задачи операции (J)" aria-haspopup="dialog" aria-keyshortcuts="J" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9l2 3h4v10h-8l-2-3H5"/></svg>
-            <span>Задачи</span><strong id="field-count">0/5</strong>
+            <span id="field-group">Задачи</span><strong id="field-count">0/5</strong>
           </button>
         </div>
         <button id="menu-button" class="icon-button" aria-label="Открыть меню">
@@ -226,8 +248,8 @@
             текущего обзора.
           </p>
           <p id="minimap-hint">
-            Касание или перетаскивание — обзор без паузы. ПКМ — приказ группе. В
-            режиме «Идти» касание отдаёт приказ.
+            <span>Перетаскивайте мышью для обзора. ПКМ отдаёт приказ группе.</span>
+            <span>Ведите пальцем по мини-карте для обзора. Чтобы отправить отряд, нажмите «Идти» и коснитесь цели на мини-карте.</span>
           </p>
           <button id="minimap-fold">Свернуть мини-карту <kbd>M</kbd></button>
         </aside>
@@ -256,8 +278,18 @@
             <button id="dock-selection" aria-label="Выделение" title="Выделение" aria-pressed="false"><svg class="dock-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg><span class="dock-tab-name">Выделение</span><i id="strip-portrait" data-glyph="hero" aria-hidden="true"></i><span id="strip-label"></span><span id="dock-count">0</span><svg class="strip-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 10 5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
             <button id="dock-production" aria-pressed="false" hidden>Выпуск</button>
             <button id="dock-shop" aria-label="Магазин" aria-pressed="true" aria-keyshortcuts="B" title="Магазин · B"><svg class="dock-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 2-4h14l2 4v3H3Zm2 3v9h14v-9m-10 9v-6h6v6"/></svg><span class="dock-tab-name">Магазин</span></button>
+            <button type="button" id="dock-factory" aria-label="Производство выбранных зданий" aria-pressed="false" aria-controls="joint-production" title="Выпуск войск" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V6h4v7l7-5v5l7-5v12zM7 17h1m4 0h1m4 0h1"/></svg><span>Выпуск</span>
+            </button>
           </div>
           <span id="selection-count" role="status" aria-live="polite"></span>
+            <nav id="shop-shortcuts" aria-label="Быстрый доступ к магазину" hidden>
+              <button data-shop="build">Стройка</button>
+              <button data-shop="production">Армия</button>
+              <button data-shop="economy">Добыча</button>
+              <button data-shop="research">Технологии</button>
+            </nav>
+            <nav id="squad-pages" class="roster-pages" aria-label="Страницы выделения" hidden></nav>
           <div class="squad-tools" id="squad-tools" hidden>
             <span id="order-cue" role="status" hidden></span>
             <button id="pin-group" type="button" aria-label="Закрепить группу" aria-pressed="false" aria-controls="control-groups">
@@ -271,10 +303,6 @@
             <button id="frame-squad" type="button" title="Показать выделение на карте" aria-label="Показать выделение на карте">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="m8 12 4-4 4 4-4 4z"/></svg>
               <span>На карте</span>
-            </button>
-            <button id="follow-scout" type="button" title="Следовать за разведчиком" aria-label="Следовать за разведчиком" hidden>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 10 8-7 8 7-8-3zM6 14l6-3 6 3M6 19l6-3 6 3"/></svg>
-              <span>За мной</span>
             </button>
           </div>
         <div class="actions">
@@ -299,6 +327,7 @@
           <span class="dock-mode" id="dock-mode">ПАУЗА</span>
         </header>
         <div class="dock-workspace">
+          <section id="joint-production" aria-label="Производство выбранных зданий" hidden></section>
           <div class="dock-main">
             <p id="development-feedback" class="supply-feedback" role="status"></p>
             <section id="shop-inspector" aria-labelledby="shop-profile-name" tabindex="-1" hidden></section>
@@ -310,9 +339,14 @@
           <aside class="dock-orders" aria-label="Приказы выделению">
             <section id="combat-production" aria-label="Производство выбранного здания" hidden></section>
             <div class="dock-order-actions">
-            <button id="order-move" aria-pressed="false" title="Указать точку, цель или ведущего"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 18 13-13M8 5h10v10"/></svg><span>Идти</span></button>
-            <button id="order-cancel" title="Снять выделение или отменить подготовку приказа"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>Снять</span></button>
+            <button id="order-move" aria-pressed="false" title="Перейти к точке, атаковать врага или следовать за союзником"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 18 13-13M8 5h10v10"/></svg><span>Идти</span></button>
+            <button id="order-cancel" aria-keyshortcuts="F1 Escape" title="Снять выделение или отменить подготовку приказа"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>Снять</span></button>
             <button id="select-army" aria-label="Вся армия" aria-keyshortcuts="F2" title="Выделить всю армию · F2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M7 21v-5a5 5 0 0 1 10 0v5M4 8a3 3 0 0 0 0 6v5m16-11a3 3 0 0 1 0 6v5"/></svg><span>Вся армия</span><kbd>F2</kbd></button>
+            <button id="follow-scout" type="button" title="Следовать за разведчиком" aria-label="Следовать за разведчиком" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 10 8-7 8 7-8-3zM6 14l6-3 6 3M6 19l6-3 6 3"/></svg>
+              <span>За мной</span>
+            </button>
+            <section id="squad-plans" aria-label="Маршрут и поведение" hidden></section>
             </div>
             <small id="tactical-hint"></small>
           </aside>
@@ -383,11 +417,20 @@
         </button>
         <section id="account-content" role="tabpanel" aria-labelledby="menu-tab-account" hidden></section>
         <section id="tasks-content" hidden>
-          <h2>Задачи операции</h2>
+          <div class="task-heading">
+            <h2 id="tasks-title">Задачи операции</h2>
+            <div id="front-pages" role="group" aria-label="Раздел журнала" hidden>
+              <button type="button" id="front-route" aria-controls="task-route" aria-pressed="true">Маршрут</button>
+              <button type="button" id="front-enemy" aria-controls="front-intel" aria-pressed="false">Разведка</button>
+            </div>
+          </div>
           <div id="task-list">
-            <div id="primary-task"></div>
-            <div class="field-separator">Дополнительные <span id="tasks-count"></span></div>
-            <div id="side-tasks"></div>
+            <div id="task-route">
+              <div id="primary-task"></div>
+              <div class="field-separator"><span id="tasks-group">Дополнительные</span> <span id="tasks-count"></span></div>
+              <div id="side-tasks"></div>
+            </div>
+            <div id="front-intel" hidden></div>
           </div>
         </section>
         <section id="storage-content" hidden>
@@ -409,6 +452,7 @@
         <section id="pause-content" role="tabpanel" aria-labelledby="menu-tab-pause" hidden>
           <div class="pause-summary">
             <span class="mission-art" aria-hidden="true"></span>
+            <svg class="mission-art front-art" aria-hidden="true" viewBox="0 0 96 48"><use href="#front-art" width="96" height="48"/></svg>
             <div>
               <p id="pause-mission">Пепельный узел</p>
               <h2>Пауза</h2>
@@ -416,7 +460,7 @@
           </div>
           <button type="button" id="pause-journal" aria-haspopup="dialog" hidden>
             <span id="pause-objective"></span>
-            <span>Задачи <b id="pause-completed"></b></span>
+            <span><span id="pause-group">Задачи</span> <b id="pause-completed"></b></span>
           </button>
           <button id="resume" class="primary">Вернуться в бой</button>
           <div class="menu-list">
@@ -431,7 +475,9 @@
             <dt>ЛКМ / ПКМ</dt><dd>В бою — огонь / приказ. В паузе — выделение / приказ.</dd>
             <dt><kbd>Shift</kbd> / <kbd>R</kbd> / <kbd>E</kbd></dt><dd>Рывок / перезарядка / удержать для действия.</dd>
             <dt><kbd>Tab</kbd> / <kbd>B</kbd></dt><dd>Тактическая пауза / магазин.</dd>
+            <dt><kbd>F1</kbd> / <kbd>Esc</kbd></dt><dd>Снять выделение. Esc сначала закрывает активное действие.</dd>
             <dt><kbd>F2</kbd></dt><dd>Выделить всю армию. В паузе нажмите дважды, чтобы увидеть её на карте.</dd>
+            <dt><kbd>F3</kbd></dt><dd>Казармы и тяжёлые цехи. Alt + рамка выделяет только здания.</dd>
           </dl>
           <dl class="control-guide help-touch">
             <dt>Движение</dt><dd>Потяните за бирюзовый джойстик. Чем дальше от центра, тем быстрее бег.</dd>
@@ -446,6 +492,9 @@
               <p>Двойной щелчок выбирает всех бойцов или здания этого типа на видимой части карты. На портретах щелчок оставляет одного, Shift убирает его, Ctrl оставляет весь тип из выделения.</p>
               <p>F2 выбирает армию без разведчика, зондов и зданий. Двойное нажатие в паузе показывает всех на карте. «За мной» отправляет отряд за разведчиком.</p>
               <p>Ctrl + цифра записывает группу, цифра выбирает её, Shift + цифра добавляет к выделению. Ctrl + Shift + цифра дополняет сохранённую группу. Для очистки запишите пустое выделение.</p>
+              <p>Дважды нажмите номер группы в паузе, чтобы найти её на карте. G открывает приказы, V делит отряд на две группы, P задаёт патруль, H отправляет раненых на лечение.</p>
+              <p>T и щелчок по карте — идти с боем. Shift + T добавляет наступление к маршруту.</p>
+              <p>Shift + ПКМ добавляет до 12 приказов подряд. Z убирает последний отложенный приказ. Обычная ПКМ заменяет маршрут. X останавливает выбранных бойцов.</p>
               <p>В паузе средняя кнопка и края экрана перемещают камеру, колесо меняет масштаб. Esc отменяет текущее действие, затем снимает выделение и открывает меню.</p>
               <p>В магазине стрелки влево и вправо меняют раздел, вниз переводит к покупке. Enter выполняет действие, Tab переводит фокус дальше.</p>
             </div>
@@ -453,22 +502,37 @@
               <p>Коснитесь счётчика «Армия», чтобы выбрать все войска. «На карте» покажет отряд, «За мной» отправит его за разведчиком.</p>
               <p>В паузе коснитесь бойца или обведите группу. В бою кнопка «Отряд» раскрывает состав.</p>
               <p>В паузе нажмите закладку с плюсом, чтобы закрепить группу. Её номер над панелью выбирает группу даже в бою. Нажмите закладку с номером, чтобы открепить.</p>
-              <p>Тяните от «Идти» к цели и отпустите. Метка над пальцем показывает действие. Для отмены верните палец на кнопку. Можно просто нажать «Идти», затем коснуться цели.</p>
+              <p>Выберите отряд и нажмите «Маршрут». Касайтесь точек по порядку, затем нажмите «Готово». Удерживайте номер другой группы, чтобы добавить её к выделению.</p>
+              <p>Удерживайте счётчик «Армия», чтобы выбрать все казармы и тяжёлые цехи. В очереди одной постройки «Все ×…» выбирает все здания этого типа.</p>
+              <p>Ведите от «Идти», «С боем» или «Патруль» к цели и отпустите. Метка над пальцем показывает действие. Для отмены верните палец на кнопку. Можно просто нажать «Идти», затем коснуться цели.</p>
               <p>Двумя пальцами перемещайте и масштабируйте карту. Удерживайте палец у края для прокрутки. Стрелка над пультом скрывает панель. «К приказам» вернёт её.</p>
               <p>В настройках можно поменять джойстики местами и выбрать длину хода. «Рывок» и «Заряд» работают и во время стрельбы.</p>
             </div>
+            <p>Выделите несколько построек рамкой или добавляйте их с Shift. В разделе «Выпуск» заказ получит выбранное здание с наименьшим временем до освобождения. Нажмите на название, чтобы выбрать только его.</p>
+            <p>«Пополам» распределяет бойцов по типам и прочности в две группы. «Отделить» переносит выбранных в отдельную группу. Нажмите на общую прочность, чтобы выбрать раненых.</p>
+            <p>«С боем» ведёт отряд к отмеченной точке. Бойцы держат строй, останавливаются для стрельбы и продолжают путь после боя. Для быстрого отхода используйте «Идти».</p>
+            <p>«Патруль» задаёт путь от текущего места до отмеченной точки и обратно. С очередью можно добавить повороты. При встрече с врагом патруль открывает огонь, затем продолжает обход.</p>
+            <p>«На лечение» отправляет раненых в готовый экстрактор. «Автоотход» делает это при 30% прочности. Бойцы возвращаются к заданию после лечения. Медик сам помогает раненым поблизости.</p>
+            <p>Свободные зонды ремонтируют соседние здания по одному, оставляя 20 сплава в запасе. Отключить авторемонт можно в приказах выбранных зондов.</p>
             <p>Касание или щелчок по зданию открывает его очередь. «Сбор» задаёт направление для будущих подкреплений. В экстракторе до четырёх бойцов восстанавливают по 8 прочности в секунду. Вылеченные выходят, как только путь свободен.</p>
           </details>
           <details class="guide-topic">
             <summary>Добыча и строительство</summary>
             <p>Кнопка ⓘ показывает цену, время и характеристики. Если позиция недоступна, откройте её и нажмите на подсвеченное требование, чтобы перейти к нужной постройке или технологии.</p>
             <p id="economy-help"></p>
+            <p>В «Добыче» первая цифра показывает занятые места, вторая — вместимость месторождения. Нажмите «Свободно», чтобы выделить только простаивающих зондов этого участка.</p>
             <div class="help-desktop"><p>Shift + ЛКМ ставит здание и оставляет включённым размещение следующих. Esc или ПКМ завершает размещение.</p></div>
           </details>
           <details class="guide-topic">
             <summary>Цели и опасности</summary>
-            <p><strong>Осада.</strong> Снимите глушитель, запустите и удержите узел. Подведите артиллерию к цитадели.</p>
-            <p><strong>Обход.</strong> Модуль взлома позволяет отключить защиту цитадели. Пока разведчик удерживает действие у терминала, отряд атакует. Защита вернётся через 7 секунд после прекращения взлома.</p>
+            <div id="front-help" hidden>
+              <p><strong>Дальний рубеж.</strong> Отправьте сигнал за пределы кольца. Откройте флаг на экране или нажмите J, чтобы увидеть пять этапов и перейти к нужному участку. В журнале время остановлено.</p>
+              <p>Оставьте прикрытие у посадочного модуля и разведчика. Стройте экстракторы и казармы у передовой. Для захвата удерживайте круг любыми мобильными бойцами. Зонды и гарнизоны не считаются. Если отряд уходит или в круг входит враг, передача приостанавливается.</p>
+              <p>Генератор ускоряет выпуск врагов. Тяжёлый цех даёт танки и миномёты. После разрушения штаба новые колонны из него не выходят. Подавите обе базы района, чтобы втрое ускорить захват.</p>
+              <p>За антеннами «Параллакса» разверните восточную базу. Достаточно достроить экстрактор, казармы или тяжёлый цех. У «Завесы» можно навсегда отключить блокаду. Подведите разведчика с модулем взлома к северному терминалу и удерживайте действие. Для штурма без взлома разрушьте глушитель и цитадель. В обоих случаях защитите передатчик на востоке.</p>
+            </div>
+            <p id="siege-help"><strong>Осада.</strong> Снимите глушитель, запустите и удержите узел. Подведите артиллерию к цитадели.</p>
+            <p id="bypass-help"><strong>Обход.</strong> Модуль взлома позволяет отключить защиту цитадели. Пока разведчик удерживает действие у терминала, отряд атакует. Защита вернётся через 7 секунд после прекращения взлома.</p>
             <p id="archive-help" hidden>В восточной операции проведите носитель с архивом к орбитальному доку.</p>
             <p id="recon-help" hidden>Чёрная область ещё не разведана. Серая показывает последнее наблюдение. Дозорные и занятые отрядом наблюдательные точки расширяют обзор.</p>
             <p>Отряд стреляет сам. Линия предупреждает о выстреле, сектор — об огне, круг — о взрыве. Укрытие срывает захват ракеты. Подрывника можно остановить до взрыва. Танк уязвим с фланга, осадная машина — вблизи. Потеря разведчика или посадочного модуля завершает операцию.</p>
@@ -587,7 +651,7 @@
           <button id="supply-back" class="primary">К карте</button>
         </section>
         <section id="result-content" hidden>
-          <p class="eyebrow">Пепельный узел</p>
+          <p class="eyebrow" id="result-mission">Пепельный узел</p>
           <h2 id="result-title">Цитадель подавлена</h2>
           <p id="result-description"></p>
           <p id="result-tasks" hidden></p>

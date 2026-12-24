@@ -50,49 +50,83 @@
       if (!(t >= 0 && t <= 1)) return null;
       return Math.abs(-(dx + sx * t) * ny + (dy + sy * t) * nx) <= plate.halfWidth ? t : null;
     }
+    // A medic can leave an escort slot for a nearby casualty, but may not
+    // chain successive patients across the map. A direct march always wins.
+    function endTriage(s, u) {
+      const home = u.triage.home;
+      delete u.triage;
+      u.think = 0;
+      if (u.order?.followId !== undefined) u.path = [];
+      else {
+        const to = u.patrol || u.advance ? u.order : home;
+        u.path = to && E.dist(u, to) > 4 ? E.pathTo(u, to, E.C.medic.r) : [];
+        if (!u.patrol && !u.advance && u.path.length) u.order = { ...u.path.at(-1) };
+      }
+    }
     function fieldTick(s, u, dt) {
-      const escort = u.order?.followId !== undefined;
-      // A destination takes priority over autonomous triage. An escort may
-      // briefly stop for a pulse while the formation is moving.
-      if (u.order && !escort && u.path.length) { E.follow(u, dt); return; }
-      if (!escort) u.order = null;
+      const route = u.patrol || u.advance, escort = u.order?.followId !== undefined;
+      if (!escort && !route && u.order && u.path.length) { E.follow(u, dt); return; }
+      if (!escort && !route) u.order = null;
       if (u.cool > 0) {
-        if (!u.flash) E.follow(u, dt);
+        if (!u.flash && (u.triage || !(route?.hold > s.t))) E.follow(u, dt);
         return;
       }
-      const from = source(s, u), candidates = [];
-      for (const v of E.nearby(s, 0, u, fieldCare.search)) {
-        if (v.hp <= 0 || v.care || !["hero", "rifle", "shield", "grenadier"].includes(v.kind) || v.hp >= E.C[v.kind].hp) continue;
-        const distance = E.dist(u, v);
-        if (distance > fieldCare.search) continue;
-        const ready = distance <= fieldCare.range && E.fireClear(from, v);
-        if (!escort || ready) candidates.push({ v, ready, distance, fraction: v.hp / E.C[v.kind].hp });
-      }
-      candidates.sort((a, b) => Number(b.ready) - Number(a.ready) ||
-        Number(b.v.id === u.order?.followId) - Number(a.v.id === u.order?.followId) ||
-        a.fraction - b.fraction || a.distance - b.distance || a.v.id - b.v.id);
-      u.cool = .4 + (u.id % 5) * .04;
-      for (const { v, ready } of candidates) {
-        if (ready) {
-          if (!escort) u.path = [];
-          u.angle = Math.atan2(v.y - u.y, v.x - u.x);
-          v.hp = Math.min(E.C[v.kind].hp, v.hp + fieldCare.amount);
-          u.cool = fieldCare.interval; u.flash = fieldCare.pulse;
-          E.emit(s, "field-heal", u.x, u.y, { medic: u.id, patient: v.id, team: 0 });
-          return;
-        }
-        const end = u.path.at(-1);
-        if (!(end && E.dist(end, v) <= fieldCare.range &&
-            E.fireClear({ ...end, kind: u.kind, map: from.map }, v))) {
-          const path = E.firingPath(u, v, fieldCare.range * .85);
-          if (!path.length) continue;
-          u.path = path;
-        }
+      const from = source(s, u), candidates = [], home = u.triage?.home || u,
+        leader = escort && s.units.find((v) => v.id === u.order.followId),
+        allies = E.nearby(s, 0, u, fieldCare.search),
+        claimed = new Set();
+      // Keep a patrolling medic by the firing line while a nearby squadmate
+      // engages. Moving to a wounded ally always takes precedence.
+      if (u.patrol && allies.some((v) => v.kind !== "medic" && v.patrol?.tag === u.patrol.tag &&
+        v.patrol.hold > s.t && v.hp > 0 && E.dist(u, v) < fieldCare.range)) u.patrol.hold = s.t + .45;
+      for (const other of allies)
+        if (other !== u && other.hp > 0 && other.triage) claimed.add(other.triage.patient);
+      u.cool = .32 + (u.id % 5) * .035;
+      if (escort && (!(leader?.hp > 0) || leader.care?.inside || E.dist(u, leader) > fieldCare.search + 110)) {
+        if (u.triage) endTriage(s, u);
         E.follow(u, dt);
         return;
       }
-      if (!escort) u.path = [];
-      E.follow(u, dt);
+      for (const v of allies) {
+        if (v === u || v.hp <= 0 || v.care || !["hero", "rifle", "shield", "grenadier", "medic"].includes(v.kind) ||
+            v.hp >= E.C[v.kind].hp) continue;
+        const distance = E.dist(u, v);
+        if (distance > fieldCare.search || E.dist(home, v) > fieldCare.search ||
+            (leader && E.dist(leader, v) > fieldCare.search + 60)) continue;
+        const ready = distance <= fieldCare.range && E.fireClear(from, v);
+        candidates.push({ v, ready, distance, claimed: claimed.has(v.id), fraction: v.hp / E.C[v.kind].hp });
+      }
+      candidates.sort((a, b) => Number(b.ready) - Number(a.ready) ||
+        Number(a.claimed) - Number(b.claimed) || a.fraction - b.fraction ||
+        Number(b.v.id === u.order?.followId) - Number(a.v.id === u.order?.followId) ||
+        a.distance - b.distance || a.v.id - b.v.id);
+      for (const { v, ready, claimed } of candidates) {
+        if (ready) {
+          if (u.triage || (!escort && !route)) u.path = [];
+          u.angle = Math.atan2(v.y - u.y, v.x - u.x);
+          v.hp = Math.min(E.C[v.kind].hp, v.hp + fieldCare.amount);
+          u.cool = fieldCare.interval; u.flash = fieldCare.pulse;
+          if (u.triage) {
+            u.triage.patient = v.id;
+            if (v.hp >= E.C[v.kind].hp) endTriage(s, u);
+          }
+          E.emit(s, "field-heal", u.x, u.y, { medic: u.id, patient: v.id, team: 0 });
+          return;
+        }
+        if (claimed) continue;
+        const end = u.triage && u.path.at(-1);
+        if (!(end && E.dist(end, v) <= fieldCare.range &&
+            E.fireClear({ ...end, kind: u.kind, map: from.map }, v))) {
+          const path = E.firingPath(u, v, fieldCare.range * .85);
+          if (!path.length || path.some((p) => E.dist(p, home) > fieldCare.search + 48)) continue;
+          u.path = path;
+        }
+        u.triage = { patient: v.id, home: { x: home.x, y: home.y } };
+        E.follow(u, dt);
+        return;
+      }
+      if (u.triage) endTriage(s, u);
+      if (!(route?.hold > s.t)) E.follow(u, dt);
     }
     function route(s, u, p) {
       const r = E.C[u.kind].r;
@@ -131,7 +165,7 @@
       E.emit(s, "order", mine.x, mine.y, { intent: "mine" });
       return { allowed: true, count, requested: workers.length };
     }
-    function admit(s, ids, id) {
+    function admit(s, ids, id, notify = true) {
       if (!enabled(s) || s.status !== "playing" || !Array.isArray(ids)) return fail("ended");
       const b = s.units.find((u) => u.id === id);
       if (!facility(b)) return fail("extractor-unavailable");
@@ -143,7 +177,7 @@
         if (garrison && u.kind === "armored") continue;
         if (u.care?.facility === id) { count++; continue; }
         if (u.drive && !garrison && u.hp >= E.C.armored.hp) {
-          if (E.development.guardPost(s, u, b)) count++;
+          if (E.development.guardPost(s, u, b)) { E.resetOrders(u); count++; }
           continue;
         }
         if (reserved >= capacity || (!garrison && u.hp >= E.C[u.kind].hp)) continue;
@@ -152,6 +186,7 @@
         const entry = E.construction.exit(b, E.C[u.kind].r), path = route(s, u, entry);
         if (!path) continue;
         const slot = garrison ? [0, 1, 2, 3].find((i) => !slots.has(i)) : undefined;
+        E.resetOrders(u);
         u.care = { facility: id, entry, retry: 0, inside: false, exit: false,
           ...(garrison ? { garrison: true, slot } : {}) };
         if (garrison) slots.add(slot);
@@ -163,7 +198,7 @@
         reserved++; count++;
       }
       if (!count) return fail(reserved >= capacity ? garrison ? "bunker-full" : "infirmary-full" : garrison ? "bunker-no-route" : "healthy-or-no-route");
-      E.emit(s, "order", b.x, b.y, { intent: garrison ? "garrison" : "heal" });
+      if (notify) E.emit(s, "order", b.x, b.y, { intent: garrison ? "garrison" : "heal" });
       return { allowed: true, count, requested: members.length };
     }
     // Four fixed roof sockets, shared by ballistics and artwork. Slot identity
@@ -234,7 +269,7 @@
         if (c.exit) {
           if (!c.retry) {
             if (!leave(s, u)) c.retry = .8;
-            else if (u.drive && b?.hp > 0 && u.hp === E.C.armored.hp) E.development.guardPost(s, u, b);
+            else if (u.drive && !u.rejoin && b?.hp > 0 && u.hp === E.C.armored.hp) E.development.guardPost(s, u, b);
           }
           continue;
         }
@@ -244,6 +279,14 @@
           c.inside = true; u.x = b.x; u.y = b.y; u.path = []; u.wind = u.flash = 0; u.think = 0;
         } else {
           if (!u.path.length && !c.retry) { u.path = route(s, u, c.entry) || []; c.retry = .8; }
+          const d = E.dist(u, c.entry);
+          // Let one body cross the threshold at a time. Two patients
+          // targeting the same door must not pin each other outside it.
+          if (u.group && d < 56 && E.development.logistics(s) && s.units.some(v => {
+            if (v === u || !v.group || v.care?.facility !== c.facility || v.care.inside || v.care.exit) return false;
+            const ahead = E.dist(v, v.care.entry);
+            return ahead < d || (ahead === d && v.id < u.id);
+          })) continue;
           E.follow(u, dt);
         }
       }

@@ -380,6 +380,23 @@ export class SpriteModels {
       if(memory&&!E.explored(s,0,p))return;
       draw(memory,memory||this.frozen?0:s.t);
     };
+    if(s.front){
+      for(const p of E.front.array)visible(p,(memory,t)=>{
+        this.place(p,18,memory);
+        batch.paint("array.body");
+        batch.paint(s.front.stage>2?"array.link":"array.receive",0,cycle(t*.42));
+      });
+      const p=E.front.beacon;
+      visible(p,(memory,t)=>{
+        this.place(p,6,memory);
+        batch.paint("dock.body");
+        batch.paint("dock.progress",0,s.front.upload/E.front.UPLOAD);
+        this.place(p,18,memory);
+        batch.paint("array.body");
+        batch.paint("array.link",0,cycle(t*.42));
+      });
+      return;
+    }
     visible(A.capsule,(memory,t)=>{
       this.place(A.capsule,17,memory);
       batch.paint(s.arc.rescue?"pod.empty":"pod.body");
@@ -434,7 +451,7 @@ export class SpriteModels {
     draw(s,false);
     if(s.fog?.memory)draw(s.fog.memory,true);
     this.ventilation(s);
-    if(s.arc)this.fieldSites(s);
+    if(s.arc||s.front)this.fieldSites(s);
     const plot=ui.placement?.result;
     if(plot?.allowed){
       // A blueprint shares the finished shell and its facing. It owns no

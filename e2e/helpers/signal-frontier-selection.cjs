@@ -35,8 +35,8 @@ async function memberCard(page, id) {
 }
 
 async function selectArmy(page) {
-  if (!await page.locator("#select-army").isVisible())
-    await page.locator("#dock-selection").click();
+  // A full selection has no duplicate F2 tile. The HUD counter always works.
+  if (!await page.locator("#select-army").isVisible()) return page.locator("#army-shortcut").click();
   await page.locator("#select-army").click();
 }
 

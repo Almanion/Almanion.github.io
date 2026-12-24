@@ -290,15 +290,16 @@
   }
   function highlandGround(world) {
     const surface = root.SignalTerrainArt?.peek(world.id);
-    // Half resolution bounds the terrain texture to 13.7 MiB on phones.
+    // Keep the Canvas fallback within a 4096-pixel texture even on the long front.
+    const folded = world.id === E.front?.id, density = Math.min(.5,4096/world.W);
     const a = document.createElement("canvas");
-    a.width = world.W / 2;
-    a.height = (world.H + 160) / 2;
+    a.width = Math.round(world.W*density);
+    a.height = Math.round((world.H+160)*density);
     a.offsetY = -160;
     a.worldW = world.W;
     a.worldH = world.H + 160;
     const c = a.getContext("2d");
-    c.scale(0.5, 0.5);
+    c.scale(a.width/world.W,a.height/(world.H+160));
     c.translate(0, 160);
     const T = E.terrainFor(world);
     const faces = [];
@@ -356,11 +357,12 @@
         if (surface) {
           // One-time terrain cache: world-anchored sampling also follows ramps.
           // Subpixel overlap prevents hairline cracks between adjacent cells.
-          const sx=surface.width/world.W, sy=surface.height/world.H;
+          const sx=surface.width/world.W*(folded?2:1), sy=surface.height/world.H/(folded?2:1),
+            east=folded && x>=world.W/2;
           c.save();
           c.transform((p[1][0]-p[0][0])/40,(p[1][1]-p[0][1])/40,
             (p[3][0]-p[0][0])/40,(p[3][1]-p[0][1])/40,p[0][0],p[0][1]);
-          c.drawImage(surface,(x-.1)*sx,(y-.1)*sy,40.2*sx,40.2*sy,-.1,-.1,40.2,40.2);
+          c.drawImage(surface,(x-.1-(east?world.W/2:0))*sx,(y-.1+(east?world.H:0))*sy,40.2*sx,40.2*sy,-.1,-.1,40.2,40.2);
           c.restore();
         }
         if (
@@ -730,28 +732,54 @@
     }
     return points;
   }
-  function fogContours(fog) {
-    const edges = new Map(),
-      stride = fog.cols + 1,
-      known = (x, y) =>
-        x >= 0 &&
-        y >= 0 &&
-        x < fog.cols &&
-        y < fog.rows &&
-        fog.explored[y * fog.cols + x],
-      add = (x, y, direction) => {
-        const key = y * stride + x;
-        if (!edges.has(key)) edges.set(key, []);
-        edges.get(key).push(direction);
-      };
-    for (let y = 0; y < fog.rows; y++)
-      for (let x = 0; x < fog.cols; x++)
-        if (known(x, y)) {
-          if (!known(x, y - 1)) add(x, y, 0);
-          if (!known(x + 1, y)) add(x + 1, y, 1);
-          if (!known(x, y + 1)) add(x + 1, y + 1, 2);
-          if (!known(x - 1, y)) add(x, y + 1, 3);
-        }
+  function fogContours(fog, history) {
+    const { cols, rows, cell, explored } = fog,
+      saved = history?.last,
+      previous = saved?.cols === cols && saved.rows === rows && saved.cell === cell ? saved : null,
+      current = history && { cols, rows, cell, spans: new Map(), curves: new Map() };
+    // Keep only the preceding outline. A changed cell can invalidate a rejected
+    // chord too, so validate every cell read and every input vertex before reuse.
+    let samples;
+    const known = (x, y) => {
+      if (x < 0 || y < 0 || x >= cols || y >= rows) return false;
+      const i = y * cols + x, bit = explored[i];
+      // Sign encodes the explored bit, one-based indices distinguish cell zero.
+      if (samples) samples.push(bit ? i + 1 : -i - 1);
+      return bit;
+    };
+    function reuse(table, points, start, count, compute) {
+      if (!current) return compute();
+      const p = points[start], key = p[0] + ":" + p[1],
+        entry = previous?.[table].get(key),
+        at = (i) => points[(start + i) % points.length];
+      if (entry && entry.vertices.length === count &&
+          entry.vertices.every(([x,y], i) => x === at(i)[0] && y === at(i)[1]) &&
+          entry.cells.every(k => !!explored[Math.abs(k) - 1] === (k > 0))) {
+        current[table].set(key, entry);
+        return entry.value;
+      }
+      samples = [];
+      const value = compute();
+      current[table].set(key, { value, cells: samples, vertices: Array.from({ length: count }, (_, i) => at(i)) });
+      samples = null;
+      return value;
+    }
+    // One bit per outgoing edge. Keep the first edge at each vertex in
+    // scan order so that diagonal contacts and holes start on the same side.
+    const stride = cols + 1, edges = new Uint8Array((rows + 1) * stride), starts = [];
+    function add(key, direction) {
+      if (!edges[key]) starts.push(key * 4 + direction);
+      edges[key] |= 1 << direction;
+    }
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0, i = y * cols, key = y * stride; x < cols; x++, i++, key++) {
+        if (!explored[i]) continue;
+        if (!y || !explored[i - cols]) add(key, 0);
+        if (x + 1 === cols || !explored[i + 1]) add(key + 1, 1);
+        if (y + 1 === rows || !explored[i + cols]) add(key + 1 + stride, 2);
+        if (!x || !explored[i - 1]) add(key + stride, 3);
+      }
+    }
     // Preserve holes, interior knowledge and narrow passages. Boundary cells
     // of a wide region may be trimmed: keeping every stair-step centre would
     // force the display to retain the square sampling grid.
@@ -798,25 +826,18 @@
         }
       return false;
     };
-    const loops = [],
-      steps = [1, stride, -1, -stride];
-    while (edges.size) {
-      const start = edges.keys().next().value,
-        loop = [];
-      let key = start,
-        direction = edges.get(start)[0];
+    const loops = [], steps = [1, stride, -1, -stride];
+    for (let i = 0; i < starts.length;) {
+      const start = Math.floor(starts[i] / 4);
+      if (!edges[start]) { i++; continue; }
+      const loop = [];
+      let key = start, direction = starts[i] % 4;
       do {
-        loop.push([
-          (key % stride) * fog.cell,
-          Math.floor(key / stride) * fog.cell,
-        ]);
-        const choices = edges.get(key);
-        // Turn right at diagonal contacts, keeping islands and holes separate.
-        direction = [1, 0, 3, 2]
-          .map((d) => (direction + d) % 4)
-          .find((d) => choices.includes(d));
-        choices.splice(choices.indexOf(direction), 1);
-        if (!choices.length) edges.delete(key);
+        loop.push([(key % stride) * cell, Math.floor(key / stride) * cell]);
+        // Try right, straight, left and back at a diagonal contact.
+        direction = (direction + 1) % 4;
+        while (!(edges[key] & (1 << direction))) direction = (direction + 3) % 4;
+        edges[key] ^= 1 << direction;
         key += steps[direction];
       } while (key !== start);
       const corners = loop
@@ -900,10 +921,12 @@
       };
       for (let i = 0; i < corners.length; ) {
         smooth.push(corners[i]);
-        let next = i + 1;
-        for (let j = i + 2; j <= Math.min(corners.length, i + 24); j++)
-          if (chord(i, j)) next = j;
-        i = next;
+        const last = Math.min(corners.length, i + 24);
+        if (corners.length <= 6 || i + 1 === last) { i++; continue; }
+        i += reuse("spans", corners, i, last - i + 1, () => {
+          for (let j = last; j >= i + 2; j--) if (chord(i, j)) return j - i;
+          return 1;
+        });
       }
       // Join the simplified boundary with continuous tangents rather than tiny
       // corner fillets: long circular arcs must not retain horizontal cell steps.
@@ -935,7 +958,7 @@
         return false;
       };
       const rounded = [];
-      for (let i = 0; i < smooth.length; i++) {
+      const roundCorner = (i) => {
         const p = smooth[i],
           a = smooth[(i + smooth.length - 1) % smooth.length],
           b = smooth[(i + 1) % smooth.length],
@@ -969,10 +992,15 @@
             break;
           }
         }
-        rounded.push(...chosen);
+        return chosen;
+      };
+      for (let i = 0; i < smooth.length; i++) {
+        const first = (i + smooth.length - 1) % smooth.length;
+        rounded.push(...reuse("curves", smooth, first, 3, () => roundCorner(i)));
       }
       loops.push(rounded);
     }
+    if (history) history.last = current;
     return loops;
   }
   function fogIntervals(polygons, y) {
@@ -1147,12 +1175,25 @@
     groundRing(c, x, y, r, color, width = 1) {
       if (!E.hasRelief(this.mapId))
         return ring(c, x, y, r, color, width);
-      const p = [];
-      for (let i = 0; i <= 48; i++) {
-        const a = (i * TAU) / 48;
-        p.push([x + Math.cos(a) * r, y + Math.sin(a) * r]);
+      // Only the camera transform changes during a pan. Reuse the precise
+      // world-space path, including every sample across ramps and cliffs.
+      const key = this.ringPaths && x + ":" + y + ":" + r;
+      let path = this.ringPaths?.get(key);
+      if (!path) {
+        const p = [];
+        for (let i = 0; i <= 48; i++) {
+          const a = (i * TAU) / 48;
+          p.push([x + Math.cos(a) * r, y + Math.sin(a) * r]);
+        }
+        if (!this.ringPaths) return this.groundLine(c, p, color, width);
+        path = new Path2D();
+        this.groundPoints(p).forEach(([px, py], i) => i ? path.lineTo(px, py) : path.moveTo(px, py));
+        if (this.ringPaths.size >= 512) this.ringPaths.clear();
+        this.ringPaths.set(key, path);
       }
-      this.groundLine(c, p, color, width);
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.stroke(path);
     }
     shieldArc(c, u) {
       if (u.guard?.lift !== 1) return;
@@ -1535,6 +1576,9 @@
         this.memoryTransform = null;
       }
       const world = s.fog?.world || E.map(s);
+      if (ui.mode !== "tactical") this.ringPaths = null;
+      else if (!this.ringPaths || this.mapId !== world.id || this.modelClock !== s.t)
+        this.ringPaths = new Map();
       this.modelClock = s.t;
       this.deliveryActivity(s);
       this.serviceActivity(s);
@@ -1575,8 +1619,8 @@
           ? Math.max(80, bounds.bottom - bounds.y)
           : h - (landscape ? 120 : mobile ? 295 : 230);
       this.fitScale = Math.max(
-        0.04,
-        Math.min(areaW / world.W, areaH / (world.H * Y)),
+        s.front ? .006 : 0.04,
+        Math.min((areaW-(s.front?28:0)) / world.W, areaH / (world.H * Y)),
       );
       this.origin = {
         x: landscape ? (w - 230) / 2 : w / 2,
@@ -1618,6 +1662,7 @@
                 : Math.min(1.05, Math.max(0.86, h / 1000))
             : Math.min(1.32, Math.max(0.95, h / 660));
       scale = Math.max(
+        overview && s.front ? .006 :
         overview && this.tactical.frameZoom ? 0.014 :
           overview && (this.tactical.overview || s.arc) ? 0.04 : overview ? 0.1 : 0.22,
         scale,
@@ -1726,7 +1771,7 @@
     makeGround(world) {
       if(root.SignalTerrainArt){
         const requests=[root.SignalTerrainArt.request(world.id),root.SignalTerrainArt.request("cliff")];
-        if(world.id===E.arc.id)requests.push(root.SignalTerrainArt.request("sites"));
+        if(world.id===E.arc.id || world.id===E.front?.id)requests.push(root.SignalTerrainArt.request("sites"));
         if(requests.some(r=>r.state==="loading"))Promise.all(requests.map(r=>r.ready)).then(()=>{
           if(this.mapId===world.id&&requests.some(r=>r.image)){
             this.groundArtPending=world.id;this.memoryNeedsRefine=true;
@@ -1857,7 +1902,7 @@
         )) {
           this.groundRing(c, u.x, u.y, E.C[u.kind].r + 10, "#c8edda", 2);
           if (u.guard) this.shieldArc(c, u);
-          if (overview && u.path.length) {
+          if (overview && u.path.length && !(u.patrol || u.advance || u.nextOrders)) {
             c.save();
             c.setLineDash([5, 7]);
             this.groundLine(
@@ -1924,7 +1969,7 @@
         }
       }
       const objects = [];
-      if(s.arc)this.collectFieldSites(objects,s,ui);
+      if(s.arc||s.front)this.collectFieldSites(objects,s,ui);
       if(s.east)for(const p of [{x:5280,y:2080,dock:true},{x:4880,y:3000}])if(this.inView(p.x,p.y,180)&&E.visible(s,0,p))objects.push({...p,archiveFacility:true,sort:p.y+80});
       for (const b of world.walls.filter(w=>!w.unitId))
         if (
@@ -2087,7 +2132,7 @@
       this.effects(c, dt, ui, active, s);
       const task = s.observationTask || E.objective(s),
         objective = task.target;
-      if (objective && !ui.fieldTask && s.status === "playing") {
+      if (!s.front && objective && !ui.fieldTask && s.status === "playing") {
         const radius = task.radius;
         const pulse = ui.reduced ? 0 : Math.sin(this.time * 2) * 3;
         this.groundRing(
@@ -2372,6 +2417,11 @@
         if(!this.inView(p.x,p.y,150)||s.fog&&!seen(s,0,p))return;
         objects.push({x:p.x,y:p.y,sort:p.y+16,site:true,row,frame:Math.floor(t*hz*count)%count});
       };
+      if(s.front){
+        for(const p of E.front.array)add(p,s.front.stage>2?3:2,14,.42);
+        add(E.front.beacon,3,14,.42);
+        return;
+      }
       if(s.arc.rescue)add(A.capsule,1);
       else add(A.capsule,0,8,1.6);
       for(const p of A.antennae)add(p,s.arc.sync===A.SYNC?3:2,14,.42);
@@ -2454,7 +2504,7 @@
           path.addPath(projected);
         });
       } else {
-        polygons = fogContours(fog);
+        polygons = fogContours(fog, this.contourMemo ||= {});
         path = this.projectFog(polygons);
       }
       const mask = fog[kind];
@@ -2664,7 +2714,7 @@
         transform.f + padding,
       );
       m.fillStyle = "#000";
-      m.fillRect(-100, -140, world.W + 200, world.H + 280);
+      if (!s.front) m.fillRect(-100, -140, world.W + 200, world.H + 280);
       m.save();
       this.fogClip(m, s.fog, "explored");
       this.floor(m);
@@ -2707,7 +2757,7 @@
             54,
           );
         else this.objectShadow(m, o);
-      if(s.arc)this.collectFieldSites(objects,s,still);
+      if(s.arc||s.front)this.collectFieldSites(objects,s,still);
       for (const f of this.ground.faces || [])
         if (this.inView(f.x, f.y, 80, 200)) objects.push({ ...f, cliff: true });
       objects.sort((a, b) => a.sort - b.sort);
@@ -2715,9 +2765,16 @@
       this.drawObjects(m, objects, known, still, "explored");
       // Blend modes work on mobile WebKit too, where canvas filters may be absent.
       m.save();
+      if (s.front) this.fogClip(m, s.fog, "explored");
       m.globalCompositeOperation = "saturation";
       m.fillStyle = "#000";
       m.fillRect(-100, -140, world.W + 200, world.H + 280);
+      // The front crosses open space between decks. Saturation fills
+      // transparent pixels too, so restore the deck silhouette in this pass.
+      if (s.front) {
+        m.globalCompositeOperation = "destination-in";
+        this.floor(m);
+      }
       m.globalCompositeOperation = "source-atop";
       m.fillStyle = "rgba(0,0,0,.52)";
       m.fillRect(-100, -140, world.W + 200, world.H + 280);
@@ -2795,7 +2852,7 @@
           for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.cos(a)*26,y=Math.sin(a)*17;
             c.save();c.translate(x,y);plate(c,rock,0,7+(i%3)*3,a,{top:m.remaining?"#b4a1cb":"#6f687b",side:"#635a72",front:"#4d485b",edge:"#d5c3ed50"});c.restore();}
           if(ui.mode === "tactical"){c.font="10px Segoe UI";c.textAlign="center";c.fillStyle="#c6b8d9";
-            c.fillText(m.remaining+" ◇ · "+E.development.mineWorkers(s,m).length+"/2",0,54);}
+            c.fillText(m.remaining+" ◇ · "+E.development.miningStatus(s,m).used+"/2",0,54);}
           c.restore();continue;
         }
         if (!E.hasRelief(this.mapId))
@@ -2849,8 +2906,8 @@
           c.font = "10px Segoe UI";
           c.textAlign = "center";
           c.fillStyle = "#b1c8b8";
-          const crew = E.development.logistics(s) ? E.development.mineWorkers(s, m).length : null;
-          c.fillText(String(m.remaining) + (crew !== null ? " · " + Math.min(6, crew) + "/6" : ""), m.x, m.y - this.z(m.x, m.y) + (large ? 54 : 34));
+          const crew = E.development.logistics(s) ? E.development.miningStatus(s, m).used : null;
+          c.fillText(String(m.remaining) + (crew !== null ? " · " + crew + "/6" : ""), m.x, m.y - this.z(m.x, m.y) + (large ? 54 : 34));
         }
       }
       for (const u of s.units) {
@@ -2901,6 +2958,7 @@
           "#c8edda",
           2,
         );
+      if (s.front) return;
       for (const camp of s.campaign.camps) {
         const source = s.units.find((u) => u.id === camp.source);
         if (!source || source.hp <= 0) continue;
@@ -3471,6 +3529,8 @@
       }
     }
     reset(s) {
+      this.contourMemo = null;
+      this.ringPaths = null;
       this.floorImages.clear();
       this.floorPixels = 0;
       this.memoryKey = null;
@@ -4163,6 +4223,136 @@
     }
     // Keep signal waypoints legible at tactical zoom without drawing a
     // single hidden unit, building or contour underneath a reported position.
+    frontMarkers(s,ui){
+      if(ui.mode==="menu" || ui.placement || ui.modelPreview || s.status!=="playing")return;
+      const c=this.c,F=E.front,f=s.front,scale=this.camera.scale,
+        task=s.observationTask||E.objective(s),
+        area=ui.mapArea||{x:0,y:0,right:this.width,bottom:this.height},
+        mini=ui.minimapRect, chart=ui.mode==="tactical"&&scale<.125,
+        tight=this.width<560, gold="#ffcf83", mint="#8af2d4", ice="#aac1e4", coral="#ff997e";
+      c.save();
+      c.setTransform(this.dpr,0,0,this.dpr,0,0);
+      c.font="600 "+(tight?10:11)+"px Segoe UI, sans-serif";
+      c.textAlign="center";c.textBaseline="middle";
+      const inArea=(x,y,r=8)=>x>=area.x+r&&x<=area.right-r&&y>=area.y+r&&y<=area.bottom-r&&
+        !(mini&&x>mini.left-r&&x<mini.right+r&&y>mini.top-r&&y<mini.bottom+r);
+      const label=(x,y,title,color,amount)=>{
+        const w=Math.ceil(c.measureText(title).width)+14;
+        x=Math.round(E.clamp(x,area.x+w/2+2,area.right-w/2-2));
+        y=Math.round(E.clamp(y,area.y+11,area.bottom-11));
+        if(!inArea(x,y))return;
+        c.fillStyle="#09152bef";c.fillRect(x-w/2,y-10,w,20);
+        c.fillStyle=color;c.fillText(title,x,y);
+        if(Number.isFinite(amount)){
+          c.fillStyle="#455477";c.fillRect(x-w/2,y+9,w,2);
+          c.fillStyle=color;c.fillRect(x-w/2,y+9,Math.ceil(w*amount),2);
+        }
+      };
+      const pin=(x,y,tint,index)=>{
+        c.save();c.translate(Math.round(x),Math.round(y));
+        c.strokeStyle=tint;c.fillStyle="#101e39";c.lineWidth=1.6;
+        c.beginPath();c.moveTo(0,-10);c.lineTo(10,0);c.lineTo(0,10);c.lineTo(-10,0);
+        c.closePath();c.fill();c.stroke();c.fillStyle=tint;
+        if(index)c.fillText(String(index),0,.5);else c.fillRect(-2,-2,4,4);
+        c.restore();
+      };
+      const at=p=>this.screen(p.x,p.y);
+      // Radio coordinates are public. The schematic never draws terrain,
+      // shortcuts, production or unit positions from the unobserved world.
+      if(chart){
+        const nodes=F.stops.map(at);
+        c.lineWidth=1.5;
+        let last=at({x:320,y:2560});
+        for(const [i,n] of nodes.entries()){
+          const color=i<f.stage?mint:i===f.stage?gold:ice;
+          c.strokeStyle=color;c.globalAlpha=i<=f.stage ? .82 : .48;
+          c.setLineDash(i<f.stage?[]:[4,5]);c.beginPath();c.moveTo(last.x,last.y);
+          c.lineTo(n.x,n.y);c.stroke();c.globalAlpha=1;c.setLineDash([]);
+          if(inArea(n.x,n.y)){
+            pin(n.x,n.y,color,i+1);
+            label(n.x,n.y+(i%2?25:-25),F.stages[i].name,color);
+          }
+          last=n;
+        }
+        c.restore();
+        return;
+      }
+      const same=(a,b)=>a.x===b.x&&a.y===b.y;
+      const locations=task.points||[task.target], links=F.destinations(s,task);
+      const marked=links.slice();
+      if(f.radio){
+        const origin=F.bases[f.radio.index];
+        marked.push({...origin,name:origin.name},{...f.radio.goal,name:"Цель атаки"});
+      }
+      const focus=this.tactical.signal;
+      if(focus && !marked.some(p=>same(p,focus)))marked.push(focus);
+      if(ui.mode==="tactical")for(const p of marked){
+        if(!p.name || locations.some(t=>same(t,p)) || F.stops.some(t=>same(t,p)))continue;
+        const {x,y}=at(p);
+        if(!inArea(x,y,12) || s.units.some(u=>u.hp>0 && same(u,p)))continue;
+        const color=links.includes(p)?gold:coral;
+        pin(x,y,color);
+        label(x,y-24,p.name,color);
+      }
+      for(const [i,p] of F.stops.entries()){
+        if(locations.some(t=>same(t,p)))continue;
+        const {x,y}=at(p);
+        if(ui.mode!=="tactical"||!inArea(x,y,15))continue;
+        if(!E.explored(s,0,p))pin(x,y,i===f.stage?gold:ice,i+1);
+        label(x,y-(E.explored(s,0,p)?Math.max(28,78*scale):24),F.stages[i].name,i<f.stage?mint:ice);
+      }
+      for(const [i,p] of locations.entries()){
+        const {x,y}=at(p), known=!s.fog||E.explored(s,0,p), active=same(p,task.target),
+          zone=F.rings[f.stage]?.find(q=>same(q,p)), held=zone&&task.held?.[i],
+          tint=held?.contested?coral:held?.ready?mint:gold;
+        if(!inArea(x,y,12)){
+          if(active){
+            let ex=E.clamp(x,area.x+14,area.right-14),ey=E.clamp(y,area.y+14,area.bottom-14);
+            if(mini&&ex>mini.left-13&&ex<mini.right+13&&ey>mini.top-13&&ey<mini.bottom+13){
+              if(mini.top-15>area.y+12)ey=mini.top-15;else ex=mini.right+15;
+            }
+            c.save();c.translate(ex,ey);c.rotate(Math.atan2(y-ey,x-ex));
+            poly(c,[[10,0],[-6,-7],[-3,0],[-6,7]],tint,"#101932");c.restore();
+          }
+          continue;
+        }
+        if(!known)pin(x,y,tint,locations.length>1?i+1:null);
+        if(zone&&scale>.2&&(!s.fog||E.visible(s,0,p))){
+          c.beginPath();c.ellipse(x,y,zone.r*scale,zone.r*scale*Y,0,0,TAU);
+          c.setLineDash([9,5]);c.strokeStyle=tint;c.lineWidth=1.6;c.stroke();c.setLineDash([]);
+          c.beginPath();c.ellipse(x,y,zone.r*scale,zone.r*scale*Y,0,-Math.PI/2,-Math.PI/2+TAU*task.progress);
+          c.strokeStyle=mint;c.lineWidth=3;c.stroke();
+        }
+        const dy=known?Math.max(22,(zone?zone.r*Y+12:82)*scale):24;
+        if(held)label(x,y-dy,(held.contested?"Бой":F.stages[f.stage].name)+" · "+Math.min(zone.need,held.count)+"/"+zone.need,tint,task.progress);
+        else if((!known||locations.length>1) && !(scale>.34 &&
+            s.units.some(u=>u.team && u.hp>0 && same(u,p) && (u.kind==="bastion"||u.kind==="citadel")))){
+          const name=links.find(t=>same(t,p))?.name;
+          label(x,y-dy,locations.length===1?F.stages[f.stage].name:name||task.title,tint);
+        }
+      }
+      for(const camp of s.campaign.camps){
+        const u=s.units.find(v=>v.id===camp.source&&v.hp>0);
+        if(!u)continue;
+        const {x,y}=at(u);
+        if(!inArea(x,y,12))continue;
+        const level=camp.modules.length,site=F.bases.find(b=>same(b,u));
+        if(!site)continue;
+        const next=camp.warning?"Выход "+Math.ceil(camp.warning)+" с":
+          level<3?"Строится · "+F.Bases.names[level+1]:"Резерв · "+Math.floor(camp.reserve);
+        if(scale>.34)label(x,y-Math.max(44,100*scale),site.name+" · "+next,coral,
+          camp.warning?1-camp.warning/F.Bases.WARNING:level<3?camp.work/F.Bases.moduleTimes[level]:null);
+        if(ui.mode==="tactical" && scale>.52){
+          for(const [j,id] of camp.modules.entries()){
+            const module=s.units.find(v=>v.id===id && v.hp>0);
+            if(!module) continue;
+            const p=at(module);
+            if(inArea(p.x,p.y,14))label(p.x,p.y+Math.max(28,49*scale),F.Bases.names[j+1],coral);
+          }
+        }
+      }
+      c.restore();
+    }
     fieldMarkers(s, ui) {
       if (!s.arc || ui.mode==="menu" || ui.placement || ui.modelPreview || s.status!=="playing") return;
       const c=this.c, A=E.arc, scale=this.camera.scale, pinned=ui.fieldTask;
@@ -4281,11 +4471,144 @@
       if (scout) mark(scout, false);
       for (const u of top) mark(u, true);
     }
+    // Plot only the points the player gave us. Hidden targets must not update
+    // these coordinates. One chain per shared order keeps a platoon legible.
+    planOverlay(s, ui) {
+      if (!ui.selectionIds?.length || ui.placement) return;
+      const selected = new Set(ui.selectionIds), c = this.c, zoom = this.camera.scale;
+      let chains;
+      c.save();
+      c.lineJoin = "round";
+      for (const u of s.units) {
+        if (u.team || u.hp <= 0 || !selected.has(u.id)) continue;
+        if (u.construction && zoom >= .24 && this.inView(u.x, u.y)) {
+          const box = E.construction.rect(u);
+          if (!box) continue;
+          c.beginPath();
+          const side = Math.min(24, Math.min(box.w, box.h) / 3);
+          for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+            const x = box.x + (dx > 0 ? box.w : 0), y = box.y + (dy > 0 ? box.h : 0),
+              a = this.screen(x - dx * side, y), b = this.screen(x, y), d = this.screen(x, y - dy * side);
+            c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(d.x, d.y);
+          }
+          c.lineWidth = 4; c.strokeStyle = "#071325dc"; c.stroke();
+          c.lineWidth = 2; c.strokeStyle = "#88f4df"; c.stroke();
+        }
+        const route = u.patrol, advance = u.advance, tasks = u.nextOrders;
+        if (!route && !tasks && !advance) continue;
+        chains ||= new Map();
+        // A shared first step need not imply a shared route. Preserve forks
+        // made by issuing different Shift orders to parts of the formation.
+        let key = advance ? "a" + advance.tag : route ? "p" + route.tag : "q" + tasks[0].tag + "/" + (u.target?.id || u.order?.followId || "");
+        if (route) for (let i = 2; i < route.stops.length; i++) {
+          const p = route.stops[i];
+          key += "/" + p.x + "," + p.y;
+        }
+        let chain = chains.get(key);
+        if (!chain) {
+          chain = { route, advance, x: 0, y: 0, size: 0 };
+          chains.set(key, chain);
+        }
+        let tip = chain;
+        if (tasks) for (const task of tasks) {
+          const links = tip.links ||= new Map();
+          if (!links.has(task.tag)) links.set(task.tag, { task });
+          tip = links.get(task.tag);
+        }
+        if (tasks && ui.controlGroups?.size) (tip.ids ||= []).push(u.id);
+        const goal = advance ? u : u.rejoin || u.target || u.order || u;
+        chain.x += goal.x; chain.y += goal.y; chain.size++;
+      }
+      if (!chains) { c.restore(); return; }
+      c.font = "600 11px Segoe UI, sans-serif";
+      c.textAlign = "center"; c.textBaseline = "middle";
+      const tiny = zoom < .26, markers = [];
+      const groupLabel = (ids) => {
+        if (tiny || !ids || ids.length === selected.size) return "";
+        for (const [key, list] of ui.controlGroups)
+          if (ids.length === list.length && ids.every((id) => list.includes(id)))
+            return key + "  ×" + ids.length;
+        return "";
+      };
+      const assaultColor = "#ffb17c";
+      const draw = (from, p, color, label, active, group) => {
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return from;
+        const to = this.screen(p.x, p.y);
+        if (from && Math.hypot(to.x - from.x, to.y - from.y) >= 5) {
+          c.beginPath(); c.moveTo(from.x, from.y); c.lineTo(to.x, to.y);
+          c.setLineDash(tiny ? [3, 5] : [7, 5]);
+          c.lineWidth = 3.5; c.strokeStyle = "#071325b8"; c.stroke();
+          c.lineWidth = 1.5; c.strokeStyle = color; c.stroke();
+          c.setLineDash([]);
+        }
+        if (to.x >= -14 && to.y >= -14 && to.x < this.width + 14 && to.y < this.height + 14)
+          markers.push({ ...to, color, active, label, group,
+            left: to.x > this.width - 72 || (to.x > 72 && from?.x > to.x + 10) });
+        return to;
+      };
+      // Depth is bounded by the order queue. Draw a shared segment once,
+      // then continue numbering independently at each fork.
+      const trace = (links, from, number) => {
+        if (!links) return;
+        for (const { task, links: next, ids } of links.values()) {
+          const color = task.kind === "advance" ? assaultColor : task.kind === "attack" ? "#ff9d87" : task.kind === "patrol" ? "#ffd195" : "#8ff1e3";
+          const to = draw(from, task, color, task.kind === "patrol" ? "↔" : String(number), false,
+            !next && groupLabel(ids));
+          trace(next, to, number + 1);
+        }
+      };
+      for (const chain of chains.values()) {
+        const { route } = chain;
+        let from, number = 1;
+        if (route) {
+          for (let i = 0; i < route.stops.length; i++) {
+            from = draw(from, route.stops[i], "#ffd195", i ? String(i + 1) : "↔", i === route.index);
+          }
+          from = this.screen(route.stops[route.index].x, route.stops[route.index].y);
+          number = route.stops.length;
+        } else if (chain.advance) {
+          const start = this.screen(chain.x / chain.size, chain.y / chain.size);
+          from = draw(start, chain.advance, assaultColor, "1", true);
+        } else {
+          from = draw(null, { x: chain.x / chain.size, y: chain.y / chain.size }, "#8ff1e3", "1", true);
+        }
+        trace(chain.links, from, number + 1);
+      }
+      for (const p of markers) {
+        c.beginPath(); c.arc(p.x, p.y, tiny ? 3.5 : 10, 0, TAU);
+        c.fillStyle = p.active ? p.color : "#0b172cef"; c.fill();
+        c.lineWidth = 1.5; c.strokeStyle = p.active ? "#0a1830" : p.color; c.stroke();
+        if (!tiny) {
+          c.fillStyle = p.active ? "#0a1830" : p.color;
+          c.fillText(p.label, p.x, p.y + .5);
+          if (p.color === assaultColor) {
+            c.beginPath();
+            for (const y of [p.y - 17, p.y - 13]) {
+              c.moveTo(p.x - 6, y); c.lineTo(p.x, y - 3); c.lineTo(p.x + 6, y);
+            }
+            c.lineWidth = 4; c.strokeStyle = "#071325dc"; c.stroke();
+            c.lineWidth = 2; c.strokeStyle = p.color; c.stroke();
+          }
+          if (p.group) {
+            const x = Math.round(p.x) + (p.left ? -40 : 40), y = Math.round(p.y);
+            c.fillStyle = "#0b172cef";
+            c.fillRect(x - 24, y - 10, 48, 20);
+            c.strokeStyle = "#526a8e"; c.lineWidth = 1;
+            c.strokeRect(x - 23.5, y - 9.5, 47, 19);
+            c.fillStyle = "#d5e6f9";
+            c.fillText(p.group, x, y + .5);
+          }
+        }
+      }
+      c.restore();
+    }
     productionBars(s, ui) {
+      this.planOverlay(s, ui);
       if (!s.campaign) return;
       const distant = ui.mode === "tactical" && this.camera.scale < .38 && !ui.placement;
       if (distant && this.camera.scale < .25) {
         if (s.arc) this.fieldMarkers(s, ui);
+        if (s.front) this.frontMarkers(s,ui);
         this.tacticalSignals(s, ui);
         return;
       }
@@ -4320,6 +4643,7 @@
             ["barracks","foundry","arsenal","logistics"].includes(u.kind)) continue;
         let progress = 0,
           label = "Очередь пуста",
+          labelColor = "#d0e2d6",
           color = "#9edcc6";
         if (u.build > 0) {
           progress = 1 - u.build / items[u.kind].time;
@@ -4343,26 +4667,15 @@
             (items[job.action]?.label || job.action) +
             " · " +
             (job.remaining ? Math.ceil(job.remaining) + " с" : "Выход занят");
-        } else if (["base", "outpost"].includes(u.kind)) {
-          const n = s.units.filter(
-            (w) =>
-              w.kind === "drone" &&
-              w.hp > 0 &&
-              w.node === u.id &&
-              !w.buildingId && !w.workerTask,
-          ).length;
-          // A depleted landing pad directly north of a new workshop can
-          // cover its moving gantry. Keep its count on selection and pause.
-          if(!n&&hero&&u.kind==="base"&&ui.selectedBuilding!==u.id)continue;
-          const unit = E.development.logistics(s) ? "зонд" : "дрон";
-          const ending = n%100>=11&&n%100<=14 ? "ов" :
-            n%10===1 ? "" : n%10>=2&&n%10<=4 ? "а" : "ов";
-          label = "Добыча · " + n + " " + unit + ending;
-          progress = n ? 1 : 0;
-        } else if (u.kind === "condenser") {
-          const assigned=E.development.mineWorkers(s,E.development.mineFor(s,u)).length;
-          label="Материя · "+assigned+"/2";
-          progress=assigned/2;
+        } else if (["base", "outpost", "condenser"].includes(u.kind)) {
+          const mine = E.development.mineFor(s, u),
+            { used, capacity, empty } = E.development.miningStatus(s, mine, u);
+          // Keep the landing pad clear of labels while the scout crosses it.
+          if (!used && hero && u.kind === "base" && ui.selectedBuilding !== u.id) continue;
+          label = empty ? "Истощено" : (u.kind === "condenser" ? "Материя" : "Добыча") +
+            " · " + used + "/" + capacity;
+          if (empty) labelColor = "#e9c696";
+          progress = used / capacity;
         } else if (u.kind === "arsenal") label = "Нет исследований";
         else if (u.kind === "logistics") { label = "+12 · +4"; progress = 1; }
         else if (u.kind === "bunker") {
@@ -4392,13 +4705,14 @@
         if (width >= 66) {
           while (label.length > 2 && c.measureText(label).width > width)
             label = label.slice(0, -2) + "…";
-          c.fillStyle = "#d0e2d6";
+          c.fillStyle = labelColor;
           c.fillText(label, p.x, y + 16);
         }
         if (patients?.length) this.infirmaryBar(c, patients, p.x, y + (width >= 66 ? 24 : 10), width + 6);
       }
       c.restore();
       if (s.arc) this.fieldMarkers(s,ui);
+      if (s.front) this.frontMarkers(s,ui);
       if (distant) this.tacticalSignals(s, ui);
     }
     infirmaryBar(c, patients, x, y, width) {

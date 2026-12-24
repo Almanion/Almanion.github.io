@@ -63,25 +63,25 @@
     return { clientX: x, clientY: y - lift, pointerType: "touch" };
   }
 
-  function orderPad({ button, marker, canStart, onMap, top, read, commit, toggle }) {
+  function orderPad({ button, alternate, patrol, marker, canStart, onMap, top, read, commit, toggle }) {
     const caption = marker.querySelector("span");
-    let drag = null, suppressClick = false;
+    let drag = null;
     function cancel() {
       const current = drag;
       drag = null;
       marker.hidden = true;
-      button.removeAttribute("data-drag");
-      if (current?.button && button.hasPointerCapture(current.id))
-        button.releasePointerCapture(current.id);
+      current?.source?.removeAttribute("data-drag");
+      if (current?.source?.hasPointerCapture(current.id))
+        current.source.releasePointerCapture(current.id);
     }
     function start(e, fromButton) {
       if (drag || e.pointerType !== "touch" || e.button !== 0 || !canStart(fromButton)) return;
       drag = {
-        id: e.pointerId, button: fromButton, dirty: true, moved: false,
+        id: e.pointerId, button: fromButton, source: fromButton ? e.currentTarget : null, dirty: true, moved: false,
         x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY,
       };
       if (fromButton) {
-        button.setPointerCapture(e.pointerId);
+        drag.source.setPointerCapture(e.pointerId);
         e.preventDefault();
       }
     }
@@ -96,13 +96,13 @@
       if (!onMap(d.x, d.y)) return;
       const p = orderPoint(d.x, d.y, top(), d.button);
       if (d.button && !onMap(p.clientX, p.clientY)) return;
-      return read(p);
+      return read(p, d.source);
     }
     function paint(live) {
       if (!drag || (!drag.dirty && !live) || (drag.button && !drag.moved)) return;
       drag.dirty = false;
       const hit = sample(drag);
-      if (drag.button) button.dataset.drag = hit ? "target" : "cancel";
+      if (drag.button) drag.source.dataset.drag = hit ? "target" : "cancel";
       if (!hit) { marker.hidden = true; return; }
       const { x, y, kind, text } = hit;
       if (caption.textContent !== text) caption.textContent = text;
@@ -122,23 +122,27 @@
       cancel();
       if (!up) return;
       if (d.button && !d.moved) {
-        if (button.contains(document.elementFromPoint(d.x, d.y))) toggle();
+        if (d.source.contains(document.elementFromPoint(d.x, d.y))) toggle(d.source, e.shiftKey);
         return;
       }
       const hit = sample(d);
-      if (hit && hit.valid) commit(hit);
+      if (hit && hit.valid) commit(hit, d.source);
     }
-    button.addEventListener("pointerdown", (e) => {
-      suppressClick = e.pointerType === "touch";
-      if (!button.disabled) start(e, true);
-    });
-    button.addEventListener("pointermove", move);
-    for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
-      button.addEventListener(type, finish);
-    button.addEventListener("click", (e) => {
-      if (suppressClick && e.detail) return;
-      toggle();
-    });
+    for (const source of [button, alternate, patrol]) {
+      if (!source) continue;
+      let suppressClick = false;
+      source.addEventListener("pointerdown", (e) => {
+        suppressClick = e.pointerType === "touch";
+        if (!source.disabled) start(e, true);
+      });
+      source.addEventListener("pointermove", move);
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+        source.addEventListener(type, finish);
+      source.addEventListener("click", (e) => {
+        if (suppressClick && e.detail) return;
+        toggle(source, e.shiftKey);
+      });
+    }
     return {
       start, move, finish, cancel, paint,
       get active() { return !!drag; },

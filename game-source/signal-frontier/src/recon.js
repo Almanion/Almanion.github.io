@@ -8,7 +8,7 @@
       Object.freeze({ id: "south", x: 1160, y: 1920 }),
     ]);
   const enabled = (s) =>
-    ["frontier-6", "frontier-7", "frontier-8", "frontier-9", "frontier-10"].includes(
+    ["frontier-6", "frontier-7", "frontier-8", "frontier-9", "frontier-10", "frontier-11"].includes(
       s?.campaign?.id,
     );
   function create(E) {
@@ -21,7 +21,18 @@
         count: (w.W * w.H) / (CELL * CELL),
       };
     };
+    const hex = Uint8Array.from("0123456789abcdef",c=>c.charCodeAt(0));
+    // Preserve the exact save wire format. On the extended front, building
+    // 17,050 one-character strings per mask makes fog updates GC-heavy.
+    let encoded, decoder;
     const encode = (bits) => {
+      if (bits.length>20000) {
+        const size=bits.length/4;
+        if (encoded?.length!==size) encoded=new Uint8Array(size);
+        for (let j=0,i=0;j<size;j++,i+=4)
+          encoded[j]=hex[bits[i]|bits[i+1]<<1|bits[i+2]<<2|bits[i+3]<<3];
+        return (decoder ||= new TextDecoder()).decode(encoded);
+      }
       let code = "";
       for (let i = 0; i < bits.length; i += 4)
         code += (
@@ -43,35 +54,21 @@
     function radius(u, s) {
       return E.sightRange(s, u);
     }
+    const captureKinds = new Set([
+      "hero", "rifle", "medic", "shield", "grenadier", "armored", "scout", "artillery",
+      "runner", "sentinel", "warden", "rocket", "flamer", "bomber", "tank", "mortar",
+    ]);
     function posts(s) {
-      return (E.map(s).posts || POSTS).map((p) => {
-        const owners = [0, 1].map((team) =>
-          s.units.some(
-            (u) =>
-              u.team === team &&
-              u.hp > 0 && !u.care?.inside &&
-              [
-                "hero",
-                "rifle",
-                "medic",
-                "shield",
-                "grenadier",
-                "armored",
-                "scout",
-                "artillery",
-                "runner",
-                "sentinel",
-                "warden",
-                "rocket",
-                "flamer",
-                "bomber",
-                "tank",
-                "mortar",
-              ].includes(u.kind) &&
-              E.dist(u, p) <= 72 &&
-              E.clear(u, { ...p, map: E.map(s).id }),
-          ),
-        );
+      const world = E.map(s);
+      return (world.posts || POSTS).map((p) => {
+        const owners = [false, false];
+        for (const u of s.units) {
+          if (owners[u.team] !== false || !(u.hp > 0) || u.care?.inside ||
+              !within(u, p, 72) || !captureKinds.has(u.kind) ||
+              !E.clear(u, { ...p, map: world.id })) continue;
+          owners[u.team] = true;
+          if (owners[0] && owners[1]) break;
+        }
         return {
           ...p,
           side: owners[0] ? (owners[1] ? 2 : 0) : owners[1] ? 1 : -1,
@@ -79,17 +76,14 @@
         };
       });
     }
-    function observers(s, team) {
-      const units = s.units
-        .filter((u) => u.team === team && u.hp > 0 && radius(u, s) > 0)
-        .map((u) => ({
-          id: u.id,
-          x: u.x,
-          y: u.y,
-          radius: radius(u, s),
-          map: E.map(s).id,
-        }));
-      for (const p of posts(s))
+    function observers(s, team, watch = posts(s)) {
+      const units = [], map = E.map(s).id;
+      for (const u of s.units) {
+        if (u.team !== team || !(u.hp > 0)) continue;
+        const range = radius(u, s);
+        if (range > 0) units.push({ id: u.id, x: u.x, y: u.y, radius: range, map });
+      }
+      for (const p of watch)
         if (p.owners[team])
           units.push({
             id: "post-" + p.id,
@@ -109,6 +103,8 @@
       list.map((u) => u.id + ":" + u.radius).join(",");
     function cache(s) {
       let c = caches.get(s);
+      if (c && c.codes.visible0 === s.recon.visible[0] && c.codes.visible1 === s.recon.visible[1] &&
+          c.codes.explored0 === s.recon.explored[0] && c.codes.explored1 === s.recon.explored[1]) return c;
       if (!c) {
         c = {
           visible: [null, null],
@@ -126,9 +122,8 @@
           }
       return c;
     }
-    function index(s, p) {
-      const { cols, rows } = size(s),
-        x = Math.floor(p.x / CELL),
+    function index(s, p, { cols, rows } = size(s)) {
+      const x = Math.floor(p.x / CELL),
         y = Math.floor(p.y / CELL);
       return x >= 0 && y >= 0 && x < cols && y < rows ? y * cols + x : -1;
     }
@@ -152,36 +147,27 @@
         return k >= 0 && !!s.fog.visible[k] && sees(s.fog.observers, p);
       }
       const k = index(s, p);
+      if (k < 0 || !cache(s).visible[team][k]) return false;
       // Enemy perception already has a local observer. A valid witness proves
       // the same faction-wide result without searching that faction again.
       // Keep the mask and live cover checks, and fall back for every other case.
-      if (
-        witness &&
-        k >= 0 &&
-        cache(s).visible[team][k] &&
-        witness.team === team &&
-        witness.hp > 0 && radius(witness, s) > 0 &&
-        s.units.includes(witness) &&
-        within(witness, p, radius(witness, s)) &&
-        E.clear(witness, p)
-      )
-        return true;
+      if (witness && witness.team === team && witness.hp > 0) {
+        const range = radius(witness, s);
+        if (range > 0 && within(witness, p, range) && s.units.includes(witness) && E.clear(witness, p))
+          return true;
+      }
+      for (const u of s.units) {
+        if (u.team !== team || !(u.hp > 0)) continue;
+        const range = radius(u, s);
+        if (range > 0 && within(u, p, range) && E.clear(u, p)) return true;
+      }
       return (
-        k >= 0 &&
-        !!cache(s).visible[team][k] &&
-        (s.units.some(
+        posts(s).some(
           (u) =>
-            u.team === team &&
-            u.hp > 0 && radius(u, s) > 0 &&
-            within(u, p, radius(u, s)) &&
-            E.clear(u, p),
-        ) ||
-          posts(s).some(
-            (u) =>
-              u.owners[team] &&
-              within(u, p, E.balance.enabled(s) ? 1080 : 780) &&
-              E.clear({ ...u, map: s.arc?.open ? E.map(s) : E.map(s).id }, p),
-          ) || (s.arc && E.arc.radar(s,team).some(u=>within(u,p,u.radius) && E.clear(u,p))) || false)
+            u.owners[team] &&
+            within(u, p, E.balance.enabled(s) ? 1080 : 780) &&
+            E.clear({ ...u, map: s.arc?.open ? E.map(s) : E.map(s).id }, p),
+        ) || !!s.arc && E.arc.radar(s, team).some(u => within(u, p, u.radius) && E.clear(u, p))
       );
     }
     function explored(s, team, p) {
@@ -193,13 +179,13 @@
     const teamKey = (u) => u.id + ":" + u.radius;
     function raster(s, list) {
       const { cols, rows, count } = size(s),
-        mask = new Uint8Array(count), cached = cache(s);
+        mask = new Uint8Array(count), cached = cache(s), revision = E.map(s).revision;
       for (const u of list) {
         const key = teamKey(u),
           stored = cached.paths.get(key);
         if (
           stored &&
-          stored.revision === E.map(s).revision &&
+          stored.revision === revision &&
           stored.x === u.x &&
           stored.y === u.y &&
           stored.radius === u.radius
@@ -240,7 +226,7 @@
         const k = index(s, u);
         if (k >= 0) runs.push(k, k + 1);
         cached.paths.set(key, {
-          revision: E.map(s).revision,
+          revision,
           x: u.x,
           y: u.y,
           radius: u.radius,
@@ -251,7 +237,7 @@
       }
       return mask;
     }
-    function records(s) {
+    function records(s, watch = posts(s)) {
       const units = s.units
         .filter((u) => E.C[u.kind].speed === 0)
         .map((u) => ({
@@ -294,7 +280,7 @@
           x: p.x,
           y: p.y,
         })),
-        ...posts(s).map((p) => ({
+        ...watch.map((p) => ({
           key: "post:" + p.id,
           type: "post",
           id: p.id,
@@ -335,15 +321,23 @@
     }
     function update(s, force = false) {
       if (!enabled(s)) return;
-      const lists = [observers(s, 0), observers(s, 1)],
-        active = new Set(lists.flat().map(teamKey)), cached = cache(s);
-      for (const key of cached.paths.keys())
-        if (!active.has(key)) cached.paths.delete(key);
-      const current = records(s),
+      // Both factions and their memory see the very same capture state
+      // during this update. Recompute on the next step or explicit refresh.
+      const watch = posts(s),
+        lists = [observers(s, 0, watch), observers(s, 1, watch)],
+        keys = lists.map(signature), cached = cache(s);
+      // A moving observer updates its path in place. Only a change of sources
+      // or radii can leave unused keys behind.
+      if (force || keys.some((key, team) => key !== s.recon.sources[team])) {
+        const active = new Set(lists.flat().map(teamKey));
+        for (const key of cached.paths.keys())
+          if (!active.has(key)) cached.paths.delete(key);
+      }
+      const current = records(s, watch), present = new Set(current.map((p) => p.key)),
         frame = Math.round(s.t / E.DT);
       for (let team = 0; team < 2; team++) {
         const list = lists[team],
-          key = signature(list);
+          key = keys[team];
         if (force || frame % 3 === 0 || s.recon.sources[team] !== key) {
           const mask = raster(s, list),
             known = cached.explored[team];
@@ -362,12 +356,11 @@
         }
         const mask = cached.visible[team],
           known = new Map(s.recon.memory[team].map((p) => [p.key, p])),
-          present = new Set(current.map((p) => p.key));
-        const can = visibilityTest(s, mask, list);
+          can = visibilityTest(s, mask, list);
         for (const [key, p] of known)
-          if (can(p) && !present.has(key)) known.delete(key);
+          if (!present.has(key) && can(p)) known.delete(key);
         for (const p of current)
-          if (can(p) || (p.type === "unit" && p.team === team))
+          if ((p.type === "unit" && p.team === team) || can(p))
             known.set(p.key, { ...p, seenAt: s.t });
         s.recon.memory[team] = [...known.values()];
       }
@@ -387,6 +380,8 @@
         "objective",
         "breach",
         "field-task",
+        "front-link",
+        "front-warning",
       ]);
       return list.flatMap((e) =>
         visible(s, team, { x: e.x, y: e.y, map: E.map(s).id })
@@ -414,7 +409,8 @@
       };
     }
     function visibilityTest(s, mask, list) {
-      const point = p => !!p && mask[index(s,p)] && sees(list,p);
+      const bounds = size(s),
+        point = p => !!p && mask[index(s, p, bounds)] && sees(list, p);
       if (!s.east) return point;
       const world = E.map(s);
       return p => point(p) || E.east.visibleFace(world,p,point);
@@ -423,7 +419,8 @@
       if (!enabled(s)) return s;
       const mem = s.recon.memory[team],
         c = cache(s),
-        list = observers(s, team),
+        watch = posts(s),
+        list = observers(s, team, watch),
         can = visibilityTest(s, c.visible[team], list),
         get = (type) => mem.filter((p) => p.type === type),
         neutral = (live) => (can(live) ? live : { unknown: true });
@@ -486,7 +483,7 @@
         bullets: s.bullets.filter(can),
         events: events(s, team),
         caches: s.caches.filter(can),
-        watch: posts(s)
+        watch: watch
           .filter(can)
           .map(({ owners, ...p }) => p),
         relay: neutral(s.relay),
@@ -539,7 +536,7 @@
           f.sources[t] !== signature(observers(s, t)) ||
           !Array.isArray(f.memory[t]) ||
           f.memory[t].length >
-            (["frontier-8", "frontier-9", "frontier-10"].includes(s.campaign.id) ? 512 : 128)
+            (["frontier-8", "frontier-9", "frontier-10", "frontier-11"].includes(s.campaign.id) ? 512 : 128)
         )
           return false;
         const v = decode(f.visible[t]),
@@ -560,7 +557,7 @@
           if (p.type === "unit") {
             if (
               p.construction &&
-              (!["frontier-8", "frontier-9", "frontier-10"].includes(s.campaign.id) ||
+              (!["frontier-8", "frontier-9", "frontier-10", "frontier-11"].includes(s.campaign.id) ||
                 !["barracks", "foundry", "arsenal", "outpost", "bunker", "logistics", "condenser"].includes(
                   p.kind,
                 ) ||

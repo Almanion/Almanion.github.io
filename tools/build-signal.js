@@ -12,6 +12,9 @@ const files = [
   "districts.js",
   "east.js",
   "arc.js",
+  "front-map.js",
+  "front-bases.js",
+  "front.js",
   "matter.js",
   "tactics.js",
   "campaign.js",
@@ -19,6 +22,8 @@ const files = [
   "engine.js",
   "construction.js",
   "support.js",
+  "orders.js",
+  "maneuvers.js",
   "unit-models.js",
   "minimap.js",
   "terrain-art.js",
@@ -29,6 +34,7 @@ const files = [
   "persistence.js",
   "account-ui.js",
   "selection-ui.js",
+  "orders-ui.js",
   "field-tasks.js",
   "touch-controls.js",
   "app.js",
@@ -43,7 +49,7 @@ function constructionSource(source, text) {
   const { placementGrid } = require(path.join(source,"construction.js"));
   const E = require(path.join(source,"engine.js"));
   const links = {};
-  for (const id of ["highlands", "districts", "districts-east", "districts-arc"]) {
+  for (const id of ["highlands", "districts", "districts-east", "districts-arc", "districts-front"]) {
     const flat = { ...E.map(id), walls: [] };
     links[id] = {};
     for (const radius of [8, 24]) {
@@ -91,14 +97,14 @@ function render(root = path.resolve(__dirname, "..")) {
     let text = file === "construction.js" ? construction : read(file);
     if (file === "campaign.js")
       text =
-        ["terrain.js","districts.js","east.js","arc.js","matter.js","tactics.js"].map(read).join("\n;\n") + "\n;\n" + text;
+        ["terrain.js","districts.js","east.js","arc.js","front-map.js","front-bases.js","front.js","matter.js","tactics.js"].map(read).join("\n;\n") + "\n;\n" + text;
     if (file === "engine.js")
       text =
-        read("recon.js") + "\n;\n" + construction + "\n;\n" + read("support.js") + "\n;\n" + text;
+        read("recon.js") + "\n;\n" + construction + "\n;\n" + read("support.js") + "\n;\n" + read("orders.js") + "\n;\n" + read("maneuvers.js") + "\n;\n" + text;
     if (file === "app.js")
       text = embedded.map(read).join("\n;\n") + "\n;\n" + text;
     if (file === "development-ui.js")
-      text = read("selection-ui.js") + "\n;\n" + text;
+      text = read("selection-ui.js") + "\n;\n" + read("orders-ui.js") + "\n;\n" + text;
     if (file === "view.js")
       text =
         read("unit-models.js") + "\n;\n" + read("minimap.js") + "\n;\n" + read("terrain-art.js") + "\n;\n" + text;
@@ -119,7 +125,7 @@ function render(root = path.resolve(__dirname, "..")) {
       text = result.styles + "\n";
     } else if (file === "index.html")
       text = text.replace(
-        /^\s*<script src="(?:terrain|districts|east|arc|matter|tactics|recon|construction|support|unit-models|minimap|terrain-art|cloud-core|persistence|account-ui|selection-ui|field-tasks|touch-controls|renderer-loader)\.js[^\"]*" defer><\/script>\n/gm,
+        /^\s*<script src="(?:terrain|districts|east|arc|front-map|front-bases|front|matter|tactics|recon|construction|support|orders|maneuvers|orders-ui|unit-models|minimap|terrain-art|cloud-core|persistence|account-ui|selection-ui|field-tasks|touch-controls|renderer-loader)\.js[^\"]*" defer><\/script>\n/gm,
         "",
       );
     out[file] = text;

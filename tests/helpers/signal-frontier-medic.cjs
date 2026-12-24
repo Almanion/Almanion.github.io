@@ -24,4 +24,20 @@ function graduate(s, kind = "medic") {
   if (!u) throw Error("Recruit did not leave the barracks");
   return u;
 }
-module.exports = { E, frames, barracksField, graduate };
+// Real completed extractor, no forced availability flags on the command card.
+let clinicSave;
+function clinic() {
+  if (!clinicSave) {
+    const s = E.make("frontier-9", { resources:2 });
+    for (const u of s.units) if (u.team && u.kind !== "citadel") u.hp = 0;
+    for (const camp of s.campaign.camps) camp.reserve = 0;
+    fund(s, 1000);
+    Object.assign(E.hero(s), { x:800, y:2440 });
+    E.refreshRecon(s);
+    build(s, "outpost", s.campaign.mines.find(m => m.id === "west"));
+    E.refreshRecon(s);
+    clinicSave = E.snapshot(s);
+  }
+  return E.restore(clinicSave);
+}
+module.exports = { E, frames, barracksField, graduate, clinic };

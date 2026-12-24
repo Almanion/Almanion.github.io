@@ -54,6 +54,10 @@ test("desktop: tactical orders, movement, pause, resume and isolated save", asyn
   await page.keyboard.up("KeyD");
   s = await page.evaluate(() => SignalGame.snapshot());
   expect(s.units[0].x).toBeGreaterThan(before.units[0].x + 20);
+  expect(await page.evaluate(() => SignalGame.selection().ids.length)).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => [SignalGame.mode(), SignalGame.selection().ids]))
+    .toEqual(["playing", []]);
   await page.keyboard.press("Escape");
   const paused = await page.evaluate(() => SignalGame.snapshot().t);
   await page.waitForTimeout(160);
@@ -312,15 +316,22 @@ for (const browserType of [chromium, webkit])
             "menu-button",
           ];
           return ids.map((id) => {
-            const r = document.getElementById(id).getBoundingClientRect();
+            const el = document.getElementById(id),
+              r = el.getBoundingClientRect(),
+              // The stick hit zone spans half the field. Its visible thumb
+              // centre stays usable even where the minimap covers that zone.
+              knob = el.matches(".stick") ? el.querySelector("span").getBoundingClientRect() : r,
+              cx = knob.x + knob.width / 2,
+              cy = knob.y + knob.height / 2;
             return {
+              cx, cy,
               id,
               x: r.x,
               y: r.y,
               w: r.width,
               h: r.height,
               hit: document
-                .elementFromPoint(r.x + r.width / 2, id.endsWith("-stick") ? 120 : r.y + r.height / 2)
+                .elementFromPoint(cx, cy)
                 ?.closest("button,.stick")?.id,
             };
           });
@@ -336,16 +347,10 @@ for (const browserType of [chromium, webkit])
         // A connected mouse aims and fires on a touch device; it must not become
         // a joystick. Native multi-touch dragging has its own CDP check below.
         const x0 = await page.evaluate(() => SignalGame.snapshot().units[0].x);
-        const move = await page.locator("#move-stick").boundingBox();
-        await page.mouse.move(
-          move.x + move.width / 2,
-          120,
-        );
+        const move = geometry.find((r) => r.id === "move-stick");
+        await page.mouse.move(move.cx, move.cy);
         await page.mouse.down();
-        await page.mouse.move(
-          move.x + move.width * 0.8,
-          120,
-        );
+        await page.mouse.move(move.cx + 38, move.cy);
         await page.waitForTimeout(300);
         expect(await page.evaluate(() => SignalGame.snapshot().units[0].x)).toBeCloseTo(x0, 1);
         await page.mouse.up();
@@ -361,11 +366,11 @@ for (const browserType of [chromium, webkit])
         expect(
           await page.evaluate(() => SignalGame.snapshot().units[0].x),
         ).toBeCloseTo(stopped, 1);
-        const aim = await page.locator("#aim-stick").boundingBox();
+        const aim = geometry.find((r) => r.id === "aim-stick");
         const shots = await page.evaluate(() => SignalGame.snapshot().shots);
-        await page.mouse.move(aim.x + aim.width / 2, 120);
+        await page.mouse.move(aim.cx, aim.cy);
         await page.mouse.down();
-        await page.mouse.move(aim.x + aim.width * 0.8, 120);
+        await page.mouse.move(aim.cx + 38, aim.cy);
         await page.waitForTimeout(500);
         expect(
           await page.evaluate(() => SignalGame.snapshot().shots),
@@ -405,22 +410,20 @@ test("two real emulated touch pointers move and fire together; cancellation rele
     await page.locator("#start").tap();
     await page.locator("#tactical").tap();
     const session = await context.newCDPSession(page);
-    const m = await page.locator("#move-stick").boundingBox(),
-      a = await page.locator("#aim-stick").boundingBox();
+    const hands = await page.evaluate(() =>
+      ["move-stick", "aim-stick"].map((id, i) => {
+        const r = document.querySelector("#" + id + " span").getBoundingClientRect();
+        return { id: i + 1, x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      }),
+    );
     const x = await page.evaluate(() => SignalGame.snapshot().units[0].x);
     await session.send("Input.dispatchTouchEvent", {
       type: "touchStart",
-      touchPoints: [
-        { id: 1, x: m.x + 15, y: 120 },
-        { id: 2, x: a.x + a.width / 2, y: 120 },
-      ],
+      touchPoints: hands,
     });
     await session.send("Input.dispatchTouchEvent", {
       type: "touchMove",
-      touchPoints: [
-        { id: 1, x: m.x + 70, y: 120 },
-        { id: 2, x: a.x + a.width * 0.8, y: 120 },
-      ],
+      touchPoints: hands.map((p) => ({ ...p, x: p.x + 42 })),
     });
     await page.waitForTimeout(650);
     let s = await page.evaluate(() => SignalGame.snapshot());
@@ -571,6 +574,8 @@ test("audio resumes after rapid pause transitions and volume is remembered", asy
   await expect
     .poll(() => page.evaluate(() => SignalGame.audioState()))
     .toBe("running");
+  await page.keyboard.press("F1");
+  expect(await page.evaluate(() => SignalGame.selection().ids)).toEqual([]);
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press("Escape");
     await page.locator("#resume").click();

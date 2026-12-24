@@ -56,8 +56,19 @@
         }
       });
       element.addEventListener("click", (e) => {
-        const button = e.target.closest("button");
+        // A locked card is also a large touch target for its requirements.
+        const button = e.target.closest("button") ||
+          e.target.closest(".shop-offer")?.querySelector(".offer-info");
         if (!button || !element.contains(button)) return;
+        if (button.dataset.allProducers) return options.selectIndustry(button.dataset.allProducers);
+        if (button.dataset.idleProbes) {
+          const s = options.state(), D = root.SignalEngine.development,
+            u = s.units.find((w) => w.id === Number(button.dataset.idleProbes) && !w.team && w.hp > 0 && !w.build);
+          const ids = u && D.miningStatus(s, D.mineFor(s, u), u).idle;
+          if (ids?.length) options.selectWorkers(ids);
+          else this.render();
+          return;
+        }
         if (button.dataset.inspectOffer) {
           if (this.inspected === button.dataset.inspectOffer) this.closeProfile();
           else {
@@ -652,9 +663,11 @@
         C = E.construction,
         items = D.items(s),
         alive = s.units.filter((u) => u.hp > 0 && !u.team),
-        name = (u) =>
-          (items[u.kind]?.label || "Посадочный узел") +
-          (u.construction ? " №" + u.id : ""),
+        name = (u) => {
+          const label = items[u.kind]?.label || "Посадочный узел",
+            peers = alive.filter((v) => v.kind === u.kind);
+          return u.construction && peers.length > 1 ? label + " №" + (peers.indexOf(u) + 1) : label;
+        },
         roles = {
           condenser: "На кратере · 2 зонда · тёмная материя",
           logistics: "+12 снабжения · +4 зонда · 2×2",
@@ -715,15 +728,43 @@
         if (code === "matter" && D.matter.enabled(s)) return ["economy", "condenser"];
         return null;
       };
+      // Keep action targets and names stationary even when a purchase changes
+      // the limiting resource, available supply, technology or queue length.
+      const purpose = {
+        barracks: "Пехота и поддержка", foundry: "Бронетехника", arsenal: "Оружие и броня",
+        outpost: "Сплав и лечение", bunker: "Укрытие для 4", condenser: "Тёмная материя",
+        logistics: "+12 мест · +4 зонда", rifle: "Основная пехота", scout: "Разведка",
+        medic: "Лечение", shield: "Передний ряд", grenadier: "Урон по площади",
+        armored: "Защита фланга", artillery: "Дальний огонь", drone: "Добыча и ремонт",
+        network: "Цех и арсенал", command: "Артиллерия и взлом",
+        weapons: "+20% к урону", armor: "−15% урона по вам", hack: "Взлом терминала",
+      };
+      const prompt = (kind, code, note) => {
+        if (code === "funds") return "Не хватает " + Math.max(0, items[kind].cost - s.economy.alloy) + " сплава";
+        if (code === "matter") return "Не хватает " + Math.max(0, items[kind].matter - (s.economy.matter || 0)) + " материи";
+        return ({ network: "Нужна сеть управления", command: "Нужен контур III", arsenal: "Нужен арсенал",
+          barracks: "Нужны казармы", foundry: "Нужен цех", capacity: "Нет снабжения",
+          queue: "Очередь полна", "worker-limit": "Лимит зондов", installed: "Исследовано",
+          construction: "Строится", expansion: "Нужен экстрактор", "second-node": "Нужен экстрактор",
+        })[code] || note;
+      };
       const tile = (id, label, detail, note, attrs = "", symbol = "node", kind = null, code = null) => {
-        const locked = attrs.includes("disabled");
-        const caption = locked && note && detail !== "Исследовано" ? note : detail;
-        const line = locked || !kind ? caption : caption
-          .replace(/(\d+) сплава/, '<b class="cost-alloy">$1</b> сплава')
-          .replace(/(\d+) материи/, '<b class="cost-matter">$1</b> материи');
-        const button = `<button ${id ? `id="${id}"` : ""} data-key="${id || label}" class="command-tile" title="${[label, detail, note].filter(Boolean).join(" · ").replaceAll('"', "&quot;")}" ${attrs}>${icon(symbol)}<span><strong>${label}</strong><small>${line}</small><em>${locked ? detail : note || ""}</em></span></button>`;
+        const locked = attrs.includes("disabled"), item = items[kind], done = detail === "Исследовано";
+        const title = [label, detail, note].filter(Boolean).join(" · ").replaceAll('"', "&quot;");
+        const price = item && !done
+          ? '<b class="cost-alloy"><i data-glyph="alloy" aria-hidden="true"></i>' + item.cost +
+            '</b><span class="currency"> сплава</span>' +
+            (item.matter ? '<b class="cost-matter"><i data-glyph="glass" aria-hidden="true"></i>' +
+              item.matter + '</b><span class="currency"> материи</span>' : "") +
+            '<span class="offer-time">' + item.time + ' с</span>'
+          : detail;
+        const caption = !item || done ? "" : locked ? prompt(kind, code, note) : purpose[kind];
+        const description = '<span class="offer-copy"><strong>' + label + '</strong>' +
+          (caption ? '<span class="offer-summary">' + caption + '</span>' : "") +
+          '<small>' + price + '</small>' + (note ? '<em>' + note + '</em>' : "") + '</span>';
+        const button = `<button ${id ? `id="${id}"` : ""} data-key="${id || label}" class="command-tile" title="${title}" aria-label="${title}" ${attrs}>${icon(symbol)}${description}</button>`;
         if (!kind || !this.options.inspector) return button;
-        const building = !!C.shapes[kind], item = items[kind];
+        const building = !!C.shapes[kind];
         offers.set(id, { kind, item, symbol, category: building ? "Постройка" : E.C[kind] ? "Войска" : ["repair", "defense"].includes(kind) ? "Обслуживание" : "Технология",
           role: building ? buildingRoles[kind] : roles[kind], prerequisite: locked ? requirementFor(code) : null,
           status: locked ? (detail === "Исследовано" ? detail : note) : "" });
@@ -766,12 +807,19 @@
           o.reason,
         );
       };
+      let queueKind = null;
       const queue = (u, cycle = false) => {
-        const count = u.jobs.length + "/3";
+        queueKind = u.kind;
+        const producers = cycle ? alive.filter((b) => b.kind === u.kind && !b.build) : [u],
+          position = producers.indexOf(u) + 1;
+        const count = u.jobs.length + "/3",
+          matching = root.SignalSelectionPanel.recruits(u.kind, items).length ?
+            alive.filter((v) => v.kind === u.kind).length : 0;
         const owner =
           this.selected === null
-            ? `<button class="deck-producer" data-select="${u.id}" title="Открыть ${name(u)}" aria-label="${name(u)} · очередь ${count}"><span class="queue-owner">${items[u.kind].label}</span> <span class="queue-count">${cycle ? "№" + u.id + " · " : ""}${count} ›</span></button>`
-            : `<span>Очередь · ${count}</span>`;
+            ? `<button class="deck-producer" data-sequence="${cycle ? position + '/' + producers.length : count}" data-select="${u.id}" title="Открыть ${name(u)}" aria-label="${name(u)} · очередь ${count}"><span class="queue-owner">${items[u.kind].label}</span> <span class="queue-count">${cycle ? "№" + position + " · " : ""}${count} ›</span></button>`
+            : `<span>Очередь · ${count}</span>` + (matching > 1 ?
+              `<button data-all-producers="${u.kind}" title="Выбрать все здания этого типа">Все ×${matching}</button>` : "");
         return `<div class="deck-queue-heading">${owner}${cycle ? '<button data-queue-cycle="-1" aria-label="Предыдущее производство">‹</button><button data-queue-cycle="1" aria-label="Следующее производство">›</button>' : ""}</div><div class="free-queue" role="group" aria-label="Очередь заказов">${[
           0, 1, 2,
         ]
@@ -861,7 +909,7 @@
                 }).join('') + '</div>';
             }
           } else if (selected.kind === "condenser" && section === "service") {
-            const mine = D.mineFor(s, selected), crew = D.mineWorkers(s, mine).length,
+            const mine = D.mineFor(s, selected), crew = D.miningStatus(s, mine, selected).used,
               o = E.supplyStatus(s, "staff-condenser", selected.id);
             extra = `<div class="deck-build-status"><strong>Зонды ${crew} / 2 · в кратере ${mine.remaining} материи</strong><small>Прочность ${Math.ceil(selected.hp)} / ${E.C.condenser.hp} · груз поступает после доставки</small></div>`;
             cards = [tile("develop-staff-condenser", "Назначить зондов", "До двух на кратере",
@@ -934,21 +982,20 @@
           ...alive
             .filter((u) => ["base", "outpost", "condenser"].includes(u.kind))
             .map((u) => {
-              const workers = u.kind === "condenser" ? D.mineWorkers(s, D.mineFor(s, u)).length : alive.filter(
-                (w) => w.kind === "drone" && w.node === u.id && !w.buildingId,
-              ).length;
-              return tile(
-                "",
-                name(u),
-                u.build
-                  ? "Строится · " +
-                      Math.floor((1 - u.build / items[u.kind].time) * 100) +
-                      "%"
-                  : `Зонды: ${workers} / ${D.miningCapacity(s, D.mineFor(s, u))}`,
+              const mine = D.mineFor(s, u), title = name(u),
+                { empty, used, capacity, idle } = D.miningStatus(s, mine, u);
+              const card = tile(
+                "", title,
+                u.build ? "Строится · " + Math.floor((1 - u.build / items[u.kind].time) * 100) + "%" :
+                  empty ? "Истощено" : "Зонды " + used + "/" + capacity,
                 u.kind === "condenser" ? "Рабочие и добыча материи" : "Открыть выпуск и очередь",
-                `data-select="${u.id}"`,
-                u.kind === "condenser" ? "condenser" : "alloy",
+                `data-select="${u.id}"`, u.kind === "condenser" ? "condenser" : "alloy",
               );
+              if (u.build || !idle.length) return card;
+              const pick = "Выделить свободных зондов · " + idle.length + " · " + title;
+              return `<div class="shop-offer mine-offer" data-key="mine-${u.id}">${card}` +
+                `<button class="mine-standby" data-idle-probes="${u.id}" title="${pick}" aria-label="${pick}">` +
+                `<strong>${idle.length}</strong><small>Свободно</small></button></div>`;
             }),
           ...(D.matter.enabled(s) ? [construct("condenser")] : []),
         ];
@@ -961,9 +1008,16 @@
       this.el.classList.add("free-development", "command-deck");
       dock.dataset.compact = String(this.el.clientWidth < 600);
       dock.dataset.deckDetail = String(!!selected || this.tab === "production");
+      this.el.dataset.category = selected ? "selection" : this.tab;
+      this.el.toggleAttribute("data-recruits", ["barracks", "foundry"].includes(queueKind));
       dock.dataset.building = String(!!selected);
+      const highlighted = selected && !selected.build ?
+        queueKind === "arsenal" || this.section === "tech" ? "research" :
+          ["barracks", "foundry"].includes(queueKind) ? "production" :
+          ["base", "outpost", "condenser"].includes(selected.kind) ? "economy" : "build"
+        : this.tab;
       const tabs = Object.entries(categories).map(([id, label]) =>
-        `<button id="develop-tab-${id}" role="tab" aria-selected="${this.tab === id}" aria-controls="development-body" tabindex="${this.tab === id ? 0 : -1}" data-tab="${id}">${label}</button>`).join("");
+        `<button id="develop-tab-${id}" role="tab" aria-selected="${highlighted === id}" aria-controls="development-body" tabindex="${highlighted === id ? 0 : -1}" data-tab="${id}">${label}</button>`).join("");
       const back = selected ? `<button class="deck-building-back" data-deck-back title="Вернуться в раздел «${categories[this.tab]}»" aria-label="Вернуться в раздел «${categories[this.tab]}»"><span aria-hidden="true">‹</span><span class="back-name"> ${heading}</span></button>` : "";
       const viewKey = selected ? `building-${selected.id}-${this.section}` : this.tab + group;
       const catalogue = cards.join("") || '<p class="deck-empty">Пока нет доступных объектов</p>';
@@ -973,7 +1027,7 @@
       root.SignalSelectionPanel.patch(this.el,
         `<nav class="shop-categories" role="tablist" aria-label="Разделы магазина">${tabs}</nav>` +
         `<div class="shop-context" ${back || sections ? "" : "hidden"}>${back}${sections}</div>` +
-        `<div id="development-body" class="shop-body" role="tabpanel" aria-labelledby="develop-tab-${this.tab}">` +
+        `<div id="development-body" class="shop-body" role="tabpanel" aria-labelledby="develop-tab-${highlighted}">` +
         `<div class="shop-scroll" data-key="${viewKey}"><div class="command-grid">${catalogue}</div></div>` +
         `<div class="shop-tail" ${extra ? "" : "hidden"}>${extra}</div></div>`);
       if (changedView) this.el.querySelector(".shop-scroll").scrollTop = this.scrollPositions.get(viewKey) || 0;

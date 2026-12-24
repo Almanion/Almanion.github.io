@@ -62,7 +62,7 @@
     ["bunker", 0, 360], ["logistics", 0, 240], ["condenser", 0, 400], ["foundry", 0, 400], ["arsenal", 0, 400], ["jammer", 0, 720],
     ["turret", 540, 800], ["bastion", 620, 940], ["citadel", 840, 980],
   ].map(([kind, range, sight]) => [kind, Object.freeze({ range, sight })])));
-  const balanceEligible = (s) => ["frontier-9","frontier-10"].includes(s?.campaign?.id),
+  const balanceEligible = (s) => ["frontier-9","frontier-10","frontier-11"].includes(s?.campaign?.id),
     balanced = (s) => balanceEligible(s) && s.campaign.balance === 1,
     rangedStats = Object.freeze(Object.fromEntries(Object.entries(ENGAGEMENT)
       .map(([kind, values]) => [kind, Object.freeze({ ...C[kind], range: values.range })]))),
@@ -78,8 +78,8 @@
       u.team ? 610 : legacySight[u.kind] || 0;
     return radius * (sheltered(u) ? 1.25 : 1);
   }
-  function detectionRange(s, u) {
-    return balanced(s) ? Math.max(stats(s, u).range, sightRange(s, u)) : u.team ? 610 : 620;
+  function detectionRange(s, u, def) {
+    return balanced(s) ? Math.max((def || stats(s, u)).range, sightRange(s, u)) : u.team ? 610 : 620;
   }
   const siegeStats = Object.freeze(Object.fromEntries(["bastion", "citadel"].map((kind) =>
     [kind, Object.freeze({ ...C[kind], range: kind === "citadel" ? 840 : 860,
@@ -158,12 +158,14 @@
   const districtMap = Districts.build(highlandsMap);
   const East = typeof module !== "undefined" && module.exports ? require("./east.js") : root.SignalEast;
   const Arc = typeof module !== "undefined" && module.exports ? require("./arc.js") : root.SignalArc;
-  const hasRelief = id => ["highlands", "districts", "districts-east", "districts-arc"].includes(id);
-  const geometryFor = value => Arc?.identifies(value) ? Arc.geometry() :
+  const Front = typeof module !== "undefined" && module.exports ? require("./front.js") : root.SignalFront;
+  const hasRelief = id => ["highlands", "districts", "districts-east", "districts-arc", "districts-front"].includes(id);
+  const geometryFor = value => Front?.identifies(value) ? Front.geometry() : Arc?.identifies(value) ? Arc.geometry() :
     (value === "districts-east" || value?.id === "districts-east" || value?.map === "districts-east" || value?.campaign?.id === "frontier-10") ? East.geometry() : Terrain;
   const mapFor = (s) =>
     (s?.navigation || (s?.id && s?.walls))
       ? s
+      : Front?.identifies(s) ? Front.world(districtMap)
       : Arc?.identifies(s) ? Arc.world(s,districtMap)
       : s === "districts-east" || s?.id === "districts-east" || s?.map === "districts-east" || s?.campaign?.id === "frontier-10" ? East.world(s,districtMap)
       : s === "districts" ||
@@ -189,7 +191,7 @@
                 s?.map === "frontier"
               ? frontierMap
               : classicMap;
-  let campaign, recon, construction, support;
+  let campaign, recon, construction, support, orders, maneuvers;
   const owners = new WeakMap();
   function navigation(value) {
     if (value?.navigation) return value;
@@ -203,7 +205,7 @@
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   // Ephemeral broad phase: authoritative order and exact narrow-phase tests
   // are preserved. Outside a simulation step callers always see current data.
-  let activeSpatial = null;
+  let activeSpatial = null, traffic = null, pace = null;
   function spatial(s) {
     const cells = new Map(), order = new Map(), teams = [[], []];
     for (let i = 0; i < s.units.length; i++) {
@@ -229,6 +231,10 @@
           if (u.hp > 0 && (team == null || u.team === team)) out.push(u);
     return out.sort((a, b) => order.get(a.id) - order.get(b.id));
   }
+  function targetable(s, u, v) {
+    return v.team !== u.team && !v.care?.inside && v.hp > 0 &&
+      !(v.kind === "carrier" && !s.east?.claimed) && !(v.kind === "citadel" && shielded(s));
+  }
   function targetEdge(from, target) {
     if (!target.construction) return target;
     const b = construction.rect(target);
@@ -238,6 +244,29 @@
     };
   }
   const rangeDistance = (from, target) => dist(from, targetEdge(from, target));
+  // Local spatial buckets can contain whole squads outside the firing circle.
+  // Keep the exact strict distance test and the original building-edge rule.
+  function inRange(from, target, range, useEdge = true) {
+    const p = useEdge ? targetEdge(from, target) : target;
+    return Math.abs(from.x - p.x) < range && Math.abs(from.y - p.y) < range &&
+      dist(from, p) < range;
+  }
+  // A long front has many more walls, most of them several districts away.
+  // Keep the original order of all possible hits in each padded strip. The
+  // owning wall array changes with every placement, demolition or preview.
+  const sightStrips = new WeakMap();
+  function localWalls(world,x,r=0,to=x) {
+    const walls=world.walls;
+    if (world.id!=="districts-front" || Math.abs(to-x)+r>1024 || x<0 || x>=world.W)
+      return walls;
+    let strips=sightStrips.get(walls);
+    if (!strips || strips.count!==walls.length) {
+      strips={count:walls.length,bands:[]};
+      sightStrips.set(walls,strips);
+    }
+    const i=Math.floor(x/512);
+    return strips.bands[i] ||= walls.filter(w=>w.x+w.w>=i*512-1024 && w.x<=(i+1)*512+1024);
+  }
   function free(x, y, r = 14, map = "classic") {
     const world = map?.campaign ? navigation(map) : mapFor(map);
     return (
@@ -247,7 +276,7 @@
       y <= world.H - r - 24 &&
       (!hasRelief(world.id) ||
         geometryFor(world).free(x, y, r)) &&
-      !world.walls.some(
+      !localWalls(world,x,r).some(
         (b) =>
           x + r > b.x && x - r < b.x + b.w && y + r > b.y && y - r < b.y + b.h,
       )
@@ -280,7 +309,7 @@
     return lo;
   }
   function wallClear(a, b, r = 0) {
-    return !mapFor(a.map || b.map).walls.some(
+    return !localWalls(mapFor(a.map || b.map),a.x,r,b.x).some(
       (w) => segmentRect(a.x, a.y, b.x, b.y, w, r) !== null,
     );
   }
@@ -316,14 +345,20 @@
     const key = actors ? null : [world.id, world.revision, a.x, a.y, b.x, b.y, r].join(":");
     let result = actors ? undefined : sightCache.get(key);
     if (result === undefined) {
-      const eye = geometryFor(world).height(a.x, a.y) + 24;
-      result =
-        geometryFor(world).sight(a, b) &&
-        !world.walls.some(
-          (w) =>
-            (!w.unitId || (w.unitId!==b.id && w.unitId!==a.id)) && segmentRect(a.x, a.y, b.x, b.y, w, r) !== null &&
-            geometryFor(world).height(w.x + w.w / 2, w.y + w.h / 2) + 54 >= eye,
-        );
+      const terrain = geometryFor(world);
+      result = terrain.sight(a, b);
+      if (result) {
+        let eye;
+        for (const w of localWalls(world,a.x,r,b.x)) {
+          if (w.unitId && (w.unitId === b.id || w.unitId === a.id)) continue;
+          if (segmentRect(a.x, a.y, b.x, b.y, w, r) === null) continue;
+          eye ??= terrain.height(a.x, a.y) + 24;
+          if (terrain.height(w.x + w.w / 2, w.y + w.h / 2) + 54 >= eye) {
+            result = false;
+            break;
+          }
+        }
+      }
       // A new Map iterator can scan thousands of deleted slots after heavy
       // combat churn. A fixed ring retains the same FIFO eviction in O(1).
       if (!actors) {
@@ -487,7 +522,7 @@
             "frontier-6",
             "frontier-7",
             "frontier-8",
-            "frontier-9", "frontier-10",
+            "frontier-9", "frontier-10", "frontier-11",
           ].includes(mode)
             ? mode
             : "frontier-8", options,
@@ -522,7 +557,7 @@
     s.approach = "siege";
     if (legacy) for (const u of s.units) u.repair = 0;
   }
-  const shielded = (s) => !s.relay.online && s.terminal.window <= 0;
+  const shielded = (s) => s.front ? s.front.stage < 4 : !s.relay.online && s.terminal.window <= 0;
   const postAt = (s, id) =>
     s.units.find((u) => u.kind === "outpost" && u.site === id && u.hp > 0);
   const readyPosts = (s) =>
@@ -793,7 +828,7 @@
     return (
       free(a.x, a.y, r, map) &&
       free(b.x, b.y, r, map) &&
-      wallClear({ ...a, map }, b, Math.max(0, r - 1e-7)) &&
+      wallClear({ x: a.x, y: a.y, map }, b, Math.max(0, r - 1e-7)) &&
       (!hasRelief(mapFor(map).id) ||
         geometryFor(map).travel(a, b, r))
     );
@@ -803,7 +838,10 @@
     const points = [{ x: from.x, y: from.y }];
     for (let i = 0; i < route.length; ) {
       let next = i;
-      for (let j = route.length - 1; j > i; j--) {
+      // Bound the look-ahead on cross-map routes. This only splits a long
+      // straight into more segments, every shortcut still has a clearance test.
+      const last=map.id==="districts-front" ? Math.min(route.length-1,i+55) : route.length-1;
+      for (let j = last; j > i; j--) {
         if (travelClear(points.at(-1), route[j], r, map)) {
           next = j;
           break;
@@ -856,6 +894,67 @@
     result.push(points.at(-1));
     return result;
   }
+  // Path searches are synchronous and reconstruct detached waypoints. Reuse
+  // the largest work arrays across units instead of allocating 800 KB per order.
+  let scratch;
+  function routeScratch(size) {
+    if (!scratch || scratch.prev.length!==size)
+      scratch = { prev: new Int32Array(size), costs: new Float64Array(size), wave: new Int32Array(size) };
+    scratch.prev.fill(-2);
+    scratch.costs.fill(Infinity);
+    return scratch;
+  }
+  // Long marches can reuse the same wide passages that construction must
+  // preserve. One breadth-first search in the baked 24-unit graph replaces
+  // thousands of identical terrain samples. Narrow endpoints, isolated pockets
+  // and a different footprint at a ramp fall back to the exact fine search.
+  function longMarch(from, to, r, world) {
+    const { points, directions, blocked, cols, rows } = construction.lanes(world);
+    const anchor = (p) => {
+      const x = Math.floor(p.x / 40), y = Math.floor(p.y / 40);
+      let best = -1, distance = Infinity;
+      for (let j = Math.max(0, y - 3); j <= Math.min(y + 3, rows - 1); j++)
+        for (let i = Math.max(0, x - 3); i <= Math.min(x + 3, cols - 1); i++) {
+          const k = j * cols + i;
+          if (!points[k] || blocked[k]) continue;
+          const d = dist(p, points[k]);
+          if (d < distance && travelClear(p, points[k], r, world)) {
+            distance = d;
+            best = k;
+          }
+        }
+      return best;
+    };
+    const start = anchor(from), end = anchor(to);
+    if (start < 0 || end < 0) return null;
+    const { prev, wave } = routeScratch(points.length);
+    let head = 0, tail = 1;
+    prev[start] = -1;
+    wave[0] = start;
+    while (head < tail && prev[end] === -2) {
+      // Same directed edges and tie order as the construction graph. A
+      // full-width march reads a single byte per cell instead of chasing
+      // thousands of tiny neighbour arrays.
+      const k = wave[head++], bits = directions[k];
+      if ((bits & 1) && prev[k + 1] === -2 && !blocked[k + 1]) {
+        prev[k + 1] = k; wave[tail++] = k + 1;
+      }
+      if ((bits & 2) && prev[k - 1] === -2 && !blocked[k - 1]) {
+        prev[k - 1] = k; wave[tail++] = k - 1;
+      }
+      if ((bits & 4) && prev[k + cols] === -2 && !blocked[k + cols]) {
+        prev[k + cols] = k; wave[tail++] = k + cols;
+      }
+      if ((bits & 8) && prev[k - cols] === -2 && !blocked[k - cols]) {
+        prev[k - cols] = k; wave[tail++] = k - cols;
+      }
+    }
+    if (prev[end] === -2) return null;
+    const route = [{ x: to.x, y: to.y }];
+    for (let k = end; k >= 0; k = prev[k]) route.push({ ...points[k] });
+    const path = smoothRoute(from, route.reverse(), r, world);
+    return path.every((p, i) => travelClear(i ? path[i - 1] : from, p, r, world)) ? path : null;
+  }
   function pathTo(from, to, r = 14) {
     const world = navigation(
         from.map || owners.has(from) ? from : { ...from, map: to.map },
@@ -868,6 +967,25 @@
         Math.floor(clamp(to.y, 25, world.H - 25) / cell) * cols +
         Math.floor(clamp(to.x, 25, world.W - 25) / cell);
     if (travelClear(from, to, r, world)) return [{ x: to.x, y: to.y }];
+    if (world.id === "districts-front") {
+      // A tap on a roof has no reachable exit. Snap nearby before searching,
+      // otherwise even a short move has to visit the entire front.
+      if (!free(to.x, to.y, r, world)) {
+        const grid = attackGrid(world, r), x = end % cols, y = Math.floor(end / cols);
+        let nearest, distance = Infinity;
+        for (let ring = 1; ring <= 24 && ring * cell < distance + cell; ring++)
+          for (let j = Math.max(0, y - ring); j <= Math.min(rows - 1, y + ring); j++)
+            for (let i = Math.max(0, x - ring); i <= Math.min(cols - 1, x + ring); i++) {
+              if (ring > 1 && Math.abs(j - y) < ring && Math.abs(i - x) < ring) continue;
+              const p = grid.point(j * cols + i);
+              if (p && dist(p, to) < distance && free(p.x, p.y, r, world)) { nearest = p; distance = dist(p, to); }
+            }
+        if (nearest) return pathTo(from, { ...nearest, map: world }, r);
+      } else if (r <= 24 && dist(from, to) > 2000) {
+        const path = longMarch(from, to, r, world);
+        if (path) return path;
+      }
+    }
     const grid = attackGrid(world, r);
     const exits = new Set();
     if (free(to.x, to.y, r, world)) {
@@ -884,8 +1002,9 @@
         }
     }
     let reached = false;
-    const queue = [start],
-      prev = new Int32Array(cols * rows).fill(-2);
+    const reusable=world.id==="districts-front" ? routeScratch(cols*rows) : null,
+      queue = [start],
+      prev = reusable?.prev || new Int32Array(cols * rows).fill(-2);
     prev[start] = -1;
     // A valid world position may lie in a cell whose centre is inside cover.
     // Connect it to nearby visible centres rather than trapping it in that cell.
@@ -907,14 +1026,14 @@
       bestD = Infinity;
     // A* visits the corridor toward the destination, rather than flooding the
     // whole map for each member of a large order. Keep legacy routes unchanged.
-    const directed = ["districts","districts-east","districts-arc"].includes(world.id), heap = [],
-      costs = directed ? new Float64Array(cols * rows).fill(Infinity) : null;
+    const directed = ["districts","districts-east","districts-arc","districts-front"].includes(world.id), heap = [],
+      costs = reusable?.costs || (directed ? new Float64Array(cols * rows).fill(Infinity) : null);
     let serial = 0;
     const push = (n, cost) => {
       if (!directed) { queue.push(n); return; }
       costs[n] = cost;
       const priority = cost + Math.max(0, Math.abs(n % cols - end % cols) +
-        Math.abs(Math.floor(n / cols) - Math.floor(end / cols)) - 4);
+        Math.abs(Math.floor(n / cols) - Math.floor(end / cols)) - 4) - (reusable ? cost*1e-6 : 0);
       const item = { n, cost, priority, serial: serial++ };
       let i = heap.length; heap.push(item);
       while (i) {
@@ -1017,7 +1136,7 @@
       const start = grenade ? grenadeMuzzle(from, target) : from,
         za = geometry.height(from.x, from.y) + mount,
         zb = geometry.height(target.x, target.y) + 10,
-        result = geometry.ray(start, target, za, zb, arc) && !world.walls.some((w) => {
+        result = geometry.ray(start, target, za, zb, arc) && !localWalls(world,start.x,2,target.x).some((w) => {
         if(w.unitId&&(w.unitId===target.id||w.unitId===from.id))return false;
         const t = segmentRect(start.x, start.y, target.x, target.y, w, 2);
         if (t === null) return false;
@@ -1137,8 +1256,9 @@
     if (goal(direct) && travelClear(from, direct, def.r, world))
       return [direct];
     const { cols, rows, points, point, edges } = attackGrid(world, def.r);
-    const costs = new Float64Array(points.length).fill(Infinity),
-      prev = new Int32Array(points.length).fill(-2),
+    const work=world.id==="districts-front" ? routeScratch(points.length) : null,
+      costs = work?.costs || new Float64Array(points.length).fill(Infinity),
+      prev = work?.prev || new Int32Array(points.length).fill(-2),
       heap = [];
     const push = (k, cost) => {
       const item = {
@@ -1201,6 +1321,7 @@
     return [];
   }
   function interruptAim(u) {
+    orders.reset(u);
     if (u.kind === "medic") u.flash = 0;
     if (u.grenadeAim) delete u.grenadeAim;
   }
@@ -1239,23 +1360,17 @@
     emit(s, "order", x, y);
     return members.length > 0 || producers.length > 0;
   }
-  function orderUnits(s, ids, x, y) {
-    if (
-      s.status !== "playing" ||
-      !Array.isArray(ids) ||
-      !Number.isFinite(x) ||
-      !Number.isFinite(y)
-    )
-      return false;
-    const selected = new Set(ids);
-    const members = s.units.filter(
-      (u) =>
-        selected.has(u.id) && !u.team && u.hp > 0 && [1, 2].includes(u.group),
-    );
-    if (!members.length) return false;
-    const world = mapFor(s),
-      width = Math.ceil(Math.sqrt(members.length)),
-      spacing = Math.max(36, ...members.map((u) => C[u.kind].r * 2 + 8));
+  // Lay out a future leg from the previous waypoint, without running a path
+  // search or changing a live order. Each soldier keeps a distinct destination
+  // even when different speeds split a large column into several waves.
+  // A large formation also needs a lane between parked ranks for the last
+  // arrivals. A prescribed firing arc owns its own spacing.
+  function formationGap(s, members) {
+    return Math.max(campaign.logistics(s) && members.length >= 8 ? 44 : 36,
+      ...members.map(u => C[u.kind].r * 2 + 8));
+  }
+  function formation(s, members, x, y, origin = (u) => u) {
+    const width = Math.ceil(Math.sqrt(members.length)), spacing = formationGap(s, members);
     const slots = members.map((u, i) => ({
       x:
         x +
@@ -1269,69 +1384,109 @@
         (Math.floor(i / width) - (Math.ceil(members.length / width) - 1) / 2) *
           spacing,
     }));
-    const shields = members.filter((u) => u.guard), mixed = shields.length > 0 && shields.length < members.length,
-      line = mixed ? members.filter((u) => !u.guard) : [...members],
-      plans = [], departures = [], corridors = new Map(), reserved = [];
-    if (mixed) {
+    const shields = members.filter((u) => u.guard),
+      artillery = members.filter((u) => u.kind === "artillery"),
+      rear = members.filter((u) => u.kind === "medic"),
+      line = members.filter((u) => !u.guard && u.kind !== "medic" && u.kind !== "artillery");
+    if ([shields, artillery, rear].some((role) => role.length && role.length < members.length)) {
       // The long axis of the formation points along the order. Even a pair
       // moving due north gets a distinct front and rear slot.
-      const dx = x - members.reduce((sum, u) => sum + u.x, 0) / members.length,
-        dy = y - members.reduce((sum, u) => sum + u.y, 0) / members.length,
-        a = dx || dy ? Math.atan2(dy, dx) : shields[0].guard.angle, co = Math.cos(a), si = Math.sin(a);
+      const dx = x - members.reduce((sum, u) => sum + origin(u).x, 0) / members.length,
+        dy = y - members.reduce((sum, u) => sum + origin(u).y, 0) / members.length,
+        a = dx || dy ? Math.atan2(dy, dx) : shields[0]?.guard.angle || 0, co = Math.cos(a), si = Math.sin(a);
       slots.sort((a, b) => b.x - a.x);
       for (const slot of slots) {
         const forward = slot.x - x, side = slot.y - y;
         slot.x = x + forward * co - side * si; slot.y = y + forward * si + side * co;
       }
     }
-    const nav = navigation(s);
-    if (members.length >= 8 && campaign.logistics(s)) {
-      const centre = members.reduce((p, u) => ({ x: p.x + u.x / members.length, y: p.y + u.y / members.length }), { x: 0, y: 0 });
-      for (const radius of new Set(members.map((u) => C[u.kind].r))) {
-        const leader = members.filter((u) => C[u.kind].r === radius && !u.care?.inside)
-          .sort((a, b) => dist(a, centre) - dist(b, centre) || a.id - b.id)[0];
-        if (!leader) continue;
-        const spine = pathTo(leader, { x, y }, radius);
-        if (spine.length) corridors.set(radius, [{ x: leader.x, y: leader.y }, ...spine]);
-      }
-    }
-    const groupRoute = (u, target) => {
-      const r = C[u.kind].r, world = nav, spine = corridors.get(r);
-      if ((!spine || spine.length < 3) && travelClear(u, target, r, world)) return [{ ...target }];
-      if (spine && free(target.x, target.y, r, world)) {
-        const starts = spine.map((p, i) => ({ i, d: dist(u, p) }))
-          .sort((a, b) => a.d - b.d || a.i - b.i).slice(0, 6);
-        const first = starts.find(({ i }) => travelClear(u, spine[i], r, world))?.i;
-        if (first !== undefined) {
-          for (let last = spine.length - 1; last >= Math.max(first, spine.length - 6); last--)
-            if (travelClear(spine[last], target, r, world))
-              return [...spine.slice(first, last + 1).map((p) => ({ ...p })), { ...target }];
-          const tail = pathTo({ ...spine.at(-1), map: world }, target, r);
-          if (tail.length) return [...spine.slice(first).map((p) => ({ ...p })), ...tail];
-        }
-      }
-      return pathTo(u, target, r);
-    };
-    for (const slot of slots) {
-      const waiting = mixed && shields.length ? shields : line;
+    const placements = slots.map((slot) => {
+      const waiting = shields.length ? shields : line.length ? line : artillery.length ? artillery : rear;
       // Only the nearest member is consumed. Sorting every remaining member
       // repeats thousands of distance calculations in a large formation.
-      let nearest = 0, distance = dist(waiting[0], slot);
+      let nearest = 0, distance = dist(origin(waiting[0]), slot);
       for (let i = 1; i < waiting.length; i++) {
-        const d = dist(waiting[i], slot);
+        const d = dist(origin(waiting[i]), slot);
         if (d < distance || (d === distance && waiting[i].id < waiting[nearest].id)) {
           nearest = i; distance = d;
         }
       }
-      const u = waiting.splice(nearest, 1)[0],
-        margin = C[u.kind].r + 25;
+      return { u: waiting.splice(nearest, 1)[0], slot };
+    });
+    // Earlier campaigns use the original slot order for their scripted waves.
+    return campaign.logistics(s) ? maneuvers.match(placements, origin) : placements;
+  }
+  function orderUnits(s, ids, x, y, destinations = null, notify = true) {
+    if (
+      s.status !== "playing" ||
+      !Array.isArray(ids) ||
+      !Number.isFinite(x) ||
+      !Number.isFinite(y)
+    )
+      return false;
+    const selected = new Set(ids);
+    const members = s.units.filter(
+      (u) =>
+        selected.has(u.id) && !u.team && u.hp > 0 && [1, 2].includes(u.group),
+    );
+    if (!members.length) return false;
+    const world = mapFor(s), nav = navigation(s),
+      spacing = formationGap(s, members),
+      slots = destinations ? members.map((u) => ({ u, slot: destinations.get(u.id) })) : formation(s, members, x, y),
+      plans = [], departures = [], reserved = [],
+      occupied = campaign.logistics(s) && !destinations && s.units.filter(u => u.group && !selected.has(u.id) &&
+        !u.team && u.hp > 0 && !u.care && u.kind !== "carrier"),
+      // Small squads need distinct places by a cliff too, even on maps
+      // where only large groups share the cost of a long approach.
+      separate = members.length > 1 && campaign.logistics(s),
+      grouped = separate && (!!s.front || members.length >= 8),
+      corridors = grouped && maneuvers.corridors(members, { x, y }, s.front);
+    const groupRoute = (u, target) => {
+      const r = C[u.kind].r, world = nav, { spine, centre } = corridors.get(u.id) || {};
+      if (travelClear(u, target, r, world)) return [{ ...target }];
+      // A clear centre line can still brush a wall in the outer file. Its
+      // endpoints are not useful waypoints for a short blocked approach.
+      if (spine && spine.length < 3 && dist(u, target) < 2000) return pathTo(u, target, r);
+      if (spine && free(target.x, target.y, r, world)) {
+        const lane = maneuvers.lane(u, target, centre, { x, y }, spine, r, world);
+        if (lane) return lane;
+        const starts = spine.map((p, i) => ({ i, d: dist(u, p) }))
+          .sort((a, b) => a.d - b.d || a.i - b.i).slice(0, 6);
+        let first = starts.find(({ i }) => travelClear(u, spine[i], r, world))?.i;
+        let approach = [];
+        if (s.front && first === undefined && starts[0].d < 1200) {
+          const k = starts[0].i;
+          approach = pathTo(u, spine[k], r);
+          if (approach.length && dist(approach.at(-1), spine[k]) < 1e-6) {
+            first = k;
+            approach.pop();
+          }
+        }
+        if (first !== undefined) {
+          // Join ahead of the unit instead of walking back to the leader.
+          if (!approach.length)
+            for (let i = Math.min(first + 12, spine.length - 1); i > first; i--)
+              if (travelClear(u, spine[i], r, world)) { first = i; break; }
+          for (let last = spine.length - 1; last >= Math.max(first, spine.length - 6); last--)
+            if (travelClear(spine[last], target, r, world))
+              return [...approach, ...spine.slice(first, last + 1).map((p) => ({ ...p })), { ...target }];
+          const tail = pathTo({ ...spine.at(-1), map: world }, target, r);
+          if (tail.length) return [...approach, ...spine.slice(first).map((p) => ({ ...p })), ...tail];
+        }
+      }
+      return pathTo(u, target, r);
+    };
+    for (const { u, slot } of slots) {
+      const margin = C[u.kind].r + 25;
       let target = {
         x: clamp(slot.x, margin, world.W - margin),
         y: clamp(slot.y, margin, world.H - margin),
       };
-      if (corridors.size) {
-        const valid = (p) => free(p.x, p.y, C[u.kind].r, nav) &&
-          !reserved.some((q) => dist(p, q) < C[u.kind].r + q.r + 4);
+      const r = C[u.kind].r, taken = p => occupied && occupied.some(v =>
+        dist(p, v.path.at(-1) || v) < maneuvers.clearance(r, C[v.kind].r));
+      if (separate || destinations || taken(target)) {
+        const valid = p => free(p.x, p.y, r, nav) && !taken(p) && !reserved.some(q =>
+          dist(p, q) + 1e-6 < (!destinations && members.length >= 8 ? spacing : r + q.r + 4));
         if (!valid(target)) {
           const wanted = target; target = null;
           for (let ring = 1; ring <= 8 && !target; ring++)
@@ -1348,7 +1503,7 @@
       if (!origin) return false;
       departures.push({ ...origin, r: C[u.kind].r });
       const from = u.care?.inside ? { ...u, ...origin, map: nav } : u,
-        path = corridors.size ? groupRoute(from, target) : pathTo(from, target, C[u.kind].r);
+        path = grouped ? groupRoute(from, target) : pathTo(from, target, C[u.kind].r);
       if (!path.length && dist(u, target) > 2) return false;
       plans.push({
         u,
@@ -1365,7 +1520,7 @@
       u.path = path;
     }
     // A temporary selection never changes a production building's rally point.
-    emit(s, "order", x, y);
+    if (notify) emit(s, "order", x, y);
     return true;
   }
   function attackUnits(s, ids, targetId) {
@@ -1374,9 +1529,16 @@
     const chosen = new Set(ids), members = s.units.filter((u) => chosen.has(u.id) && !u.team && u.hp > 0 && u.group),
       medics = members.filter((u) => u.kind === "medic"),
       line = medics.length ? members.filter((u) => u.kind !== "medic") : members;
-    if (!line.length || !orderUnits(s, medics.length ? line.map((u) => u.id) : ids, target.x, target.y)) return false;
+    if (!line.length) return false;
+    const combatants = medics.length ? line.map((u) => u.id) : ids,
+      grouped = line.length > 1 && campaign.logistics(s), range = stats(s, line[0]).range,
+      deploy = grouped && line.every((u) => stats(s, u).range === range)
+        ? maneuvers.frontage(s, line, target, range) : null,
+      formed = deploy && orderUnits(s, combatants, target.x, target.y, deploy);
+    if (!formed && !orderUnits(s, combatants, target.x, target.y)) return false;
     for (const u of line) {
       u.target = { x: target.x, y: target.y, id: target.id };
+      if (grouped && C[u.kind].damage) u.target.line = !!formed;
       if (u.guard) u.guard.scan = 0;
       u.think = 0;
     }
@@ -1385,7 +1547,11 @@
       const foot = line.filter((u) => u.kind === "rifle"), armed = line.filter((u) => C[u.kind].damage),
         leaders = foot.length ? foot : armed.length ? armed : line, escorts = new Map();
       for (const medic of medics) {
-        const leader = leaders.reduce((best, u) => dist(medic, u) < dist(medic, best) ? u : best);
+        // Spread escorts across the line instead of sending every medic to
+        // the first rifleman. Distance still wins across separate fronts.
+        const cost = (u) => dist(medic, u) + (escorts.get(u.id)?.length || 0) * 170 +
+          48 * u.hp / C[u.kind].hp;
+        const leader = leaders.reduce((best, u) => cost(u) < cost(best) ? u : best);
         if (!escorts.has(leader.id)) escorts.set(leader.id, []);
         escorts.get(leader.id).push(medic.id);
       }
@@ -1586,16 +1752,18 @@
         },
       };
     });
-    if (selected.has(leader.id) && leader.order?.followId !== undefined) {
-      leader.order = null;
-      leader.target = null;
-      leader.path = [];
-    }
+    if (campaign.logistics(s)) maneuvers.joinEscort(s, leader, plans, selected);
     const departures = [];
     for (const plan of plans) {
       plan.origin = support.departure(s, plan.u, departures);
       if (!plan.origin) return false;
       departures.push({ ...plan.origin, r: C[plan.u.kind].r });
+    }
+    if (selected.has(leader.id) && leader.order?.followId !== undefined) {
+      orders.reset(leader);
+      leader.order = null;
+      leader.target = null;
+      leader.path = [];
     }
     for (const { u, order, origin } of plans) {
       support.leave(s, u, origin);
@@ -1611,7 +1779,8 @@
     u &&
     u.team === 0 &&
     ["base", "outpost", "condenser", "barracks", "foundry", "arsenal", "bunker", "logistics"].includes(u.kind);
-  function commandSelection(s, ids, point, targetId = null) {
+  function commandSelection(s, ids, point, targetId = null, options = null) {
+    if (options) return orders.issue(s, ids, point, targetId, options).allowed;
     if (
       s.status !== "playing" ||
       !Array.isArray(ids) ||
@@ -1633,7 +1802,12 @@
     if (target?.kind === "condenser" && workers.length && !target.build && target.hp === C.condenser.hp)
       return support.assignResource(s, workers.map((u) => u.id), target.site).allowed;
     if(s.east?.claimed&&target?.kind==='carrier'&&workers.length){
-      for(const w of workers){w.eastRepair=target.id;w.path=pathTo(w,target,C.drone.r);w.order={x:target.x,y:target.y};}
+      for (const w of workers) {
+        construction.resumeWorker(s, w);
+        w.eastRepair = target.id;
+        w.path = pathTo(w, target, C.drone.r);
+        w.order = { x: target.x, y: target.y };
+      }
       return true;
     }
     if (
@@ -1736,23 +1910,90 @@
         u.y += dy / steps;
     }
   }
-  function follow(u, dt) {
-    if (u.drive) return campaign.driveArmored(u, dt);
-    const speed = C[u.kind].speed;
-    let distance = (u.guard ? speed + (support.plate.speed - speed) * u.guard.lift : speed) * dt;
+  // A turn or an inertial vehicle can graze a ledge between terrain samples.
+  // Steer around that corner locally, without teleporting or discarding the
+  // attack/formation destination at the far end of the route.
+  function detour(u, world, radius) {
+    if (world.id !== "districts-front" || !u.path.length) return;
+    const goal = u.path[0], bearing = Math.atan2(goal.y-u.y, goal.x-u.x);
+    for (const distance of [16, 32, 64])
+      for (const offset of [.8, -.8, 1.6, -1.6, 2.4, -2.4]) {
+        const a = bearing + offset, p = {
+          x: u.x + Math.cos(a)*distance, y: u.y + Math.sin(a)*distance,
+        };
+        if (u.path.length < 400 && !u.path.slice(0, 4).some(v => dist(p, v) < 1) &&
+            travelClear(u, p, radius, world) && travelClear(p, goal, radius, world)) {
+          u.path.unshift(p);
+          return;
+        }
+      }
+    const route = pathTo(u, u.path.at(-1), radius);
+    if (route.length) u.path = route;
+  }
+  function follow(u, dt, position) {
+    const limit = pace?.get(u), s = activeSpatial?.state || (u.care && owners.get(u)),
+      army = activeSpatial?.teams[0] || s?.units,
+      body = traffic?.get(u) || (u.care && u.group && s && campaign.logistics(s) && maneuvers.patientBody(u, army));
+    if (!position && body?.near) {
+      if (maneuvers.arrived(u, body.near)) {
+        u.path.length = 0;
+        if (u.drive) u.drive.speed = 0;
+        return;
+      }
+      maneuvers.bypass(s, u, army, body.near);
+    }
+    if (u.drive) return campaign.driveArmored(u, dt, limit, body?.near);
+    const speed = C[u.kind].speed,
+      budget = Math.min(limit ?? speed, u.guard ? speed + (support.plate.speed - speed) * u.guard.lift : speed);
+    if (body && maneuvers.steer(u, dt, body, budget, position)) return;
+    let distance = Math.min(body?.forward ?? budget, budget) * dt;
     // Consume the exact travel budget, including small arc segments: no corner
     // skipping, overshoot or frame-rate-dependent speed near the destination.
-    while (u.path.length && distance > 1e-8) {
-      const p = u.path[0],
+    while ((position || u.path.length) && distance > 1e-8) {
+      const p = position || u.path[0],
         d = dist(u, p);
       if (d < 1e-7) {
+        if (position) return;
         u.path.shift();
         continue;
       }
       const step = Math.min(distance, d),
         a = Math.atan2(p.y - u.y, p.x - u.x);
-      move(u, Math.cos(a) * step, Math.sin(a) * step);
+      const dx = Math.cos(a) * step, dy = Math.sin(a) * step;
+      if (body?.near) {
+        const world = navigation(u),
+          next = maneuvers.slide(u, { x: u.x + dx, y: u.y + dy }, p, body.near, world);
+        if (!next) return;
+        if (!travelClear(u, next, body.r, world)) {
+          // On an ordinary march, wait for the file ahead to clear the
+          // bend. Assaults and patrols keep their own approach to contact.
+          if (!u.advance && !u.patrol && body.near.some(({ v }) => v.hp > 0 && v.path.length &&
+              (v.x - u.x) * dx + (v.y - u.y) * dy > 0 &&
+              (v.path[0].x - v.x) * dx + (v.path[0].y - v.y) * dy > 0)) return;
+          // A lane can graze a ledge between samples. Keep the usual
+          // wall slide, subject to the same contact test as a full step.
+          for (const q of [{ x: u.x + dx, y: u.y }, { x: u.x, y: u.y + dy }]) {
+            if (dist(q, p) >= d - 1e-6 || maneuvers.blocker(u, q, body.near) ||
+                !travelClear(u, q, body.r, world)) continue;
+            u.x = q.x; u.y = q.y;
+            return;
+          }
+          detour(u, world, body.r);
+          return;
+        }
+        u.x = next.x; u.y = next.y;
+      } else if (u.map === "districts-front") {
+        const world = navigation(u), r = C[u.kind].r;
+        if (travelClear(u, { x: u.x+dx, y: u.y+dy }, r, world)) {
+          u.x += dx;
+          u.y += dy;
+        } else {
+          move(u, dx, dy);
+          if (dist(u, p) >= d - 1e-7) detour(u, world, r);
+        }
+      } else move(u, dx, dy);
       u.angle = a;
+      if (position) return;
       distance -= step;
       if (dist(u, p) < 1e-6) u.path.shift();
       else break;
@@ -1780,6 +2021,7 @@
       (u.kind === "hero" && d > 1e-6 ? Math.asin(Math.min(5, d * 0.25) / d) : 0)
     );
   }
+  const boltSpeed = 800;
   function shoot(s, u, target) {
     if ((u.care?.inside && !sheltered(u)) || target.care?.inside) return;
     const def = stats(s, u), from = sheltered(u) ? support.origin(s, u) : u,
@@ -1825,7 +2067,7 @@
               ? 520
               : u.team
                 ? 390
-                : 800;
+                : boltSpeed;
     s.bullets.push({
       ...(s.campaign ? { map: mapFor(s).id } : {}),
       x:
@@ -1889,13 +2131,7 @@
         : {}),
     });
   }
-  function hurt(s, u, damage, attacker) {
-    if(u.kind==='carrier'&&!s.east?.claimed)return;
-    if (u.hp <= 0 || u.care?.inside) return;
-    if (u.kind === "citadel" && shielded(s)) {
-      emit(s, "shield", u.x, u.y);
-      return;
-    }
+  function weaponDamage(s, u, damage, attacker) {
     if (u.kind === "citadel" && attacker.kind !== "shell")
       damage *= s.terminal.window > 0 ? 0.65 : s.campaign ? 0.03 : 0.28;
     if (campaign.combat(s) && u.kind === "tank" && attacker.kind !== "shell") {
@@ -1911,6 +2147,16 @@
       if (u.kind === "bastion") damage *= 0.6;
       if (["turret", "jammer"].includes(u.kind)) damage *= 0.8;
     }
+    return damage;
+  }
+  function hurt(s, u, damage, attacker) {
+    if(u.kind==='carrier'&&!s.east?.claimed)return;
+    if (u.hp <= 0 || u.care?.inside) return;
+    if (u.kind === "citadel" && shielded(s)) {
+      emit(s, "shield", u.x, u.y);
+      return;
+    }
+    damage = weaponDamage(s, u, damage, attacker);
     const blocked = u.guard && support.facesBolt(u, attacker);
     if (blocked) {
       damage *= 1 - support.plate.reduction;
@@ -1931,6 +2177,7 @@
       if (u.grenadeAim) delete u.grenadeAim;
       if (campaign.logistics(s)) u.deadAt = s.t;
       if (s.campaign) campaign.onDeath(s, u);
+      orders.reset(u);
       support.onDeath(s, u);
       if (activeSpatial?.state === s && ["bunker", "outpost"].includes(u.kind))
         activeSpatial = spatial(s);
@@ -2015,26 +2262,28 @@
   function visionArea(s, point, radius) {
     // Exact positions only: rendering and exploration share the same outline.
     // No rounding of the smooth fog boundary and no reduction in ray count.
-    const key = mapFor(s).id + ":" + mapFor(s).revision + ":" + point.id + ":" + radius,
+    const world = mapFor(s),
+      key = world.id + ":" + world.revision + ":" + point.id + ":" + radius,
       previous = visionAreas.get(key);
     if (previous?.x === point.x && previous?.y === point.y) return previous.area;
-    const walls = [
-      ...mapFor(s).walls.filter(
-        (w) => (!w.unitId || w.unitId!==point.id) && (
-          !hasRelief(mapFor(s).id) ||
-          geometryFor(s).height(w.x + w.w / 2, w.y + w.h / 2) + 54 >=
-            geometryFor(s).height(point.x, point.y) + 24),
-      ),
-      ...(hasRelief(mapFor(s).id)
-        ? geometryFor(s).visionWalls(geometryFor(s).height(point.x, point.y) + 24)
-        : []),
-    ].filter(
-      (w) =>
-        Math.hypot(
-          point.x - clamp(point.x, w.x, w.x + w.w),
-          point.y - clamp(point.y, w.y, w.y + w.h),
-        ) <= radius,
-    );
+    const terrain = hasRelief(world.id) ? geometryFor(s) : null,
+      eye = terrain ? terrain.height(point.x, point.y) + 24 : 0,
+      walls = [];
+    // Exclude distant cover before sampling its elevation. Retain the same
+    // circle/rectangle intersection, wall order and corner rays at the rim.
+    const reaches = (w) => {
+      const dx = point.x - clamp(point.x, w.x, w.x + w.w);
+      if (Math.abs(dx) > radius) return false;
+      const dy = point.y - clamp(point.y, w.y, w.y + w.h);
+      return Math.abs(dy) <= radius && Math.hypot(dx, dy) <= radius;
+    };
+    for (const w of localWalls(world,point.x,radius)) {
+      if ((w.unitId && w.unitId === point.id) || !reaches(w)) continue;
+      if (!terrain || terrain.height(w.x + w.w / 2, w.y + w.h / 2) + 54 >= eye)
+        walls.push(w);
+    }
+    if (terrain)
+      for (const w of terrain.visionWalls(eye)) if (reaches(w)) walls.push(w);
     const area = { points: areaArc(s, point, radius, 0, Math.PI * 2, 64, walls) };
     if (!visionAreas.has(key) && visionAreas.size >= 512) visionAreas.delete(visionAreas.keys().next().value);
     visionAreas.set(key, { x: point.x, y: point.y, area });
@@ -2180,6 +2429,7 @@
     s.events = [];
     s.t += dt;
     support.tick(s, input, dt);
+    orders.tick(s);
     const h = hero(s);
     if (h.care && (!sheltered(h) || h.care.exit)) input = {};
     const channel =
@@ -2221,7 +2471,9 @@
     }
     const combatTeams = campaign.combat(s) ? [[], []] : null;
     activeSpatial = campaign.logistics(s) ? spatial(s) : null;
-    let followLeaders;
+    pace = maneuvers.pace(s, activeSpatial?.teams[0] || s.units);
+    if (activeSpatial) traffic = maneuvers.traffic(s, activeSpatial.teams[0], pace);
+    let followLeaders, volley;
     if (combatTeams)
       for (const u of s.units) if (u.hp > 0 && !u.care?.inside) combatTeams[u.team].push(u);
     for (const u of s.units) {
@@ -2242,7 +2494,12 @@
       u.repair = Math.max(0, u.repair - dt);
       u.flash = Math.max(0, u.flash - dt);
       if (u.guard) u.guard.pulse = Math.max(0, u.guard.pulse - dt);
-      if (u.grenadeAim) { windGrenade(s, u, dt); continue; }
+      const route = u.patrol || u.advance;
+      if (u.grenadeAim) {
+        if (route) route.hold = s.t + .45;
+        windGrenade(s, u, dt);
+        continue;
+      }
       if (u.care) {
         if (!sheltered(u) || u.care.exit) continue;
         if (u.kind !== "hero") {
@@ -2287,9 +2544,11 @@
         continue;
       }
       if (u.kind === "medic") {
-        if (u.order?.followId !== undefined)
+        if (!u.triage && u.order?.followId !== undefined)
           updateFollow(s, u, dt, (followLeaders ||= new Map(s.units.map((v) => [v.id, v]))));
+        const x = u.x, y = u.y;
         support.fieldTick(s, u, dt);
+        if (x === u.x && y === u.y) maneuvers.settle(s, u, dt, activeSpatial?.teams[0], traffic?.get(u)?.near);
         continue;
       }
       if (u.kind === "scout" || u.kind === "carrier") {
@@ -2314,37 +2573,35 @@
             u.think = 0.5;
           }
         }
-        follow(u, dt);
+        if (!(u.advance?.hold > s.t)) follow(u, dt);
+        else maneuvers.settle(s, u, dt, activeSpatial?.teams[0], traffic?.get(u)?.near);
         continue;
       }
       const def = stats(s, u);
       if (!def.range || u.build) continue;
       if (u.drive && u.order?.post) campaign.watchPost(s, u, dt);
-      const opponents = (
-        combatTeams ? nearby(s, 1 - u.team, u, Math.max(def.range, detectionRange(s, u))) : s.units
-      ).filter(
-        (v) =>
-          v.team !== u.team &&
-          !v.care?.inside && v.hp > 0 && !(v.kind==='carrier'&&!s.east?.claimed) &&
-          !(v.kind === "citadel" && shielded(s)),
-      );
+      const awareness = detectionRange(s, u, def),
+        candidates = combatTeams ? nearby(s, 1 - u.team, u, Math.max(def.range, awareness)) : s.units;
+      // The AI needs only local contacts. Filter them in its own perception
+      // pass, without allocating a second list or looking up unit stats twice.
+      if (u.team !== 0 && s.campaign) {
+        campaign.enemy(s, u, dt, candidates, def, awareness);
+        continue;
+      }
+      const opponents = candidates.filter((v) => targetable(s, u, v));
       // An explicit attack may be on a distant enemy revealed by another ally.
       // Keep that order even when its target is outside the local broad phase.
       if (!u.team && u.target?.id && !opponents.some((v) => v.id === u.target.id)) {
         const commanded = s.units.find((v) => v.id === u.target.id && v.team && v.hp > 0 && !v.care?.inside);
         if (commanded && !(commanded.kind === "citadel" && shielded(s))) opponents.push(commanded);
       }
-      // Campaign enemies choose targets in their own AI. The generic scan
-      // below is used only by allies and legacy enemies.
-      if (u.team !== 0 && s.campaign) {
-        campaign.enemy(s, u, dt, opponents);
-        continue;
-      }
       // Only the best candidate is used. Preserve the stable tie order while
       // scoring each visible opponent once instead of sorting the entire army.
       let target, bestScore = Infinity;
+      const distribute = activeSpatial && !u.team && u.group && !u.cool &&
+        u.kind !== "grenadier" && opponents.length > 1;
       for (const v of opponents) {
-        if (!(rangeDistance(u, v) < def.range && clear(u, v) && visible(s, u.team, v, u))) continue;
+        if (!(inRange(u, v, def.range) && clear(u, v) && visible(s, u.team, v, u))) continue;
         const distance = dist(u, v);
         let score = distance;
         if (campaign.combat(s) && !u.team) {
@@ -2358,6 +2615,13 @@
                 Math.cos(Math.atan2(u.y - v.y, u.x - v.x) - v.combat.angle) > 0.42)
               score += 120;
           }
+        }
+        // Keep a covered target as a fallback. The player's explicit target
+        // still wins below, even when the entire squad fires at it.
+        if (distribute && score < bestScore) {
+          if (!fireClear(u, v)) score += 10000;
+          else if (!(v.kind === "bomber" && distance < 110) &&
+              maneuvers.covered(s, v, volley ||= new Map())) score += 2000;
         }
         if (score < bestScore) { target = v; bestScore = score; }
       }
@@ -2373,6 +2637,8 @@
         if (
           !escorting &&
           !u.order?.post &&
+          !route &&
+          !u.nextOrders &&
           !u.target &&
           target &&
           def.speed &&
@@ -2391,25 +2657,31 @@
             u.target.x = preferred.x;
             u.target.y = preferred.y;
           }
-          if (!preferred && (!fogged(s) || recon.visible(s, 0, u.target)))
+          const engaged = visible && rangeDistance(u, preferred) < def.range * .92 && fireClear(u, preferred);
+          const lost = !preferred && (!fogged(s) || recon.visible(s, 0, u.target));
+          if (lost ||
+              (!visible && rangeDistance(u, u.target) < detectionRange(s, u) &&
+               clear(u, u.target) && (!fogged(s) || recon.visible(s, 0, u.target)))) {
             u.target = null;
-          else if (
-            visible &&
-            rangeDistance(u, preferred) < def.range * 0.92 &&
-            fireClear(u, preferred)
-          )
-            u.path = [];
-          else if (
-            !visible &&
-            rangeDistance(u, u.target) < detectionRange(s, u) &&
-            clear(u, u.target) &&
-            (!fogged(s) || recon.visible(s, 0, u.target))
-          ) {
-            u.target = null;
-            u.path = [];
+            if (!lost || activeSpatial || u.nextOrders) u.path = [];
+          } else if (engaged && (!u.target.line || !u.path.length || rangeDistance(u, preferred) < def.range * .68)) {
+            if (u.path.length) u.path = [];
+            if (u.target.line) u.target.line = false;
           } else if (u.think === 0) {
-            u.path = firingPath(u, u.target);
-            u.think = 0.5;
+            // A distant order already has a shared route to the contact.
+            // Keep it until the final approach instead of running a separate
+            // attack search across the entire front for every soldier.
+            const grouped = activeSpatial && u.target.line !== undefined;
+            if (grouped && dist(u, u.target) > def.range + 480 && u.path.length &&
+                dist(u.path.at(-1), u.target) < def.range) {
+              u.think = .3 + (u.id % 8) * .025;
+            } else {
+              const line = visible && grouped
+                ? maneuvers.firingLine(u, preferred, def.range, activeSpatial.teams[0]) : null;
+              if (u.target.line !== undefined) u.target.line = !!line?.length;
+              u.path = line || firingPath(u, u.target);
+              u.think = .5;
+            }
           }
           if (
             visible &&
@@ -2419,8 +2691,27 @@
             target = preferred;
         }
         if (u.guard) support.turnShield(s, u, opponents, dt);
-        if (u.path.length) follow(u, dt);
-        if (u.drive && !campaign.aimArmored(u, target, dt)) continue;
+        // Patrol and assault both engage from the route. No pursuit into fog
+        // or across a wall. The unchanged path resumes when contact breaks.
+        const position = activeSpatial && route && u.kind === "rifle" &&
+          maneuvers.spread(s, u, def, target, opponents, activeSpatial.teams[0]);
+        if (position) {
+          const deployed = target && maneuvers.deployed(s, u, position, traffic?.get(u)?.near) && fireClear(u, target);
+          if (!deployed) follow(u, dt, position);
+          if (deployed || dist(u, position) < 1e-6) {
+            delete route.position;
+            route.hold = s.t + .45;
+          }
+        } else {
+          if (route && target && fireClear(u, target)) route.hold = s.t + .45;
+          if (route?.hold > s.t) {
+            if (u.drive) u.drive.speed = 0;
+            else maneuvers.settle(s, u, dt, activeSpatial?.teams[0], traffic?.get(u)?.near, target, def);
+          } else if (u.path.length) follow(u, dt);
+        }
+        const aim = u.advance && ["rifle", "shield", "armored"].includes(u.kind)
+          ? maneuvers.lead(s, u, target, def) : target;
+        if (u.drive && !campaign.aimArmored(u, aim, dt)) continue;
         if (u.kind === "grenadier") { campaign.prepareGrenade(s, u, opponents, dt); continue; }
         // Movement can change both the angle and the cover corridor this frame.
         if (
@@ -2430,7 +2721,7 @@
           visible(s, 0, target) &&
           u.cool === 0
         )
-          shoot(s, u, target);
+          shoot(s, u, aim);
       } else {
         u.think -= dt;
         if (!target && C[u.kind].speed && u.think <= 0) {
@@ -2637,15 +2928,15 @@
     if (h.hp <= 0 || !living(s, "base")) {
       s.status = "lost";
       emit(s, "end", h.x, h.y);
-    } else if (!living(s, "citadel") && (!s.east || s.east.upload === 1)) {
+    } else if (s.front ? Front.complete(s) : !living(s, "citadel") && (!s.east || s.east.upload === 1)) {
       s.status = "won";
-      s.approach = s.east?.approach || (s.terminal.window > 0 ? "infiltration" : "siege");
-      const endPoint = s.units.find((u) => u.kind === "citadel");
+      s.approach = s.front?.approach || s.east?.approach || (s.terminal.window > 0 ? "infiltration" : "siege");
+      const endPoint = s.front ? Front.beacon : s.units.find((u) => u.kind === "citadel");
       emit(s, "end", endPoint.x, endPoint.y);
     }
     campaign.compact(s);
     if (fogged(s)) recon.update(s);
-    activeSpatial = null;
+    activeSpatial = traffic = pace = null;
     return s;
   }
   function snapshot(s) {
@@ -2655,14 +2946,15 @@
   }
   function restore(value) {
     if (value?.fog !== undefined) return null;
-    if ([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].includes(value?.version)) {
+    if ([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].includes(value?.version)) {
       const state = campaign.restore(value);
       if (
         !state ||
         !validFollowOrders(state) ||
         !recon.validate(state) ||
         !construction.validate(state) ||
-        !support.validate(state)
+        !support.validate(state) ||
+        !orders.validate(state)
       )
         return null;
       for (const u of state.units) owners.set(u, state);
@@ -2933,7 +3225,7 @@
       )
         return null;
       s.events = [];
-      if (!validFollowOrders(s) || !support.validate(s)) return null;
+      if (!validFollowOrders(s) || !support.validate(s) || !orders.validate(s)) return null;
       return s;
     } catch (_) {
       return null;
@@ -2946,11 +3238,12 @@
     nearby,
     terminalSites,
     navigation,
-    terrain: Terrain, terrainFor: geometryFor, east: East, arc: Arc, hasRelief,
+    terrain: Terrain, terrainFor: geometryFor, east: East, arc: Arc, front: Front, hasRelief,
     elevation,
     projectileHeight,
     aimAngle,
     travelClear,
+    detour,
     fogged,
     visible,
     explored,
@@ -3025,6 +3318,7 @@
     unit,
     emit,
     follow,
+    resetOrders: (u) => orders.reset(u),
     get development() {
       return campaign;
     },
@@ -3035,6 +3329,8 @@
     get support() { return support; },
     makeClassic,
     launcherOrigin,
+    inRange,
+    targetable,
     initializeRecon: (s) => recon.init(s),
     map: mapFor,
     unit,
@@ -3045,11 +3341,20 @@
     blast,
     emit,
     spawnPoint,
+    rallyPoint: (s, anchor, recruit) => maneuvers.rally(s, anchor, recruit),
+    blockedStep: (u, p, near) => maneuvers.blocker(u, p, near),
   });
   const Support = typeof module !== "undefined" && module.exports ? require("./support.js") : root.SignalSupport;
-  support = Support.create({ ...API, map: mapFor, follow, emit, nearby, get development() { return campaign; } });
+  support = Support.create({ ...API, map: mapFor, follow, emit, nearby,
+    resetOrders: (u) => orders.reset(u), get development() { return campaign; } });
   API.support = support;
   API.map = mapFor;
+  const Maneuvers = typeof module !== "undefined" && module.exports ? require("./maneuvers.js") : root.SignalManeuvers;
+  maneuvers = Maneuvers.create({ ...API, smoothRoute, weaponDamage, boltSpeed });
+  const Orders = typeof module !== "undefined" && module.exports ? require("./orders.js") : root.SignalOrders;
+  orders = Orders.create({ ...API, formation, emit, canLead, interruptAim,
+    positionReach: maneuvers.positionReach, development: campaign });
+  API.orders = orders;
   API.pads = (s) =>
     (s.campaign ? campaign.pads(s) : PADS).filter(
       (p) => !fogged(s) || explored(s, 0, p),

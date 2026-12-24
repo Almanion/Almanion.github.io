@@ -68,7 +68,31 @@ for(const transfer of ["pixels","canvas","rejected canvas"])test("partial visibi
  expect(result.rows[2].bytes).toBeLessThan(result.fullSize*.5);
 });
 
-for(const profile of ['frontier-9','frontier-10'])test('partial CPU fog stays pixel-exact across movement, discovery and gates '+profile,async({page})=>{
+test("explored outlines reuse unchanged corners and match cold redraws through holes and diagonal contacts",async({page})=>{
+ await page.goto('/games/signal-frontier/?renderer=canvas');await page.waitForFunction(()=>window.SignalView?.fogContours);
+ const result=await page.evaluate(()=>{
+  const draw=SignalView.fogContours,history={};let checked=0,reused=false;
+  for(const [cols,rows,cell] of [[3,3,40],[3,3,24],[13,7,24],[7,13,24]]){
+   const explored=new Uint8Array(cols*rows),fog={cols,rows,cell,explored};
+   // Keep one island fixed while toggling one bit at a time in the opposite corner.
+   if(cols>3)explored[explored.length-1]=1;
+   for(let i=0;i<512;i++){
+    const bits=i^(i>>1),prev=history.last;
+    for(let n=0;n<9;n++)explored[Math.floor(n/3)*cols+n%3]=(bits>>n)&1;
+    const warm=draw(fog,history),cold=draw(fog);
+    if(JSON.stringify(warm)!==JSON.stringify(cold))return {mismatch:{cols,rows,cell,bits}};
+    if(cols>3&&i>0&&!reused)for(const [key,curve] of history.last.curves){
+     if(prev.curves.get(key)===curve){reused=true;break;}
+    }
+    checked++;
+   }
+  }
+  return {checked,reused};
+ });
+ expect(result).toEqual({checked:2048,reused:true});
+});
+
+for(const profile of ['frontier-9','frontier-10','frontier-11'])test('partial CPU fog stays pixel-exact across movement, discovery and gates '+profile,async({page})=>{
  await page.addInitScript(()=>{
   localStorage.setItem('signal-frontier-v1',JSON.stringify({settings:{reduced:true,volume:0}}));
   Object.defineProperty(window,'SignalGraphics',{configurable:true,set(value){const create=value.create;value.create=c=>window.gpuView=create(c);Object.defineProperty(window,'SignalGraphics',{value,configurable:true});}});
@@ -81,8 +105,8 @@ for(const profile of ['frontier-9','frontier-10'])test('partial CPU fog stays pi
   const compare=label=>{
    E.refreshRecon(s);const before=JSON.stringify(E.snapshot(s));render(s,ui,0);
    const {width,height}=v.gpuMap,partial=v.maskContext.getImageData(0,0,width,height).data,painted=v.fogPaintPixels;
-   // Reset only the mask cache to obtain the original full-raster reference.
-   v.maskKey=null;render(s,ui,0);const full=v.maskContext.getImageData(0,0,width,height).data;let mismatch=0;
+   // Invalidate both the raster and its geometry to build an independent reference.
+   v.maskKey=null;v.fogPaths={};v.contourMemo=null;render(s,ui,0);const full=v.maskContext.getImageData(0,0,width,height).data;let mismatch=0;
    for(let i=0;i<full.length;i++)if(partial[i]!==full[i])mismatch++;
    rows.push({label,mismatch,painted,total:width*height,pure:before===JSON.stringify(E.snapshot(s))});
   };

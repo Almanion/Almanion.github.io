@@ -6,8 +6,10 @@ const original = Campaign.create;
 let calls = 0,
   redundant = 0,
   blockedId = -1,
-  blockedCalls = 0;
+  blockedCalls = 0,
+  inRange;
 Campaign.create = function (api) {
+  inRange = api.inRange;
   const pathTo = api.pathTo;
   api.pathTo = function (from, to, radius) {
     calls++;
@@ -30,6 +32,21 @@ function test(name, run) {
 function advance(s, frames) {
   for (let i = 0; i < frames; i++) E.step(s);
 }
+
+test("early range rejection preserves strict distances at rotated building edges and corners", () => {
+  const target = { x: 800, y: 700, kind: "foundry" };
+  for (const turn of [null, 0, 1, 2, 3]) {
+    target.construction = turn === null ? null : { turn };
+    for (const [x, y] of [[800, 700], [1000, 700], [800, 300], [276, 512], [611, 1019]]) {
+      const from = { x, y };
+      for (const edges of [true, false]) {
+        const d = edges ? E.rangeDistance(from, target) : E.dist(from, target);
+        for (const range of [d - 1e-8, d, d + 1e-8])
+          assert.equal(inRange(from, target, range, edges), d < range);
+      }
+    }
+  }
+});
 
 test("idle garrisons do not repeatedly request routes to their own position", () => {
   const s = E.make("frontier-9");

@@ -7,7 +7,7 @@ const mode = (page) => page.evaluate(() => SignalGame.mode());
 test.use({ reducedMotion: "reduce", launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
 for (const [width, height] of [[1440, 900], [320, 568], [568, 320]]) {
-  test(`start screen shows both operations and a saved operation at ${width}×${height}`, async ({ browser }) => {
+  test(`start screen shows all three operations and a saved operation at ${width}×${height}`, async ({ browser }) => {
     const touch = width < 800;
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: "reduce" });
     try {
@@ -25,6 +25,7 @@ for (const [width, height] of [[1440, 900], [320, 568], [568, 320]]) {
       await page.goto(route + "?mission=east");
       await expect(home.getByRole("heading", { level: 1 })).toHaveText("Предел сигнала");
       await expect(page.locator(".mission-list button:visible").first()).toHaveId("start-east");
+      await expect(page.locator(".mission-list button:visible")).toHaveCount(3);
       const asset = width < height && touch ? "orbit-compact.webp" : "orbit.webp";
       await expect.poll(() => art.evaluate((image, path) => image.complete && image.naturalWidth > 0 &&
         image.currentSrc.endsWith("/" + path), asset)).toBe(true);
@@ -139,9 +140,10 @@ test("system tabs stay in place, restore focus and return to the same tactical p
   expect(await page.evaluate(() => SignalGame.snapshot().campaign.id)).toBe("frontier-10");
 });
 
-for (const touch of [false, true]) {
-  test("direct recruitment keeps the button, queue and catalogue position on " + (touch ? "touch" : "keyboard"), async ({ browser }) => {
-    const context = await browser.newContext({ viewport: touch ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+for (const [width, height, input] of [[1440, 900, "keyboard"], [390, 844, "touch"], [320, 568, "compact touch"]]) {
+  const touch = input !== "keyboard";
+  test("direct recruitment keeps the button, queue and catalogue position on " + input, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height },
       hasTouch: touch, isMobile: touch, reducedMotion: "reduce" });
     try {
       const page = await context.newPage(), save = barracksField();
@@ -184,11 +186,16 @@ for (const touch of [false, true]) {
           for (let i = 1; i <= 6; i++) await swipe("touchMove", box.y + box.height - 4 - (box.height - 8) * i / 6);
           await swipe("touchEnd");
         }
-        await expect.poll(() => list.evaluate((el) => Math.round(el.scrollTop))).toBeGreaterThan(0);
+        // The two-column catalogue fits at 390px. A smaller phone keeps
+        // full-size controls, with the original scrolling and return path.
+        if (width === 320) await expect.poll(() => list.evaluate((el) => Math.round(el.scrollTop))).toBeGreaterThan(0);
+        else expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
         await expect(last).toBeInViewport({ ratio: 0.9 });
         await page.locator("#develop-tab-research").tap();
         await page.locator("#develop-tab-production").tap();
-        expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+        const top = await list.evaluate((el) => el.scrollTop);
+        if (width === 320) expect(top).toBeGreaterThan(0);
+        else expect(top).toBe(0);
         expect(await queue.boundingBox()).toEqual(queueBox);
       } else {
         await page.keyboard.press("KeyB");
@@ -235,6 +242,13 @@ for (const [width, height, touch] of [[1440, 900, false], [668, 893, true], [390
       expect(soldier).toBeTruthy();
       if (touch) await page.touchscreen.tap(soldier.x, soldier.y);
       else await page.mouse.click(soldier.x, soldier.y);
+      await expect(field.locator(".roster-identity")).toContainText("Боец");
+      await expect(shop).toBeHidden();
+      await expect(page.locator("#plan-patrol")).toBeVisible();
+      await expect(page.locator("#plan-chain")).toBeVisible();
+      // The field pick prioritises its commands. Opening the shop explicitly
+      // still keeps the soldier's live profile and quick move action.
+      await activate(page.locator("#dock-shop"));
       await expect(field.locator(".roster-identity")).toContainText("Боец");
       await expect(shop).toBeVisible();
       await expect(page.locator("#order-move")).toBeVisible();

@@ -51,6 +51,33 @@ for (const browserType of [chromium, webkit]) for (const [width, height] of [[14
       await expect(node.locator("svg")).toBeVisible();
       const r = await node.boundingBox(); expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(width);
       await page.screenshot({ path: info.outputPath("supply-menu.png") });
+      if (mobile) {
+        // Stress the layout without editing the saved economy. Both queues
+        // and full counters must still fit beside the map and menu button.
+        const clipped = await page.evaluate(() => {
+          const el = (id) => document.getElementById(id);
+          // This legacy fixture predates matter. Include the fourth counter
+          // when exercising the current operation's maximum values.
+          el("matter-counter").hidden = false;
+          for (const [id, value] of Object.entries({
+            "field-alloy":12030, "field-matter":1098, "field-army-used":108,
+            "field-army-limit":120, "field-worker-used":42, "field-worker-limit":48,
+          })) el(id).textContent = value;
+          for (const [id, value] of [["army-reserved", "+12"], ["worker-reserved", "+6"]]) {
+            el(id).hidden = false;
+            el(id).firstElementChild.textContent = value;
+          }
+          const bar = document.querySelector(".field-economy"), b = bar.getBoundingClientRect(),
+            entries = [...bar.querySelectorAll("small,strong,em")].map(e => e.getBoundingClientRect());
+          return entries.some((r, i) => !r.width || !r.height || r.top < b.top || r.left < b.left ||
+            r.right > b.right || r.bottom > b.bottom || entries.slice(i + 1).some(q =>
+              Math.min(r.right, q.right) > Math.max(r.left, q.left) + .5 &&
+              Math.min(r.bottom, q.bottom) > Math.max(r.top, q.top) + .5)) ||
+            b.left < el("minimap-panel").getBoundingClientRect().right ||
+            b.right > el("menu-button").getBoundingClientRect().left;
+        });
+        expect(clipped).toBe(false);
+      }
       expect(errors).toEqual([]);
     } finally { await browser.close(); }
   });

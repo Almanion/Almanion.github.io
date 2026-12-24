@@ -55,7 +55,17 @@
       outline: true,
     },
   });
-  function geometry(world, width, height, padding = 5) {
+  function geometry(world, width, height, padding = 5, focus = null) {
+    // The long operation uses a moving, north-up window. Its isotropic scale
+    // also drives inverse pointer projection and the camera rectangle.
+    if (world.id === "districts-front" && focus) {
+      const w = Math.max(1, width - padding * 2), h = Math.max(1, height - padding * 2),
+        scale = Math.max(w / 3300, h / 3200),
+        left = E.clamp(focus.x * scale - w / 2, 0, world.W * scale - w),
+        top = E.clamp(focus.y * scale - h / 2, 0, world.H * scale - h);
+      return { x: padding - Math.round(left), y: padding - Math.round(top), scale,
+        W: world.W, H: world.H, width, height, local: true };
+    }
     const scale = Math.max(
       0.0001,
       Math.min(
@@ -63,10 +73,13 @@
         Math.max(1, height - padding * 2) / world.H,
       ),
     );
+    // A caller asking for the entire theatre gets the old strategic projection.
+    const vertical=world.id==="districts-front"
+      ? Math.max(scale,Math.min(height-20,width*.78)/world.H) : scale;
     return {
       x: (width - world.W * scale) / 2,
-      y: (height - world.H * scale) / 2,
-      scale,
+      y: (height - world.H * vertical) / 2,
+      scale,...(vertical!==scale?{vertical}:{}),
       W: world.W,
       H: world.H,
       width,
@@ -75,11 +88,11 @@
   }
   const project = (g, p) => ({
     x: g.x + p.x * g.scale,
-    y: g.y + p.y * g.scale,
+    y: g.y + p.y * (g.vertical||g.scale),
   });
   const unproject = (g, x, y) => ({
     x: E.clamp((x - g.x) / g.scale, 0, g.W),
-    y: E.clamp((y - g.y) / g.scale, 0, g.H),
+    y: E.clamp((y - g.y) / (g.vertical||g.scale), 0, g.H),
   });
   function unitSymbol(u, s) {
     if (u.kind === "carrier") return u.hp > 0 && !s.east?.immobilized ? "carrier" : "carrierBroken";
@@ -186,6 +199,15 @@
       }
     }
     const task = s.observationTask || (!s.fog ? E.objective(s) : null);
+    if (s.front) {
+      for (const [i,p] of (task?.points||[]).entries())
+        if (p.x!==task.target.x || p.y!==task.target.y)
+          add("front:"+i,p,{symbol:"objective",priority:8,label:task.title});
+      const r=s.front.radio;
+      if(r)add("radio",E.front.bases[r.index],{
+        symbol:"fortress",priority:9,scale:1.12,label:"Радиоперехват · "+E.front.bases[r.index].name,
+      });
+    }
     if (task?.target && !fieldTask)
       add("objective", task.target, {
         symbol: "objective",
@@ -258,6 +280,7 @@
         if (!item.unitId || item.memory) continue;
         const p = project(this.g, item),
           d = Math.hypot(p.x - x, p.y - y);
+        if (p.x < 0 || p.y < 0 || p.x > this.g.width || p.y > this.g.height) continue;
         if (
           d < distance ||
           (d === distance && item.priority > best?.priority)
@@ -268,15 +291,18 @@
       }
       return best;
     }
+    // The handheld chart is smaller and lives in the navy command bar.
+    // These are display colors only. Fog still masks the entire terrain layer.
     paintTerrain(s) {
       const world = E.map(s),
         c = this.terrain.getContext("2d"),
-        g = this.g,
+        g = this.atlas,
         d = this.dpr;
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, this.terrain.width, this.terrain.height);
-      c.setTransform(g.scale * d, 0, 0, g.scale * d, g.x * d, g.y * d);
-      c.fillStyle = "#294447";
+      c.setTransform(g.scale * d, 0, 0, (g.vertical||g.scale) * d, g.x * d, g.y * d);
+      const ground = this.touch ? "#2e5364" : "#294447";
+      c.fillStyle = ground;
       c.fillRect(0, 0, world.W, world.H);
       if (E.hasRelief(world.id)) {
         for (let y = 0; y < world.H; y += 40)
@@ -284,30 +310,30 @@
             const level = E.terrainFor(world).level(x + 20, y + 20);
             c.fillStyle =
               level < 0
-                ? "#050c10"
+                ? this.voidColor
                 : level >= 1.5
-                  ? "#53665a"
+                  ? this.touch ? "#719485" : "#53665a"
                   : level >= 0.5
-                    ? "#365653"
-                    : "#294447";
+                    ? this.touch ? "#456a76" : "#365653"
+                    : ground;
             c.fillRect(x, y, 40, 40);
           }
       }
-      c.fillStyle = "#819089";
+      c.fillStyle = this.touch ? "#91a5b4" : "#819089";
       for (const wall of world.walls)
         c.fillRect(wall.x, wall.y, wall.w, wall.h);
       this.stats.terrainBuilds++;
     }
     paintFog(s, view) {
       const c = this.background.getContext("2d"),
-        g = this.g,
+        g = this.atlas,
         fog = s.fog;
       c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      c.fillStyle = "#050c10";
+      c.fillStyle = this.voidColor;
       c.fillRect(0, 0, g.width, g.height);
       c.drawImage(this.terrain, 0, 0, g.width, g.height);
       if (fog && view?.fogPaths?.explored?.polygons) {
-        c.fillStyle = "#050c10";
+        c.fillStyle = this.voidColor;
         c.fillRect(0, 0, g.width, g.height);
         for (const kind of ["explored", "visible"]) {
           const region = view.fogPaths[kind];
@@ -324,12 +350,12 @@
           }
           c.save();
           c.translate(g.x, g.y);
-          c.scale(g.scale, g.scale);
+          c.scale(g.scale, g.vertical||g.scale);
           c.clip(cached.path);
           c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
           c.drawImage(this.terrain, 0, 0, g.width, g.height);
           if (kind === "explored") {
-            c.fillStyle = "#050c119b";
+            c.fillStyle = this.touch ? "#09152a9b" : "#050c119b";
             c.fillRect(0, 0, g.width, g.height);
           }
           c.restore();
@@ -343,9 +369,9 @@
           pixels = m.createImageData(fog.cols, fog.rows);
         for (let i = 0; i < fog.count; i++) {
           const k = i * 4;
-          pixels.data[k] = 5;
-          pixels.data[k + 1] = 12;
-          pixels.data[k + 2] = 17;
+          pixels.data[k] = this.touch ? 9 : 5;
+          pixels.data[k + 1] = this.touch ? 21 : 12;
+          pixels.data[k + 2] = this.touch ? 42 : 17;
           pixels.data[k + 3] = !fog.explored[i]
             ? 255
             : !fog.visible[i]
@@ -354,7 +380,7 @@
         }
         m.putImageData(pixels, 0, 0);
         c.imageSmoothingEnabled = false;
-        c.drawImage(this.mask, g.x, g.y, g.W * g.scale, g.H * g.scale);
+        c.drawImage(this.mask, g.x, g.y, g.W * g.scale, g.H * (g.vertical||g.scale));
       }
       this.stats.fogBuilds++;
     }
@@ -369,7 +395,11 @@
       c.save();
       c.translate(p.x, p.y);
       if (item.symbol === "hero") c.rotate(item.angle + Math.PI / 2);
-      const size = item.scale || 1;
+      // Reduce overlap in the landing cluster, keeping the scout legible.
+      const compact = this.mapId === "districts-front";
+      const size = (item.scale || 1) * (compact
+        ? (item.priority >= 8 ? this.touch ? .88 : 1 : this.touch ? .66 : .8)
+        : this.touch && item.symbol !== "hero" ? this.markerScale : 1);
       c.scale(size, size);
       c.lineJoin = "round";
       if (item.selected) {
@@ -394,9 +424,16 @@
       c.stroke(path);
       c.restore();
     }
+    // The HUD's ResizeObserver and explicit layout changes own geometry.
+    // Reading clientWidth after a HUD write in draw() forces synchronous layout.
+    measure() {
+      this.width = this.canvas.clientWidth;
+      this.height = this.canvas.clientHeight;
+      if (this.g?.width !== this.width || this.g?.height !== this.height) this.dirty = true;
+    }
     draw(s, ui, view, now) {
-      const width = this.canvas.clientWidth,
-        height = this.canvas.clientHeight;
+      if (this.width === undefined) this.measure();
+      const { width, height } = this;
       if (width < 1 || height < 1) return false;
       const world = E.map(s),
         dpr = Math.min(3, Math.max(1, devicePixelRatio || 1)),
@@ -404,21 +441,31 @@
           !this.g ||
           this.g.width !== width ||
           this.g.height !== height ||
-          this.dpr !== dpr ||
+          this.dpr !== dpr || this.touch !== !!ui.touch ||
           this.mapId !== world.id || this.revision !== world.revision;
+      const focus = ui.active ? ui.focus || E.hero(s) : view.camera;
+      let shifted = false;
+      if (resize || (this.g.local && !ui.locked && (!ui.active || now - this.lastMarkers >= 100))) {
+        const next = geometry(world, width, height, 5, focus);
+        shifted = !this.g || this.g.x !== next.x || this.g.y !== next.y;
+        this.g = next;
+      }
       if (resize) {
-        this.g = geometry(world, width, height);
+        // Terrain and fog are small fixed-scale atlases. Sliding the window
+        // changes only the sampled region, never the relief or visibility.
+        this.atlas = this.g.local ? { ...this.g, x: 0, y: 0,
+          width: Math.ceil(world.W * this.g.scale),
+          height: Math.ceil(world.H * this.g.scale) } : this.g;
+        this.touch = !!ui.touch;
+        this.voidColor = this.touch ? "#09152a" : "#050c10";
+        this.markerScale = E.clamp(this.g.scale * 2700, .66, 1);
         this.dpr = dpr;
         this.mapId = world.id;
         this.revision = world.revision;
-        for (const canvas of [
-          this.canvas,
-          this.terrain,
-          this.layer,
-          this.background,
-        ]) {
-          canvas.width = Math.round(width * dpr);
-          canvas.height = Math.round(height * dpr);
+        for (const canvas of [this.canvas, this.layer, this.terrain, this.background]) {
+          const g = canvas === this.terrain || canvas === this.background ? this.atlas : this.g;
+          canvas.width = Math.round(g.width * dpr);
+          canvas.height = Math.round(g.height * dpr);
         }
         this.paintTerrain(s);
         this.dirty = true;
@@ -429,28 +476,51 @@
           (s.fog ? view.fogPaths?.visible?.code || s.fog.visibleCode : "") +
           "|" +
           (s.fog?.exploredCode || "");
-      const refresh =
-        this.dirty ||
-        selection !== this.selection ||
+      const content = this.dirty || selection !== this.selection ||
         ((!ui.active || now - this.lastMarkers >= 100) &&
           (stamp !== this.stamp || fogKey !== this.fogKey));
+      const refresh = shifted || content;
       if (refresh) {
-        this.markers = collect(s, ui.selectionIds, ui.fieldTask);
+        if (content) this.markers = collect(s, ui.selectionIds, ui.fieldTask);
         if (this.dirty || fogKey !== this.fogKey) this.paintFog(s, view);
         const c = this.layer.getContext("2d"),
           bins = new Set();
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
-        c.drawImage(this.background, 0, 0, width, height);
+        if (this.g.local) {
+          c.fillStyle = this.voidColor;
+          c.fillRect(0, 0, width, height);
+          c.drawImage(this.background, this.g.x, this.g.y, this.atlas.width, this.atlas.height);
+        } else c.drawImage(this.background, 0, 0, width, height);
         // A fixed reference grid makes distances legible even before scouting.
         // It depends on the map bounds alone, never on hidden terrain or units.
-        const { x, y, W, H, scale } = this.g;
-        const w = W * scale, h = H * scale;
+        const { x, y, W, H, scale, vertical } = this.g;
+        const w = W * scale, h = H * (vertical||scale), columns = this.g.local ? 25 : s.front ? 5 : 4;
         c.fillStyle = "#83b4e21c";
-        for (let n = 1; n < 4; n++) {
-          c.fillRect(Math.floor(x + w * n / 4), y, 1, h);
-          c.fillRect(x, Math.floor(y + h * n / 4), w, 1);
+        for (let n=1;n<columns;n++) c.fillRect(Math.floor(x+w*n/columns),y,1,h);
+        for (let n=1;n<4;n++) c.fillRect(x,Math.floor(y+h*n/4),w,1);
+        if (this.touch) {
+          c.fillStyle = "#84c5f352";
+          for (let i=1;i<columns;i++) for (let j=1;j<4;j++)
+            c.fillRect(Math.floor(x+w*i/columns),Math.floor(y+h*j/4),1,1);
         }
-        c.fillStyle = "#88afd156";
+        if (s.front) {
+          const bar = width - 8;
+          for (let i = 0; i < 5; i++) {
+            c.fillStyle = i < s.front.stage ? "#86efcf" : i === s.front.stage ? "#ffc681" : "#425773";
+            c.fillRect(4 + Math.round(bar * i / 5), height - 4, Math.max(1, bar / 5 - 2), 2);
+          }
+          if (this.g.local) {
+            c.fillStyle = "#dbfff5";
+            c.fillRect(4 + Math.round(bar * Math.max(0, -x) / w), height - 7,
+              Math.max(2, Math.round(bar * (width - 10) / w)), 2);
+          }
+          if (s.front.radio) {
+            const alert=s.front.radio,a=project(this.g,E.front.bases[alert.index]),b=project(this.g,alert.goal);
+            c.save();c.strokeStyle="#ff9575cb";c.setLineDash([3,3]);
+            c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.restore();
+          }
+        }
+        c.fillStyle = this.touch ? "#86bbdf99" : "#88afd156";
         for (const i of [x, x + w - 1]) for (const j of [y, y + h - 1]) {
           c.fillRect(i, j, 1, j === y ? 5 : -4);
           c.fillRect(i, j, i === x ? 5 : -4, 1);
@@ -463,8 +533,20 @@
               Math.round(p.y / 3) +
               ":" +
               item.symbol;
-          if (item.symbol === "ally" && !item.selected && bins.has(key))
+          if (p.x < 0 || p.x > width || p.y < 0 || p.y > height) {
+            if (this.g.local && ["objective", "radio", "unit:" + s.heroId].includes(item.key)) {
+              const dx = p.x - width / 2, dy = p.y - height / 2,
+                factor = Math.min((width / 2 - 7) / Math.abs(dx), (height / 2 - 11) / Math.abs(dy));
+              c.save();
+              c.translate(width / 2 + dx * factor, height / 2 + dy * factor);
+              c.rotate(Math.atan2(dy, dx));
+              c.fillStyle = SYMBOLS[item.symbol].color; c.strokeStyle = "#071325";
+              c.beginPath(); c.moveTo(4, 0); c.lineTo(-3, -4); c.lineTo(-2, 0); c.lineTo(-3, 4);
+              c.closePath(); c.fill(); c.stroke(); c.restore();
+            }
             continue;
+          }
+          if (item.symbol === "ally" && !item.selected && bins.has(key)) continue;
           bins.add(key);
           this.symbol(c, item);
         }
@@ -515,31 +597,41 @@
         [a.right, a.bottom],
         [a.x, a.bottom],
       ].map(([x, y]) => project(g, view.world(x, y)));
+      const frame = g.local ? { x: 1, y: 1, right: width - 1, bottom: height - 9 }
+        : { x: g.x, y: g.y, right: g.x + g.W * g.scale, bottom: g.y + g.H * (g.vertical || g.scale) };
       const x0 = E.clamp(
           Math.min(...corners.map((p) => p.x)),
-          g.x,
-          g.x + g.W * g.scale,
+          frame.x,
+          frame.right,
         ),
         x1 = E.clamp(
           Math.max(...corners.map((p) => p.x)),
-          g.x,
-          g.x + g.W * g.scale,
+          frame.x,
+          frame.right,
         ),
         y0 = E.clamp(
           Math.min(...corners.map((p) => p.y)),
-          g.y,
-          g.y + g.H * g.scale,
+          frame.y,
+          frame.bottom,
         ),
         y1 = E.clamp(
           Math.max(...corners.map((p) => p.y)),
-          g.y,
-          g.y + g.H * g.scale,
+          frame.y,
+          frame.bottom,
         );
       c.fillStyle = "#e4eee80b";
       c.fillRect(x0, y0, x1 - x0, y1 - y0);
-      c.strokeStyle = "#e4eee8bb";
+      c.strokeStyle = this.touch ? "#a5f5eebb" : "#e4eee8bb";
       c.lineWidth = 1;
       c.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      if (this.touch) {
+        c.fillStyle = "#c5fff3";
+        const mark = Math.min(3, (x1 - x0) / 3, (y1 - y0) / 3);
+        for (const x of [x0, x1]) for (const y of [y0, y1]) {
+          c.fillRect(x, y, x === x0 ? mark : -mark, y === y0 ? 1 : -1);
+          c.fillRect(x, y, x === x0 ? 1 : -1, y === y0 ? mark : -mark);
+        }
+      }
       if (ack) {
         const p = project(g, ack);
         c.beginPath();

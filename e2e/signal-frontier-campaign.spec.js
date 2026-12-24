@@ -478,15 +478,10 @@ for (const [name, profile] of [
         progressKey = "",
         lastProgress = 0;
       for (let i = 0; i < 24000; i++) {
-        // Read the snapshot and its affine screen projection in one round trip.
-        // Inputs still go through trusted browser mouse and keyboard controls.
-        const frame = await page.evaluate(() => ({
-          state: SignalGame.snapshot(),
-          origin: SignalGame.screen(0, 0),
-          unit: SignalGame.screen(1, 1),
-          scale: SignalGame.camera().scale,
-        }));
-        const s = frame.state;
+        // The snapshot is already JSON save data. Sending it as one string
+        // avoids Playwright wrapping each value on every pilot decision.
+        // Project targets at the moment of input, after any camera changes.
+        const s = JSON.parse(await page.evaluate(() => JSON.stringify(SignalGame.snapshot())));
         final = s;
         idleCommands = s.t === previousTime ? idleCommands + 1 : 0;
         previousTime = s.t;

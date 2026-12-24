@@ -279,14 +279,41 @@ test("enemy shot warning ends at the centre of its target ring on elevated groun
         points.push([a, b]);
         return line(a, b);
       };
-      c.stroke = function () {
-        if (this.strokeStyle === "#f4ae89") strokes.push(points.slice());
-        return stroke();
+      // The line is drawn directly on the context. The same ring can be
+      // stroked from a cached world-space path on subsequent camera frames.
+      c.stroke = function (...args) {
+        if (this.strokeStyle === "#f4ae89")
+          strokes.push((args[0]?.points || points).slice());
+        return stroke(...args);
       };
-      v.render(s, { mode: "tactical", reduced: true, selectionIds: [] }, 0);
-      const attack = strokes.find((p) => p.length === 2),
-        ring = strokes.find((p) => p.length > 8);
-      if (!attack || !ring) throw Error("Missing attack warning");
+      const NativePath = window.Path2D;
+      window.Path2D = class extends NativePath {
+        points = [];
+        moveTo(a, b) {
+          this.points.push([a, b]);
+          super.moveTo(a, b);
+        }
+        lineTo(a, b) {
+          this.points.push([a, b]);
+          super.lineTo(a, b);
+        }
+      };
+      try {
+        const ui = { mode: "tactical", reduced: true, selectionIds: [] };
+        v.render(s, ui, 0);
+        v.tactical.x += 24;
+        v.render(s, ui, 0);
+      } finally {
+        window.Path2D = NativePath;
+      }
+      const attacks = strokes.filter((p) => p.length === 2),
+        rings = strokes.filter((p) => p.length > 8);
+      if (attacks.length !== 2 || rings.length !== 2)
+        throw Error("Missing attack warning");
+      const [attack] = attacks, [ring] = rings;
+      if (JSON.stringify(rings[1]) !== JSON.stringify(ring) ||
+          JSON.stringify(attacks[1]) !== JSON.stringify(attack))
+        throw Error("Warning moved in world space during pan");
       const centre = [0, 1].map(
         (i) =>
           (Math.min(...ring.map((p) => p[i])) +

@@ -36,9 +36,10 @@ for(const renderer of ["babylon","canvas"]){
   page.on("pageerror",e=>errors.push(e.message));
   await page.goto("/games/signal-frontier/?renderer="+renderer+"&mission=east");await page.waitForFunction(()=>window.SignalGame);
   await page.locator("#start-east").click();
-  await page.waitForFunction(renderer=>renderer==="babylon"?
-   terrainTestView.gpuMap?.terrain.art.ground==="ready"&&terrainTestView.gpuMap?.terrain.art.cliff==="ready":
-   SignalTerrainArt.peek("districts-east")&&SignalTerrainArt.peek("cliff")&&!terrainTestView.groundArtPending,renderer);
+  // The home preview can finish its own terrain while the console is loading.
+  await page.waitForFunction(renderer=>SignalGame.mode()==="tactical"&&(renderer==="babylon"?
+   terrainTestView.gpuMap?.id==="districts-east"&&terrainTestView.gpuMap.terrain.art.ground==="ready"&&terrainTestView.gpuMap.terrain.art.cliff==="ready":
+   terrainTestView.mapId==="districts-east"&&SignalTerrainArt.peek("districts-east")&&SignalTerrainArt.peek("cliff")&&!terrainTestView.groundArtPending),renderer);
   const size=await page.evaluate(renderer=>{
    if(renderer==="babylon")return terrainTestView.materials.terrain.getActiveTextures().find(t=>t.url?.includes("/districts-east.webp")).getSize();
    const image=SignalTerrainArt.peek("districts-east");return {width:image.naturalWidth,height:image.naturalHeight};

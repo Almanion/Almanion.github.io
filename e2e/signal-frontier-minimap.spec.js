@@ -31,7 +31,7 @@ for (const type of [chromium, webkit])
     [320, 568],
     [844, 390],
   ])
-    test(`${type.name()} mini-map at bottom left, legend and camera ${width}x${height}`, async ({}, info) => {
+    test(`${type.name()} mini-map at ${width < 900 ? "top" : "bottom"} left, legend and camera ${width}x${height}`, async ({}, info) => {
       const b = await type.launch(),
         touch = width < 900,
         ctx = await b.newContext({
@@ -50,7 +50,21 @@ for (const type of [chromium, webkit])
           panel = await page.locator("#minimap-panel").boundingBox();
         expect(panel.x).toBeLessThanOrEqual(25);
         const dock = await page.locator("#command-dock").boundingBox();
-        if (panel.x + panel.width <= dock.x + 1)
+        if (touch) {
+          const bar = await page.locator(".topbar").boundingBox(),
+            chart = await page.locator("#minimap-canvas").boundingBox();
+          expect(chart.x).toBeCloseTo(panel.x + 1, 0);
+          expect(chart.y).toBeCloseTo(panel.y + 1, 0);
+          expect(panel.y).toBeLessThanOrEqual(12);
+          expect(panel.y).toBeCloseTo(bar.y, 0);
+          expect(panel.x + panel.width).toBeLessThan(bar.x);
+          expect(panel.y + panel.height).toBeLessThan(dock.y);
+          if (width > height) {
+            const tools = await page.locator("#map-tools").boundingBox();
+            expect(tools.x).toBeCloseTo(chart.x + chart.width, 0);
+            expect(tools.height).toBeCloseTo(chart.height, 0);
+          }
+        } else if (panel.x + panel.width <= dock.x + 1)
           expect(panel.y + panel.height).toBeCloseTo(dock.y + dock.height, 0);
         else expect(panel.y + panel.height).toBeLessThanOrEqual(dock.y - 6);
         expect(panel.y + panel.height).toBeLessThanOrEqual(height - 8);
@@ -70,8 +84,9 @@ for (const type of [chromium, webkit])
         if (touch) {
           for (const id of ["map-overview", "map-center", "minimap-key"]) {
             const r = await page.locator("#" + id).boundingBox();
-            expect(r.width).toBeGreaterThanOrEqual(31);
-            expect(r.height).toBeGreaterThanOrEqual(31);
+            const min = width > height ? 43 : 32;
+            expect(r.width).toBeGreaterThanOrEqual(min);
+            expect(r.height).toBeGreaterThanOrEqual(min);
           }
         }
         const p = await miniPoint(page, { x: 2000, y: 1500 });
@@ -266,7 +281,7 @@ test("touch inspection and centering keep the movement finger active; touch comm
     await page.locator("#tactical").tap();
     await page.clock.runFor(300);
     const initial = await page.evaluate(() => SignalGame.snapshot()),
-      finger = { id: 1, x: 60, y: 180 },
+      finger = { id: 1, x: 60, y: 206 },
       shifted = { ...finger, x: 105 },
       remote = await miniPoint(page, { x: 2000, y: 1500 });
     const touch = (type, touchPoints) =>

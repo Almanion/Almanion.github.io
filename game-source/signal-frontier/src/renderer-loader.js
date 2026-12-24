@@ -37,13 +37,13 @@
     document.documentElement.dataset.renderLoading="true";
     // The menu handlers also wait for the renderer. Don't lose the first
     // tap on Settings while the sprite pages are still being decoded.
-    for(const button of document.querySelectorAll("#start,#start-east,#continue,#new-game,#home [data-open]"))
+    for(const button of document.querySelectorAll("#start,#start-front,#start-east,#continue,#new-game,#home [data-open]"))
       button.disabled=true;
     const label=document.createElement("p");label.id="renderer-loading";label.setAttribute("role","status");
     label.textContent=requested==="pixel"?"Готовим спрайты…":"Готовим 3D-сцену…";
     document.querySelector(".home-content").append(label);
   }
-  const ready=requested==="canvas"?Promise.resolve():import("./babylon-view.js?v=0.41.0").then(async module=>{
+  const ready=requested==="canvas"?Promise.resolve():import("./babylon-view.js?v=0.45.0").then(async module=>{
     if(requested==="pixel")prepared=await module.createPixelView(document.getElementById("field"),surface);
     else View=module.BabylonView;
   }).catch(error=>{status.error=String(error.message||error);}).finally(()=>{surface=null;});

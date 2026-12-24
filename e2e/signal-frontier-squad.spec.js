@@ -260,7 +260,8 @@ for(const [width,height] of [[1440,900],[800,600],[320,568],[390,844],[568,320],
       await expect(page.locator(".squad-total")).toContainText("Снабжение "+supply);
       await expect(page.locator("#field-army-used")).toHaveText(String(supply));
       if(width>=1100) await expect(page.locator(".squad-total .squad-hp")).toBeVisible();
-      await controls(page,["#follow-scout","#frame-squad","#select-army","#order-move","#order-cancel","#army-shortcut",'[data-squad-type="armored"]'],touch);
+      await expect(page.locator("#select-army")).toBeHidden();
+      await controls(page,["#follow-scout","#frame-squad","#order-move","#order-cancel","#army-shortcut",'[data-squad-type="armored"]'],touch);
       if(width===568) {
         await controls(page,['[data-roster-page="1"]'],true);
         await activate('[data-roster-page="1"]');

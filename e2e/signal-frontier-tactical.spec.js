@@ -244,7 +244,7 @@ for (const browserType of [chromium, webkit])
           for (const id of [
             "order-move",
             "order-cancel",
-            "select-army",
+            "army-shortcut",
             "tactical",
           ]) {
             const g = await page.locator("#" + id).evaluate((e) => {

@@ -28,7 +28,10 @@ for (const [width, height] of [
       await page.locator("#tactical").tap();
       await page.clock.runFor(300);
       const cdp = await context.newCDPSession(page);
-      const move = { id: 1, x: 15, y: 120 },
+      // Exercise the free edge just below the top-left map, away from
+      // the resting knob. A second press there must choose a new origin.
+      const chart = await page.locator("#minimap-panel").boundingBox();
+      const move = { id: 1, x: 15, y: Math.ceil(chart.y + chart.height) + 18 },
         aim = { id: 2, x: width * 0.78, y: 120 };
       expect(await page.evaluate((p) => document.elementFromPoint(p.x,p.y)?.closest(".stick")?.id,move)).toBe("move-stick");
       expect(await page.evaluate((p) => document.elementFromPoint(p.x,p.y)?.closest(".stick")?.id,aim)).toBe("aim-stick");

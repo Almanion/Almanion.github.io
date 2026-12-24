@@ -15,10 +15,10 @@ const DISTRICT_POINTS = {
   "1800,1450": [2940, 1880],
   "1840,1440": [2940, 1880],
   "1850,1460": [3000, 1880],
-  "1340,1460": [2160, 2440],
-  "1660,1490": [2440, 2480],
-  "1830,1490": [2760, 2400],
-  "2080,1530": [2800, 2400],
+  "1340,1460": [1040, 960],
+  "1660,1490": [1500, 1600],
+  "1830,1490": [2060, 1360],
+  "2080,1530": [2280, 1640],
   "2000,1430": [2800, 2240],
   "320,1550": [500, 2460],
 };
@@ -34,6 +34,7 @@ class ExpeditionPilot {
     this.last = {};
     this.retreat = false;
     this.infilReady = false;
+    this.coverRamp = false;
     this.log = [];
     this.steering = { x: 0, y: 0 };
   }
@@ -53,7 +54,8 @@ class ExpeditionPilot {
     return result;
   }
   decide(s) {
-    const mapped = s.campaign.id === "frontier-9";
+    const mapped = s.campaign.id === "frontier-9",
+      siegeDistrict = mapped && this.route === "siege";
     const highlands = ["frontier-7", "frontier-8", "frontier-9"].includes(
         s.campaign.id,
       ),
@@ -170,15 +172,7 @@ class ExpeditionPilot {
       interact = false;
     const base = E.living(s, "base"),
       west = post("west"),
-      relay = post(
-        mapped
-          ? "relay"
-          : highlands
-            ? "north"
-            : this.route === "siege"
-              ? "flank"
-              : "relay",
-      );
+      relay = post(highlands ? "north" : this.route === "siege" ? "flank" : "relay");
     const threatened = (node) =>
       !!node &&
       s.units.some(
@@ -221,7 +215,7 @@ class ExpeditionPilot {
       s.campaign.tier === 2 &&
       E.objective(s).id === "command";
     const northernSiege = s.campaign.id === "frontier-6" && this.route === "siege";
-    const reserveCommand = savingForCommand && (s.campaign.id === "frontier-8" || northernSiege);
+    const reserveCommand = savingForCommand && (mapped || s.campaign.id === "frontier-8" || northernSiege);
     // Free-construction replays can lose replacements faster than one remote
     // miner funds command research. Keep the objective affordable, and let
     // that purchase consume its own reserve instead of demanding it twice.
@@ -254,7 +248,8 @@ class ExpeditionPilot {
       ))
         buy("assign-builder", u.id);
     if (!alive("barracks").length) buy("barracks");
-    if (E.fogged(s) && !alive("scout").length && !D.queued(s, "scout").length)
+    const assembling = mapped && this.stage === 4 && s.campaign.tier === 3;
+    if (E.fogged(s) && !assembling && !alive("scout").length && !D.queued(s, "scout").length)
       buy("scout");
     if (base && !threatened(base) && ore(base) && D.usedSlots(s, base) < 4)
       buy("drone");
@@ -279,7 +274,15 @@ class ExpeditionPilot {
         if (base && !base.defense) buy("defense", base.id);
         if (west && !west.defense) buy("defense", west.id);
       }
-      if (rifleCount < rifleTarget) buy("rifle");
+      // Keep a home guard while saving for the factory or infiltration kit.
+      // Replacing the whole escort here can exhaust the last working mine.
+      let quota = rifleTarget;
+      if (s.campaign.tier === 3) {
+        if (s.campaign.id === "frontier-7" && this.stage === 4) quota = 3;
+        if (siegeDistrict && this.stage >= 4 && alive("artillery").length < 4) quota = 1;
+        if (assembling && !siegeDistrict && !s.economy.kit) quota = 2;
+      }
+      if (rifleCount < quota) buy("rifle");
       buy("weapons");
       if (base && !base.defense) buy("defense", base.id);
       if (west && !west.defense) buy("defense", west.id);
@@ -292,7 +295,7 @@ class ExpeditionPilot {
       if (this.route === "siege" && (!highlands || s.campaign.tier === 3))
         buy("foundry");
     }
-    const extra = post(mapped ? "relay" : "north");
+    const extra = post("north");
     if (extra && !extra.build) {
       if (!threatened(extra) && ore(extra) && D.usedSlots(s, extra) < 4)
         buy("drone", extra.id);
@@ -304,13 +307,16 @@ class ExpeditionPilot {
         buy("foundry");
         buy("artillery");
       }
-      if (this.route === "siege" && alive("artillery").length) buy("armor");
+      if (this.route === "siege" && alive("artillery").length >= (mapped ? 4 : 1)) buy("armor");
     }
     if (this.stage === 0) {
       const cache = s.caches[0];
       dest = cache.taken ? point(420, 1580) : { x: cache.x, y: cache.y };
       interact = !cache.taken && E.dist(h, cache) < 65;
-      order(1, E.balance.enabled(s) && west ? E.construction.exit(west) : point(500, 1580));
+      // Cover both approaches to the west mine before anyone heads north.
+      if (mapped && west && cache.taken) dest = { x: 1140, y: 2420 };
+      order(1, mapped ? { x: 875, y: 2650 }
+        : E.balance.enabled(s) && west ? E.construction.exit(west) : point(500, 1580));
       if (
         s.campaign.weapons &&
         alive("rifle").length >= 6 &&
@@ -322,6 +328,7 @@ class ExpeditionPilot {
       }
     } else if (this.stage <= 3) {
       dest = (
+        mapped ? [{ x: 620, y: 1450 }, { x: 1040, y: 960 }, { x: 760, y: 400 }] :
         opening === "siege"
           ? [point(530, 1210), point(980, 1160), point(1320, 940)]
           : [point(530, 1210), point(980, 1200), point(1110, 1450)]
@@ -336,18 +343,18 @@ class ExpeditionPilot {
         this.stage++;
       }
     } else if (this.stage === 4) {
-      dest = opening === "siege" ? point(1340, 940) : point(1140, 1440);
-      order(1, opening === "siege" ? point(1380, 920) : point(1190, 1440));
-      buy(
-        "outpost",
-        mapped
-          ? "relay"
-          : highlands
-            ? "north"
-            : opening === "siege"
-              ? "flank"
-              : "relay",
-      );
+      dest = mapped ? { x: 760, y: 620 } : opening === "siege" ? point(1340, 940) : point(1140, 1440);
+      order(1, mapped ? { x: 770, y: 660 } : opening === "siege" ? point(1380, 920) : point(1190, 1440));
+      // Open the relay while the foundry is running. Artillery requires the link.
+      if (siegeDistrict && s.campaign.tier === 3 && alive("foundry").length && relay && !relay.build) {
+        if (!s.phase) dest = point(1440, 910);
+        if (s.phase === 1) {
+          dest = { x: s.relay.x, y: s.relay.y };
+          interact = E.dist(h, s.relay) < 75;
+        }
+        order(2, { x: 710, y: 2550 });
+      }
+      buy("outpost", highlands ? "north" : opening === "siege" ? "flank" : "relay");
       const fort = alive("bastion").find(
         (u) => u.sector === (opening === "siege" ? "north" : "south"),
       );
@@ -393,10 +400,17 @@ class ExpeditionPilot {
         !relay.build &&
         (mapped || !E.living(s, opening === "siege" ? "jammer" : "turret")) &&
         (this.route === "siege"
-          ? s.campaign.tier === 3 && !!alive("foundry").find((u) => !u.build)
-          : s.economy.kit)
+          ? s.campaign.tier === 3 && (!mapped || alive("artillery").length >= 4) &&
+              alive("foundry").some((u) => !u.build)
+          : s.economy.kit && (!mapped || alive("rifle").length >= 7))
       ) {
-        this.stage = 5;
+        this.stage = siegeDistrict && s.phase === 3 ? 7 : 5;
+        if (mapped && !siegeDistrict) {
+          // Four escorts plus the home guard have mustered for the north route.
+          // Keep the commitment if the escort takes losses crossing the pass.
+          this.infilReady = true;
+          this.coverRamp = true;
+        }
         this.log.push(["advance", s.t]);
       }
     } else {
@@ -432,13 +446,16 @@ class ExpeditionPilot {
           interact = E.dist(h, s.relay) < 75;
         } else {
           if (mapped) {
-            const rampGuard = alive("turret").find(
-              (u) => u.x === 2760 && u.y === 2000,
-            );
-            const ready = alive("artillery").length >= 2 && !rampGuard;
-            dest = ready ? { x: 2760, y: 1480 } : { x: 2240, y: 1840 };
-            order(1, { x: 2760, y: 1900 });
-            order(2, { x: 2760, y: 1900 });
+            // The guns can fire over this ledge, but need a spotter. Wait in
+            // cover until most of them are a short march from firing range.
+            const guns = alive("artillery"),
+              near = guns.filter(u => u.x > 2040).length,
+              fort = E.living(s, "citadel");
+            dest = near >= 3 || guns.length < 3 ? { x: 2640, y: 1870 } : { x: 1950, y: 1940 };
+            order(1, { x: 2510, y: 1880 });
+            order(2, fort && E.visible(s, 0, fort)
+              ? { x: fort.x, y: fort.y, targetId: fort.id }
+              : { x: 2430, y: 1880 });
           } else {
             dest = point(1800, 1450);
             order(1, point(1840, 1440));
@@ -448,28 +465,24 @@ class ExpeditionPilot {
       } else {
         const terminal = mapped ? E.map(s).terminals[0] : s.terminal;
         if (mapped) {
-          const fighters = activeRifles(),
-            node = relay || west || base,
-            muster = { x: node.x - 80, y: node.y - 100 };
-          if (fighters.length < 2) this.infilReady = false;
-          if (
-            !this.infilReady &&
-            h.hp > 135 &&
-            fighters.filter((u) => E.dist(u, h) < 280).length >= 4
-          )
+          // A party arriving separately must assemble before starting a breach.
+          if (!this.infilReady && h.hp > 135 &&
+              activeRifles().filter(u => E.dist(u, h) < 280).length >= 4)
             this.infilReady = true;
           if (!this.infilReady) {
-            // Rebuild the escort at defended income instead of repeatedly
-            // sending the unescorted hero back into a closed breach.
-            dest = muster;
-            order(1, muster);
-            interact = false;
+            const node = relay || west || base;
+            dest = { x: node.x - 80, y: node.y - 100 };
+            order(1, dest);
           } else {
-            // Holding the terminal is the infiltration role. Leaving as soon
-            // as the window opens stranded the infantry under renewed shields.
-            dest = { x: terminal.x, y: terminal.y };
-            order(1, s.terminal.window > 0 ? { x: 3000, y: 1880 } : dest);
-            interact = E.dist(h, terminal) < 75;
+            const fort = E.living(s, "citadel");
+            // The north-west edge is still in interaction range, just beyond
+            // the southern tank's reach when the scout loses its escort.
+            const alone = activeRifles().length < 2;
+            dest = alone ? { x: terminal.x - 53, y: terminal.y - 37 } : { x: terminal.x, y: terminal.y };
+            interact = E.dist(h, dest) < (alone ? 9 : 75);
+            order(1, s.terminal.window > 0 && fort && E.visible(s, 0, fort)
+              ? { x: fort.x, y: fort.y, targetId: fort.id }
+              : dest);
           }
         } else {
           dest = highlands
@@ -488,10 +501,10 @@ class ExpeditionPilot {
       s.t >= 600 &&
       (!extra || extra.build)
     ) {
-      dest = mapped ? { x: 2040, y: 2240 } : point(560, 350);
+      dest = mapped ? { x: 760, y: 400 } : point(560, 350);
       order(1, dest);
       interact = false;
-      buy("outpost", mapped ? "relay" : "north");
+      buy("outpost", "north");
     }
     if (northernSiege && savingForCommand && extra && ore(extra)) {
       // The north depot's guns cannot cover the entire distant mining route.
@@ -631,7 +644,8 @@ class ExpeditionPilot {
       this.defendHome = true;
       if (E.fogged(s) && s.t >= 600) this.defendUntil = s.t + 20;
     }
-    if (this.defendHome && base) {
+    const breaching = mapped && this.stage >= 5;
+    if (this.defendHome && base && !(breaching && base.hp > 480)) {
       if (
         !(E.fogged(s) && s.t < this.defendUntil) &&
         !threatened(base) &&
@@ -672,7 +686,8 @@ class ExpeditionPilot {
       }
     }
     // Heal at a completed nearby node instead of trading the scout for a static objective.
-    if (h.hp < (E.construction.enabled(s) ? 110 : mapped ? 90 : 55)) this.retreat = true;
+    const fallBack = breaching ? (siegeDistrict ? 58 : 90) : E.construction.enabled(s) ? 110 : 55;
+    if (h.hp < fallBack) this.retreat = true;
     if (this.retreat) {
       // Free-construction extractors heal admitted occupants, not nearby units.
       // The home repair area remains available to the manually controlled scout.
@@ -689,12 +704,13 @@ class ExpeditionPilot {
           E.visible(s, 0, u) &&
           u.hp > 0 &&
           !(u.kind === "citadel" && E.shielded(s)) &&
-          !(opening === "infiltration" && u.kind === "jammer") &&
+          !(opening === "infiltration" && u.kind === "jammer" && !(siegeDistrict && this.stage === 4)) &&
           E.dist(u, h) < (E.balance.enabled(s) ? E.stats(s, h).range - 20 : 600) &&
           E.clear(h, u),
       )
       .sort((a, b) => {
         const priority = (u) =>
+          breaching && u.kind === "citadel" ? (siegeDistrict ? 899 : -1000) :
           D.combat(s)
             ? E.dist(u, h) -
               ({
@@ -729,10 +745,26 @@ class ExpeditionPilot {
         .filter((u) => !u.team || E.visible(s, 0, u))
         .map((u) => [u.id, { x: u.x, y: u.y }]),
     );
+    // At the terminal ramp, take a short burst above the lip, then dash
+    // back to reload. Commit to the channel only after a clear sighting.
+    const ramp = mapped && this.stage === 9 && this.coverRamp;
+    if (ramp && !this.retreat) {
+      if (h.x >= 2575 && h.y > 1770 && h.y < 2070) {
+        if (!this.burstUntil || s.t > this.burstUntil + .8) this.burstUntil = s.t + .32;
+        const fort = E.living(s, "citadel");
+        if (s.t > this.burstUntil - .1 && h.x > 2585 && !target && fort && E.visible(s, 0, fort))
+          this.coverRamp = false;
+      }
+      const cooldown = s.t > this.burstUntil && s.t < this.burstUntil + 2.6;
+      dest = cooldown || s.reload > 0 || s.dash > .34 ? { x: 2400, y: 1880 } : { x: 2600, y: 1880 };
+      interact = false;
+    }
     const key = dest.x + "," + dest.y,
       navigationKey = walkMap?.key ?? walkMap;
     if (
       key !== this.goal ||
+      // A dodge can put the scout behind a corner of the original path.
+      (breaching && this.path.length && !E.travelClear(h, this.path[0], E.C.hero.r, walkMap)) ||
       navigationKey !== this.navigationKey ||
       (!this.path.length && E.dist(h, dest) > 22)
     ) {
@@ -837,14 +869,24 @@ class ExpeditionPilot {
         }
       }
     }
+    const crossing = ramp && this.coverRamp;
+    if (crossing && h.x > 2350 && h.y > 1780 && h.y < 2040) {
+      if (dest.x <= 2400 && h.x > 2500) {
+        x = -1;
+        y = 0;
+      } else if (dest.x === 2600 && !this.retreat) {
+        x = Math.min(1, (2600 - h.x) / 6);
+        y = Math.max(-.25, Math.min(.25, (1880 - h.y) / 50));
+      }
+    }
     if (
       E.fogged(s) &&
       this.stage >= 4 &&
-      !(mapped && this.route === "infiltration" && this.stage >= 9) &&
+      !breaching &&
       (highlands ? activeRifles().length : alive("rifle").length) < 3
     )
       order(1, point(420, 1580));
-    if (D.combat(s) && (this.stage >= 1 || highlands)) {
+    if (D.combat(s) && !breaching && (this.stage >= 1 || (highlands && !mapped))) {
       const squad = E.fogged(s)
           ? alive().filter((u) => u.group === 1 && !reserveIds.includes(u.id))
           : alive("rifle"),
@@ -872,7 +914,7 @@ class ExpeditionPilot {
       if (targets[0])
         order(1, { x: targets[0].x, y: targets[0].y, targetId: targets[0].id });
     }
-    if (D.combat(s)) {
+    if (D.combat(s) && !breaching) {
       const army = highlands ? activeRifles() : alive("rifle"),
         hazards = s.units
           .filter((u) => u.team && E.visible(s, 0, u) && u.hp > 0)
@@ -970,7 +1012,9 @@ class ExpeditionPilot {
         aim,
         fire: !!target,
         interact,
-        dash: !interact && s.bullets.some((b) => b.team && E.dist(b, h) < 70),
+        dash: crossing && h.x > 2200
+          ? h.x > 2550 && x < -.7
+          : !interact && s.bullets.some((b) => b.team && E.dist(b, h) < 70),
       },
     };
   }

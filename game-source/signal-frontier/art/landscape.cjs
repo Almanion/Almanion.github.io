@@ -61,9 +61,13 @@ function surface(width,height,scale,seed){
       line(u,v,k,l,b,tone,a);u=k;v=l;
     }
   }
-  function finish(){
-    const png=new PNG({width:w,height:h});
-    for(let j=0;j<c.length;j++)png.data.writeUInt32BE((c[j]*256+255)>>>0,j*4);
+  function finish(fold=false){
+    const png=new PNG(fold?{width:w/2,height:h*2}:{width:w,height:h});
+    // Fold the long front into two rows. Neither side exceeds 4096 texels.
+    for(let j=0;j<c.length;j++){
+      const k=fold ? (floor(j/w)+(j%w>=w/2?h:0))*(w/2)+j%(w/2) : j;
+      png.data.writeUInt32BE((c[j]*256+255)>>>0,k*4);
+    }
     return PNG.sync.write(png,{colorType:2,inputColorType:6,filterType:0,deflateLevel:9,deflateStrategy:0});
   }
   return {c,w,h,scale,rand,n,pick,put,rect,cut,dot,line,stroke,arc,finish};
@@ -71,11 +75,17 @@ function surface(width,height,scale,seed){
 const ink=0x101c31, steel=0x6a87a4, blue=0x6fcfd7, snow=0xabc8d5, rust=0xcd8661,
   amber=0xe1b76c, green=0x86c9a8, lilac=0xb9a0f4;
 function landscape(layout){
-  const world=E.map(layout),T=E.terrainFor(world),east=layout==="districts-east",arcLayout=layout===E.arc.id,
-    p=surface(world.W,world.H,east?.35:.4,121011),{c,w,h,scale,rand,n,pick,rect,dot,cut,line,stroke,arc}=p;
+  const world=E.map(layout),T=E.terrainFor(world),east=layout==="districts-east",arcLayout=layout===E.arc.id,front=layout===E.front.id,
+    p=surface(world.W,world.H,front?.3:east?.35:.4,121011),{c,w,h,scale,rand,n,pick,rect,dot,cut,line,stroke,arc}=p;
   // Quiet, cool landing deck, warmer northern hangars, violet veins and a
   // weathered copper quarry. Large masses matter more than speckled details.
   function district(x,y){
+    if(front && x>=4400){
+      if(x<8800)return y<1560?0x504348:y<3160?0x404752:0x345059;
+      if(x<13200)return y<1640?0x364970:y<3280?0x282f4f:0x493f63;
+      if(x<17600)return y<1200?0x394857:y<3320?0x553f51:0x3e373e;
+      return x>20800?0x2d515b:y>3420?0x354457:0x39405a;
+    }
     if(x>=3600&&east)return y<1500?0x39536c:y>2700?0x273342:0x344962;
     if(x>=3600)return y<1240?0x415879:y<3000?0x3e3854:0x294962;
     if(y>=3880)return x<1300?0x4c434a:x<2420?0x2d4556:0x443959;
@@ -142,7 +152,7 @@ function landscape(layout){
     c[k]=mix(c[k],mineral,band*(deposit?.082:.035));
     if(deposit&&u>.56&&hash(i,j)>.953)c[k]=mix(c[k],i%3?ink:snow,.24);
   }
-  industry.detail(p,east,arcLayout);
+  industry.detail(p,east,arcLayout||front);
   // Service ducts with inspection covers, cables and colour-coded light bars.
   function duct(path,tint=blue,b=15){
     stroke(path.map(([x,y])=>[x+2,y+5]),b+5,ink,.5);
@@ -190,6 +200,31 @@ function landscape(layout){
     [[3860,2600],[3860,2420],[3780,2340],[3780,2200]],
     [[4100,292],[4100,700],[3940,860],[3940,1000],[4100,1160]],
   ])duct(path,path[0][0]<2400?green:rust);
+  if(front) {
+    for(const site of E.front.bases)for(const m of site.sockets){
+      const offset=site.x<m.x?32:-32;
+      duct([[site.x,site.y],[site.x+offset,site.y],[m.x,m.y]],rust,12);
+    }
+    for(const path of [
+      [[5320,1080],[5560,1080],[5560,1280],[5760,1280],[5880,1160]],
+      [[5480,3600],[5720,3600],[5760,3640],[6040,3640],[6320,3920]],
+      [[6040,2440],[6040,2640],[5920,2760],[5200,2760]],
+      [[13840,360],[13840,840],[14400,840],[14400,1080]],
+      [[15760,2160],[15920,2320],[16240,2320],[16400,2160],[16880,2160]],
+      [[21580,2520],[21460,2640],[21260,2640],[21080,2820]],
+    ])duct(path,amber);
+    for(const [x,y] of [[11440,760],[10960,4120],[15760,2160],[21580,2520]]){
+      const tint=x===15760?rust:x>21000?green:lilac;
+      for(let i=0;i<8;i++){
+        const a=i*PI/4;
+        for(const r of [204,222,268])arc(x,y,r,6,tint,a+.06,a+.46,.42);
+        const radial=(r,b)=>[x+r*cos(a)-b*sin(a),y+r*sin(a)+b*cos(a)];
+        for(const b of [-10,10])line(...radial(120,b),...radial(312,b),6,ink,.74);
+        line(...radial(178,0),...radial(306,0),5,tint,.62);
+        dot(...radial(310,0),12,ink);dot(...radial(310,0),5,tint);
+      }
+    }
+  }
   function road(path){
     stroke(path,86,0x142438,.17);
     stroke(path,76,0x637790,.34);
@@ -235,11 +270,25 @@ function landscape(layout){
     }
   }
   pad(320,2560,147,blue);
-  pad(1880,1640,112,blue);
+  if(front){
+    for(const f of E.front.bases){
+      pad(f.x,f.y,f.kind==="citadel"?149:121,rust);
+      for(const m of f.sockets)pad(m.x,m.y,m.kind==="archive-depot"?79:55,rust,true);
+    }
+    for(const [kind,x,y] of E.front.guards)if(kind==="turret")pad(x,y,56,rust,true);
+    for(const q of [E.front.relay,...E.front.array,E.front.beacon]){
+      pad(q.x,q.y,144,q.x<10000?blue:q.x>20000?green:lilac);
+      dashed(q.x,q.y,156,32,5,green,.72);
+    }
+    pad(E.front.jammer.x,E.front.jammer.y,92,rust,true);
+    pad(E.front.terminal.x,E.front.terminal.y,62,amber,true);
+  }else{
+    pad(1880,1640,112,blue);
   pad(2320,1280,84,rust,true);
   for(const f of D.bases)pad(f.x,f.y,f.kind==="citadel"?149:121,rust);
   for(const p of D.terminals)pad(p.x,p.y,51,amber,true);
-  for(const p of [...D.turrets,...(arcLayout?E.arc.locks:[])])pad(p.x,p.y,56,rust,true);
+    for(const p of [...D.turrets,...(arcLayout?E.arc.locks:[])])pad(p.x,p.y,56,rust,true);
+  }
   if(east){
     pad(5280,2080,157,green);pad(3960,2040,78,amber);pad(4480,1080,88,blue);
   }else if(arcLayout){
@@ -250,7 +299,7 @@ function landscape(layout){
     for(let i=0;i<24;i++)dot(x+n(140)-60,y+n(115)-15,1+n(5),pick([0x586579,ink,rust]),.56);
     dot(x,y,55,ink,.55,32);
   }
-  for(const m of [...(east?E.east.mines:arcLayout?E.arc.mines:D.mines),...M.craters]){
+  for(const m of [...(front?E.front.mines:east?E.east.mines:arcLayout?E.arc.mines:D.mines),...M.craters]){
     const {x,y}=m,tint=m.resource==="matter"?lilac:amber;
     for(let i=0;i<24;i++){
       const a=rand()*TAU,r=25+n(49);
@@ -380,7 +429,7 @@ function landscape(layout){
     if(T.level(x,y)>=0)continue;
     c[j*w+i]=0x22334b;
   }
-  return p.finish();
+  return p.finish(front);
 }
 function orbit(){
   const p=surface(768,768,1,52732),{c,w,h,n,rand,dot,rect}=p;
@@ -450,6 +499,6 @@ function fieldSites(){
 // Old saves still need a clean shoreline, without roads to inaccessible
 // bridges or antenna bases from the expansion. Only one plate loads per map.
 module.exports=()=>({
-  "arc.png":landscape(E.arc.id),"east.png":landscape("districts-east"),
+  "front.png":landscape(E.front.id),"arc.png":landscape(E.arc.id),"east.png":landscape("districts-east"),
   "orbit.png":orbit(),"sites.png":fieldSites(),"west.png":landscape("districts"),
 });

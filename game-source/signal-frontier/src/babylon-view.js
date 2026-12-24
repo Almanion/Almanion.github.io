@@ -174,7 +174,7 @@ export class BabylonView extends Legacy {
       code=this.mapId+":"+(fog.geometryRevision||"")+":"+fog[kind+"Code"]+(kind==="visible"?":"+sources.join(","):""),old=this.fogPaths[kind];
     if(old?.code===code)return old.path;
     let polygons;
-    if(kind==="explored")polygons=Legacy.fogContours(fog);
+    if(kind==="explored")polygons=Legacy.fogContours(fog,this.contourMemo ||= {});
     else {
       const previous=this.sightPaths||new Map();this.sightPaths=new Map();
       polygons=fog.observers.map((u,i)=>{
@@ -193,7 +193,7 @@ export class BabylonView extends Legacy {
     // the whole roof, without granting sight of the ground beyond it. Keep
     // these rectangles out of simulation sight, HUD clips and map contours.
     const solids=new Set();
-    if(fog.world&&(this.rendererId==="pixel"||fog.world.id===E.arc.id)){
+    if(fog.world&&(this.rendererId==="pixel"||fog.world.id===E.arc.id||fog.world.id===E.front?.id)){
       for(const wall of fog.world.walls){
         if(wall.mission||wall.unitId||(wall.gate&&wall.gate!=="rim"))continue;
         if(this.wallKnown(wall,fog,kind))solids.add(wall);
@@ -212,7 +212,7 @@ export class BabylonView extends Legacy {
   artFor(id,keep) {
     const pixel=this.rendererId==="pixel";
     if(pixel){
-      const plate=k=>k==="districts-east"?"east":k===E.arc.id?"arc":k==="districts"?"west":"deck";
+      const plate=k=>k===E.front?.id?"front":k==="districts-east"?"east":k===E.arc.id?"arc":k==="districts"?"west":"deck";
       id=plate(id);keep=plate(keep);
     }
     // The home preview and the next operation can overlap. They share one cliff texture.
@@ -230,7 +230,9 @@ export class BabylonView extends Legacy {
     if(this.gpuMap?.id===world.id){this.gpuMap.world=world;return;}
     this.gpuMap?.terrain.dispose();this.mask?.dispose();
     const terrain=buildTerrain(this.scene,this.materials.terrain,E,world,this.artFor(world.id,this.nextTerrain),()=>{this.memoryNeedsRefine=true;}),
-      max=Math.min(Math.ceil(Math.max(3840,world.W,world.H)*2048/3840),this.engine.getCaps().maxTextureSize),scale=max/Math.max(world.W,world.H),
+      // Bound backing storage on long maps without shrinking the familiar western maps.
+      max=Math.min(world.id===E.front?.id?4096:Infinity,Math.ceil(Math.max(3840,world.W,world.H)*2048/3840),
+        this.engine.getCaps().maxTextureSize),scale=max/Math.max(world.W,world.H),
       width=Math.ceil(world.W*scale),height=Math.ceil(world.H*scale);
     // A hardware renderer can upload a crop directly from a drawable canvas.
     // Request CPU storage only for the path that actually reads pixel arrays.
@@ -241,7 +243,7 @@ export class BabylonView extends Legacy {
     this.maskKey=null;this.fogDirtyTiles=new Set();
     for(const m of Object.values(this.materials)){m.setVector2("mapSize",new Vector2(world.W,world.H));m.setTexture("fogMask",this.mask);}
     this.materials.shadow.setTexture("heightMap",terrain.heightTexture);
-    this.gpuMap={id:world.id,world,terrain,width,height,windowed:Math.max(world.W,world.H)>3840};
+    this.gpuMap={id:world.id,world,terrain,width,height,columns:Math.ceil(width/256),windowed:Math.max(world.W,world.H)>3840};
   }
   visibility(s) {
     this.fogUploadBytes=0;this.fogPaintPixels=0;
@@ -276,7 +278,7 @@ export class BabylonView extends Legacy {
       this.fogDirtyTiles.clear();
     }else{
       if(this.gpuMap.windowed){
-        for(let y=Math.floor(rect.y/256);y<Math.ceil((rect.y+rect.height)/256);y++)for(let x=Math.floor(rect.x/256);x<Math.ceil((rect.x+rect.width)/256);x++)this.fogDirtyTiles.add(y*32+x);
+        for(let y=Math.floor(rect.y/256);y<Math.ceil((rect.y+rect.height)/256);y++)for(let x=Math.floor(rect.x/256);x<Math.ceil((rect.x+rect.width)/256);x++)this.fogDirtyTiles.add(y*this.gpuMap.columns+x);
         this.uploadFogWindow();
       }else{
         this.uploadFogRect(rect.x,rect.y,rect.width,rect.height);
@@ -317,7 +319,7 @@ export class BabylonView extends Legacy {
       top=(c.y-this.origin.y/(scale*Y)-pad)*height/world.H,
       bottom=(c.y+(this.height-this.origin.y)/(scale*Y)+pad)*height/world.H;
     for(const key of this.fogDirtyTiles){
-      const x=key%32*256,y=Math.floor(key/32)*256;
+      const columns=this.gpuMap.columns,x=key%columns*256,y=Math.floor(key/columns)*256;
       if(x>right||x+256<left||y>bottom||y+256<top)continue;
       this.uploadFogRect(x,y,Math.min(256,width-x),Math.min(256,height-y));
       this.fogDirtyTiles.delete(key);
@@ -327,8 +329,12 @@ export class BabylonView extends Legacy {
     const cam=this.camera,scale=cam.scale,
       x=cam.x+(this.width*.5-this.origin.x)/scale,
       y=cam.y+(this.height*.5-this.origin.y)/(scale*Y),
-      top=this.height*Math.SQRT1_2/(2*scale*Y);
-    this.camera3d.position.set(x,10000,-y-10000);this.camera3d.setTarget(new Vector3(x,0,-y));
+      top=this.height*Math.SQRT1_2/(2*scale*Y),
+      // A tall viewport can see past the near plane at a five-sector fit.
+      // Moving the orthographic camera along its axis preserves the projection.
+      distance=Math.max(10000,top*Math.SQRT1_2+1200);
+    this.camera3d.maxZ=Math.max(40000,2*distance+top+1000);
+    this.camera3d.position.set(x,distance,-y-distance);this.camera3d.setTarget(new Vector3(x,0,-y));
     this.camera3d.orthoLeft=-this.width/(2*scale);this.camera3d.orthoRight=this.width/(2*scale);
     this.camera3d.orthoTop=top;this.camera3d.orthoBottom=-top;
     if(this.orbitView){
@@ -367,13 +373,14 @@ export class BabylonView extends Legacy {
     }
     this.models.commit?.();
     this.parts.commit();this.timings.models=performance.now()-time;time=performance.now();
+    // Sample readiness *before* submitting. A shader can finish during
+    // scene.render(), after its mesh was skipped. In that case even a still
+    // camera needs another frame. Optional terrain art wakes the view on load.
+    this.memoryNeedsRefine=this.scene.meshes.some(mesh=>mesh.isEnabled()&&mesh.isVisible&&!mesh.isReady(true));
     const beforeCalls=this.engine._drawCalls?.current||0;
     this.engine.beginFrame();this.scene.render();this.engine.endFrame();this.timings.submit=performance.now()-time;
     this.lastDrawCalls=(this.engine._drawCalls?.current||0)-beforeCalls;
     this.overlay(s,ui,dt,frame);
-    // Optional terrain downloads do not keep a paused scene repainting. Only
-    // unfinished visible mesh shaders need another frame; artwork wakes us on load.
-    this.memoryNeedsRefine=this.scene.meshes.some(mesh=>mesh.isEnabled()&&mesh.isVisible&&!mesh.isReady(true));
   }
   overlay(s,ui,dt,frame) {
     const c=this.c,cam=this.camera;
@@ -408,7 +415,7 @@ export class BabylonView extends Legacy {
     this.statusOverlay(c,s,ui);
     if(ui.placement)this.placementOverlay(c,s,ui.placement);
     const task=s.observationTask||E.objective(s);
-    if(task.target&&!task.target.unknown&&!ui.fieldTask)this.groundRing(c,task.target.x,task.target.y,task.radius,"#d5dab078",1.4);
+    if(!s.front&&task.target&&!task.target.unknown&&!ui.fieldTask)this.groundRing(c,task.target.x,task.target.y,task.radius,"#d5dab078",1.4);
     // Existing feedback and construction effects retain their observed events,
     // seeded animation and tactical-pause clock while migrating independently.
     this.effects(c,dt,ui,frame.active,s);c.restore();this.productionBars(s,ui);
@@ -417,8 +424,8 @@ export class BabylonView extends Legacy {
     if(ui.mode==="tactical")for(const mine of s.campaign?.mines||[]) {
       if(mine.unknown||!this.inView(mine.x,mine.y,130))continue;
       c.font="10px Segoe UI";c.textAlign="center";c.fillStyle="#b1c8b8";
-      const crew=E.development.logistics(s)?E.development.mineWorkers(s,mine).length:null;
-      c.fillText(String(mine.remaining)+(mine.resource==="matter"?" ◇":"")+(crew===null?"":" · "+Math.min(E.development.miningCapacity(s,mine),crew)+"/"+E.development.miningCapacity(s,mine)),mine.x,mine.y-this.z(mine.x,mine.y)+54);
+      const crew=E.development.logistics(s)?E.development.miningStatus(s,mine):null;
+      c.fillText(String(mine.remaining)+(mine.resource==="matter"?" ◇":"")+(crew===null?"":" · "+crew.used+"/"+crew.capacity),mine.x,mine.y-this.z(mine.x,mine.y)+54);
     }
     for(const camp of s.campaign?.camps||[]) {
       const source=s.units.find(u=>u.id===camp.source&&u.hp>0);if(!source)continue;

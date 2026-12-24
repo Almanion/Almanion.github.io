@@ -212,11 +212,20 @@
     return z < 0 ? -48 : z * STEP;
   };
   const point = (p) => ({ ...p, x: p.x * 1.5 + 120, y: p.y * 1.5 });
+  // A footprint contained by a single plane changes height by at most
+  // slope times radius. Preserve the exact checks at joins and steeper ramps.
+  const gentle = new Set(links.filter((p, i) =>
+    Math.abs(p.to - p.from) * STEP <= .45 * (p.axis === "x" ? p.w : p.h) &&
+    !links.slice(0, i).some(q => p.x < q.x + q.w && p.x + p.w > q.x &&
+      p.y < q.y + q.h && p.y + p.h > q.y)));
   function free(x, y, r) {
     const base = level(x, y);
     if (base < 0) return false;
-    const clearance = flatClearance[Math.floor(y / CELL) * (W / CELL) + Math.floor(x / CELL)];
-    if (r >= 0 && clearance > 0 && r <= clearance) return true;
+    const index = Math.floor(y / CELL) * groundCols + Math.floor(x / CELL);
+    if (r >= 0 && flatClearance[index] > 0 && r <= flatClearance[index]) return true;
+    const link = cellLinks[index]?.[0];
+    if (link && r >= 0 && x - r > link.x && y - r > link.y &&
+        x + r < link.x + link.w && y + r < link.y + link.h && gentle.has(link)) return true;
     const z = base * STEP;
     for (let i = 0; i < 12; i++) {
       const d = footprintDirections[i],
@@ -229,12 +238,23 @@
     return true;
   }
   function travel(a, b, r) {
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 10));
+    const dx = b.x - a.x, dy = b.y - a.y,
+      n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 10));
     let previous = height(a.x, a.y);
     for (let i = 0; i <= n; i++) {
-      const x = a.x + ((b.x - a.x) * i) / n,
-        y = a.y + ((b.y - a.y) * i) / n,
-        z = height(x, y);
+      const x = a.x + (dx * i) / n, y = a.y + (dy * i) / n,
+        cell = Math.floor(y / CELL) * groundCols + Math.floor(x / CELL);
+      if (x >= 0 && x < W && y >= 0 && y < H && r >= 0 &&
+          flatClearance[cell] >= r + 1e-6) {
+        const z = cells[cell] * STEP;
+        if (Math.abs(z - previous) > 5) return false;
+        previous = z;
+        // Every step travels at most 10 units. The precomputed square
+        // covers the full footprint, including a rounding margin at its rim.
+        i += Math.floor((flatClearance[cell] - r - 1e-7) / 10);
+        continue;
+      }
+      const z = height(x, y);
       if (!free(x, y, r) || Math.abs(z - previous) > 5) return false;
       previous = z;
     }

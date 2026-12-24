@@ -4,7 +4,7 @@ import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 
 export function loadTerrainTexture(scene,id,pixel=false) {
-  const plate=["arc","east","west","orbit"].includes(id);
+  const plate=["front","arc","east","west","orbit"].includes(id);
   const tile=new URL(plate?"assets/landscape/"+id+".png":"assets/sprites/"+(id==="cliff"?"fascia":"deck")+".png",import.meta.url);
   tile.search=new URL(import.meta.url).search;
   const url=pixel?tile.href:globalThis.SignalTerrainArt?.url(id),entry={texture:null,state:"unavailable",ready:null};
@@ -26,7 +26,7 @@ export function loadTerrainTexture(scene,id,pixel=false) {
 export function buildTerrain(scene,material,E,world,textures,onArtChange=()=>{}) {
   const positions=[],normals=[],colors=[],indices=[],uvs=[],uvs2=[],
     high=E.hasRelief(world.id),
-    pixel=!!textures.orbit,plate=pixel&&["districts","districts-east","districts-arc"].includes(world.id),
+    front=world.id==="districts-front",pixel=!!textures.orbit,plate=pixel&&(front||["districts","districts-east","districts-arc"].includes(world.id)),
     height=(x,y)=>E.elevation(x,y,world.id),
     valid=(x,y)=>x>=0&&y>=0&&x<world.W&&y<world.H&&(!high||E.terrainFor(world).level(x,y)>=0),
     quad=(points,color,surface=2)=>{
@@ -34,11 +34,16 @@ export function buildTerrain(scene,material,E,world,textures,onArtChange=()=>{})
         ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2],
         nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;
       const cliffAlongX=Math.abs(b[0]-a[0])+Math.abs(d[0]-a[0])>Math.abs(b[2]-a[2])+Math.abs(d[2]-a[2]);
+      // The ground atlas stores the east half below the west half. Split at
+      // the cell boundary, so gradients and mip selection stay continuous.
+      const eastHalf=front&&Math.min(a[0],b[0],d[0],points[3][0])>=world.W/2?1:0;
       for(const p of points){positions.push(...p);normals.push(nx/l,ny/l,nz/l);colors.push(...color,1);
-        uvs.push(...(surface===1?[(cliffAlongX?p[0]:-p[2])/256,-p[1]/256]:[p[0]/world.W,-p[2]/world.H]));uvs2.push(surface,0);}
+        uvs.push(...(surface===1?[(cliffAlongX?p[0]:-p[2])/256,-p[1]/256]:front?
+          [p[0]*2/world.W-eastHalf,(eastHalf-p[2]/world.H)*.5]:[p[0]/world.W,-p[2]/world.H]));uvs2.push(surface,0);}
       indices.push(start,start+1,start+2,start,start+2,start+3);
     },
     surface=(x,y,lift=0)=>[x,height(x,y)+lift,-y];
+  let run=null;
   for(let y=0;y<world.H;y+=40)for(let x=0;x<world.W;x+=40) {
     if(!valid(x+20,y+20))continue;
     const z=height(x+20,y+20),level=Math.max(0,Math.min(2,Math.floor(z/72))),
@@ -47,7 +52,19 @@ export function buildTerrain(scene,material,E,world,textures,onArtChange=()=>{})
       // Sample height inside its own cell, but weld XY edges exactly. Insets
       // previously left dark hairline cracks on a flat floor at close range.
       p=[[x,y],[x+40,y],[x+40,y+40],[x,y+40]].map(([xx,yy])=>[xx,height(Math.max(x+.01,Math.min(x+39.99,xx)),Math.max(y+.01,Math.min(y+39.99,yy))),-yy]);
-    quad(p,color,0);
+    // Merge only coplanar deck cells. Keep all ramp samples and cliff faces.
+    if(front && p.every(v=>v[1]===z)){
+      if(run && run.y===y && run.z===z && run.end===x && x!==world.W/2){
+        run.end+=40;
+        for(const i of [1,2]){
+          positions[3*(run.first+i)]=run.end;
+          uvs[2*(run.first+i)]=run.end*2/world.W-(x>=world.W/2?1:0);
+        }
+      }else{
+        run={y,z,end:x+40,first:positions.length/3};
+        quad(p,color,0);
+      }
+    }else quad(p,color,0);
     for(let side=0;side<4;side++) {
       const a=p[side],b=p[(side+1)%4],
         outside=[[x+20,y-.01],[x+40.01,y+20],[x+20,y+40.01],[x-.01,y+20]][side],

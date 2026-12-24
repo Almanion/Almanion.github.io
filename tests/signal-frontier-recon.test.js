@@ -189,6 +189,28 @@ test("observation points require a nearby military unit and cannot be held by mi
   E.refreshRecon(s);
   assert(E.observe(s, 1).fog.observers.some((v) => v.id === "post-north"));
 });
+test("one contested observation point updates both armies and their memory without advancing time", () => {
+  const s = quiet(), hero = E.hero(s), foe = E.living(s, "runner");
+  Object.assign(hero, { x: 1050, y: 372 });
+  Object.assign(foe, { x: 1050, y: 300 });
+  const point = (team, owner, captured) => {
+    const view = E.observe(s, team);
+    assert.equal(view.watch.find((p) => p.id === "north")?.side, owner);
+    assert.equal(view.fog.observers.some((u) => u.id === "post-north"), captured);
+    assert.equal(s.recon.memory[team].find((p) => p.key === "post:north")?.side, owner);
+  };
+  E.refreshRecon(s);
+  for (const team of [0, 1]) point(team, 2, true);
+  hero.y += .01;
+  E.refreshRecon(s);
+  point(0, 1, false);
+  point(1, 1, true);
+  foe.hp = 0;
+  E.refreshRecon(s);
+  point(0, -1, false);
+  assert(!E.observe(s, 1).fog.observers.some((u) => u.id === "post-north"));
+  assert.equal(s.t, 0);
+});
 test("map edges and unfinished own buildings obey bounded visibility", () => {
   const s = quiet();
   visit(s, { x: 30, y: 30 });

@@ -24,6 +24,31 @@ async function start(page,east=false){
     pixelView.gpuMap?.terrain.art.ground==="ready"&&pixelView.gpuMap?.terrain.art.cliff==="ready");
 }
 
+test("cold tactical landing draws terrain and sprites without a gesture, then rests",async({page})=>{
+  const errors=await capture(page);
+  await page.setViewportSize({width:844,height:390});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  // Enter before the menu has had any animation frames to warm up WebGL.
+  await page.clock.install({time:new Date("2031-02-01T10:00:00Z")});
+  await page.clock.pauseAt(new Date("2031-02-01T10:00:01Z"));
+  await page.goto(route);
+  await page.locator("#start").click();
+  await page.locator("#hud").waitFor();
+  await page.clock.runFor(250);
+  await page.waitForFunction(()=>pixelView.gpuMap?.terrain.art.ground==="ready",null,{polling:50});
+  await page.clock.runFor(700);
+  const scene=()=>page.evaluate(()=>({
+    calls:pixelView.lastDrawCalls,pending:pixelView.memoryNeedsRefine,
+    settled:SignalGame.cameraSettled(),frames:pixelView.scene.getFrameId(),time:SignalGame.snapshot().t,
+  }));
+  const drawn=await scene();
+  expect(drawn).toMatchObject({pending:false,settled:true,time:0});
+  expect(drawn.calls).toBeGreaterThan(1);
+  await page.clock.runFor(1000);
+  expect(await scene()).toEqual(drawn);
+  expect(errors).toEqual([]);
+});
+
 test("all sprite assets come from the built site and switching renderers retains a save",async({page})=>{
   const errors=await capture(page),images=[];
   page.on("response",response=>{

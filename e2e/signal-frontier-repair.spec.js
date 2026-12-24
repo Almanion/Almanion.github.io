@@ -106,8 +106,14 @@ test("selected probe repairs with right click during battle and returns to minin
   expect(state.units.find((u) => u.id === d.id).workerTask?.targetId).toBe(b.id);
   await page.locator("#tactical").click();
   await page.keyboard.press("3");
-  await expect(page.locator("#order-cancel")).toHaveText("К добыче");
+  await expect(page.locator("#order-cancel")).toHaveText("Снять");
+  await expect(page.locator("#plan-mine")).toHaveText("К добыче");
   await page.locator("#order-cancel").click();
+  expect((await page.evaluate(() => SignalGame.selection())).ids).toEqual([]);
+  expect((await page.evaluate(() => SignalGame.snapshot())).units.find(u => u.id === d.id).workerTask.targetId).toBe(b.id);
+  await page.keyboard.press("3");
+  await page.locator("#plan-mine").click();
+  await expect(page.locator("#plan-mine")).toBeHidden();
   state = await page.evaluate(() => SignalGame.snapshot());
   expect(state.units.find((u) => u.id === d.id).workerTask).toBeUndefined();
   expect(E.restore(state)).not.toBeNull();
@@ -120,7 +126,7 @@ test("touch probe selection and contextual repair need no mouse or keyboard", as
     await boot(page, s);
     const p = await unitPoint(page, d.id);
     await page.touchscreen.tap(p.x, p.y);
-    await expect(page.locator("#order-move")).toHaveText("Приказ");
+    await expect(page.locator("#order-move")).toHaveText("К цели");
     await page.locator("#order-move").tap();
     const q = await unitPoint(page, b.id);
     await page.touchscreen.tap(q.x, q.y);

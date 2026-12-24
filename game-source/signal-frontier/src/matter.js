@@ -33,7 +33,7 @@
     s.campaign.matter = { spent: 0, recovered: 0, deposited: 0, lostCargo: 0 };
     s.campaign.mines.push(...craters.map((p) => ({ ...p, remaining: p.stock })));
     s.economy.matter = 0;
-    s.version = s.arc ? 15 : s.campaign.id === "frontier-10" ? 14 : 13;
+    s.version = s.front ? 16 : s.arc ? 15 : s.campaign.id === "frontier-10" ? 14 : 13;
     for (const u of s.units) if (u.kind === "drone") u.cargoType = "alloy";
     const base = s.units.find((u) => u.kind === "base");
     for (let i = 0; i < 2; i++) addWorker(s, base);
@@ -102,7 +102,7 @@
     if (!enabled(s)) return s.campaign.resources === undefined && s.campaign.matter === undefined &&
       s.economy.matter === undefined && !s.units.some((u) => u.kind === "condenser" || u.cargoType !== undefined || u.miningShelter !== undefined);
     const c = s.campaign, m = c.matter, limit = 1000000000;
-    if (!["frontier-9", "frontier-10"].includes(c.id) || c.logistics !== 1 || !m ||
+    if (!["frontier-9", "frontier-10", "frontier-11"].includes(c.id) || c.logistics !== 1 || !m ||
         ![s.economy.matter, ...["spent", "recovered", "deposited", "lostCargo"].map((k) => m[k])]
           .every((n) => Number.isSafeInteger(n) && n >= 0 && n <= limit) || m.recovered > m.spent) return false;
     for (const u of s.units) if (u.miningShelter !== undefined) {

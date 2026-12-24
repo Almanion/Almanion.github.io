@@ -247,7 +247,7 @@
       default:return "";
     }
   }
-  const api = {id,geometry,world,enabled,identifies,regions,districts,links,cuts,walls,gate,locks,guards,relief,
+  const api = {id,geometry,world,enabled,identifies,regions,districts,links,cuts,walls,roads,gate,locks,guards,relief,
     mines,caches,capsule,antennae,ring,vein,seed,protectedPoints,interaction,radar,tick,validate,
     ALLOY,MATTER,QUOTA,SYNC,HOLD,tasks,names,count,complete,points,progress};
   if (typeof module !== "undefined" && module.exports) module.exports=api;

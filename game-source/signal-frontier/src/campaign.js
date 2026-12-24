@@ -11,12 +11,13 @@
       : root.SignalDistricts;
   const Matter = typeof module !== "undefined" && module.exports ? require("./matter.js") : root.SignalMatter;
   const Tactics = typeof module !== "undefined" && module.exports ? require("./tactics.js") : root.SignalTactics;
-  const mapped = (s) => ["frontier-9","frontier-10"].includes(s?.campaign?.id);
+  const Front = typeof module !== "undefined" && module.exports ? require("./front.js") : root.SignalFront;
+  const mapped = (s) => ["frontier-9","frontier-10", "frontier-11"].includes(s?.campaign?.id);
   const East = typeof module !== "undefined" && module.exports ? require("./east.js") : root.SignalEast;
   const Arc = typeof module !== "undefined" && module.exports ? require("./arc.js") : root.SignalArc;
   const eastern = s => s?.campaign?.id === "frontier-10";
   const highlands = (s) =>
-    ["frontier-7", "frontier-8", "frontier-9", "frontier-10"].includes(s?.campaign?.id);
+    ["frontier-7", "frontier-8", "frontier-9", "frontier-10", "frontier-11"].includes(s?.campaign?.id);
   const PADS = Object.freeze(
     [
       {
@@ -303,7 +304,10 @@
   const ARC_RULES = Arc && Object.freeze({
     ...Matter.rules({...LOGISTICS_RULES,mines:Arc.mines}),version:15,
   });
-  const rules = (s) => s.version===15 ? ARC_RULES : Matter.enabled(s) ? Matter.rules(baseRules(s)) : baseRules(s);
+  const FRONT_RULES = Front && Object.freeze({
+    ...Matter.rules({...LOGISTICS_RULES,mines:Front.mines}),version:16,
+  });
+  const rules = (s) => s.version===16 ? FRONT_RULES : s.version===15 ? ARC_RULES : Matter.enabled(s) ? Matter.rules(baseRules(s)) : baseRules(s);
   const items = (s) => rules(s).items;
   const cacheValue=(s,c)=>eastern(s)&&c.id==="E-C01"?120:eastern(s)&&c.id==="E-C02"?180:rules(s).cache;
   const expedition = (s) =>
@@ -314,7 +318,7 @@
       "frontier-6",
       "frontier-7",
       "frontier-8",
-      "frontier-9", "frontier-10",
+      "frontier-9", "frontier-10", "frontier-11",
     ].includes(s.campaign?.id);
   const extended = (s) =>
     [
@@ -325,7 +329,7 @@
       "frontier-6",
       "frontier-7",
       "frontier-8",
-      "frontier-9", "frontier-10",
+      "frontier-9", "frontier-10", "frontier-11",
     ].includes(s.campaign?.id);
   const HIGHLAND_PADS = EXPEDITION_PADS.map((p) => ({
       ...T.point(p),
@@ -341,12 +345,12 @@
     HIGHLAND_FORTS = FORTS.map(T.point);
   const pads = (s) =>
     mapped(s)
-      ? (eastern(s)?East.mines:s.arc?Arc.mines:Districts.mines)
+      ? (s.front?Front.mines:eastern(s)?East.mines:s.arc?Arc.mines:Districts.mines)
           .filter((m) => m.id !== "home" && m.resource !== "matter")
           .map((m) => ({
             id: m.id,
             name:
-              (s.arc ? Arc.districts : Districts.regions).find(
+              (s.front ? Front.districts : s.arc ? Arc.districts : Districts.regions).find(
                 (r) =>
                   m.x >= r.x &&
                   m.x < r.x + r.w &&
@@ -371,7 +375,7 @@
         : BUILDINGS;
   const caches = (s) =>
     mapped(s)
-      ? (eastern(s)?East.caches:s.arc?Arc.caches:Districts.caches)
+      ? (s.front?Front.caches:eastern(s)?East.caches:s.arc?Arc.caches:Districts.caches)
       : highlands(s)
         ? HIGHLAND_CACHES
         : expedition(s)
@@ -383,7 +387,7 @@
       "frontier-6",
       "frontier-7",
       "frontier-8",
-      "frontier-9", "frontier-10",
+      "frontier-9", "frontier-10", "frontier-11",
     ].includes(s.campaign?.id);
   const SPECIAL = ["rocket", "flamer", "bomber", "tank", "mortar"];
   const barracksRecruits = ["rifle", "medic", "shield", "grenadier", "scout"];
@@ -391,7 +395,7 @@
   const recruits = [...barracksRecruits, ...foundryRecruits, "drone"];
   function create(E) {
     const tactics = Tactics.create(E);
-    const coordinated = s => !!s.arc || s.campaign.tactics === 1;
+    const coordinated = s => !!s.front || !!s.arc || s.campaign.tactics === 1;
     const lightArmor = .25;
     function armorDamage(s, u, shot, damage) {
       if (u.drive && shot.kind === "bolt" && shot.team === 1) {
@@ -403,7 +407,7 @@
     }
     // The hull steers along the same clearance-tested route as the rest of the army.
     // Short orders behind the rear axle reverse; longer trips turn the nose around.
-    function driveArmored(u, dt) {
+    function driveArmored(u, dt, speedLimit = E.C.armored.speed, near) {
       const drive = u.drive, radius = E.C.armored.r, map = E.navigation(u);
       while (u.path.length > 1 && E.dist(u, u.path[0]) < 8 &&
           E.travelClear(u, u.path[1], radius, map)) u.path.shift();
@@ -414,7 +418,7 @@
         desired = reverse ? bearing + Math.PI : bearing;
       drive.heading = E.turnAngle(drive.heading, desired, dt * 3);
       const error = Math.abs(E.turnAngle(0, desired - drive.heading, Math.PI)),
-        top = reverse ? 76 : E.C.armored.speed,
+        top = reverse ? Math.min(76, speedLimit) : speedLimit,
         // Near a wall rotate into the route before proceeding. Brake at the final order only.
         limit = error > .85 ? 0 : top * Math.cos(error) ** 3,
         goal = (reverse ? -1 : 1) * Math.min(limit, u.path.length === 1 ? Math.sqrt(2 * 430 * distance) : top);
@@ -422,9 +426,15 @@
       if (error > .85 || Math.sign(drive.speed) !== Math.sign(goal)) return;
       const step = Math.min(distance, Math.abs(drive.speed) * dt) * Math.sign(drive.speed),
         next = { x: u.x + Math.cos(drive.heading) * step, y: u.y + Math.sin(drive.heading) * step };
+      if (near && E.blockedStep(u, next, near)) { drive.speed = 0; return; }
       if (E.travelClear(u, next, radius, map)) { u.x = next.x; u.y = next.y; }
-      else drive.speed = 0;
-      if (E.dist(u, point) <= .05 && E.travelClear(u, point, radius, map)) {
+      else {
+        drive.speed = 0;
+        // A safe route may still require a few degrees of hull rotation
+        // before the next step fits. Do not insert a new bend every tick.
+        if (error < 1e-5 || !E.travelClear(u, point, radius, map)) E.detour(u, map, radius);
+      }
+      if (E.dist(u, point) <= .05 && !E.blockedStep(u, point, near) && E.travelClear(u, point, radius, map)) {
         u.x = point.x; u.y = point.y; u.path.shift();
         if (!u.path.length) drive.speed = 0;
       }
@@ -504,6 +514,24 @@
     const objectLimit = (s) => logistics(s) ? 512 : rules(s).unitLimit;
     const mineWorkers = (s, mine) => alive(s, "drone").filter((u) => !u.buildingId && !u.workerTask &&
       (u.mineId || mineFor(s, s.units.find((n) => n.id === u.node))?.id) === mine.id);
+    // The depot receiving cargo and the assigned mine can be different.
+    // Count occupied slots separately from probes waiting at a spent site.
+    function miningStatus(s, mine, node) {
+      const capacity = miningCapacity(s, mine), empty = !mine?.remaining, idle = [];
+      let used = 0;
+      if (mine) {
+        const owner = node || s.units.find((u) => !u.team && u.hp > 0 &&
+          (mine.id === "home" ? u.kind === "base" :
+            (u.kind === "outpost" || u.kind === "condenser") && u.site === mine.id));
+        for (const u of s.units) {
+          if (u.kind !== "drone" || u.team || u.hp <= 0 || u.buildingId || u.workerTask || u.eastRepair) continue;
+          if (u.mineId ? u.mineId !== mine.id : !owner || u.node !== owner.id) continue;
+          if (u.work === "idle" && !u.cargo && !u.fright && !u.nextOrders && !u.path?.length) idle.push(u.id);
+          else if (!empty && used < capacity) used++;
+        }
+      }
+      return { capacity, used, idle, empty };
+    }
     const count = (s, kind) => alive(s, kind).length + queued(s, kind).length;
     const workers = (s, node) =>
       alive(s, "drone").filter((u) => u.node === node.id);
@@ -542,6 +570,11 @@
       return u;
     }
     function make(profile = "frontier-8", options = {}) {
+      if (profile === Front?.profile) {
+        const s = Matter.initialize(makeDistricts(false,true),worker);
+        E.refreshRecon(s);
+        return s;
+      }
       if (options.resources === 2 && ["frontier-9", "frontier-10"].includes(profile)) {
         const s = Matter.initialize(profile==="frontier-9" && options.arc ? makeDistricts(true) : make(profile), worker);
         // Keep the original opponents when continuing a saved eastern operation.
@@ -774,7 +807,24 @@
       E.initializeRecon(s);
       return s;
     }
-    function makeDistricts(arc = false) {
+    function spawnEnemy(s,kind,x,y,sector) {
+      const u = initUnit(E.unit(s, kind, 1, x, y));
+      arm(u);
+      u.sector = ["north", "south"].includes(sector) ? sector : undefined;
+      u.cool = (u.id % 7) * 0.08;
+      u.ai = {
+        home: { x, y },
+        goal: null,
+        seen: null,
+        seenAt: 0,
+        route: 0,
+        role: ["runner", "bomber"].includes(kind) ? "flank" : "line",
+        raid: false,
+        patrol: 0,
+      };
+      return u;
+    }
+    function makeDistricts(arc = false, front = false) {
       const s = make("frontier-8"),
         c = s.campaign;
       c.id = "frontier-9";
@@ -807,23 +857,15 @@
         u.path = [];
         delete u.workTarget;
       }
-      const spawn = (kind, x, y, sector) => {
-        const u = initUnit(E.unit(s, kind, 1, x, y));
-        arm(u);
-        u.sector = ["north", "south"].includes(sector) ? sector : undefined;
-        u.cool = (u.id % 7) * 0.08;
-        u.ai = {
-          home: { x, y },
-          goal: null,
-          seen: null,
-          seenAt: 0,
-          route: 0,
-          role: ["runner", "bomber"].includes(kind) ? "flank" : "line",
-          raid: false,
-          patrol: 0,
-        };
-        return u;
-      };
+      const spawn = (kind,x,y,sector) => spawnEnemy(s,kind,x,y,sector);
+      if (front) {
+        Front.seed(s,spawn);
+        const base=E.living(s,"base");
+        c.intel=[{id:base.id,x:base.x,y:base.y,seenAt:0}];
+        E.construction.replan(s);
+        E.initializeRecon(s);
+        return s;
+      }
       for (const p of Districts.guards) spawn(p.kind, p.x, p.y, p.sector);
       for (const p of Districts.turrets) spawn("turret", p.x, p.y, p.id);
       const sources = Districts.bases.map((p) =>
@@ -852,7 +894,41 @@
       E.initializeRecon(s);
       return s;
     }
+    const training = {
+      base: ["drone"], outpost: ["drone"],
+      barracks: ["rifle", "scout", "medic", "shield", "grenadier"],
+      foundry: foundryRecruits,
+    };
+    const recruitsFor = (kind, list) => (training[kind] || []).filter((key) => list[key]);
+    function earliest(a, b, preferred) {
+      // A finished job stuck at a blocked door is not an empty queue.
+      const duration = (u) => u.jobs.reduce((n, j) => n + j.remaining, 0);
+      return Number(a.jobs[0]?.remaining === 0) - Number(b.jobs[0]?.remaining === 0) ||
+        duration(a) - duration(b) || a.jobs.length - b.jobs.length ||
+        Number(b.id === preferred) - Number(a.id === preferred) || a.id - b.id;
+    }
+    function selectionOffer(s, action, site) {
+      const keys = new Set(site.producers), list = items(s);
+      if (!E.construction.enabled(s) || !recruits.includes(action) || !list[action])
+        return { allowed: false, reason: "unknown", cost: 0 };
+      const candidates = s.units.filter((u) => keys.has(u.id) && !u.team && u.hp > 0 &&
+          recruitsFor(u.kind, list).includes(action)),
+        available = candidates.filter((u) => !u.build && u.jobs.length < 3)
+          .sort((a, b) => earliest(a, b, site.preferred));
+      if (!available.length) return { allowed: false,
+        reason: candidates.some((u) => !u.build) ? "queue" : candidates.length ? "construction" : "post",
+        cost: list[action].cost, matter: list[action].matter || 0 };
+      // Run the same stock, technology, supply and site checks at paint time
+      // and again at purchase time. Old extractors have individual crew limits.
+      let result;
+      for (const u of available) {
+        result = offer(s, action, u.id);
+        if (result.allowed || action !== "drone" || result.reason !== "worker-limit") break;
+      }
+      return result;
+    }
     function offer(s, action, site) {
+      if (Array.isArray(site?.producers)) return selectionOffer(s, action, site);
       if (action === "staff-condenser") return Matter.staffOffer(s, E, site, { mineWorkers, mineFor });
       if (action === "repair-drone") return E.construction.repairOffer(s, site);
       if (action === "stop-repair")
@@ -990,11 +1066,7 @@
             return fail("post");
           const available = candidates
             .filter((u) => u.jobs.length < 3)
-            .sort(
-              (a, b) =>
-                a.jobs.reduce((n, j) => n + j.remaining, 0) -
-                  b.jobs.reduce((n, j) => n + j.remaining, 0) || a.id - b.id,
-            );
+            .sort((a, b) => earliest(a, b));
           producer = available[0] || candidates[0];
         } else if (["rifle", "scout", "weapons"].includes(action))
           producer = ready(s, "barracks")[0];
@@ -1112,7 +1184,8 @@
         });
         E.emit(s, "order", o.producer.x, o.producer.y);
       }
-      return { allowed: true, cost: item.cost, ...(Matter.enabled(s) ? { matter: item.matter } : {}) };
+      return { allowed: true, cost: item.cost, ...(Matter.enabled(s) ? { matter: item.matter } : {}),
+        ...(Array.isArray(site?.producers) ? { producerId: o.producer.id } : {}) };
     }
     function supplyBlocked(s, job) {
       return !!(items(s)[job.action]?.pop && population(s) > capacity(s)) ||
@@ -1181,8 +1254,8 @@
               u.rally.followId === undefined ||
               !E.followUnits(s, [recruit.id], u.rally.followId, false)
             ) {
-              recruit.order = { x: u.rally.x, y: u.rally.y };
-              recruit.path = E.pathTo(recruit, u.rally, E.C[recruit.kind].r);
+              recruit.order = logistics(s) ? E.rallyPoint(s, u, recruit) : { x: u.rally.x, y: u.rally.y };
+              recruit.path = E.pathTo(recruit, recruit.order, E.C[recruit.kind].r);
             }
           }
         }
@@ -1416,7 +1489,7 @@
           allowed: true,
           progress: s.relay.charge,
         });
-      for (const terminal of E.terminalSites(s))
+      for (const terminal of s.front && (s.front.stage<3 || s.terminal.alarm) ? [] : E.terminalSites(s))
         if (E.dist(h, terminal) < 75)
           options.push({
             type: "terminal",
@@ -1431,6 +1504,7 @@
       );
     }
     function objective(s) {
+      if (s.front) return s.observationTask || Front.objective(s,E);
       const eastTask=East.objective(s,E);if(eastTask)return eastTask;
       if (extended(s) && s.campaign.tier < 3) {
         const base = E.living(s, "base");
@@ -1527,8 +1601,10 @@
           s.terminal.window = 7;
           if (!s.terminal.alarm) {
             s.terminal.alarm = true;
-            const camp = s.campaign.camps[2];
-            dispatch(s, camp, Math.min(5, camp.reserve), s.terminal);
+            if (!s.front) {
+              const camp = s.campaign.camps[2];
+              dispatch(s, camp, Math.min(5, camp.reserve), s.terminal);
+            }
             E.emit(s, "breach", s.terminal.x, s.terminal.y);
           }
         }
@@ -1558,6 +1634,20 @@
     }
     function onDeath(s, u) {
       E.construction.onDeath(s, u);
+      if (s.front && u.team) {
+        // A dead bastion must not retain an artillery lock. Once the target
+        // is retired its siege wind-up can no longer be reconstructed.
+        if (u.combat) resetAttack(u);
+        u.cool = 0;
+        u.target = null;
+        if (u.kind === "bastion" || u.kind === "citadel") {
+          const index = s.campaign.camps.findIndex(c => c.source === u.id);
+          if (index >= 0) {
+            Object.assign(s.campaign.camps[index], { warning: 0, target: null });
+            if (s.front.radio?.index === index && !s.front.radio.count) s.front.radio = null;
+          }
+        }
+      }
       if (u.drive) { u.drive.speed = 0; u.order = u.target = null; u.path = []; }
       if (u.kind === "outpost") for (const v of s.units) if (v.order?.post === u.id) {
         v.order = v.target = null; v.path = [];
@@ -1914,7 +2004,8 @@
         u.path = route;
     }
     function prepareGrenade(s, u, opponents, dt) {
-      if (u.cool || u.path.length) return;
+      const route = u.patrol || u.advance;
+      if (u.cool || (u.path.length && !route)) return;
       const from = E.launcherOrigin(s, u), range = E.stats(s, u).range;
       if (!u.target) {
         u.think = Math.max(0, u.think - dt);
@@ -1924,6 +2015,7 @@
       const target = grenadeTarget(s, u, from, opponents, range);
       if (!target) return;
       u.angle = Math.atan2(target.y - from.y, target.x - from.x);
+      if (route) route.hold = s.t + .45;
       u.grenadeAim = { id: target.id, x: target.x, y: target.y, remaining: E.GRENADE.windup };
     }
     function grenadeTarget(s, u, from, opponents, range) {
@@ -1954,28 +2046,25 @@
       }
       return target && aim(target);
     }
-    function enemy(s, u, dt, opponents) {
+    function enemy(s, u, dt, opponents, def = E.stats(s, u), awareness = E.detectionRange(s, u, def)) {
       const ai = u.ai;
-      let def = E.stats(s, u);
       if (!ai) return;
-      const modern = ["frontier-8", "frontier-9", "frontier-10"].includes(s.campaign.id),
+      const modern = ["frontier-8", "frontier-9", "frontier-10", "frontier-11"].includes(s.campaign.id),
         frame = modern ? enemyFrame(s) : null,
         squad = frame?.squads.get(ai.squad),
-        awareness = E.detectionRange(s, u),
+        balanced = E.balance.enabled(s),
         homeRange = mapped(s) ? 240 : 470;
       u.think -= dt;
-      const visible = opponents.filter(
-        (v) =>
-          v.hp > 0 &&
-          (E.balance.enabled(s) ? E.rangeDistance(u, v) : E.dist(u, v)) < awareness &&
-          E.clear(u, v) &&
-          E.visible(s, 1, v, modern ? u : undefined),
-      );
+      const visible = [];
+      for (const v of opponents)
+        if (E.targetable(s, u, v) && E.inRange(u, v, awareness, balanced) &&
+            E.clear(u, v) && E.visible(s, 1, v, modern ? u : undefined))
+          visible.push(v);
       // Guards defend their sector; raiding squads can pursue across the map.
       const defend = !ai.raid && def.speed;
       const engage = defend
         ? visible.filter((v) => E.dist(v, ai.home) < homeRange ||
-            (E.balance.enabled(s) && E.rangeDistance(u, v) < def.range))
+            (balanced && E.inRange(u, v, def.range)))
         : visible;
       const precise = coordinated(s);
       let target;
@@ -2024,7 +2113,8 @@
           ai.waypoints?.length &&
           E.dist(u, ai.waypoints[0]) < 60
         ) {
-          ai.waypoints.shift();
+          const passed=ai.waypoints.shift();
+          if (s.front) ai.rally={...passed};
           u.think = 0;
         }
       }
@@ -2517,6 +2607,9 @@
       }
     }
     function operation(s, input, dt) {
+      if (s.front) return Front.tick(s,E,dt,
+        (kind,x,y,sector)=>spawnEnemy(s,kind,x,y,sector),
+        Math.round(s.t/E.DT)%30 ? 0 : objectLimit(s)-activeCount(s));
       East.tick(s,input,dt,E,initUnit,arm);
       if (s.arc) Arc.tick(s,E,dt,input.interact && !s.dashT && !E.hero(s).care && !!Arc.interaction(s,E));
       director(s, dt);
@@ -2562,7 +2655,9 @@
       try {
         const s = JSON.parse(JSON.stringify(value)),
           c = s?.campaign;
-        const config = (PROFILES[c?.id] || eastern(s)) && rules(s);
+        if (s?.version===16 ? !s.front || !Front.enabled(s) : s?.front!==undefined || Front?.enabled(s))
+          return null;
+        const config = (PROFILES[c?.id] || eastern(s) || s.front) && rules(s);
         if (!config || s.version !== config.version ||
             (s.version===15 ? !Arc.enabled(s) || !s.arc : s.arc!==undefined)) return null;
         if (!Matter.validate(s, E)) return null;
@@ -2613,13 +2708,13 @@
           ![0, 1, 2, 3].includes(s.phase)
         )
           return null;
-        for (const k of ["hero", "base", "jammer", "citadel", "turret"])
+        for (const k of s.front ? ["hero", "base", "jammer", "citadel"] : ["hero", "base", "jammer", "citadel", "turret"])
           if (
             s.units.filter((u) => u.kind === k).length !==
             (mapped(s) && k === "turret" ? eastern(s)||s.arc?10:8 : 1)
           )
             return null;
-        if (expedition(s))
+        if (expedition(s) && !s.front)
           for (const f of mapped(s)
             ? Districts.bases.slice(0, 2)
             : highlands(s)
@@ -2633,7 +2728,7 @@
           }
         if (
           s.units.filter((u) => u.kind === "bastion").length !==
-          (expedition(s) ? 2 : 0)
+          (s.front ? Front.bases.length-1 : expedition(s) ? 2 : 0)
         )
           return null;
         const ids = new Set(),
@@ -2646,7 +2741,7 @@
             !Object.hasOwn(E.C, u.kind) ||
             (u.eastRepair!==undefined && (!eastern(s)||u.kind!=="drone"||!s.units.some(v=>v.kind==="carrier"&&v.id===u.eastRepair))) ||
             (u.eastRole!==undefined && (!eastern(s)||!["carrier","gate","depot","power","turret","guard","raid"].includes(u.eastRole))) ||
-            (["carrier","archive-gate","power-node","archive-depot"].includes(u.kind)&&!eastern(s)) ||
+            (["carrier","archive-gate","power-node","archive-depot"].includes(u.kind)&&!eastern(s) && !(s.front && ["power-node","archive-depot"].includes(u.kind))) ||
             (u.kind === "scout" && !E.fogged(s)) ||
             (u.kind === "medic" && (!Matter.enabled(s) || c.tier < 2 || u.target !== null)) ||
             (u.kind === "grenadier" && (!Matter.enabled(s) || c.tier < 2)) ||
@@ -2657,7 +2752,7 @@
               !s.units.some(v => v.id === u.order.post && v.kind === "outpost" && v.hp > 0 && !v.build &&
                 E.dist(v, u.order) <= 500))) ||
             (u.grenadeAim !== undefined && (u.kind !== "grenadier" || u.hp <= 0 ||
-              u.cool !== 0 || u.wind !== 0 || u.path.length || !point(u.grenadeAim) ||
+              u.cool !== 0 || u.wind !== 0 || (u.path.length && !((u.patrol || u.advance)?.hold > s.t)) || !point(u.grenadeAim) ||
               !s.units.some(v => v.id === u.grenadeAim.id && v.team === 1) ||
               !num(u.grenadeAim.remaining, Number.MIN_VALUE, E.GRENADE.windup) ||
               (u.care && !(u.care.garrison && u.care.inside && !u.care.exit)))) ||
@@ -2694,7 +2789,7 @@
                       : k === "repair"
                         ? 3
                         : k === "cool" && combat(s)
-                          ? Math.max(5, E.stats(s, u).rate)
+                          ? Math.max(5, E.stats(s, u, s.front && u.kind==="bastion" ? {kind:"artillery"} : null).rate)
                           : 5,
                 ),
             ) ||
@@ -2901,7 +2996,7 @@
                 (!coordinated(s) || !num(ai.pvx, -220, 220) || !num(ai.pvy, -220, 220))) ||
               (ai.waypoints &&
                 (!Array.isArray(ai.waypoints) ||
-                  ai.waypoints.length > 3 ||
+                  ai.waypoints.length > (s.front ? 7 : 3) ||
                   ai.waypoints.some((p) => !point(p))))
             )
               return null;
@@ -3030,9 +3125,9 @@
           t = s.terminal;
         if (
           !r ||
-          r.x !== (mapped(s) ? 1880 : highlands(s) ? 2100 : 1320) ||
+          r.x !== (s.front ? Front.relay.x : mapped(s) ? 1880 : highlands(s) ? 2100 : 1320) ||
           r.y !==
-            (mapped(s)
+            (s.front ? Front.relay.y : mapped(s)
               ? 1640
               : highlands(s)
                 ? 2055
@@ -3045,14 +3140,14 @@
           !num(r.started, 0, s.t) ||
           !t ||
           t.x !==
-            (mapped(s)
+            (s.front ? Front.terminal.x : mapped(s)
               ? 2800
               : highlands(s)
                 ? 3300
                 : expedition(s)
                   ? 2120
                   : 1780) ||
-          (mapped(s)
+          (s.front ? t.y !== Front.terminal.y : mapped(s)
             ? !Districts.terminals.some((p) => p.x === t.x && p.y === t.y)
             : t.y !== (highlands(s) ? 2295 : expedition(s) ? 1530 : 390)) ||
           !num(t.charge, 0, 1) ||
@@ -3143,12 +3238,12 @@
           return null;
         if (
           !Array.isArray(c.camps) ||
-          c.camps.length !== 3 ||
+          c.camps.length !== (s.front ? Front.bases.length : 3) ||
           !Array.isArray(c.intel) ||
           c.intel.length > 256
         )
           return null;
-        for (const [i, camp] of c.camps.entries())
+        if (!s.front) for (const [i, camp] of c.camps.entries())
           if (
             camp.source !==
               (expedition(s)
@@ -3198,12 +3293,13 @@
           (s.status === "playing" &&
             (!E.hero(s).hp ||
               !E.living(s, "base") ||
-              (!eastern(s) && !E.living(s, "citadel")))) ||
-          (s.status === "won" && E.living(s, "citadel"))
+              (!s.front && !eastern(s) && !E.living(s, "citadel")))) ||
+          (s.status === "won" && !s.front && E.living(s, "citadel"))
         )
           return null;
         if(eastern(s) && !East.validate(s,E))return null;
         if(s.arc && !Arc.validate(s))return null;
+        if(s.front && !Front.validate(s,E))return null;
         s.events = [];
         return s;
       } catch (_) {
@@ -3213,7 +3309,7 @@
 
     return {
       make,
-      offer,
+      offer, recruitsFor,
       purchase,
       strategy,
       interaction,
@@ -3222,7 +3318,7 @@
       summary,
       population,
       capacity,
-      logistics, workerCapacity, miningCapacity, mineWorkers, activeCount, objectLimit, compact, supplyBlocked,
+      logistics, workerCapacity, miningCapacity, mineWorkers, miningStatus, activeCount, objectLimit, compact, supplyBlocked,
       workers,
       queued,
       nodes,

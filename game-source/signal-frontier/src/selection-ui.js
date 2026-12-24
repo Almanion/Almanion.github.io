@@ -27,7 +27,7 @@
     const glyph = Object.prototype.hasOwnProperty.call(shapes, kind) ? kind : "base";
     return `<svg viewBox="0 0 64 64" data-glyph="${glyph}" aria-hidden="true">${shapes[glyph]}</svg>`;
   };
-  const cardName = kind => ({ armored: "Броне<wbr>машина", shield: "Щито<wbr>носец", grenadier: "Грана<wbr>то<wbr>мётчик", scout: "Дозор<wbr>ный" })[kind] || names[kind];
+  const cardName = kind => ({ armored: "Броне<wbr>машина", artillery: "Артил<wbr>лерия", shield: "Щито<wbr>носец", grenadier: "Грана<wbr>то<wbr>мётчик", scout: "Дозор<wbr>ный" })[kind] || names[kind];
   function archiveCard(s, u) {
     const E = root.SignalEngine, dock = E.east.dock, e = s.east;
     const repairing = e.immobilized, unloading = e.upload > 0;
@@ -75,8 +75,13 @@
   function squadLine(E, s, units, kinds) {
     const hp = units.reduce((sum, u) => sum + Math.ceil(u.hp), 0);
     const max = units.reduce((sum, u) => sum + E.C[u.kind].hp, 0);
-    const health = '<span class="squad-hp" title="Общая прочность"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4Z"/></svg>' +
-      hp + ' / ' + max + '</span>';
+    const injured = units.filter(E.orders.wounded).length,
+      label = "Выбрать раненых · " + injured + " из " + units.length,
+      vitals = '<span class="squad-hp" title="Общая прочность"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4Z"/></svg>' +
+        hp + ' / ' + max + '</span>',
+      health = !injured ? vitals : '<button type="button" class="squad-hp" data-injured="true" title="' + label +
+        '" aria-label="' + label + '"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4Z"/></svg>' +
+        hp + ' / ' + max + '</button>';
     if (kinds.size > 1) {
       const items = s.campaign && E.development.items(s);
       const supply = items && units.reduce((sum,u) => sum + (items[u.kind]?.pop || 0), 0);
@@ -90,17 +95,42 @@
         }).join("") + '<div class="squad-total">' + health + load + '</div></nav>';
     }
     const following = units.every(u => u.order?.followId === s.heroId);
-    const running = units.filter(u => u.order || u.workerTask || u.buildingId || u.care).length;
-    const task = following ? "Следуют за разведчиком" : !running ? "Готовы к приказу"
+    const running = units.filter(u => u.path.length || u.target || u.order?.followId !== undefined || u.order?.post || u.buildingId || u.care || (u.kind === "drone" && u.work !== "idle")).length;
+    const patrol = units.filter(u => u.patrol && !u.care).length, queue = Math.max(...units.map(E.orders.pending));
+    const advancing = units.filter(u => u.advance && !u.care).length;
+    const healing = units.filter(u => u.waitAid || (u.care && !u.care.garrison)).length;
+    const task = healing ? "На лечении · " + healing : advancing ? "С боем · " + advancing : patrol ? "Патруль · " + patrol : queue ? "В очереди · " + queue : following ? "Следуют за разведчиком" : !running ? "Готовы к приказу"
       : running === units.length ? "Выполняют приказ" : "С приказом · " + running + " из " + units.length;
     return '<div class="squad-line"><span>' + task + '</span>' + health + '</div>';
+  }
+  function fieldTask(s, u) {
+    if (u.care) {
+      if (!u.care.inside) return u.care.garrison ? "Идёт в бункер" : "Идёт на лечение";
+      if (u.care.exit) return "Ждёт выхода";
+      return u.care.garrison ? "В гарнизоне · дальность и обзор +25%" : "Лечится · выйдет сам";
+    }
+    if (u.kind === "drone") {
+      if (u.buildingId) return "Строит здание";
+      if (u.eastRepair || u.workerTask?.kind === "repair") return "Ремонтирует здание";
+      if (u.work === "return") return "Доставляет груз";
+      if (u.work === "gather") {
+        const mine = s.campaign?.mines?.find(m => m.id === u.mineId);
+        return mine?.resource === "matter" ? "Добывает материю" : "Добывает сплав";
+      }
+      if (u.work === "out") return "К месторождению";
+      if (u.work === "shelter") return "Уходит в укрытие";
+    }
+    if (u.order?.followId !== undefined) return u.order.followId === s.heroId
+      ? "За разведчиком" : "За союзником";
+    if (u.target) return "Атакует цель";
+    if (u.path.length) return "Идёт к цели";
+    return u.kind === "hero" ? "Личное управление" : "Готов к приказу";
   }
   function factList(facts) {
     return '<dl class="profile-facts">' + facts.map(([label, value]) =>
       '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join("") + '</dl>';
   }
-  const productionTypes = { base: ["drone"], outpost: ["drone"], barracks: ["rifle", "scout", "medic", "shield", "grenadier"], foundry: ["armored", "artillery"] },
-    barracksRoles = { rifle: "Пехота", scout: "Разведка", medic: "Лечение", shield: "Защита", grenadier: "Взрыв" },
+  const barracksRoles = { rifle: "Пехота", scout: "Разведка", medic: "Лечение", shield: "Защита", grenadier: "Взрыв" },
     roles = { rifle: "Линейная пехота", medic: "Лечит пехоту и героя", shield: "Защита спереди", grenadier: "Огонь по площади", scout: "Разведка · без оружия", armored: "Защита фланга", artillery: "Дальнобойное орудие", drone: "Добыча · стройка · ремонт" },
     alloyIcon = '<svg class="production-alloy" data-glyph="alloy" viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2 7 8-7 8-7-8Zm-7 8h14M10 2v16"/></svg>',
     escape = (text) => String(text).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
@@ -137,11 +167,150 @@
       return `<button class="roster-job" data-key="j${j.id}" ${mobile ? "data-production-cancel" : "data-cancel-job"}="${u.id}:${j.id}" title="Отменить: ${label} · вернуть ${root.SignalEngine.development.matter.price({cost:root.SignalEngine.development.matter.refund(s,j).alloy,matter:root.SignalEngine.development.matter.refund(s,j).matter})}" aria-label="Отменить: ${label}, вернуть ${root.SignalEngine.development.matter.price({cost:root.SignalEngine.development.matter.refund(s,j).alloy,matter:root.SignalEngine.development.matter.refund(s,j).matter})}">${icon(j.action)}<strong>${label}</strong><span>${i ? "Ожидает" : blocked ? "Нет снабжения" : j.remaining ? Math.ceil(j.remaining) + " с" : "Выход занят"}</span><i style="--progress:${progress}%"></i></button>`;
     }).join("")}</div>`;
   }
+  // Multi-selection has one catalogue and the buildings keep independent
+  // queues. Inspecting a queue only breaks ties between equally fast sites.
+  class ProductionGroup {
+    constructor(el, tab, options) {
+      this.el = el;
+      this.tab = tab;
+      this.options = options;
+      this.reset();
+      tab.addEventListener("click", () => {
+        if (this.canGroup) {
+          this.active = !this.active;
+          options.refresh();
+        } else options.selectIndustry();
+      });
+      el.addEventListener("click", (e) => {
+        const button = e.target.closest("button");
+        if (!button || !el.contains(button)) return;
+        const s = options.state(), buildings = this.buildings(options.members(), s);
+        if (!buildings.length) return options.refresh();
+        const index = Math.max(0, buildings.findIndex((b) => b.id === this.show));
+        if (button.dataset.productionPage) {
+          this.show = buildings[(index + Number(button.dataset.productionPage) + buildings.length) % buildings.length].id;
+          this.preferred = this.show;
+          this.feedback = "";
+        } else if (button.dataset.productionCancel) {
+          const key = button.dataset.productionCancel, [id] = key.split(":").map(Number);
+          if (!buildings.some((v) => v.id === id)) return options.refresh();
+          const result = options.buy("cancel", key);
+          this.feedback = result?.allowed ? "Вернули " +
+            root.SignalEngine.development.matter.price({ cost: -result.cost, matter: -result.matter }) : "Заказ уже завершён";
+        } else if (button.dataset.train) {
+          const result = options.buy(button.dataset.train, this.site(buildings));
+          if (result?.allowed) {
+            this.show = result.producerId;
+            this.feedback = names[button.dataset.train] + " · в очереди";
+          } else {
+            this.feedback = options.reason(result?.reason);
+            options.notice(this.feedback);
+          }
+        } else if (button.dataset.onlyProducer) {
+          return options.choose(Number(button.dataset.onlyProducer));
+        } else if (button.dataset.sameProducer) {
+          return options.selectIndustry(button.dataset.sameProducer);
+        } else return;
+        this.until = performance.now() + 2600;
+        options.refresh();
+      });
+    }
+    reset() {
+      this.active = this.canGroup = false;
+      this.show = this.preferred = this.key = null;
+      this.feedback = "";
+    }
+    site(buildings) {
+      return { producers: buildings.map((u) => u.id), preferred: this.preferred };
+    }
+    buildings(units, s) {
+      const E = root.SignalEngine;
+      if (!E.construction.enabled(s)) return [];
+      const items = E.development.items(s);
+      return units.filter((u) => !u.team && u.hp > 0 && productionTypesFor(u.kind, items).length);
+    }
+    render(s, members, available) {
+      const E = root.SignalEngine, dock = this.el.closest(".command-dock"),
+        sites = available ? this.buildings(members, s) : [],
+        key = sites.map((u) => u.id).join(",");
+      this.canGroup = sites.length > 1 || (sites.length === 1 && members.length > 1);
+      if (this.key !== key) {
+        this.reset();
+        this.key = key;
+        this.canGroup = sites.length > 1 || (sites.length === 1 && members.length > 1);
+        this.active = this.canGroup && members.every((u) => !E.C[u.kind].speed);
+      }
+      const show = this.active && this.canGroup, first = sites[0],
+        shortcut = available && !members.length && E.construction.enabled(s) &&
+          s.units.some((u) => !u.team && u.hp > 0 && /^(barracks|foundry)$/.test(u.kind));
+      this.tab.hidden = !this.canGroup && !shortcut;
+      const title = shortcut ? "Все казармы и цехи · F3" : "Производство выбранных зданий";
+      if (this.tab.title !== title) {
+        this.tab.title = title;
+        this.tab.setAttribute("aria-label", title);
+        this.tab.querySelector("span").textContent = shortcut ? "Все цехи" : "Выпуск";
+      }
+      this.tab.setAttribute("aria-pressed", String(show));
+      dock.toggleAttribute("data-factory", show);
+      this.el.hidden = !show;
+      if (!show) {
+        if (this.el.firstChild) patch(this.el, "");
+        return false;
+      }
+      const u = sites.find((v) => v.id === this.show) || first, i = sites.indexOf(u);
+      this.show = u.id;
+      const items = E.development.items(s), site = this.site(sites),
+        types = [...new Set(sites.map((v) => v.kind))],
+        actions = [...new Set(types.flatMap((kind) => productionTypesFor(kind, items)))],
+        jobs = sites.reduce((n, v) => n + (v.jobs?.length || 0), 0),
+        ready = sites.filter((v) => !v.build).length,
+        same = s.units.filter((v) => v.hp > 0 && !v.team && v.kind === u.kind).length,
+        feedback = this.feedback && performance.now() < this.until ? this.feedback :
+          ready ? "В очереди · " + jobs + " / " + ready * 3 : "Идёт стройка";
+      const grid = actions.map((a) => {
+        const item = items[a], offer = E.supplyStatus(s, a, site), next = sites.indexOf(offer.producer),
+          reason = offer.allowed ? "" : this.options.reason(offer.reason),
+          state = offer.allowed ? (barracksRoles[a] || { armored:"Фланг", artillery:"Обстрел", drone:"Добыча" }[a]) :
+            ({ queue: "Занято", funds: "Сплав", matter: "Материя", capacity: "Снабжение",
+              construction: "Стройка", network: "II уровень", command: "III уровень",
+              relay: "Связь", "worker-limit": "Лимит" })[offer.reason] || "Недоступно",
+          title = names[a] + " · " + E.development.matter.price(item) + " · " + item.time + " с" +
+            (item.pop ? " · снабжение " + item.pop : "") + " · " + roles[a] + " · " +
+            (offer.allowed ? names[offer.producer.kind] + " " + (next + 1) + "/" + sites.length : reason);
+        return '<button type="button" class="factory-card" data-key="recruit-' + a + '" data-train="' + a +
+          '" aria-disabled="' + !offer.allowed + '" title="' + escape(title) + '" aria-label="' + escape(title) + '">' +
+          icon(a) + '<strong>' + cardName(a) + '</strong><span class="production-cost">' + alloyIcon + item.cost +
+          (item.matter ? '<em class="matter-cost">◇ ' + item.matter + '</em>' : '') +
+          '<small>' + item.time + ' с</small></span><small class="production-lock">' + state + '</small></button>';
+      }).join("");
+      const pager = '<nav class="producer-pager" aria-label="Очереди выбранных зданий">' +
+        '<button data-production-page="-1" data-producer-page="-1" aria-label="Предыдущая очередь">‹</button>' +
+        '<button data-only-producer="' + u.id + '" title="Выделить только это здание"><strong>' + names[u.kind] +
+        '</strong><small>' + (i + 1) + '/' + sites.length + '</small></button>' +
+        '<button data-production-page="1" data-producer-page="1" aria-label="Следующая очередь">›</button></nav>';
+      patch(this.el, '<section class="factory-info"><div class="roster-detail-head">' + pager + '</div>' +
+        queue(s, u, true) + '<div class="factory-footer"><span role="status">' + escape(feedback) + '</span>' +
+        (same > 1 ? '<button data-same-producer="' + u.kind + '" title="Выбрать все здания этого типа">Все ×' + same + '</button>' : '') +
+        '</div></section><section class="factory-grid" style="--units:' + Math.min(4, actions.length) +
+        '" aria-label="Заказать войска">' + grid + '</section>');
+      return true;
+    }
+  }
+  const productionTypesFor = (kind, items) => root.SignalEngine.development.recruitsFor(kind, items);
+  root.SignalProductionGroup = ProductionGroup;
   class SelectionPanel {
     constructor(el, options) {
       this.el = el; this.options = options; this.page = 0; this.producer = 0; this.membersKey = ""; this.memberIds = new Set(); this.careView = null;
       this.feedback = null;
       this.rosterView = "auto";
+      this.pages = el.closest(".command-dock")?.querySelector("#squad-pages");
+      this.pages?.addEventListener("click", (e) => {
+        const button = e.target.closest("[data-roster-page]");
+        if (button && !button.disabled) {
+          this.page += Number(button.dataset.rosterPage);
+          this.render();
+        }
+      });
       options.production?.addEventListener("click", (e) => {
         const pager = e.target.closest("[data-production-page]");
         if (pager) { this.producer += Number(pager.dataset.productionPage); this.render(); return; }
@@ -164,6 +333,8 @@
         const b = e.target.closest("button");
         if (!b || !el.contains(b)) return;
         if (b.dataset.archiveMove) options.moveToDock(Number(b.dataset.archiveMove));
+        else if (b.dataset.injured)
+          options.select(options.members().filter(root.SignalEngine.orders.wounded).map(u => u.id));
         else if (b.dataset.squadType)
           options.select(options.members().filter(u => u.kind === b.dataset.squadType).map(u => u.id));
         else if (b.dataset.rosterView) this.rosterView = b.dataset.rosterView;
@@ -232,7 +403,8 @@
         detail = single || (buildings.length ? buildings[((this.producer % buildings.length) + buildings.length) % buildings.length] : !members.length ? E.hero(s) : null),
         showDetail = !!detail && (members.length <= 1 || this.rosterView === "building" || (this.rosterView === "auto" && buildings.length === members.length));
       this.renderProduction(s, detail, buildings);
-      const squad = ["squad", "force"].includes(dock?.dataset.formation);
+      const orders = dock?.hasAttribute("data-plans"),
+        squad = ["squad", "force"].includes(dock?.dataset.formation);
       const kinds = new Map();
       if (squad) for (const u of members) kinds.set(u.kind,(kinds.get(u.kind) || 0) + 1);
       const filters = kinds.size > 1;
@@ -242,9 +414,9 @@
         tabs = members.length > 1 && buildings.length,
         columns = Math.max(1, Math.min(16, Math.floor((width - 20) / 48))),
         // Reserve the page controls only when the full set will not fit.
-        inset = filters ? 61 : 34,
+        inset = orders ? (filters ? 58 : squad ? 32 : 10) : filters ? 61 : 34,
         fits = squad && Math.ceil(members.length / columns) * 48 + inset <= height,
-        rows = Math.max(1, Math.min(3, Math.floor((height - (squad ? inset + (fits ? 0 : 48) : tabs ? 60 : 46)) / 48))),
+        rows = Math.max(1, Math.min(3, Math.floor((height - (orders ? inset : squad ? inset + (fits ? 0 : 48) : tabs ? 60 : 46)) / 48))),
         size = columns * rows, pages = Math.max(1, Math.ceil(members.length / size));
       dock?.toggleAttribute("data-one-row", squad && members.length <= columns);
       this.page = Math.max(0, Math.min(pages - 1, this.page));
@@ -292,16 +464,28 @@
           else if (u.kind === 'logistics') body += '<p class="roster-task">+12 снабжения армии · +4 зонда</p><div class="roster-stats"><span>Армия<b>' + E.development.capacity(s) + '/120</b></span><span>Зонды<b>' + E.development.workerCapacity(s) + '/48</b></span></div>';
           else body += queue(s, u) + '<small class="roster-note">' + (jobs.length ? E.development.matter.enabled(s) ? 'Отмена до начала — 100% · после — 75%' : 'Нажмите на заказ для отмены · возврат 75%' : 'Новые заказы появятся здесь') + '</small>';
         } else {
-          const stat = E.stats(s, u), task = u.care ? u.care.inside ? u.care.exit ? 'Ожидает свободного выхода' : u.care.garrison ? 'В гарнизоне · дальность и обзор +25%' : 'Лечится · выход автоматически' : u.care.garrison ? 'Идёт в бункер' : 'Идёт на лечение' : u.mineId && !u.workerTask ? 'Добывает ресурс' : u.workerTask?.kind === 'repair' ? 'Ремонтирует здание' : u.buildingId ? 'Строит здание' : u.order?.followId ? 'Следует за ведущим' : u.order ? 'Выполняет приказ' : u.kind === 'hero' ? 'Личное управление' : 'Готов к приказу';
+          const stat = E.stats(s, u), task = fieldTask(s, u);
           const duty = u.kind === 'medic' && !u.care && (u.flash > 0 ? 'Оказывает помощь' :
-            !u.order ? (u.path.length ? 'Идёт к раненому' : 'Ищет раненых рядом') : null);
+            u.triage ? "Идёт к раненому" : !u.path.length && u.order?.followId === undefined ? "Ищет раненых рядом" : null);
           const guard = u.guard && !u.care && (u.guard.lift === 1 ? "Держит щит" :
             u.guard.watch ? "Поднимает щит" : null);
           const launcher = u.kind === "grenadier" && !u.care && (u.grenadeAim ? "Целится" : u.cool > 0 && !u.path.length ? "Перезаряжает" : null);
           const patrol = u.order?.post && (u.target ? "Перехватывает налётчика" : "Охраняет экстрактор");
-          body += '<p class="roster-task">' + (guard || duty || launcher || patrol || task) + '</p>';
-          if (u.care) body += '<button class="roster-inspect" data-care="exit" data-care-id="' + u.id + '">Выйти из ' + (u.care.garrison ? 'бункера' : 'экстрактора') + '</button>';
-          else if (u.guard) {
+          const route = u.waitAid ? "Ждёт места лечения" : !u.care && u.patrol ? "Патруль · точка " + (u.patrol.index + 1) + "/" + u.patrol.stops.length
+            : !u.care && u.advance ? duty || launcher || (u.advance.hold > s.t ? "В бою на маршруте" : "Наступает")
+            : u.workerTask?.automatic ? "Авторемонт" : null;
+          body += '<p class="roster-task">' + (route || guard || duty || launcher || patrol || task) +
+            (u.nextOrders ? ' · +' + u.nextOrders.length : u.autoCare ? ' · отход при 30%' : '') + '</p>';
+          if (u.care) {
+            const label = u.care.inside ? (u.care.garrison ? "Выйти из бункера" : "Выйти из экстрактора")
+              : u.care.garrison ? "Отменить вход" : "Отменить лечение";
+            if (!u.care.exit) body += '<button class="roster-inspect" data-care="exit" data-care-id="' + u.id + '">' + label + '</button>';
+          } else if (u.kind === "drone") {
+            body += '<div class="roster-stats"><span>Груз<b>' + u.cargo + '/4</b></span><span>Ремонт<b>+' + E.construction.service.rate + '/с</b></span></div>';
+          } else if (u.kind === "scout") {
+            const cells = n => (n / 40).toLocaleString("ru-RU", { maximumFractionDigits: 1 });
+            body += '<div class="roster-stats"><span>Обзор<b>' + cells(E.sightRange(s, u)) + ' кл.</b></span><span>Скорость<b>' + cells(stat.speed) + ' кл./с</b></span></div>';
+          } else if (u.guard) {
             const plate = E.support.plate;
             body += '<div class="roster-stats"><span>Спереди<b>' + Math.round(plate.reduction * 100) + '%</b></span><span>Сектор<b>' + Math.round(plate.halfAngle * 360 / Math.PI) + '°</b></span><span>Огонь<b>' + stat.range / 40 + ' кл.</b></span></div><small class="roster-note role-note">Щит задерживает пули. Фланги открыты. Ракеты и взрывы наносят полный урон.</small>';
           } else if (u.kind === "armored") {
@@ -310,13 +494,25 @@
             body += '<div class="roster-stats"><span>Урон<b>' + Math.round(stat.damage * (s.campaign.weapons ? 1.2 : 1)) + '</b></span><span>Радиус<b>' + E.GRENADE.radius / 40 + ' кл.</b></span><span>Огонь<b>' + stat.range / 40 + ' кл.</b></span></div><small class="roster-note role-note">Бьёт по отмеченному месту. Быстрый противник может выйти из круга.</small>';
           } else if (u.kind === "medic") {
             const care = E.support.fieldCare;
-            body += '<div class="roster-stats"><span>Лечение<b>+' + care.amount + '</b></span><span>Интервал<b>' + care.interval.toLocaleString('ru-RU') + ' с</b></span><span>Дальность<b>' + care.range / 40 + ' кл.</b></span></div><small class="roster-note">Следует за союзником. Лечит героя и вооружённую пехоту.</small>';
+            body += '<div class="roster-stats"><span>Лечение<b>+' + care.amount + '</b></span><span>Интервал<b>' + care.interval.toLocaleString('ru-RU') + ' с</b></span><span>Дальность<b>' + care.range / 40 + ' кл.</b></span></div><small class="roster-note">Автоматически подходит к раненым и лечит пехоту и разведчика.</small>';
           }
           else body += '<div class="roster-stats"><span>Урон<b>' + (stat.damage || '—') + '</b></span><span>Дальность<b>' + (stat.range ? (stat.range / 40).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) : '—') + '</b></span><span>Обзор<b>' + (E.sightRange(s, u) / 40).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + '</b></span></div>';
         }
         info = '<aside class="roster-detail" data-kind="' + u.kind + '" data-key="detail' + u.id + '">' + head + '<div class="roster-detail-body">' + body + '</div></aside>';
       }
-      const roster = '<div class="roster-list"><div class="roster-grid' + (labelled ? ' named-roster' : '') + '" style="--columns:' + (labelled ? members.length : columns) + '">' + cards + '</div><nav class="roster-pages" aria-label="Страницы выделения">' + (pages > 1 ? '<button data-roster-page="-1" ' + (this.page ? '' : 'disabled') + ' aria-label="Предыдущая страница выделения">‹</button><span>' + (this.page * size + 1) + '–' + Math.min(members.length, (this.page + 1) * size) + ' из ' + members.length + '</span><button data-roster-page="1" ' + (this.page < pages - 1 ? '' : 'disabled') + ' aria-label="Следующая страница выделения">›</button>' : '<span>' + members.length + ' в выделении</span><small>Нажать — выбрать · Shift — убрать</small>') + '</nav></div>';
+      const pager = pages > 1 ?
+        '<button data-roster-page="-1" ' + (this.page ? '' : 'disabled') + ' aria-label="Предыдущая страница выделения">‹</button>' +
+        '<span>' + (this.page + 1) + '/' + pages + '</span>' +
+        '<button data-roster-page="1" ' + (this.page < pages - 1 ? '' : 'disabled') + ' aria-label="Следующая страница выделения">›</button>' : '';
+      if (this.pages) {
+        this.pages.hidden = !orders || !pager;
+        patch(this.pages, orders ? pager : "");
+      }
+      const roster = '<div class="roster-list"><div class="roster-grid' + (labelled ? ' named-roster' : '') +
+        '" style="--columns:' + (labelled ? members.length : columns) + '">' + cards + '</div>' +
+        (orders ? '' : '<nav class="roster-pages" aria-label="Страницы выделения">' +
+          (pager || '<span>' + members.length + ' в выделении</span><small>Нажать — выбрать · Shift — убрать</small>') +
+          '</nav>') + '</div>';
       const group = squad ? squadLine(E, s, members, kinds) : "";
       patch(this.el, nav + (showDetail ? info : group + roster));
     }
@@ -326,6 +522,9 @@
   SelectionPanel.buildingRoles = buildingRoles;
   SelectionPanel.profileFacts = profileFacts;
   SelectionPanel.factList = factList;
-  SelectionPanel.recruits = (kind, items) => (productionTypes[kind] || []).filter((key) => items[key]);
+  SelectionPanel.recruits = (kind, items) => root.SignalEngine.development.recruitsFor(kind, items);
+  SelectionPanel.queue = queue;
+  SelectionPanel.unitName = (kind) => names[kind];
+  SelectionPanel.cardName = cardName;
   root.SignalSelectionPanel = SelectionPanel;
 })(window);

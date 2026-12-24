@@ -12,7 +12,7 @@
     logistics: [2, 2],
     condenser: [3, 3],
   });
-  const enabled = (s) => ["frontier-8", "frontier-9", "frontier-10"].includes(s?.campaign?.id);
+  const enabled = (s) => ["frontier-8", "frontier-9", "frontier-10", "frontier-11"].includes(s?.campaign?.id);
   // Existing saves retain their reserved 3x3 area; new extractors reserve 4x4.
   const shape = (u) =>
     u.kind === "outpost" && u.construction?.footprint === undefined
@@ -55,7 +55,7 @@
     p.x - radius < b.x + b.w &&
     p.y + radius > b.y &&
     p.y - radius < b.y + b.h;
-  const SERVICE = Object.freeze({ rate: 12, material: 8, crew: 4 });
+  const SERVICE = Object.freeze({ rate: 12, material: 8, crew: 4, radius: 320, reserve: 20 });
   const oreDistance = (b, p) => Math.hypot(
     Math.max(b.x - p.x, 0, p.x - b.x - b.w),
     Math.max(b.y - p.y, 0, p.y - b.y - b.h),
@@ -104,16 +104,19 @@
       if (mask ? mask[i] & 16 : E.free(p.x, p.y, radius + 3, map)) points[i] = p;
     }
     const offsets = [1, -1, cols, -cols];
+    const directions = map.id === "districts-front" && radius === 24 ? new Uint8Array(points.length) : null;
     for (let i = 0; i < points.length; i++) if (points[i]) {
       const adjacent = edges[i] = [];
       for (let d = 0; d < offsets.length; d++) {
         const k = i + offsets[d];
         if (!points[k] || (d < 2 && points[i].y !== points[k].y)) continue;
-        if (mask ? mask[i] & (1 << d) : E.travelClear(points[i], points[k], radius, map))
+        if (mask ? mask[i] & (1 << d) : E.travelClear(points[i], points[k], radius, map)) {
           adjacent.push(k);
+          if (directions) directions[i] |= 1 << d;
+        }
       }
     }
-    return { points, edges, radius };
+    return { points, edges, radius, cols, rows, directions };
   }
   function create(E) {
     const worlds = new WeakMap(),
@@ -123,7 +126,17 @@
     const laborPriority = (s, w) => E.development.matter.enabled(s) &&
       (s.campaign.mines.find((m) => m.id === w.mineId)?.resource === "matter" ||
         s.units.some((u) => u.id === w.node && u.kind === "condenser")) ? 1 : 0;
-    function resumeWorker(s, u) {
+    function resumeWorker(s, u, manual = true) {
+      // Moving the repair crew away is an explicit cancellation. Wait for
+      // fresh damage or a new order before sending another volunteer.
+      if (manual) {
+        E.resetOrders(u);
+        delete u.eastRepair;
+        if (u.workerTask?.kind === "repair") {
+          const site = s.units.find((b) => b.id === u.workerTask.targetId);
+          if (site?.hp > 0) site.repairHold = site.hp;
+        }
+      }
       if (u.buildingId) {
         const site = s.units.find((b) => b.id === u.buildingId);
         if (site?.construction?.builderId === u.id)
@@ -192,7 +205,7 @@
           w.workerTask.targetId === target.id && !chosen?.has(w.id)),
         reserved = assigned.map((w) => w.workerTask.point),
         workers = s.units.filter((w) => w.kind === "drone" && !w.team && w.hp > 0 &&
-          (chosen ? chosen.has(w.id) : !w.buildingId && w.workerTask?.kind !== "repair"))
+          (chosen ? chosen.has(w.id) : !w.buildingId && !w.nextOrders && w.workerTask?.kind !== "repair"))
           .sort((a, b) => laborPriority(s, a) - laborPriority(s, b) || E.dist(a, target) - E.dist(b, target) || a.id - b.id),
         plans = [];
       if (assigned.length >= SERVICE.crew) return fail("repair-crew");
@@ -217,14 +230,20 @@
         return result;
       }
       for (const { worker, task, path } of offer.plans) {
+        E.resetOrders(worker);
+        delete worker.eastRepair;
         const previous = worker.workerTask;
         if (task.kind === "repair" && previous?.kind === "repair") {
           // Repeated right clicks must not throw away already paid material.
           task.credit = previous.credit;
-          if (previous.targetId === task.targetId && E.dist(previous.point, task.point) < 0.01)
+          if (previous.targetId === task.targetId && E.dist(previous.point, task.point) < 0.01) {
+            delete previous.automatic;
+            delete previous.home;
             continue;
+          }
         }
         resumeWorker(s, worker);
+        if (task.kind === "repair") delete offer.target.repairHold;
         worker.workerTask = task;
         worker.path = path;
         worker.work = task.kind === "repair" ? "repair" : "move";
@@ -240,11 +259,14 @@
       if (s.status !== "playing") return { allowed: false, reason: "ended", cost: 0 };
       const workers = s.units.filter((w) => w.hp > 0 && w.workerTask?.kind === "repair" &&
         w.workerTask.targetId === Number(id));
-      for (const w of workers) resumeWorker(s, w);
+      if (workers.length) {
+        const target = s.units.find((b) => b.id === Number(id));
+        if (target) target.repairHold = target.hp;
+      }
+      for (const w of workers) { E.resetOrders(w); finishRepair(s, w); }
       return { allowed: !!workers.length, reason: workers.length ? null : "order", cost: 0 };
     }
     function workerOrder(s, ids, point, targetId = null, commit = true) {
-      if(commit)for(const w of s.units)if(ids.includes(w.id))delete w.eastRepair;
       const chosen = new Set(ids),
         workers = s.units.filter((u) => chosen.has(u.id) && u.kind === "drone" && !u.team && u.hp > 0),
         target = s.units.find((u) => u.id === targetId && u.hp > 0);
@@ -284,20 +306,73 @@
       if (!p || (building ? !target.build : !repairable(target) || target.hp >= E.C[target.kind].hp))
         return null;
       const arrived = E.dist(worker, p) <= 12,
-        funded = building || task.credit > 1e-8 || s.economy.alloy > 0;
+        funded = building || task.credit > 1e-8 || s.economy.alloy > (task.automatic ? SERVICE.reserve : 0);
       return { kind: building ? "build" : "repair", target, point: p,
         contact: contact(target, p), arrived, active: arrived && funded, waiting: arrived && !funded };
     }
+    // Only probes actually waiting for work (including those parked at a
+    // player waypoint) can volunteer. Never take cargo, builders or miners.
+    function autoService(s) {
+      if (!enabled(s) || s.economy.alloy <= SERVICE.reserve || Math.round(s.t / E.DT) % 48) return;
+      const idle = s.units.filter((u) => !u.team && u.kind === "drone" && u.hp > 0 &&
+        u.work === "idle" && !u.cargo && !u.fright && !u.buildingId && !u.eastRepair &&
+        !u.nextOrders && !u.path.length && !u.manualRepair && (!u.workerTask || u.workerTask.kind === "move"));
+      if (!idle.length) return;
+      const busy = new Set(), sites = [];
+      for (const b of s.units) {
+        if (b.workerTask?.kind === "repair") busy.add(b.workerTask.targetId);
+        if (repairable(b) && b.hp < (b.repairHold ?? E.C[b.kind].hp)) sites.push(b);
+      }
+      for (const worker of idle) {
+        const near = sites.filter((b) => !busy.has(b.id) && E.dist(worker, b) <= SERVICE.radius)
+          .sort((a, b) => a.hp / E.C[a.kind].hp - b.hp / E.C[b.kind].hp ||
+            E.dist(worker, a) - E.dist(worker, b) || a.id - b.id);
+        for (const b of near) {
+          const offer = repairOffer(s, b.id, [worker.id]);
+          if (!offer.allowed) continue;
+          const { path, task } = offer.plans[0];
+          let previous = worker, distance = 0;
+          for (const p of path) { distance += E.dist(previous, p); previous = p; }
+          if (distance > SERVICE.radius * 1.5) continue;
+          task.automatic = true;
+          if (worker.workerTask) task.home = { ...worker.workerTask.point };
+          applyWorkerOrder(s, offer, false);
+          busy.add(b.id);
+          break;
+        }
+      }
+    }
+    function finishRepair(s, worker) {
+      const home = worker.workerTask?.home;
+      resumeWorker(s, worker, false);
+      if (home && !worker.nextOrders) workerOrder(s, [worker.id], home);
+    }
+    function setAutoRepair(s, ids, value) {
+      if (!enabled(s) || s.status !== "playing") return 0;
+      const chosen = new Set(ids);
+      let count = 0;
+      for (const u of s.units) if (!u.team && u.kind === "drone" && u.hp > 0 && chosen.has(u.id)) {
+        if (value) delete u.manualRepair;
+        else {
+          u.manualRepair = true;
+          if (u.workerTask?.automatic) finishRepair(s, u);
+        }
+        count++;
+      }
+      return count;
+    }
     function serviceTick(s, dt) {
       if (!s.campaign) return;
+      autoService(s);
       let lookup;
       for (const worker of s.units) {
         const task = worker.workerTask;
         if (!task || worker.hp <= 0) continue;
         const target = task.kind === "repair" &&
           (lookup ||= new Map(s.units.map((u) => [u.id, u]))).get(task.targetId);
-        if (task.kind === "repair" && (!repairable(target) || target.hp >= E.C[target.kind].hp)) {
-          resumeWorker(s, worker);
+        if (task.kind === "repair" && (!repairable(target) || target.hp >= E.C[target.kind].hp ||
+            (task.automatic && task.credit <= 1e-8 && s.economy.alloy <= SERVICE.reserve))) {
+          finishRepair(s, worker);
           continue;
         }
         worker.workTime = 0;
@@ -334,7 +409,7 @@
           target.hp = E.C[target.kind].hp;
           for (const w of s.units)
             if (w.workerTask?.kind === "repair" && w.workerTask.targetId === target.id)
-              resumeWorker(s, w);
+              finishRepair(s, w);
           E.emit(s, "repair-ready", target.x, target.y);
         }
       }
@@ -342,7 +417,16 @@
     function validateWorkers(s) {
       const crews = new Map();
       for (const u of s.units) {
+        if (u.manualRepair !== undefined && (!enabled(s) || u.manualRepair !== true || u.kind !== "drone" || u.team))
+          return false;
+        if (u.repairHold !== undefined && (u.team || E.C[u.kind].speed || !Number.isFinite(u.repairHold) ||
+            u.repairHold <= 0 || u.repairHold > E.C[u.kind].hp)) return false;
         const task = u.workerTask;
+        if (task?.automatic !== undefined && (task.automatic !== true || !enabled(s) || u.manualRepair ||
+            task.kind !== "repair")) return false;
+        if (task?.home !== undefined && (!task.automatic || !Number.isFinite(task.home?.x) ||
+            !Number.isFinite(task.home.y) || task.home.x < 0 || task.home.x > E.map(s).W ||
+            task.home.y < 0 || task.home.y > E.map(s).H)) return false;
         if (!task) {
           if (u.kind === "drone" && ["repair", "move"].includes(u.work)) return false;
           continue;
@@ -434,16 +518,40 @@
       if (!graphs.has(key)) graphs.set(key, placementGrid(E, map, radius));
       return graphs.get(key);
     }
+    // Placements are snapped to the 40-unit grid. Mark the small rectangle
+    // around each footprint instead of testing every cell against every post.
+    function blocked(g, boxes) {
+      const flags = new Uint8Array(g.points.length), pad = g.radius + 3;
+      for (const b of boxes) {
+        const left = Math.max(0, Math.floor((b.x - pad) / CELL)),
+          right = Math.min(g.cols, Math.ceil((b.x + b.w + pad) / CELL)),
+          top = Math.max(0, Math.floor((b.y - pad) / CELL)),
+          bottom = Math.min(g.rows, Math.ceil((b.y + b.h + pad) / CELL));
+        for (let y = top; y < bottom; y++)
+          for (let x = left; x < right; x++) {
+            const k = y * g.cols + x;
+            if (g.points[k] && contains(b, g.points[k], pad)) flags[k] = 1;
+          }
+      }
+      return flags;
+    }
+    const routes = new WeakMap();
+    function lanes(nav) {
+      let grid = routes.get(nav);
+      if (!grid) {
+        const map = E.map(nav.id), g = graph(map, 24);
+        grid = { ...g, blocked: blocked(g, nav.walls.slice(map.walls.length)) };
+        routes.set(nav, grid);
+      }
+      return grid;
+    }
     function labels(g, boxes) {
       const result = new Int32Array(g.points.length),
-        queue = new Int32Array(g.points.length);
+        queue = new Int32Array(g.points.length),
+        flags = blocked(g, boxes);
       let group = 0;
       for (let i = 0; i < g.points.length; i++)
-        if (
-          !g.points[i] ||
-          boxes.some((b) => contains(b, g.points[i], g.radius + 3))
-        )
-          result[i] = -1;
+        if (!g.points[i] || flags[i]) result[i] = -1;
       for (let i = 0; i < result.length; i++)
         if (result[i] === 0) {
           group++;
@@ -497,7 +605,7 @@
         return fail("limit");
       if (
         !s.units.some(
-            (u) => u.kind === "drone" && !u.team && u.hp > 0 && !u.buildingId && !u.workerTask,
+            (u) => u.kind === "drone" && !u.team && u.hp > 0 && !u.buildingId && !u.workerTask && !u.nextOrders,
         )
       )
         return fail("builder");
@@ -507,6 +615,7 @@
     function protectedPoints(s, ownMine = null) {
       return [
         ...(s.arc ? E.arc.protectedPoints(s) : []),
+        ...(s.front ? E.front.protectedPoints(s) : []),
         ...(s.east?[{x:5280,y:2080,r:100},{x:5360,y:2040,r:75},{x:4880,y:3000,r:75}]:[]),
         ...s.campaign.mines.filter((p) => p.id !== ownMine).map((p) => ({ ...p, r: 32 })),
         ...s.caches.filter((p) => !p.taken).map((p) => ({ ...p, r: 18 })),
@@ -616,7 +725,7 @@
             u.hp > 0 &&
             !u.team &&
             !u.buildingId &&
-            !u.workerTask &&
+            !u.workerTask && !u.nextOrders &&
             (!point.builderId || u.id === point.builderId),
         )
         .sort((a, b) => laborPriority(s, a) - laborPriority(s, b) || E.dist(a, work) - E.dist(b, work) || a.id - b.id);
@@ -639,12 +748,21 @@
       }
       return fail(workers.length ? "builder-route" : "builder");
     }
-    function replan(s) {
+    function replan(s, change) {
       worlds.delete(s);
+      // Removing an obstacle opens new ground but cannot block an active march.
+      if (s.front && change === null) return;
+      const b = s.front && change && rect(change);
       for (const u of s.units)
         if (u.hp > 0 && E.C[u.kind].speed && u.path.length) {
-          const goal = u.path.at(-1);
-          u.path = E.pathTo(u, goal, E.C[u.kind].r);
+          const r = E.C[u.kind].r, goal = u.path.at(-1);
+          if (b && !u.path.some((p, i) => {
+            const a = i ? u.path[i - 1] : u;
+            return Math.max(a.x,p.x) + r >= b.x && Math.min(a.x,p.x) - r <= b.x + b.w &&
+              Math.max(a.y,p.y) + r >= b.y && Math.min(a.y,p.y) - r <= b.y + b.h &&
+              !E.travelClear(a, p, r, world(s));
+          })) continue;
+          u.path = E.pathTo(u, goal, r);
         }
     }
     function release(s, u) {
@@ -684,11 +802,12 @@
       }
       s.economy.alloy -= item.cost;
       s.economy.spent += item.cost;
+      E.resetOrders(o.builder);
       o.builder.buildingId = u.id;
       o.builder.work = "build";
       o.builder.workTime = 0;
       o.builder.path = o.route;
-      replan(s);
+      replan(s, u);
       E.emit(s, "build", u.x, u.y);
       return { allowed: true, cost: item.cost, buildingId: u.id };
     }
@@ -703,7 +822,7 @@
             w.kind === "drone" &&
             w.hp > 0 &&
             (!w.buildingId || w.id === workerId) &&
-            (!w.workerTask || w.id === workerId) &&
+            ((!w.workerTask && !w.nextOrders) || w.id === workerId) &&
             (!workerId || w.id === workerId),
         )
         .sort(
@@ -731,6 +850,8 @@
       if (!o.allowed) return o;
       release(s, o.u);
       resumeWorker(s, o.worker);
+      E.resetOrders(o.worker);
+      delete o.worker.eastRepair;
       o.u.construction.builderId = o.worker.id;
       o.worker.buildingId = o.u.id;
       o.worker.work = "build";
@@ -753,7 +874,7 @@
       s.economy.alloy += amount;
       s.economy.recovered += amount;
       s.campaign.refunded += amount;
-      replan(s);
+      replan(s, null);
       E.emit(s, "salvage", u.x, u.y, { amount });
       return { allowed: true, cost: -amount };
     }
@@ -796,15 +917,15 @@
     function invalidate(s){worlds.delete(s);}
     function onDeath(s, u) {
       if (s.campaign) {
-        if (u.workerTask) resumeWorker(s, u);
+        if (u.workerTask) resumeWorker(s, u, false);
         for (const worker of s.units)
           if (worker.workerTask?.kind === "repair" && worker.workerTask.targetId === u.id)
-            resumeWorker(s, worker);
+            finishRepair(s, worker);
       }
       if (!enabled(s)) return;
       if (u.construction) {
         release(s, u);
-        replan(s);
+        replan(s, null);
       }
       if (u.buildingId) {
         const site = s.units.find((p) => p.id === u.buildingId);
@@ -951,13 +1072,14 @@
       repairOffer,
       repair,
       stopRepair,
+      setAutoRepair,
       workerOrder,
       applyWorkerOrder,
       resumeWorker,
       serviceTick,
       activity,
       validate,
-      replan, invalidate,
+      replan, invalidate, lanes,
     };
   }
   const api = { create };
