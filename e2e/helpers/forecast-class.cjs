@@ -33,6 +33,7 @@ function fixture({ who, owner, firstVisit, accounts, withAccount }) {
         return path.split('/').filter(Boolean).reduce((obj,k)=>obj?.[k],data) ?? null;
     }
     function snap(path) { const val = structuredClone(value(path)); return { val:()=>val, exists:()=>val!==null,
+        hasChild:key=>val?.[key] != null,
         numChildren:()=>val && typeof val === 'object' ? Object.keys(val).length : 0,
         forEach:cb=>Object.entries(val || {}).sort((a,b)=>a[1].n-b[1].n).forEach(([key,v])=>cb({key,val:()=>v})) }; }
     function emit(path) { listeners.get(path)?.forEach(cb => cb(snap(path))); }

@@ -207,3 +207,269 @@ test('unavailable storage and malformed draft data do not block the author form'
     await expect(page.locator('#creatorQuestion')).toHaveText(question);
     expect(await readDraft(page)).toBeNull();
 });
+
+const readOrders = page => page.evaluate(() => JSON.parse(sessionStorage.getItem('forecast-test-data')).head.n);
+const readTicket = page => page.evaluate(() => JSON.parse(sessionStorage.getItem('almanion:forecast:trade-drafts:v1')));
+async function openMarket(page, width) {
+    await page.setViewportSize(size(width));
+    await page.clock.install({time:start});
+    await mockClass(page);
+    await page.goto('/forecast.html?view=events');
+    await expect(page.locator('#eventFeed')).toBeVisible();
+    const id = await page.evaluate(({question,answers}) => {
+        const m = window.PhysicsForecast, day = m.dayKey(Date.now());
+        return forecastFixtureAppend({kind:'open',question, endAt:m.deadline(day,'14:00'),eventEnd:m.endOfDay(day),
+            answers:Object.fromEntries(m.SIDE_IDS.map((s,i)=>[s,answers[i]]))});
+    },{question,answers});
+    const card = page.locator('#feedCards [data-event="'+id+'"]');
+    await card.locator('a').click();
+    return {id,card};
+}
+
+for (const width of sizes) test('a resumed purchase and sale use current offers and free shares at ' + width, async ({page}) => {
+    const errors = [];
+    page.on('pageerror',err => errors.push(err.message));
+    const {id,card} = await openMarket(page,width);
+    const el = selector => page.locator(selector), amount = el('#quantity'), submit = el('#placeOrder');
+    const resume = el('#resumeTrade'), review = el('#tradeReview');
+    await chooseOutcome(page,'fourth');
+    await el('#buyUnit').selectOption('shares');
+    await amount.fill('7');
+    const estimate = await el('#submitSummary').textContent();
+    if (width < 760) await el('#closeTradeSheet').click();
+    await el('#openFeed').click();
+    await el('[data-view="mine"]').click();
+    await expect(card.locator('.forecast-exposure')).toHaveText('Черновик');
+    await expect(el('#feedCards > li')).toHaveCount(1);
+    await expect(el('#walletCash')).toHaveText('100 оч.');
+    await expect(el('#walletHeld')).toHaveText('0 оч.');
+    expect(await readOrders(page)).toBe(2);
+    await page.evaluate(day => forecastFixtureAppend({day, kind:'order', action:'buy', mode:'market',
+        actor:'peer', side:'fourth', qty:10, limit:99}),id);
+    await card.locator('a').click();
+    await expect(resume).toContainText('Покупка · 7 долей');
+    await expect(resume).toContainText(answers[3]);
+    await expect(review).toBeHidden();
+    await expect(el('#tradeSheet')).toBeHidden();
+    await expect(el('#tradeForm [name=side]')).toHaveValue('yes');
+    if (width < 760) await expect(el('#outcomeList [aria-current]')).toHaveCount(0);
+    await page.evaluate(() => setForecastConnection(false));
+    await expect(resume).toBeDisabled();
+    await page.evaluate(() => setForecastConnection(true));
+    await resume.click();
+    await expect(resume).toBeHidden();
+    await expect(amount).toHaveValue('7');
+    await expect(el('#ticketOutcome')).toHaveText(answers[3]);
+    await expect(el('#bookSide')).toHaveValue('fourth');
+    await expect(el('#marketChart')).toHaveAttribute('data-side','fourth');
+    await expect(el('#submitSummary')).not.toHaveText(estimate);
+    const updated = await el('#submitSummary').textContent();
+    await submit.click();
+    await expect(el('#reviewSummary')).toHaveText(updated);
+    const saved = await readTicket(page);
+    expect(saved.entries).toEqual([{id,openedAt:expect.any(Number),unit:'shares',size:'7',action:'buy',side:'fourth',mode:'market',price:''}]);
+    await page.reload();
+    await expect(review).toBeHidden();
+    await expect(el('#tradeSheet')).toBeHidden();
+    expect(await readOrders(page)).toBe(3);
+    await resume.click();
+    await expect(el('#submitSummary')).toHaveText(updated);
+    await submit.click();
+    await el('#reviewConfirm').click();
+    await expect(el('#reviewTitle')).toHaveText('Сделка принята');
+    await el('#reviewBack').click();
+    expect(await readTicket(page)).toBeNull();
+    expect(await readOrders(page)).toBe(4);
+    await chooseOutcome(page,'fourth');
+    await el('label:has([name=action][value=sell])').click();
+    await el('#orderMode label:has([value=limit])').click();
+    await el('#limitPrice').fill('0,79');
+    await amount.fill('5');
+    await expect(el('#submitSummary')).toHaveText('В резерв 5 долей · при продаже от 3,95 оч.');
+    if (width < 760) await expect(el('#submitSummary')).toBeInViewport({ratio:1});
+    await page.reload();
+    await expect(resume).toContainText('Продажа · 5 долей');
+    await expect(resume).toContainText('от 0,79 оч. за долю');
+    // Another device has reserved three of the seven shares since our last edit.
+    await page.evaluate(day => forecastFixtureAppend({day, kind:'order', action:'sell', mode:'limit',
+        actor:'classmate', side:'fourth', qty:3, limit:80}),id);
+    await resume.click();
+    await expect(el('#ticketOutcome')).toHaveText(answers[3]);
+    await expect(el('#sizeAvailable')).toHaveText('Свободно 4 из 7');
+    await expect(amount).toHaveValue('5');
+    await expect(el('#limitPrice')).toHaveValue('0,79');
+    await expect(submit).toBeDisabled();
+    await el('#useCapacity').click();
+    await expect(amount).toHaveValue('4');
+    await submit.click();
+    await expect(el('#reviewOrder')).toContainText('Продажа · 4 доли');
+    await expect(el('#reviewSummary')).toContainText('при продаже от 3,16 оч.');
+    if (width < 760) {
+        await el('#tradeReview .forecast-review-body').evaluate(body => { body.scrollTop = body.scrollHeight; });
+        await expect(el('#reviewSummary')).toBeInViewport({ratio:1});
+        await expect(el('#reviewConfirm')).toBeInViewport({ratio:1});
+        await expect(el('#reviewBack')).toBeInViewport({ratio:1});
+    }
+    expect(await readOrders(page)).toBe(5);
+    await el('#reviewConfirm').click();
+    await expect(el('#reviewTitle')).toHaveText('Заявка выставлена');
+    await el('#reviewBack').click();
+    await page.reload();
+    await expect(el('#myOrders button')).toHaveCount(2);
+    await expect(el('#walletBalances .forecast-reserve')).toHaveText('В продаже 7 долей');
+    await expect(resume).toBeHidden();
+    expect(await readTicket(page)).toBeNull();
+    expect(await readOrders(page)).toBe(6);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(errors).toEqual([]);
+});
+
+test('budgets remain isolated across markets, removal, closing and switching accounts', async ({page}) => {
+    const {id,card} = await openMarket(page,390);
+    const el = selector => page.locator(selector), resume = el('#resumeTrade');
+    const leave = async () => {
+        await el('#closeTradeSheet').click();
+        await el('#openFeed').click();
+        await expect(el('#eventFeed')).toBeVisible();
+    };
+    const legacy = el('#feedCards [data-event="'+M.dayKey(start.getTime())+'"] a');
+    await chooseOutcome(page,'third');
+    await el('#orderMode label:has([value=limit])').click();
+    await el('#limitPrice').fill('0,19');
+    await el('#budget').fill('4,55');
+    await leave();
+    await legacy.click();
+    await expect(resume).toBeHidden();
+    await chooseOutcome(page,'no');
+    await el('#budget').fill('7.13');
+    await leave();
+    await el('[data-view=mine]').click();
+    await expect(el('#feedCards a')).toHaveCount(2);
+    await card.locator('a').click();
+    await expect(resume).toContainText('до 4,55 оч.');
+    await expect(resume).toContainText(answers[2]);
+    await resume.click();
+    await expect(el('#budget')).toHaveValue('4,55');
+    await expect(el('#limitPrice')).toHaveValue('0,19');
+    await expect(el('#submitSummary')).toHaveText('В резерв 4,37 оч. за 23 доли');
+    await leave();
+    await legacy.click();
+    await expect(resume).toContainText('до 7,13 оч.');
+    await el('#discardTrade').click();
+    await expect(resume).toBeHidden();
+    await expect(el('#outcomeList [aria-current]')).toBeFocused();
+    await el('#openFeed').click();
+    await expect(el('#feedCards a')).toHaveCount(1);
+    await card.locator('a').click();
+    await page.evaluate(day => forecastFixtureAppend({day,kind:'lock'}),id);
+    await expect(resume).toBeHidden();
+    expect(await readTicket(page)).toBeNull();
+    await el('#openFeed').click();
+    await el('[data-view=active]').click();
+    await legacy.click();
+    await chooseOutcome(page);
+    await expect(el('#buyUnit')).toHaveValue('points');
+    await el('#sizePresets [data-size="0"]').click();
+    await page.reload();
+    await expect(resume).toContainText('до 1 оч.');
+    await page.evaluate(() => changeForecastAccount({uid:'another'}));
+    await expect(resume).toBeHidden();
+    await expect(el('#draftTradeSide')).toBeEmpty();
+    expect(await readTicket(page)).toBeNull();
+    await page.evaluate(() => changeForecastAccount({uid:'classmate'}));
+    await expect(resume).toBeHidden();
+    expect(await readOrders(page)).toBe(3);
+});
+
+test('one lost response re-reads the exact receipt without writing a repeat order', async ({page}) => {
+    await openMarket(page,390);
+    await chooseOutcome(page,'no');
+    await page.locator('#budget').fill('2');
+    await page.locator('#placeOrder').click();
+    expect(await readTicket(page)).toBeTruthy();
+    await page.evaluate(() => {
+        window.beforeReturningForecastEvents = () => {
+            window.draftAtConfirmation = sessionStorage.getItem('almanion:forecast:trade-drafts:v1');
+            throw Error('Ответ потерян');
+        };
+    });
+    await page.locator('#reviewConfirm').click();
+    await expect(page.locator('#reviewTitle')).toHaveText('Сделка принята');
+    await expect(page.locator('#reviewRetry')).toBeHidden();
+    expect(await page.evaluate(() => window.draftAtConfirmation)).toBeNull();
+    await page.reload();
+    await expect(page.locator('#tradeHistory .forecast-row').first()).toBeVisible();
+    await expect(page.locator('#tradeReview')).toBeHidden();
+    await expect(page.locator('#tradeDraft')).toBeHidden();
+    expect(await readOrders(page)).toBe(3);
+});
+
+test('manual receipt verification reads only and keeps newer fills after repeated connection loss', async ({page}) => {
+    const {id} = await openMarket(page,320);
+    await chooseOutcome(page,'no');
+    await page.locator('#buyUnit').selectOption('shares');
+    await page.locator('#orderMode label:has([value=limit])').click();
+    await page.locator('#limitPrice').fill('0,25');
+    await page.locator('#quantity').fill('5');
+    await page.locator('#placeOrder').click();
+    await page.evaluate(() => {
+        window.readAttempts = 0;
+        window.beforeReturningForecastEvents = function fail() {
+            window.readAttempts++;
+            window.beforeReturningForecastEvents = fail;
+            throw Error('Нет ответа');
+        };
+    });
+    await page.locator('#reviewConfirm').click();
+    await expect(page.locator('#reviewTitle')).toHaveText('Заявка отправлена');
+    await expect(page.locator('#reviewConfirm')).toBeHidden();
+    const retry = page.locator('#reviewRetry');
+    await expect(retry).toBeInViewport({ratio:1});
+    expect(await page.evaluate(() => window.readAttempts)).toBe(2);
+    expect(await readOrders(page)).toBe(3);
+    expect(await readTicket(page)).toBeNull();
+    await retry.click();
+    await expect(page.locator('#reviewStatus')).toContainText('Журнал пока недоступен');
+    expect(await readOrders(page)).toBe(3);
+    await page.evaluate(() => setForecastConnection(false));
+    await expect(retry).toBeDisabled();
+    await page.evaluate(async day => {
+        // A seller has acquired three shares and sells two into our resting bid
+        // while the fresh read is in flight.
+        window.setForecastConnection(true);
+        await forecastFixtureAppend({day, kind:'order', action:'buy', mode:'market', actor:'peer', side:'no', qty:3, limit:99});
+        window.beforeReturningForecastEvents = () =>
+            forecastFixtureAppend({day, kind:'order', action:'sell',mode:'limit',actor:'peer',side:'no',qty:2,limit:25});
+    },id);
+    await retry.click();
+    await expect(retry).toBeHidden();
+    await expect(page.locator('#reviewTitle')).toHaveText('Заявка выставлена');
+    await expect(page.locator('#reviewOrders')).toBeVisible();
+    await expect(page.locator('#reviewStatus')).toContainText('Покупка · 2 доли');
+    await expect(page.locator('#reviewStatus')).toContainText('В открытой заявке 3 доли');
+    await expect(page.locator('#walletHeld')).toHaveText('0,75 оч.');
+    await page.locator('#reviewOrders').click();
+    await expect(page.locator('#myOrders [data-order]')).toBeFocused();
+    expect(await readOrders(page)).toBe(5);
+    expect(await page.evaluate(() => Object.values(JSON.parse(sessionStorage.getItem('forecast-test-data')).events)
+        .filter(event => event.actor === 'classmate').length)).toBe(1);
+});
+
+test('a tampered or foreign trade draft cannot prefill the ticket or create an order', async ({page}) => {
+    const {id} = await openMarket(page,320);
+    await chooseOutcome(page);
+    await page.locator('#budget').fill('3');
+    for (const patch of [{size:'<b>1</b>'}, {side:'bogus'}, {action:'sell',unit:'points'}, {openedAt:1}, {mode:'cancel'}]) {
+        await page.evaluate(({id,patch}) => {
+            const event = JSON.parse(sessionStorage.getItem('forecast-test-data')).events[id];
+            const entry = {id, openedAt:event.at, action:'buy',side:'yes',unit:'points',mode:'market',size:'3',price:'',...patch};
+            sessionStorage.setItem('almanion:forecast:trade-drafts:v1',JSON.stringify({owner:'classmate',entries:[entry]}));
+        }, {id,patch});
+        await page.reload();
+        await expect(page.locator('#marketOutcomes')).toBeVisible();
+        await expect(page.locator('#tradeDraft')).toBeHidden();
+        await expect(page.locator('#budget')).toHaveValue('5');
+        expect(await readTicket(page)).toBeNull();
+    }
+    expect(await readOrders(page)).toBe(2);
+});

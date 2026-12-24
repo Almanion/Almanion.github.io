@@ -26,13 +26,13 @@
     let engine = M.create(), readLedger = ledger.createReader(), selectedId = null, user = null, connected = false, offset = 0, ready = false, busy = false;
     let epoch = 0, clock = 0, connectionTimer, feedOff, pendingSnapshot, historyLimit = 12, ticket = null;
     const review = $('tradeReview'), sheet = $('tradeSheet'), tradeForm = $('tradeForm'), tradeTicket = $('tradeTicket');
-    let reviewedOrder = null, receivedOrder = '', sheetOrigin = null;
+    let reviewedOrder = null, receivedOrder = '', receiptCheck = null, sheetOrigin = null;
     let orderLimit = 12;
     const initialTapeLimit = 3, overviewTapeLimit = 12;
     let tapeLimit = initialTapeLimit;
     let pendingDestination = true, shareTimer, shareOrigin;
     let firstPaint = true, renderedToday = '', nextClose = Infinity;
-    let buyQuantity = '5';
+    let buyQuantity = '5', choseOutcome = false;
     const api = window.AlmanionAccount;
     const now = () => Date.now() + offset;
     const chart = window.createPhysicsForecastChart(now);
@@ -47,7 +47,8 @@
         };
     });
     const ranking = window.createForecastRanking(api, amount);
-    const feed = window.createForecastFeed({ node, shares, percentFmt, now, navigate: openFromFeed });
+    const tradeDrafts = window.createForecastTradeDrafts({ now, readPoints, points, shares });
+    const feed = window.createForecastFeed({ node, shares, percentFmt, now, navigate: openFromFeed, hasDraft: tradeDrafts.has });
     const eventPicker = $('eventPicker'), eventDialog = $('forecastEvents'), eventList = $('forecastEventList');
     const pickerSearch = $('pickerSearch'), pickerClear = $('pickerClear');
     let eventListVersion = '';
@@ -487,7 +488,9 @@
         $('reviewImpact').replaceChildren();
         clearTimeout(connectionTimer);
         if (review.open) review.close();
-        reviewedOrder = null; receivedOrder = '';
+        reviewedOrder = null; receivedOrder = ''; receiptCheck = null;
+        $('reviewRetry').hidden = true;
+        for (const id of ['reviewEvent', 'reviewOrder', 'reviewQuote', 'reviewSummary', 'reviewStatus']) $(id).replaceChildren();
         closeTradeSheet(false);
         outcomesVersion = walletVersion = bookVersion = tapeVersion = '';
         pendingDestination = true;
@@ -633,6 +636,7 @@
         if (!account || account.isAnonymous || (user && user.uid !== account.uid)) window.createForecastComposer.forgetDraft();
         clearMarket();
         user = account && !account.isAnonymous ? account : null;
+        tradeDrafts.activate(user?.uid);
         $('forecastAdminLink').hidden = user?.uid !== M.OWNER;
         if (!user) {
             gate('Войди, чтобы открыть рынок', 'На старте — 100 бесплатных виртуальных очков на прогнозы класса.', 'login');
@@ -683,7 +687,7 @@
                 choice.setAttribute('aria-label', [m.answers[side], holding, estimate + ' ' + percentage,
                     available ? 'Купить от ' + quote + ' за долю' : quote].filter(Boolean).join('. '));
                 choice.disabled = busy;
-                if (side === tradeForm.elements.side.value) choice.setAttribute('aria-current', 'true');
+                if (side === tradeForm.elements.side.value && (!phone.matches || $('tradeDraft').hidden || choseOutcome)) choice.setAttribute('aria-current', 'true');
                 else choice.removeAttribute('aria-current');
             }
         }
@@ -840,6 +844,8 @@
     }
 
     function resetDraft() {
+        tradeDrafts.leave();
+        choseOutcome = false;
         tradeForm.reset();
         tradeForm.elements.side.value = 'yes';
         buyQuantity = $('quantity').value;
@@ -1046,7 +1052,8 @@
         // Keep the actual fill distinct from a resting limit order in the phone footer.
         const parts = [];
         if (plan.filled) parts.push(shares(plan.filled) + ' · ' + (buy ? '−' : '+') + points(plan.cash));
-        if (plan.left) parts.push('В резерв ' + (buy ? points(plan.reserved) + ' за ' + shares(plan.left, true) : shares(plan.left)));
+        if (plan.left) parts.push('В резерв ' + (buy ? points(plan.reserved) + ' за ' + shares(plan.left, true)
+            : shares(plan.left) + ' · при продаже от ' + points(plan.left * order.limit)));
         summary.textContent = parts.join('  /  ');
         summary.hidden = false;
         showEstimate(order, plan, free, unusedLimit);
@@ -1229,6 +1236,11 @@
     }
 
     function renderReceipt(m, phase) {
+        if (receiptCheck) {
+            $('reviewRetry').disabled = receiptCheck.loading || !connected;
+            $('reviewRetry').textContent = receiptCheck.loading ? 'Сверяем…' : connected ? 'Сверить результат' : 'Нет связи';
+            return;
+        }
         if (!review.open || !receivedOrder) return;
         const order = m.orderHistory.get(receivedOrder);
         if (!order) return;
@@ -1415,6 +1427,8 @@
         $('forecastShell').dataset.view = showFeed ? 'events' : m ? 'market' : 'empty';
         $('openFeed').hidden = showFeed || !markets.length;
         const enteringFeed = showFeed && $('eventFeed').hidden;
+        tradeDrafts.prune(engine.markets);
+        tradeDrafts.render(m, busy, connected);
         feed.update(markets, at, user.uid, m, showFeed);
         feedRefreshAt = showFeed ? at + 60000 : Infinity;
         renderedToday = M.dayKey(at);
@@ -1517,7 +1531,13 @@
                 report(orderReceipt(m, m.orderHistory.get(id), M.status(m, now())).text);
                 return id;
             }
-        } catch (err) { if (session === epoch) report(err.message || 'Не удалось подтвердить действие.'); }
+        } catch (err) {
+            if (session !== epoch) return;
+            if (err.receiptId && command.kind === 'order' && review.open && selectedId === command.day) {
+                receiptCheck = { id:err.receiptId, loading:false };
+            }
+            report(err.message || 'Не удалось подтвердить действие.');
+        }
         finally {
             if (session === epoch) {
                 busy = false;
@@ -1656,6 +1676,7 @@
             closeTradeSheet(false);
             if (!review.open) $('ticketTitle').focus({ preventScroll: true });
         }
+        if (ready && market()) renderOutcomes(market(), M.status(market(), now()));
         renderTicket();
     });
 
@@ -1668,9 +1689,32 @@
         updateTradeViewport();
     }
 
+    $('discardTrade').addEventListener('click', () => {
+        if (busy || !market()) return;
+        tradeDrafts.forget(selectedId);
+        renderOutcomes(market(), M.status(market(), now()));
+        selectedOutcome().focus({ preventScroll: true });
+    });
+    $('resumeTrade').addEventListener('click', () => {
+        if (!ready || busy || !connected) return;
+        const draft = tradeDrafts.take(market());
+        if (!draft) return;
+        const fields = tradeForm.elements;
+        tradeForm.reset();
+        fields.action.value = draft.action;
+        fields.side.value = draft.side;
+        fields.execution.value = draft.mode;
+        if (draft.mode === 'limit') $('limitPrice').value = draft.price;
+        if (draft.action === 'buy') $('buyUnit').value = draft.unit;
+        $(draft.unit === 'points' ? 'budget' : 'quantity').value = draft.size;
+        buyQuantity = draft.action === 'buy' ? $('quantity').value : $('quantity').defaultValue;
+        tradeSide(draft.side, $('resumeTrade'));
+    });
+
     function tradeSide(side, trigger, { action, price, qty, limit = false } = {}) {
         const m = market(), phase = m && M.status(m, now());
         if (!m?.sides.includes(side) || phase !== 'open' || busy) return;
+        choseOutcome = true;
         if (overview.open) {
             closeOverview();
             trigger = $('openOverview');
@@ -1725,6 +1769,7 @@
     tradeForm.addEventListener('input', e => {
         if (!['budget','quantity','limitPrice'].includes(e.target.id)) return;
         if (e.target.id === 'quantity' && tradeForm.elements.action.value === 'buy') buyQuantity = e.target.value;
+        tradeDrafts.capture(market(), true);
         notice(''); renderTicket();
     });
     tradeForm.addEventListener('change', e => {
@@ -1742,6 +1787,7 @@
             if (e.target.name === 'action') $('quantity').value = action.value === 'sell' ? '1' : buyQuantity;
             if (execution.value === 'limit') suggestPrice();
         } else return;
+        if (e.target.name !== 'action') tradeDrafts.capture(market());
         notice(''); renderTicket();
     });
     function setSize(value) {
@@ -1751,6 +1797,7 @@
             $('quantity').value = String(value);
             if (buy) buyQuantity = $('quantity').value;
         }
+        tradeDrafts.capture(market(), true);
         notice(''); renderTicket();
     }
     for (const [id, delta] of [['fewerShares', -1], ['moreShares', 1]]) {
@@ -1768,7 +1815,8 @@
     });
     $('useCapacity').addEventListener('click', () => setSize(Number($('sizePresets').lastElementChild.dataset.value)));
     $('useLimit').addEventListener('click', () => {
-        execution.value = 'limit'; suggestPrice(); notice(''); renderTicket(); $('limitPrice').focus(); $('limitPrice').select();
+        execution.value = 'limit'; suggestPrice(); tradeDrafts.capture(market());
+        notice(''); renderTicket(); $('limitPrice').focus(); $('limitPrice').select();
     });
     $('buyInstead').addEventListener('click', () => {
         tradeForm.elements.action.value = 'buy'; $('quantity').value = buyQuantity;
@@ -1823,7 +1871,8 @@
         reviewedOrder = { command: { ...ticket }, quote: $('quotePreview').textContent, impact: desk.signature($('tradeImpact')) };
         desk.impact($('reviewImpact'), market(), user.uid, ticket, M.preview(engine, ticket, now()), $('tradeImpact'));
         review.querySelector('.forecast-review-body').scrollTop = 0;
-        receivedOrder = '';
+        receivedOrder = ''; receiptCheck = null;
+        $('reviewRetry').hidden = true;
         $('reviewTitle').textContent = 'Проверка сделки';
         $('reviewSummary').textContent = $('submitSummary').textContent;
         $('reviewEvent').textContent = market().question;
@@ -1847,8 +1896,9 @@
         if (review.open) return;
         $('reviewSummary').textContent = '';
         reviewedOrder = null;
-        if (receivedOrder) closeTradeSheet();
-        receivedOrder = '';
+        if (receivedOrder || receiptCheck) closeTradeSheet();
+        receivedOrder = ''; receiptCheck = null;
+        $('reviewRetry').hidden = true;
     });
     $('reviewConfirm').addEventListener('click', async () => {
         if (!reviewedOrder || busy) return;
@@ -1859,6 +1909,8 @@
         $('reviewConfirm').disabled = true;
         $('reviewBack').disabled = true;
         $('reviewStatus').textContent = 'Отправляем…';
+        // Even a lost acknowledgement must not offer to repeat a submitted order.
+        tradeDrafts.forget(command.day);
         const id = await send(command);
         if (session !== epoch || selectedId !== command.day || !review.open) return;
         $('reviewConfirm').hidden = true;
@@ -1870,11 +1922,51 @@
         if (id) {
             receivedOrder = id;
             renderReceipt(market(), M.status(market(), now()));
+        } else if (receiptCheck) {
+            $('reviewTitle').textContent = 'Заявка отправлена';
+            $('reviewStatus').textContent = 'Результат пока не получен. Сверь его с журналом, не отправляя заявку повторно.';
+            $('reviewBack').textContent = 'Закрыть';
+            $('reviewRetry').hidden = false;
+            renderReceipt(market(), M.status(market(), now()));
         } else {
             $('reviewTitle').textContent = 'Сделка не подтверждена';
             $('reviewStatus').textContent = $('feedback').textContent;
         }
         $('reviewTitle').focus();
+    });
+    $('reviewRetry').addEventListener('click', async () => {
+        const check = receiptCheck, day = selectedId, session = epoch;
+        const current = () => receiptCheck === check && session === epoch && day === selectedId && review.open;
+        if (!check || check.loading || !current() || !connected) return;
+        check.loading = true;
+        renderReceipt(market(), M.status(market(), now()));
+        try {
+            const snapshot = await ledger.readConfirmation(api.database, check.id, () => current() && connected);
+            if (!current()) return;
+            // A newer live journal may already include fills made during the check.
+            if (snapshot.numChildren() >= engine.n && !syncSnapshot(snapshot)) return;
+            const result = engine.receipts.get(check.id);
+            if (!result) throw Error();
+            receiptCheck = null;
+            $('reviewRetry').hidden = true;
+            if (result.error) {
+                $('reviewTitle').textContent = 'Заявка отклонена';
+                $('reviewStatus').textContent = M.errors[result.error] || 'Вернись к расчёту и проверь условия.';
+                $('reviewBack').textContent = 'К расчёту';
+                notice($('reviewStatus').textContent);
+            } else {
+                receivedOrder = check.id;
+                $('reviewBack').textContent = 'Готово';
+                renderReceipt(market(), M.status(market(), now()));
+            }
+            $('reviewTitle').focus();
+        } catch {
+            if (!current()) return;
+            check.loading = false;
+            $('reviewStatus').textContent = 'Журнал пока недоступен. Повтори сверку позже или открой «Мои заявки» после подключения.';
+            renderReceipt(market(), M.status(market(), now()));
+            $('reviewBack').focus();
+        }
     });
     $('reviewOrders').addEventListener('click', () => {
         const id = receivedOrder;

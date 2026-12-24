@@ -90,6 +90,7 @@
     "physics-forecast-notifications.js",
     "physics-forecast-analytics.js",
     "physics-forecast-desk.js",
+    "physics-forecast-drafts.js",
     "physics-forecast-feed.js",
     "physics-forecast-chart.js",
     "physics-forecast-guide.js",

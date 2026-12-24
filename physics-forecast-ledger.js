@@ -65,6 +65,22 @@
         };
     }
 
+    // Called only after the write was acknowledged or the exact event was found.
+    // A lost response here must never return the caller to the write retry loop.
+    async function readConfirmation(database, id, active) {
+        const events = database.ref('physicsForecast/events').orderByChild('n');
+        for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+                const snapshot = await events.get();
+                if (snapshot.hasChild(id)) return snapshot;
+            } catch { /* Retry only the read, and only in this session. */ }
+            if (!active()) break;
+        }
+        const error = Error('Запись принята, но результат пока не получен. Не отправляй действие повторно.');
+        error.receiptId = id;
+        throw error;
+    }
+
     async function append({ database, actor, command, now, active, canCreate = false }) {
         const admin = !['order', 'cancel'].includes(command.kind);
         const balance = command.kind === 'balance';
@@ -82,7 +98,7 @@
             if (!active() || now() > expires) throw Error('Подключись и подтверди действие заново.');
         }
         async function confirmed() {
-            return { id, day: command.day, snapshot: await root.child('events').orderByChild('n').get() };
+            return { id, day: command.day, snapshot: await readConfirmation(database, id, active) };
         }
         for (let attempt = 0; attempt < 5; attempt++) {
             checkSession();
@@ -147,5 +163,5 @@
         for (const [value, label] of Object.entries(M.TOPICS)) select.add(new Option(label, value));
     }
 
-    window.ForecastLedger = { date, time, cutoff, phaseLabel, eventUrl, orderedMarkets, fillPicker, createReader, append, topic, fillTopics };
+    window.ForecastLedger = { date, time, cutoff, phaseLabel, eventUrl, orderedMarkets, fillPicker, createReader, append, readConfirmation, topic, fillTopics };
 }());

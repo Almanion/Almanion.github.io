@@ -3,6 +3,31 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
 const M = require('../physics-forecast-core');
+const firebase = require('firebase/compat/app');
+require('firebase/compat/database');
+
+async function verifyReceipt(database, day) {
+    const window = { PhysicsForecast:M };
+    require('node:vm').runInNewContext(fs.readFileSync('physics-forecast-ledger.js','utf8'), {window,firebase,setTimeout});
+    const ledger = window.ForecastLedger, read = ledger.createReader();
+    const actor = 'receipt-player', active = () => true;
+    const append = command => ledger.append({database,actor,now:Date.now,active,command});
+    const order = await append({kind:'order',day,action:'buy',mode:'limit',side:'yes',qty:3,limit:1});
+    const before = read(order.snapshot), n = before.n;
+    assert.equal(before.receipts.get(order.id).left,3);
+    assert.equal(M.available(before,actor,day,Date.now()),M.INITIAL-3);
+    const verified = read(await ledger.readConfirmation(database,order.id,active));
+    assert.equal(verified.n,n);
+    assert.equal(M.held(verified.markets.get(day),actor,Date.now()).cash,3);
+    await assert.rejects(ledger.readConfirmation(database,'nonexistent-event',active), e => e.receiptId === 'nonexistent-event');
+    await new Promise(resolve => setTimeout(resolve,550));
+    const cancel = await append({kind:'cancel',day,target:order.id});
+    const after = read(cancel.snapshot);
+    assert.equal(after.n,n+1);
+    assert.equal(after.receipts.get(cancel.id).error,undefined);
+    assert.equal(M.held(after.markets.get(day),actor,Date.now()).cash,0);
+    assert.equal(M.available(after,actor,day,Date.now()),M.INITIAL);
+}
 
 (async function () {
     const env = await initializeTestEnvironment({ projectId:'almanion-rules-test', database:{ rules:fs.readFileSync('firebase/database.rules.json','utf8') } });
@@ -339,7 +364,8 @@ const M = require('../physics-forecast-core');
         journal.forEach(item => { M.apply(replayed,item.val(),item.key); });
         assert.equal(replayed.markets.get(topic).creator, 'writer');
         assert.equal(replayed.markets.get(topic).trades.length, 1);
+        await verifyReceipt(db('receipt-player'),topic);
         await assertSucceeds(book.update(await v6(M.OWNER,'void',{day:topic})));
-        console.log('Forecast rules passed owner controls, delegated creation, revocation, replay and version checks.');
+        console.log('Forecast rules passed owner controls, delegated creation, revocation, receipt recovery, replay and version checks.');
     } finally { await env.cleanup(); }
 })().catch(e => { console.error(e); process.exitCode=1; });

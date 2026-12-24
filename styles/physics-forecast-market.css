@@ -8,6 +8,28 @@
 #marketOutcomes { background: transparent; border: 0; padding: 0; }
 #marketOutcomes .forecast-outcome-columns { min-height: 34px; }
 #marketOutcomes #outcomesTitle { color: var(--quiet); font-size: .86rem; font-weight: 600; }
+#tradeDraft {
+    display: flex; align-items: center; gap: 2px; margin-block: 4px 8px; padding: 3px;
+    background: var(--selection); border: 1px solid var(--rule); border-radius: 13px;
+}
+#tradeDraft button { background: transparent; border: 0; color: var(--signal); }
+#tradeDraft button:is(:hover, :focus-visible):not(:disabled) { background: var(--surface); }
+#resumeTrade {
+    display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 5px 12px;
+    padding: 8px 9px; text-align: start; font-size: .9rem; line-height: 1.35; overflow-wrap: anywhere;
+}
+#resumeTrade strong { display: block; color: var(--ink); font-variant-numeric: tabular-nums; }
+#resumeTrade small { display: block; margin-top: 3px; font-size: .81rem; color: var(--quiet); }
+#draftTradeSide::before {
+    display: inline-block; content: ''; width: 7px; height: 7px; margin-inline-end: 6px;
+    background: var(--outcome); border-radius: 50%; vertical-align: .08em;
+}
+#resumeTrade span:last-child { display: flex; align-items: center; gap: 4px; font-size: .84rem; font-weight: 610; }
+#resumeTrade svg { width: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.65; }
+#tradeDraft #discardTrade { width: 44px; flex: none; align-self: flex-start; font-size: 1.24rem; color: var(--quiet); }
+@container outcomes (max-width: 530px) {
+    #resumeTrade { flex-direction: column; align-items: start; }
+}
 #outcomeList { gap: 7px; }
 #outcomeList > li { border: none; }
 #outcomeList .forecast-outcome {
@@ -123,6 +145,7 @@
     }
     #tradeSheet #tradeForm { gap: 8px; }
     #tradeSheet .forecast-quote { border: 0; background: var(--inset); }
+    #tradeSheet #ticketTitle { overflow-wrap: anywhere; min-width: 0; }
     #tradeSheet #tradeForm .forecast-section-head { min-height: 46px; margin: 0; }
     #tradeSheet .forecast-quote-row:first-child { font-size: .83rem; column-gap: 5px; }
     #tradeSheet .forecast-quote-row:first-child strong { font-size: .98rem; }
@@ -245,12 +268,18 @@
     .overview-caption { padding-block: 6px; }
 }
 #tradeReview { container: trade-review / inline-size; }
-#reviewSummary { display: none; }
+#reviewSummary {
+    display: none; font-size: .84rem; line-height: 1.35; font-weight: 640; margin-top: 6px;
+    font-variant-numeric: tabular-nums; text-wrap: balance; overflow-wrap: anywhere;
+}
+@media (max-width: 759px), (max-height: 540px) and (max-width: 1024px) and (pointer: coarse) {
+    #reviewSummary:not(:empty) { display: block; }
+}
 #tradeReview footer button { overflow-wrap: anywhere; }
 @container trade-review (max-width: 17.5rem) {
     #tradeReview header { padding: 8px 12px; }
     #tradeReview h2 { font-size: .96rem; line-height: 1.2; }
-    #reviewSummary:not(:empty) { display: block; font-size: .8rem; font-weight: 640; margin-top: 6px; }
+    #reviewSummary:not(:empty) { display: block; font-size: .8rem; }
     #tradeReview footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 8px; }
     #tradeReview footer button { font-size: .85rem; padding: 6px; }
 }

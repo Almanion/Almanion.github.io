@@ -86,7 +86,7 @@
         return 0;
     }
 
-    window.createForecastFeed = function ({ node, shares, percentFmt, now, navigate }) {
+    window.createForecastFeed = function ({ node, shares, percentFmt, now, navigate, hasDraft }) {
         const feed = $('eventFeed'), cards = $('feedCards'), favorite = $('favoriteEvent');
         const category = $('feedCategory'), sort = $('feedSort');
         const searchBox = $('feedSearchBox'), search = $('feedSearch'), searchToggle = $('feedSearchToggle');
@@ -223,10 +223,12 @@
             li.querySelector('.forecast-people').title = 'Участники, совершившие хотя бы одну сделку';
             if (active && participants && row.label) li.querySelector('.forecast-sample').textContent = row.label;
             const exposure = li.querySelector('.forecast-exposure');
-            if (qty || orders) exposure.textContent = [qty && 'У тебя ' + shares(qty), orders && 'Заявки · ' + orders].filter(Boolean).join(' · ');
+            if (qty || orders || row.draft) {
+                exposure.textContent = [qty && 'У тебя ' + shares(qty), orders && 'Заявки · ' + orders, row.draft && 'Черновик'].filter(Boolean).join(' · ');
+            }
             else if (active && !participants) exposure.textContent = 'До первой сделки';
             else if (row.change >= .05) exposure.textContent = phase === 'open' ? 'За 24 ч' : 'За 24 ч до закрытия';
-            exposure.classList.toggle('is-mine', !!(qty || orders));
+            exposure.classList.toggle('is-mine', !!(qty || orders || row.draft));
             return li;
         }
 
@@ -250,7 +252,7 @@
             const archive = view === 'active' && !filtered && rows.some(row => !row.active);
             const [title, hint] = filtered
                 ? ['В этой теме событий нет', 'Выбери другую тему или посмотри все.']
-                : view === 'mine' ? ['Пока нет своих прогнозов', 'Здесь появятся события с долями или открытыми заявками.']
+                : view === 'mine' ? ['Пока нет своих прогнозов', 'Здесь появятся события с долями, открытыми заявками или черновиками сделок.']
                 : view === 'saved' ? ['Избранное пока пусто', 'Нажми на звезду рядом с вопросом, чтобы сохранить событие.']
                 : view === 'finished' ? ['Завершённых прогнозов пока нет', 'После объявления результата или отмены событие появится здесь.']
                 : ['Открытых прогнозов пока нет', 'Можно посмотреть итоги прошлых событий.'];
@@ -265,7 +267,7 @@
             // Journal updates are frequent. Reuse unchanged links and focused controls.
             for (const [i, row] of visible.entries()) {
                 const { m, phase, participants, qty, orders, lines } = row;
-                const key = JSON.stringify([phase, participants, row.label, qty, orders, m.endAt, today, saved.has(m.id),
+                const key = JSON.stringify([phase, participants, row.label, qty, orders, row.draft, m.endAt, today, saved.has(m.id),
                     lines.map(({ line, first, end, p, delta }) => [line.length, first, Math.floor(end / 60000), p, delta])]);
                 const previous = rendered.get(m.id);
                 const item = previous?.key === key ? previous : { key, element: card(row, today) };
@@ -289,7 +291,7 @@
             const found = search.value.trim() ? rows.filter(row => match(row.m)) : rows;
             const inView = row => {
                 if (view === 'saved') return saved.has(row.m.id);
-                if (view === 'mine') return row.qty || row.orders;
+                if (view === 'mine') return row.qty || row.orders || row.draft;
                 return view === 'finished' ? !row.active : row.active;
             };
             const visible = found.filter(row => (category.value === 'all' || category.value === row.category) && inView(row))
@@ -385,7 +387,7 @@
             if (history.state?.forecastSelection !== '') {
                 history.replaceState({ ...history.state, forecastSelection: '' }, '');
             }
-            rows = markets.map(m => summary(m, at, uid));
+            rows = markets.map(m => ({ ...summary(m, at, uid), draft:hasDraft(m.id) }));
             if (!view) setView(rows.some(row => row.active) ? 'active' : 'finished');
             draw();
         }

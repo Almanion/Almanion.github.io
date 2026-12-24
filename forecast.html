@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="styles/physics-forecast.css?v=20261224-drafts">
     <link rel="stylesheet" href="styles/physics-forecast-feed.css?v=20261224-find">
     <link rel="stylesheet" href="styles/physics-forecast-desk.css?v=20261215-overview">
-    <link rel="stylesheet" href="styles/physics-forecast-market.css?v=20261215-overview">
+    <link rel="stylesheet" href="styles/physics-forecast-market.css?v=20261224-trades">
 </head>
 <body class="forecast-page" data-no-math>
     <script>window.AlmanionThemeBootstrap.applyBody();</script>
@@ -203,6 +203,13 @@
             <div id="roundBody" class="forecast-layout" hidden>
                 <div class="forecast-column">
                     <section class="forecast-panel forecast-outcomes" id="marketOutcomes" aria-labelledby="outcomesTitle" tabindex="-1">
+                        <div id="tradeDraft" hidden>
+                            <button id="resumeTrade" type="button" aria-controls="tradeTicket">
+                                <span><strong id="draftTradeSize"></strong><small id="draftTradeSide"></small></span>
+                                <span>Продолжить черновик <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></span>
+                            </button>
+                            <button id="discardTrade" type="button" aria-label="Удалить черновик сделки" title="Удалить черновик сделки">×</button>
+                        </div>
                         <div class="forecast-outcome-columns">
                             <div class="forecast-outcome-heading">
                                 <h2 id="outcomesTitle">Исходы</h2>
@@ -264,7 +271,7 @@
                 <div class="forecast-column">
                     <div class="forecast-ticket-position" id="ticketPosition">
                         <section class="forecast-panel forecast-ticket" id="tradeTicket" aria-labelledby="ticketTitle">
-                            <form id="tradeForm">
+                            <form id="tradeForm" autocomplete="off">
                                 <div class="forecast-section-head">
                                     <h2 id="ticketTitle" tabindex="-1">Сделка</h2>
                                     <div class="forecast-ticket-actions">
@@ -401,6 +408,7 @@
             <footer>
                 <button type="button" id="reviewBack" class="forecast-secondary">Изменить</button>
                 <button type="button" id="reviewConfirm" class="forecast-primary">Подтвердить</button>
+                <button type="button" id="reviewRetry" class="forecast-primary" hidden>Сверить результат</button>
                 <button type="button" id="reviewOrders" class="forecast-primary" hidden>К заявке</button>
             </footer>
         </dialog>
@@ -574,13 +582,14 @@
     <script defer src="physics-forecast-core.js?v=20261224-creators"></script>
     <script defer src="physics-forecast-analytics.js?v=20261215-overview"></script>
     <script defer src="physics-forecast-chart.js?v=20261215-overview"></script>
-    <script defer src="physics-forecast-ledger.js?v=20261224-creators"></script>
+    <script defer src="physics-forecast-ledger.js?v=20261224-receipts"></script>
     <script defer src="physics-forecast-composer.js?v=20261224-drafts"></script>
     <script defer src="physics-forecast-notifications.js?v=20261127-results"></script>
     <script defer src="physics-forecast-guide.js?v=20261215-overview"></script>
     <script defer src="physics-forecast-ranking.js?v=20261219-1"></script>
-    <script defer src="physics-forecast-feed.js?v=20261224-resume"></script>
+    <script defer src="physics-forecast-feed.js?v=20261224-trades"></script>
     <script defer src="physics-forecast-desk.js?v=20261215-overview"></script>
-    <script defer src="physics-forecast.js?v=20261224-drafts"></script>
+    <script defer src="physics-forecast-drafts.js?v=20261224-trades"></script>
+    <script defer src="physics-forecast.js?v=20261224-trades"></script>
 </body>
 </html>
