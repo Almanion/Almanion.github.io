@@ -39,7 +39,8 @@ function fixture(kind = "flamer") {
   return s;
 }
 async function boot(page, s) {
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2030-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2030-01-01T00:00:01Z"));
   await page.addInitScript((s) => {
     if (sessionStorage.getItem("signal-attack-fixture")) return;
     sessionStorage.setItem("signal-attack-fixture", "1");
@@ -49,7 +50,6 @@ async function boot(page, s) {
     );
   }, s);
   await page.goto(route);
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.locator("#continue").click();
 }
 for (const type of [chromium, webkit])

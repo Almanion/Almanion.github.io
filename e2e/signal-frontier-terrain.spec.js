@@ -28,11 +28,9 @@ for (const type of [chromium, webkit])
           errors = [];
         page.on("pageerror", (e) => errors.push(e.message));
         try {
-          await page.clock.install();
+          await page.clock.install({ time: new Date("2030-01-01T00:00:00Z") });
+          await page.clock.pauseAt(new Date("2030-01-01T00:00:01Z"));
           await page.goto(route);
-          await page.clock.pauseAt(
-            await page.evaluate(() => Date.now() + 1000),
-          );
           await page.locator("#start").click();
           await page.clock.runFor(300);
           const saved = await page.evaluate(() => SignalGame.snapshot());
@@ -182,7 +180,8 @@ test("trusted phone joystick climbs a ramp continuously and stops on release", a
   context,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2030-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2030-01-01T00:00:01Z"));
   const s = E.make("frontier-7");
   for (const u of s.units) if (u.team && u.kind !== "citadel") u.hp = 0;
   s.campaign.camps.forEach((c) => (c.reserve = 0));
@@ -198,7 +197,6 @@ test("trusted phone joystick climbs a ramp continuously and stops on release", a
     s,
   );
   await page.goto(route);
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.locator("#continue").click();
   await page.locator("#hud").waitFor({ state: "visible" });
   const move = await page.locator("#move-stick").boundingBox(),
@@ -396,7 +394,8 @@ for (const [width, height] of [
       page = await context.newPage();
     try {
       await page.setViewportSize({ width, height });
-      await page.clock.install();
+      await page.clock.install({ time: new Date("2030-01-01T00:00:00Z") });
+      await page.clock.pauseAt(new Date("2030-01-01T00:00:01Z"));
       const s = E.make("frontier-7"),
         fort = s.units.find(
           (u) => u.kind === "bastion" && u.sector === "north",
@@ -416,7 +415,6 @@ for (const [width, height] of [
         s,
       );
       await page.goto(route);
-      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
       await page.locator("#continue").click();
       await page.clock.runFor(200);
       if (width < 900) {

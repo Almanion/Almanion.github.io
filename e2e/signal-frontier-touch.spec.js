@@ -10,6 +10,16 @@ test.use({
   hasTouch:true, isMobile:true, deviceScaleFactor:2,
 });
 
+// Ease the idle camera in 100 ms steps, the same upper bound as the game loop.
+// Render each gesture at the normal cadence, even on a software WebGL runner.
+async function settleCamera(page, ms) {
+  while (ms >= 100) {
+    await page.clock.fastForward(100);
+    ms -= 100;
+  }
+  if (ms) await page.clock.runFor(ms);
+}
+
 async function boot(page, { save, renderer = "pixel", settings, warmup = 1600 } = {}) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -22,7 +32,8 @@ async function boot(page, { save, renderer = "pixel", settings, warmup = 1600 } 
   await page.goto("/games/signal-frontier/?renderer=" + renderer);
   await page.locator(save ? "#continue" : "#start").tap();
   await page.locator("#hud").waitFor();
-  await page.clock.runFor(warmup);
+  if (renderer === "pixel" && warmup >= 1000) await settleCamera(page, warmup);
+  else await page.clock.runFor(warmup);
   const cdp = await page.context().newCDPSession(page);
   const tick = ms => page.clock.runFor(ms);
   const hit = async (target, id = 1) => {
@@ -123,7 +134,7 @@ for (const [width, height] of [[320,568], [844,390]])
     const { tap, touch, tick, hit, action, errors } = await boot(page);
     const reticle = page.locator("#touch-order");
     for (const live of [false,true]) {
-      if (live) { await tap("#tactical"); await tick(1200); }
+      if (live) { await tap("#tactical"); await settleCamera(page, 1200); }
       await tap("#army-shortcut");
       const button = await hit("#order-move");
       const aim = await page.evaluate(() => {

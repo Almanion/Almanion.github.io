@@ -50,7 +50,8 @@ jobs:
   build:
     needs: scope
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # The full browser suite shares this job with Firebase, simulation and site checks.
+    timeout-minutes: ${{ (needs.scope.outputs.suite == 'all' || needs.scope.outputs.suite == 'web') && 100 || 60 }}
     permissions:
       contents: read
       actions: read

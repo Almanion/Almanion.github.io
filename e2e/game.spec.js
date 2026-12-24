@@ -23,11 +23,13 @@ test('home game button opens the catalogue and both games remain reachable', asy
     await expect(page).toHaveURL(/\/games\/signal-frontier\/$/);
     await expect(page.locator('#start')).toBeVisible();
     await page.waitForFunction(() => window.SignalGame);
-    const expectedVersion = signalEngine.make('frontier-9', { resources: 2, arc: true }).version;
+    await expect(page.locator('.mission-list button:visible').first()).toHaveId('start-front');
+    const expectedVersion = signalEngine.make(signalEngine.front.profile).version;
     const landing = await page.evaluate(() => SignalGame.snapshot());
     expect(landing.version).toBe(expectedVersion);
-    expect(landing.campaign.id).toBe('frontier-9');
-    expect(signalEngine.map(landing).id).toBe(signalEngine.arc.id);
+    expect(landing.campaign.id).toBe(signalEngine.front.profile);
+    expect(signalEngine.map(landing).id).toBe(signalEngine.front.id);
+    expect(landing.front.stage).toBe(0);
     await page.goBack();
     await page.locator('a[href="orbital-courier/"]').click();
     await expect(page).toHaveURL(/\/games\/orbital-courier\/$/);

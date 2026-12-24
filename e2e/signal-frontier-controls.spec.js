@@ -23,7 +23,8 @@ function scenario() {
 async function boot(page, state = scenario()) {
   E.refreshRecon(state);
   expect(E.restore(state)).not.toBeNull();
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2030-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2030-01-01T00:00:01Z"));
   await page.addInitScript(
     (s) =>
       localStorage.setItem(
@@ -33,7 +34,6 @@ async function boot(page, state = scenario()) {
     state,
   );
   await page.goto(route);
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.locator("#continue").click();
   await page.clock.runFor(100);
   expect(await page.evaluate(() => SignalGame.mode())).toBe("playing");

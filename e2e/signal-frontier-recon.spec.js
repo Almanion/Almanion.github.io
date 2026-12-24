@@ -23,7 +23,8 @@ function shop() {
   return s;
 }
 async function boot(page, s) {
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2030-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2030-01-01T00:00:01Z"));
   await page.addInitScript((s) => {
     if (sessionStorage.getItem("recon-fixture")) return;
     sessionStorage.setItem("recon-fixture", "1");
@@ -33,7 +34,6 @@ async function boot(page, s) {
     );
   }, s);
   await page.goto(route);
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await page.locator("#continue").click();
   await page.locator("#hud").waitFor({ state: "visible" });
   await page.keyboard.press("Tab");
