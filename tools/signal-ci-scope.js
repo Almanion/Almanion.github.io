@@ -111,25 +111,31 @@ function studyChecks(files) {
   return [...names].map(name => "e2e/" + name + ".spec.js");
 }
 
-// Recognise only the literal reader cache-buster calls. Grouping a list of
-// scripts into two adjacent calls must preserve all targets and surrounding JS.
-function normalizeReaderBuild(source) {
+// A literal version for a list of local scripts, without substitutions,
+// callbacks or an executable expression.
+function versionedScripts(line) {
   const prefix = ".replace(/(src=[\"'](?:\\.\\.\\/)?";
   const suffix = "\\.js)(?:\\?[^\"']*)?([\"'])/g, '$1?v=VERSION$2')";
+  const raw = line.trim().replace(/;$/, "");
+  const call = raw.replace(/\?v=\d{8}-\d+(?=\$2'\)$)/, "?v=VERSION");
+  if (call === raw || !call.startsWith(prefix) || !call.endsWith(suffix)) return null;
+  const target = call.slice(prefix.length, -suffix.length);
+  return target.startsWith("(?:") && target.endsWith(")") ? target.slice(3, -1).split("|") : [target];
+}
+
+// Grouping a list of scripts into two adjacent calls must preserve all
+// targets and surrounding JS for the smaller study suite.
+function normalizeReaderBuild(source) {
   const lines = [];
   let names = [];
   for (const line of source.split("\n")) {
-    const call = line.trim().replace(/\?v=\d{8}-\d+(?=\$2'\);?$)/, "?v=VERSION").replace(/;$/, "");
-    if (call.startsWith(prefix) && call.endsWith(suffix)) {
-      const target = call.slice(prefix.length, -suffix.length);
-      const assets = target.startsWith("(?:") && target.endsWith(")") ? target.slice(3, -1).split("|") : [target];
-      if (assets.every(name => /^(?:note-runtime|settings|script|experimental-reader|print-export)$/.test(name))) {
-        names.push(...assets);
-        if (!line.endsWith(";")) continue;
-        lines.push(names.sort().join(",") + ";");
-        names = [];
-        continue;
-      }
+    const assets = versionedScripts(line);
+    if (assets?.every(name => /^(?:note-runtime|settings|script|experimental-reader|print-export)$/.test(name))) {
+      names.push(...assets);
+      if (!line.endsWith(";")) continue;
+      lines.push(names.sort().join(",") + ";");
+      names = [];
+      continue;
     }
     if (names.length) lines.push(names.sort().join(","));
     names = [];
@@ -259,6 +265,26 @@ const homeFiles = new Set([
   "e2e/home-mobile-layout.spec.js", "e2e/home-redesign.spec.js", "e2e/layout-usability.spec.js", "e2e/helpers/home-recents.cjs",
 ]);
 
+// A cross-page release still exercises all browser interfaces, offline
+// navigation, access rules and size budgets. It cannot change a campaign.
+const webFiles = new Set([
+  ...homeFiles, "home-quick-editor.js", "physics-zachet.html", "styles/physics-zachet.css",
+  "performance/build-search-index.js", "tests/search-index.test.js", "performance/budgets.json",
+]);
+function normalizeWebEdit(file, source) {
+  if (file === "performance/sw-shell.json")
+    return source.replace(/"\/(home-dashboard|script)\.js\?v=\d{8}-\d+"/g, '"/$1.js?v=VERSION"');
+  if (file !== "tools/build-site.js") return source;
+  // Only ignore additional reader script versions on an existing chain of
+  // replacements. Preserve the final semicolon and every other byte.
+  const chain = /^ +let published = updated(?:\n +\.replace\(.+\))+;$/m;
+  return source.replace(chain, block => block.replace(/\n +\.replace\([^\n]+/g, line => {
+    const names = versionedScripts(line);
+    if (!names?.every(name => /^(?:note-runtime|search|search-text|script|experimental-reader|knowledge-check)$/.test(name))) return line;
+    return line.endsWith(";") ? ";" : "";
+  }));
+}
+
 // A change to another offline asset still needs its usual checks.
 function withoutHomeShellAssets(file, source) {
   const manifest = JSON.parse(source);
@@ -278,7 +304,7 @@ function sameOutsideEdits(base, file, normalize) {
   }
 }
 
-function classify(files, { known = true, forceCampaign = false, appearanceEdit = () => false, homeShellEdit = () => false, studyEdit = () => false } = {}) {
+function classify(files, { known = true, forceCampaign = false, appearanceEdit = () => false, homeShellEdit = () => false, studyEdit = () => false, webEdit = () => false } = {}) {
   const changed = files.filter(file => !routing.has(file));
   if (forceCampaign || !known || !changed.length) return { suite: "all", campaign: true };
   const reviewed = new Set(changed.filter(file => mixedStudyFiles.has(file) && studyEdit(file)));
@@ -300,6 +326,10 @@ function classify(files, { known = true, forceCampaign = false, appearanceEdit =
   const educational = file => isReaderFile(file) || isNoteContent(file) || reviewed.has(file);
   if (changed.every(educational)) return { suite: "reader", campaign: false };
   if (changed.every(file => educational(file) || offlineFiles.has(file))) return { suite: "web", campaign: false };
+  if (changed.every(file => educational(file) || webFiles.has(file) ||
+      (["tools/build-site.js", "performance/sw-shell.json"].includes(file) && webEdit(file)))) {
+    return { suite: "web", campaign: false };
+  }
   const signalOnly = changed.every(signalFile);
   // Worker changes can affect the games' offline navigation, but do not
   // change a campaign's rules. Keep their normal browser and unit coverage.
@@ -390,6 +420,7 @@ async function run() {
     known,
     forceCampaign: process.env.SCOPE_FORCE_CAMPAIGN === "true",
     studyEdit: file => sameOutsideEdits(base, file, normalizeStudyEdit),
+    webEdit: file => sameOutsideEdits(base, file, normalizeWebEdit),
     appearanceEdit: file => mayReferenceAppearance(file) && sameOutsideEdits(base, file, normalizeAppearanceReferences),
     homeShellEdit: () => sameOutsideEdits(base, "performance/sw-shell.json", withoutHomeShellAssets),
   });
@@ -408,4 +439,4 @@ if (require.main === module)
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { classify, publishedBase, gamePatch, normalizeAppearanceReferences, withoutHomeShellAssets, normalizeStudyEdit, studyChecks };
+module.exports = { classify, publishedBase, gamePatch, normalizeAppearanceReferences, withoutHomeShellAssets, normalizeStudyEdit, normalizeWebEdit, studyChecks };

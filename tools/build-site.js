@@ -277,14 +277,14 @@ function build(options) {
             .replace(/(src=["'](?:\.\.\/)?(?:page-transitions|script|experimental-reader|settings|account|knowledge-check|bookmarks|note-runtime)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261204-10$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:settings|english-ui|note-runtime)\.js|styles\/site\/(?:index|features)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261206-2$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:page-transitions|home-dashboard)\.js|styles\/home-dashboard\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261206-3$2')
-            .replace(/((?:src|href)=["'](?:\.\.\/)?(?:experimental-reader\.js|style-new\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261208-1$2')
+            .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:experimental-reader|search|search-text)\.js|style-new\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261208-1$2')
             .replace(/(src=["'](?:\.\.\/)?(?:english-ui|theme-bootstrap)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261214-2$2')
             .replace(/(src=["'](?:\.\.\/)?print-export\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261217-2$2')
             .replace(/(src=["'](?:\.\.\/)?(?:settings|script|experimental-reader)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261217-1$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?styles\/(?:duty|planner|tour-10-1|contests|admin|physics-forecast)\.css)(?:\?[^"']*)?(["'])/g, '$1?v=20261219-1$2')
-            .replace(/((?:src|href)=["'](?:\.\.\/)?(?:account\.js|styles\/site\/(?:index|reader)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261220-1$2')
+            .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:note-runtime|account)\.js|styles\/site\/(?:index|reader)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261220-1$2')
             .replace(/(src=["'](?:\.\.\/)?search-text\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261223-1$2')
-            .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:note-runtime|search|script|experimental-reader|knowledge-check)\.js|styles\/site\/reader\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261224-1$2');
+            .replace(/(src=["'](?:\.\.\/)?(?:note-runtime|search|script|experimental-reader|knowledge-check)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261224-1$2');
         // The browser decides whether to take a navigation snapshot before
         // deferred scripts run. Make the opt-in available with the first bytes of HTML.
         const transitionLink = /[ \t]*<link rel="stylesheet" href="styles\/page-transitions\.css[^"]*">\n/;

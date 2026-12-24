@@ -219,6 +219,44 @@ const shellWithoutHome = assets => require("../tools/signal-ci-scope").withoutHo
 assert.equal(shellWithoutHome(["/home-quick-editor.js?v=1", "/home-dashboard.js?v=1", "/sw.js"]),
   shellWithoutHome(["/home-dashboard.js?v=2", "/sw.js"]));
 assert.notEqual(shellWithoutHome(["/sw.js", "/home-motion.js"]), shellWithoutHome(["/other.js", "/home-motion.js"]));
+// A mixed homepage, study and search release needs all web interfaces but
+// cannot change the gameplay. Never transfer that exemption to an unknown file.
+const { normalizeWebEdit } = require("../tools/signal-ci-scope");
+const mixedWeb = [...home, "home-quick-editor.js", "physics-10.html", "physics-zachet.html",
+  "styles/physics-zachet.css", "knowledge-check.js", "experimental-reader.js", "styles/site/reader.css",
+  "search.js", "search-text.js", "performance/build-search-index.js", "performance/budgets.json",
+  "tests/search-index.test.js", "tests/site-build.test.js", "e2e/settings.spec.js",
+  "tools/build-site.js", "performance/sw-shell.json"];
+const webCheck = { webEdit: () => true };
+assert.deepEqual(classify(mixedWeb, webCheck), { suite: "web", campaign: false });
+assert.deepEqual(classify(mixedWeb), full);
+assert.deepEqual(classify(mixedWeb, { ...webCheck, known: false }), full);
+assert.deepEqual(classify(mixedWeb, { ...webCheck, forceCampaign: true }), full);
+for (const path of ["tools/build-site.js", "performance/sw-shell.json"]) {
+  assert.deepEqual(classify(mixedWeb, { webEdit: file => file !== path }), full);
+}
+for (const path of [...games, "game-source/signal-frontier/src/engine.js", "games/signal-frontier/persistence.js",
+  "tests/helpers/signal-frontier-expedition-pilot.cjs", "games/other/new.svg", "tools/build-signal.js",
+  "package.json", "firebase/database.rules.json", "unknown.js"]) {
+  assert.deepEqual(classify([...mixedWeb, path], webCheck), full, path);
+}
+const webShell = '["/home-dashboard.js?v=20261214-2","/script.js?v=20261217-1","/other.js?v=20261217-1"]';
+const normalizeShell = text => normalizeWebEdit("performance/sw-shell.json", text);
+const bumpedShell = webShell.replace("20261214-2", "20261224-1").replace("20261217-1", "20261224-1");
+assert.equal(normalizeShell(webShell), normalizeShell(bumpedShell));
+assert.notEqual(normalizeShell(webShell), normalizeShell(bumpedShell.replace("20261217-1", "20261224-1")));
+assert.notEqual(normalizeShell(webShell), normalizeShell(bumpedShell.replace("script.js", "other.js")));
+const published = "    let published = updated\n" + buildVersion("account", "20261220-1") + ";";
+const bumped = published.slice(0, -1) + "\n" + buildVersion("search-text", "20261223-1") +
+  "\n" + buildVersion("(?:script|experimental-reader|note-runtime|knowledge-check|search)", "20261224-1") + ";";
+const normalizeBuild = text => normalizeWebEdit("tools/build-site.js", text);
+assert.equal(normalizeBuild(published), normalizeBuild(bumped));
+for (const changed of [bumped.replace("search-text", "game"), bumped.replace("|search", "|unknown"),
+  bumped.replace("20261223-1", "20261223-1&x=1"), bumped.replace("20261220-1", "20261224-1"),
+  bumped.replace("script|", "script.*|"), bumped + "\nupdateGame();", bumped.slice(0, -1)]) {
+  assert.notEqual(normalizeBuild(published), normalizeBuild(changed));
+}
+assert.notEqual(normalizeBuild(published.replace("published", "other")), normalizeBuild(bumped.replace("published", "other")));
 const original = '<img src="../images/almanion-wordmark.svg?v=one" width="96" height="23" alt="Almanion">';
 const revised = original.replace("v=one", "v=two").replace('height="23"', 'height="20"');
 const embedded = src => '<img src="data:image/svg+xml;base64,' + src + '" width="74" alt="Almanion">';

@@ -15,10 +15,20 @@ assert.strictEqual(BuildSite.normalizePublicText('images/example.png', windowsTe
 assert.strictEqual(BuildSite.normalizePublicText('games/orbital-courier/index.html', windowsText), windowsText, 'the supplied game stays byte-exact');
 assert.deepStrictEqual(BuildSite.normalizePublicText('legacy.txt', Buffer.from([0xff, 13, 10, 0xfe])), Buffer.from([0xff, 10, 0xfe]), 'non-UTF8 bytes survive normalization');
 if (process.env.ALMANION_TEST_SITE) {
+    // Reader and search cache revisions must leave the standalone games
+    // byte-for-byte identical to the tracked builds, including all assets.
+    const root = path.resolve(__dirname, '..');
+    const gameFiles = new Set(BuildSite.trackedFiles(root).filter(file =>
+        /^games\/[^/]+\//.test(file) && BuildSite.isPublishable(file, config)));
     for (const file of BuildSite.walkFiles(process.env.ALMANION_TEST_SITE)) {
         const content = fs.readFileSync(path.join(process.env.ALMANION_TEST_SITE, file));
         assert.deepStrictEqual(BuildSite.normalizePublicText(file, content), content, `${file}: generated output must also use canonical line endings`);
+        if (/^games\/[^/]+\//.test(file)) {
+            assert.ok(gameFiles.delete(file), 'Unexpected game asset in site build: ' + file);
+            assert.ok(content.equals(fs.readFileSync(path.join(root, file))), 'Site build changed game asset: ' + file);
+        }
     }
+    assert.deepStrictEqual([...gameFiles], [], 'Missing game assets in site build');
     for (const [page, script] of [
         ['forecast.html', 'account.js?v=20261220-1'],
         ['index.html', 'note-runtime.js?v=20261224-1'],
