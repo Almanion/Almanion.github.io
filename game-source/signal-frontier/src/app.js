@@ -304,31 +304,40 @@
   let consoleStyles, consoleReady = false, launching = false;
   function loadConsoleStyles() {
     if (consoleStyles) return consoleStyles;
-    const base = new URL($("signal-style").href), url = new URL("console.css", base);
-    url.search = base.search;
-    const link = document.createElement("link");
-    link.id = "signal-console-style";
-    link.rel = "stylesheet";
-    link.href = url.href;
+    const base = new URL($("signal-style").href);
+    // Start both requests together. Link order preserves the CSS cascade
+    // regardless of which response arrives first.
+    const links = ["console", "commands"].map(name => {
+      const link = document.createElement("link"), url = new URL(name + ".css", base);
+      url.search = base.search;
+      link.id = "signal-" + name + "-style";
+      link.rel = "stylesheet";
+      link.href = url.href;
+      return link;
+    });
     consoleStyles = new Promise((resolve, reject) => {
+      let pending = links.length;
       const cleanup = () => {
         clearTimeout(timer);
-        link.onload = link.onerror = null;
+        for (const link of links) link.onload = link.onerror = null;
       };
       const fail = () => {
         cleanup();
-        link.remove();
+        for (const link of links) link.remove();
         consoleStyles = null;
         reject(Error("Командная панель не загрузилась. Повтори запуск."));
       };
       const timer = setTimeout(fail, 15000);
-      link.onerror = fail;
-      link.onload = () => {
-        cleanup();
-        consoleReady = true;
-        resolve();
-      };
-      document.head.append(link);
+      for (const link of links) {
+        link.onerror = fail;
+        link.onload = () => {
+          if (--pending) return;
+          cleanup();
+          consoleReady = true;
+          resolve();
+        };
+      }
+      document.head.append(...links);
     });
     return consoleStyles;
   }

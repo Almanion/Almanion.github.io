@@ -80,18 +80,20 @@ test.describe("touch start screen", () => {
   });
 });
 
-test("starting an operation waits for the console stylesheet and can retry", async ({ page }) => {
+for (const sheet of ["console", "commands"])
+test("starting an operation waits for " + sheet + ".css and can retry", async ({ page }) => {
   let stopFirstRequest;
   const held = new Promise((resolve) => { stopFirstRequest = resolve; });
   let requests = 0;
-  await page.route("**/console.css*", async (route) => {
+  await page.route("**/" + sheet + ".css*", async (route) => {
     if (++requests === 1) {
       await held;
       await route.abort();
     } else await route.continue();
   });
   await page.goto(route);
-  await expect(page.locator("#signal-console-style")).toHaveCount(0);
+  const styles = page.locator("#signal-console-style, #signal-commands-style");
+  await expect(styles).toHaveCount(0);
   const start = page.locator("#start"), status = page.locator("#operation-loading");
   try {
     await start.click();
@@ -101,9 +103,12 @@ test("starting an operation waits for the console stylesheet and can retry", asy
     stopFirstRequest();
   }
   await expect(status).toContainText("Повтори запуск");
+  await expect(styles).toHaveCount(0);
   await expect(page.locator("#hud")).toBeHidden();
   await start.click();
   await expect(page.locator("#develop-barracks")).toBeVisible();
+  await expect(styles).toHaveCount(2);
+  expect(await styles.evaluateAll(links => links.map(link => link.id))).toEqual(["signal-console-style", "signal-commands-style"]);
   expect(await mode(page)).toBe("tactical");
   expect(requests).toBe(2);
 });

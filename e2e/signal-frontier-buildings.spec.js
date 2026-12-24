@@ -1,5 +1,5 @@
 const { test, expect, chromium, webkit } = require("@playwright/test");
-const rawStyles = ["style.css", "console.css"].map((file) =>
+const rawStyles = ["style.css", "console.css", "commands.css"].map((file) =>
   require("node:fs").readFileSync(
     require("node:path").join(__dirname, "../game-source/signal-frontier/src", file),
     "utf8",
@@ -156,7 +156,7 @@ for (const browserType of [chromium, webkit])
                 );
               });
             const before = capture(),
-              links = document.querySelectorAll("#signal-style, #signal-console-style");
+              links = document.querySelectorAll("#signal-style, #signal-console-style, #signal-commands-style");
             const style = document.createElement("style");
             style.textContent = raw;
             document.head.append(style);

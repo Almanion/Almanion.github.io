@@ -8,6 +8,7 @@ const files = [
   "index.html",
   "style.css",
   "console.css",
+  "commands.css",
   "terrain.js",
   "districts.js",
   "east.js",
@@ -42,7 +43,17 @@ const files = [
   "babylon-view.js",
   "babylon-LICENSE.txt",
 ];
-const embedded = ["cloud-core.js", "persistence.js", "account-ui.js", "renderer-loader.js", "field-tasks.js", "touch-controls.js"];
+// Six deferred scripts and one menu stylesheet. Each entry keeps its public
+// name and runs after its dependencies. The source page also runs unbundled.
+const bundles = {
+  "construction.js": ["terrain.js", "districts.js", "east.js", "arc.js"],
+  "campaign.js": ["front-map.js", "front-bases.js", "front.js", "matter.js", "tactics.js"],
+  "engine.js": ["recon.js", "support.js", "orders.js", "maneuvers.js"],
+  "view.js": ["unit-models.js", "minimap.js", "terrain-art.js"],
+  "development-ui.js": ["audio.js", "selection-ui.js", "orders-ui.js"],
+  "app.js": ["cloud-core.js", "persistence.js", "account-ui.js", "renderer-loader.js", "field-tasks.js", "touch-controls.js"],
+};
+const embedded = new Set(Object.values(bundles).flat());
 // Cache terrain-only construction links. Runtime walls and buildings stay dynamic.
 // Use the canonical sample tests on every build, including asymmetric ramp edges.
 function constructionSource(source, text) {
@@ -95,24 +106,15 @@ function render(root = path.resolve(__dirname, "..")) {
       continue;
     }
     let text = file === "construction.js" ? construction : read(file);
-    if (file === "campaign.js")
-      text =
-        ["terrain.js","districts.js","east.js","arc.js","front-map.js","front-bases.js","front.js","matter.js","tactics.js"].map(read).join("\n;\n") + "\n;\n" + text;
-    if (file === "engine.js")
-      text =
-        read("recon.js") + "\n;\n" + construction + "\n;\n" + read("support.js") + "\n;\n" + read("orders.js") + "\n;\n" + read("maneuvers.js") + "\n;\n" + text;
-    if (file === "app.js")
-      text = embedded.map(read).join("\n;\n") + "\n;\n" + text;
-    if (file === "development-ui.js")
-      text = read("selection-ui.js") + "\n;\n" + read("orders-ui.js") + "\n;\n" + text;
-    if (file === "view.js")
-      text =
-        read("unit-models.js") + "\n;\n" + read("minimap.js") + "\n;\n" + read("terrain-art.js") + "\n;\n" + text;
+    if (bundles[file])
+      text = [...bundles[file].map(read), text].join("\n;\n");
     if (file.endsWith(".js"))
       text =
         minify_sync(text, {
           compress: false,
-          mangle: false,
+          // Shorten local names only. Preserve object keys, global APIs and
+          // the simulation's arithmetic and evaluation order.
+          mangle: Boolean(bundles[file]),
           format: { comments: false },
         }).code + "\n";
     else if (file.endsWith(".css")) {
@@ -125,8 +127,8 @@ function render(root = path.resolve(__dirname, "..")) {
       text = result.styles + "\n";
     } else if (file === "index.html")
       text = text.replace(
-        /^\s*<script src="(?:terrain|districts|east|arc|front-map|front-bases|front|matter|tactics|recon|construction|support|orders|maneuvers|orders-ui|unit-models|minimap|terrain-art|cloud-core|persistence|account-ui|selection-ui|field-tasks|touch-controls|renderer-loader)\.js[^\"]*" defer><\/script>\n/gm,
-        "",
+        /^[ \t]*<script src="([\w-]+\.js)(?:\?[^"]*)?" defer><\/script>\n/gm,
+        (tag, name) => embedded.has(name) ? "" : tag,
       );
     out[file] = text;
   }

@@ -1,0 +1,1208 @@
+/* Thumb controls. Only the mobile combat strip collapses. The shop and
+   the tactical roster retain their distinct layouts and tap targets. */
+#strip-label, #strip-portrait, .strip-chevron { display:none; }
+.command-dock[data-strip] #dock-selection {
+  display:flex; align-items:center; justify-content:center; gap:4px;
+  min-width:0; font-size:12px; color:var(--ink);
+}
+.command-dock[data-strip] #dock-selection .dock-tab-name,
+.command-dock[data-strip] #dock-selection .dock-tab-icon { display:none; }
+.command-dock[data-strip] #strip-label { display:inline; }
+.command-dock[data-strip] .strip-chevron { display:block; width:15px; height:15px; flex:none; color:var(--sky); }
+.command-dock[data-strip="open"] .strip-chevron { transform:rotate(180deg); }
+.command-dock[data-strip] #dock-count { color:var(--accent); margin:0; font-size:12px; }
+#hud .command-dock[data-strip="compact"] {
+  height:48px; display:grid; grid-template-columns:1.28fr 1fr 1.12fr;
+  align-items:stretch; grid-template-rows:46px; gap:0; padding:0;
+}
+#hud .command-dock[data-strip="compact"][data-empty="false"] {
+  grid-template-columns:minmax(44px,1.46fr) minmax(44px,.94fr) minmax(44px,1fr) minmax(44px,.85fr) minmax(50px,1.04fr);
+}
+#hud .command-dock[data-strip="compact"][data-empty="false"]:not([data-quick]) {
+  grid-template-columns:1.28fr 1fr 1fr 1fr;
+}
+#hud .command-dock[data-strip="compact"] #dock-selection .dock-tab-icon { display:none; }
+#hud .command-dock[data-quick] #plan-advance {
+  order:0;
+  display:flex; flex-direction:column; color:#ffdec9; background:#392e32;
+}
+#hud .command-dock[data-quick] #plan-advance[aria-pressed="true"] { background:#623e30; }
+#hud .command-dock[data-quick] #plan-advance :is(small,kbd) { display:none; }
+#hud .command-dock[data-quick] #plan-advance svg { stroke:#ffb17c; }
+#hud .command-dock[data-strip="compact"] :is(.dock-header,.dock-tabs,.dock-workspace,.dock-orders,.dock-order-actions) {
+  display:contents;
+}
+#hud .command-dock[data-strip="compact"] :is(.dock-main,.dock-mode,#tactical-hint) { display:none; }
+#hud .command-dock[data-strip="compact"] :is(.dock-tabs,.dock-order-actions) button {
+  position:relative; min-width:0; min-height:44px; margin:0; padding:0 2px;
+  background:none; border:0; border-radius:0; box-shadow:none; grid-column:auto;
+  align-items:center; justify-content:center; color:var(--ink);
+}
+#hud .command-dock[data-strip="compact"] :is(.dock-order-actions button,#dock-shop) {
+  flex-direction:column; gap:2px; font-size:10px; border-left:1px solid var(--line);
+}
+#hud .command-dock[data-strip="compact"] #dock-shop { display:flex; }
+#hud .command-dock[data-strip="compact"] :is(.dock-order-actions,#dock-shop) svg {
+  display:block; width:19px; height:19px; stroke:var(--sky);
+}
+#hud .command-dock[data-strip="compact"] :is(.dock-tabs,.dock-order-actions) button:active { background:var(--raised); }
+#hud .command-dock[data-strip="compact"] #order-move { color:var(--accent); background:#1b3c4888; }
+#hud .command-dock[data-strip="compact"] #order-move svg { stroke:currentColor; }
+#hud .command-dock[data-strip="compact"] #order-move[aria-pressed="true"] { color:#081c26; background:var(--accent); }
+#hud .command-dock[data-strip="compact"][data-empty="true"] :is(#select-army,#dock-shop) {
+  flex-direction:row; gap:5px; font-size:11px; color:var(--ink);
+}
+#hud .command-dock[data-strip="compact"][data-empty="true"] #select-army svg { stroke:var(--accent); }
+.hud-art .command-dock[data-strip="compact"] #strip-portrait { display:block; width:28px; height:28px; flex:none; }
+@media (max-width:415px), (orientation:landscape) and (max-width:711px) {
+  .hud-art .command-dock[data-strip="compact"][data-empty="false"] #strip-portrait { display:none; }
+}
+@media (max-width:365px), (orientation:landscape) and (max-width:600px) {
+  .command-dock[data-strip] #dock-selection { font-size:11px; gap:3px; }
+  .hud-art .command-dock[data-strip="compact"] #strip-portrait { width:21px; height:21px; }
+}
+/* Inline-size containment here would anchor the fixed action buttons to
+   the dock in Android WebView. Use the already measured width instead. */
+#hud .command-dock[data-tight-strip] #strip-portrait,
+#hud .command-dock[data-tight-strip][data-empty="false"] #strip-label { display:none; }
+#hud .command-dock[data-tight-strip] #dock-selection { gap:1px; }
+#hud .command-dock[data-tight-strip][data-empty="true"] :is(#select-army,#dock-shop) {
+  flex-direction:column; gap:2px; font-size:10px;
+}
+@media (pointer:coarse) {
+  .roster-pages small { display:none; }
+  #hud #interact kbd {
+    color:inherit; font:inherit; font-size:9px; line-height:1; letter-spacing:0; text-transform:uppercase;
+  }
+  #hud #interact { color:var(--amber); border-color:currentColor; }
+  #hud #interact .interact-progress { display:none; }
+  body[data-mode="playing"]:not(.has-production) .command-dock:not([data-strip="compact"]) .dock-order-actions {
+    grid-template-columns:1fr 1fr 1.26fr;
+  }
+}
+@media (pointer:coarse) and (orientation:landscape) and (min-width:681px),
+       (pointer:coarse) and (min-width:760px) {
+  body[data-mode="playing"]:not(.has-production) .command-dock:not([data-strip="compact"]) .dock-orders {
+    width:174px; padding:6px;
+  }
+  body[data-mode="playing"]:not(.has-production) .dock-order-actions button {
+    flex-direction:column; min-height:46px;
+  }
+}
+@media (pointer:coarse) and (max-width:759px) and (orientation:portrait) {
+  body[data-mode="playing"] #hud:has(.command-dock[data-strip="compact"]) { --battle-size:48px; }
+}
+@media (pointer:coarse) {
+  /* Use the old map column for the catalogue and orders. Only a tall
+     queue on a shallow phone needs to give part of that space back. */
+  body[data-mode="tactical"] #hud .command-dock {
+    left:var(--nav-left); right:var(--nav-right); bottom:max(10px,env(safe-area-inset-bottom));
+  }
+  body[data-mode="tactical"] #hud .command-dock[data-beside-map] { left:var(--nav-end); }
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px) {
+  #hud .placement-panel {
+    right:var(--nav-right); bottom:max(10px,env(safe-area-inset-bottom));
+    width:min(558px,calc(100% - var(--nav-end) - var(--nav-right)));
+  }
+  body[data-mode="tactical"] #hud .command-dock[data-view="shop"] {
+    --profile-width:clamp(136px,24.5%,242px);
+  }
+  /* Recess the close button in the header to keep it off the field. */
+  body[data-mode="tactical"] #collapse-deck {
+    top:0; bottom:auto; z-index:2; height:44px; border:0; border-left:1px solid var(--line);
+    background:none; box-shadow:none; border-radius:0;
+  }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-header { padding-right:48px; }
+  body[data-mode="tactical"] .control-groups { right:0; scrollbar-width:none; }
+  #hud .command-dock .shop-categories, #hud .command-dock .producer .building-tabs { padding-right:44px; }
+  #hud .command-dock[data-view="shop"] .dock-tabs button { gap:5px; }
+  @container catalogue (min-width:530px) {
+    .command-dock .shop-body .command-grid { grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); }
+    .command-dock .shop-body .command-tile { gap:4px; padding:4px; }
+    .command-dock .shop-body .command-tile strong { font-size:12px; }
+  }
+}
+@media (pointer:coarse) and (orientation:landscape) and (min-width:665px) and (max-height:500px) {
+  #hud .command-dock[data-view="shop"] .dock-header { grid-template-columns:repeat(2,calc(var(--profile-width) / 2)) 1fr; }
+  #hud .command-dock[data-view="shop"] .dock-tab-name { display:block; font-size:11px; }
+  #hud .command-dock[data-view="shop"] .dock-tab-icon { display:none; }
+  #hud .command-dock[data-view="shop"] .shop-categories button { flex:1; }
+}
+@media (pointer:coarse) and (orientation:landscape) and ((max-height:500px) or (max-width:759px)) {
+  body[data-mode="playing"] #hud {
+    --pad-x:clamp(70px,10.5vw,110px);
+    --pad-y:max(79px,calc(64px + env(safe-area-inset-bottom)));
+    --strip-edge:calc(var(--pad-x) + 54px);
+    --thumb-room:max(130px,var(--strip-edge));
+    --action-size:clamp(48px,13dvh,54px);
+    --action-room:calc(var(--pad-x) + 2 * var(--action-size) + 2px);
+  }
+  body[data-mode="playing"] #hud .command-dock:not([data-strip="compact"]) {
+    left:max(var(--nav-clearance,0px),calc(var(--thumb-room) + env(safe-area-inset-left)));
+    right:calc(var(--action-room) + env(safe-area-inset-right));
+    bottom:max(10px,env(safe-area-inset-bottom));
+  }
+  body[data-mode="playing"] #hud .command-dock[data-beside-map] { --nav-clearance:var(--nav-end); }
+  body[data-mode="playing"] #hud .command-dock[data-strip="compact"] {
+    left:max(calc(var(--strip-edge) + env(safe-area-inset-left)),50% - 255px);
+    right:max(calc(var(--strip-edge) + env(safe-area-inset-right)),50% - 255px);
+    bottom:max(10px,env(safe-area-inset-bottom));
+  }
+  body[data-mode="playing"] #hud #move-stick {
+    --base-x:calc(var(--pad-x) + env(safe-area-inset-left)); --base-y:calc(100% - var(--pad-y));
+  }
+  body[data-mode="playing"] #hud #aim-stick {
+    --base-x:calc(100% - var(--pad-x) - env(safe-area-inset-right)); --base-y:calc(100% - var(--pad-y));
+  }
+  body[data-mode="playing"] #hud .actions {
+    display:flex; justify-content:flex-end; align-items:end; gap:5px;
+    bottom:calc(var(--pad-y) + 54px); width:auto; height:auto;
+    right:calc(var(--pad-x) - 60px + env(safe-area-inset-right));
+  }
+  #hud .actions :is(#reload,#dash,#interact) { position:static; width:var(--action-size); height:var(--action-size); }
+  /* A pickup extends the same row inwards. It cannot cover the map or
+     displace either of the two buttons already under the player's thumb. */
+  #hud .actions #interact-panel { position:absolute; right:calc(100% + 5px); bottom:0; }
+}
+@media (pointer:coarse) and (min-width:760px) and (min-height:501px) {
+  body[data-mode="playing"] #hud {
+    --pad-x:82px;
+    --pad-y:calc(300px + max(0px,env(safe-area-inset-bottom) - 16px));
+    --left-pad-y:min(var(--pad-y),100dvh - var(--nav-top) - var(--nav-height) - 122px);
+  }
+  body[data-mode="playing"] #hud:has([data-strip="compact"]) {
+    --pad-y:max(102px,calc(84px + env(safe-area-inset-bottom)));
+  }
+  body[data-mode="playing"] #hud .command-dock[data-strip="compact"] {
+    left:max(182px,50% - 268px); right:max(182px,50% - 268px);
+  }
+  body[data-mode="playing"] #hud .command-dock:not([data-strip="compact"]) .control-groups {
+    right:calc(122px + env(safe-area-inset-right));
+  }
+  body[data-mode="playing"] #hud :is(#move-stick,#aim-stick) {
+    --base-y:calc(100% - var(--pad-y));
+  }
+  body[data-mode="playing"] #hud:not([data-left-hand]) #move-stick,
+  body[data-mode="playing"] #hud[data-left-hand] #aim-stick { --base-y:calc(100% - var(--left-pad-y)); }
+  body[data-mode="playing"] #hud .actions {
+    width:auto; height:auto; bottom:calc(var(--pad-y) + 55px);
+    right:calc(22px + env(safe-area-inset-right));
+  }
+  #hud .actions :is(#reload,#dash,#interact) { position:static; width:56px; height:56px; }
+  #hud .actions #interact-panel { position:absolute; right:calc(100% + 8px); bottom:0; }
+}
+
+/* Mirror only the combat areas. Captured pointers, tactical controls and all
+   battlefield coordinates retain their original meaning. */
+body[data-mode="playing"] #hud[data-left-hand] #aim-stick {
+  left:0; right:auto; --base-x:calc(var(--pad-x,70px) + env(safe-area-inset-left));
+}
+body[data-mode="playing"] #hud[data-left-hand] #move-stick {
+  left:auto; right:0; --base-x:calc(100% - var(--pad-x,70px) - env(safe-area-inset-right));
+}
+body[data-mode="playing"] #hud[data-left-hand] .actions {
+  right:auto; left:max(22px,env(safe-area-inset-left)); flex-direction:row-reverse;
+}
+body[data-mode="playing"] #hud[data-left-hand] .actions #interact-panel { right:auto; left:calc(100% + 9px); }
+@media (orientation:landscape) and ((max-height:500px) or (max-width:759px)) {
+  body[data-mode="playing"] #hud[data-left-hand] .actions {
+    left:calc(var(--pad-x) - 60px + env(safe-area-inset-left));
+  }
+  body[data-mode="playing"] #hud[data-left-hand] .actions #interact-panel { left:calc(100% + 5px); }
+  body[data-mode="playing"] #hud[data-left-hand] .command-dock:not([data-strip="compact"]) {
+    left:max(var(--nav-clearance,0px),calc(var(--action-room) + env(safe-area-inset-left)));
+    right:calc(var(--thumb-room) + env(safe-area-inset-right));
+  }
+}
+@media (min-width:760px) and (min-height:501px) {
+  body[data-mode="playing"] #hud[data-left-hand] .actions {
+    left:calc(22px + env(safe-area-inset-left)); bottom:calc(var(--left-pad-y) + 55px);
+  }
+}
+#order-cue { align-self:center; font-size:12px; color:var(--accent); white-space:nowrap; }
+#order-cue:not([hidden]) ~ button { display:none; }
+#order-preview {
+  position:fixed; z-index:5; left:0; top:0; pointer-events:none; padding:4px 8px;
+  white-space:nowrap; color:var(--accent); border:1px solid currentColor; border-radius:3px;
+  font-size:12px; font-weight:600; background:var(--well); box-shadow:0 2px 6px #0006;
+}
+#order-preview[data-kind="attack"] { color:#ffb1a3; }
+#order-preview[data-kind="worker"] { color:var(--amber); }
+#order-move { touch-action:none; }
+#order-move[data-drag="target"] { outline:2px solid var(--accent); outline-offset:-2px; }
+#order-move[data-drag="cancel"] { outline:2px solid #ff978a; outline-offset:-2px; }
+#touch-order {
+  position:fixed; z-index:9; top:0; left:0; pointer-events:none; color:var(--accent);
+}
+#touch-order svg {
+  position:absolute; width:42px; height:42px; left:-21px; top:-21px;
+  filter:drop-shadow(0 1px 2px #030b18);
+}
+#touch-order span {
+  position:absolute; top:0; left:0; white-space:nowrap; padding:5px 9px;
+  border:1px solid currentColor; border-radius:3px; background:var(--well);
+  font-size:12px; font-weight:600; box-shadow:0 2px 6px #0006;
+}
+#touch-order[data-kind="worker"] { color:var(--amber); }
+#touch-order[data-kind="attack"], #touch-order[data-kind="blocked"] { color:#ffa998; }
+body[data-mode="tactical"] .command-dock:is([data-formation="unit"],[data-formation="squad"]) { --dock-height:148px; }
+body[data-mode="tactical"] .command-dock[data-formation="force"] { --dock-height:188px; }
+body[data-mode="tactical"] .command-dock[data-formation="squad"][data-mixed] { --dock-height:168px; }
+body[data-mode="tactical"] .command-dock[data-formation="force"][data-mixed] { --dock-height:206px; }
+.command-dock:is([data-formation="squad"],[data-formation="force"]) .roster-pages:not(:has(button)) { display:none; }
+.command-dock[data-formation="squad"] .roster-list { flex:none; }
+.command-dock[data-formation="squad"] #selection-content { justify-content:safe center; }
+.command-dock[data-formation="unit"] .roster-detail-body { overflow:auto; justify-content:safe center; }
+.command-dock[data-formation="unit"] .roster-detail-head { align-content:center; }
+.roster-detail [data-archive-move] { min-height:44px; padding:4px 10px; font-size:12px; color:var(--accent); background:var(--raised); }
+.roster-detail [data-archive-move]:disabled { opacity:1; color:var(--muted); background:var(--well); border-style:dashed; }
+.roster-detail [data-archive-move]:hover:not(:disabled) { border-color:var(--accent); }
+/* A short phone in landscape can leave less room for a unit than a portrait phone.
+   Lay out the identity, current orders and ability by the width of the details pane. */
+.command-dock[data-formation="unit"] #selection-content { container:unit-card / inline-size; }
+@container unit-card (min-width:470px) {
+  .roster-detail { --identity-width:clamp(136px,26cqw,184px); --identity-gap:clamp(9px,2cqw,18px); }
+  .roster-detail-head > svg { width:clamp(32px,6cqw,48px); height:clamp(32px,6cqw,48px); }
+  .roster-detail-head { grid-template-columns:auto minmax(0,1fr); gap:6px; }
+  .roster-detail-body:has(.roster-note) {
+    display:grid; grid-template-columns:max-content minmax(0,1fr); align-content:center; gap:5px var(--identity-gap);
+  }
+  .roster-detail .roster-task { margin:0; }
+  .roster-detail [data-archive-move] { grid-row:1/3; align-self:center; }
+  .roster-detail .roster-note {
+    grid-area:1/2/3/3; align-self:center; padding-left:var(--identity-gap); border-left:1px solid var(--console-line);
+    font-size:clamp(11px,1.55cqw,13px); max-width:32em;
+  }
+}
+@container unit-card (width < 470px) {
+  .roster-detail { --identity-width:clamp(92px,28cqw,132px); --identity-gap:7px; }
+  .roster-detail-head { grid-template-columns:1fr; gap:2px; text-align:center; }
+  .roster-detail-head > svg { width:30px; height:30px; margin:auto; }
+  .roster-detail-head span { margin:1px 0 3px; }
+  .roster-detail[data-kind="carrier"] .roster-detail-head > svg { width:24px; height:24px; }
+  .roster-detail-body { gap:3px; padding-left:7px; }
+  .roster-detail .roster-task { font-size:11px; margin:0; line-height:1.2; }
+  .roster-detail .roster-stats { gap:clamp(5px,3cqw,16px); line-height:1.2; }
+  .roster-detail .roster-stats b { font-size:clamp(13px,4cqw,16px); margin-top:1px; }
+  .roster-detail .roster-note { line-height:1.22; }
+}
+.squad-line { display:flex; align-items:center; gap:8px; color:var(--muted); line-height:17px; font-size:12px; }
+.squad-hp { display:flex; align-items:center; gap:4px; color:var(--ink); font-variant-numeric:tabular-nums; }
+.squad-hp svg { width:13px; height:13px; color:var(--accent); }
+.squad-total {
+  container:squad-total / inline-size; flex:0 1 124px; min-width:0; margin-left:auto;
+  display:grid; justify-items:end; align-content:center; gap:3px;
+  color:var(--muted); font-size:12px; line-height:1.15; white-space:nowrap;
+}
+@container squad-total (max-width:118px) { .squad-total span { font-size:10px; } }
+@container squad-total (max-width:94px) { .squad-total span { display:none; } }
+.squad-types {
+  display:flex; gap:5px; align-items:stretch; min-height:36px; overflow-x:auto;
+  scrollbar-width:thin; overscroll-behavior-x:contain; touch-action:pan-x;
+}
+.squad-types button {
+  display:flex; flex:none; gap:6px; align-items:center; color:var(--ink);
+  padding:3px 8px; background:var(--well); border:1px solid var(--line); border-radius:3px;
+  font-size:12px; line-height:1;
+}
+.squad-types button:hover { border-color:var(--sky); background:var(--raised); }
+.squad-types button > svg { width:26px; height:26px; fill:none; stroke:var(--sky); stroke-width:2; }
+.squad-types button > b { color:var(--accent); font-weight:700; font-size:13px; }
+.command-dock[data-view="selection"] .roster-caption { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+body[data-mode="tactical"] .command-dock[data-view="selection"] #order-move:enabled {
+  background:var(--lit); color:var(--accent); border-color:#417a88;
+}
+body[data-mode="tactical"] .command-dock[data-view="selection"] #order-move:enabled svg { stroke:currentColor; }
+body[data-mode="tactical"] .command-dock[data-view="selection"] #order-move[aria-pressed="true"] {
+  background:var(--accent); border-color:var(--accent); color:#102842;
+}
+@media (min-width:951px) and (min-height:501px) and (pointer:fine) {
+  body[data-mode="tactical"] .command-dock[data-formation="force"][data-one-row] { --dock-height:148px; }
+  body[data-mode="tactical"] .command-dock[data-formation="force"][data-one-row][data-mixed] { --dock-height:166px; }
+  .command-dock[data-formation="force"][data-one-row] .roster-list { flex:none; }
+  .command-dock[data-formation="force"][data-one-row] #selection-content { justify-content:safe center; }
+  #select-army kbd { display:inline-block; margin:0 0 0 2px; padding:2px 4px; min-width:0; font-size:10px; line-height:1; }
+  .command-dock[data-view="shop"]:not([data-empty="true"]) #select-army kbd,
+  body.has-production .command-dock:not([data-empty="true"]) #select-army kbd { display:none; }
+  .command-dock[data-view="selection"]:not([data-empty="true"]) #select-army {
+    display:grid; grid-template-columns:auto auto; grid-template-rows:auto auto;
+    justify-content:center; align-items:center; column-gap:3px; row-gap:4px;
+  }
+  .command-dock[data-view="selection"]:not([data-empty="true"]) #select-army span { grid-area:2/1/3/3; }
+  .command-dock[data-view="selection"]:not([data-empty="true"]) #select-army kbd { grid-area:1/2; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-orders { width:242px; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-order-actions button { min-height:56px; gap:4px; font-size:12px; }
+  .command-dock[data-view="selection"] #tactical-hint { font-size:11px; }
+}
+@media (max-width:950px), (pointer:coarse) {
+  .squad-tools button { padding:0 6px; }
+  .squad-types { min-height:44px; }
+  .squad-types button { gap:3px; padding:2px 5px; }
+  .squad-types button span { display:none; }
+  .squad-types button b { font-size:12px; }
+  .squad-line { justify-content:space-between; font-size:11px; }
+  .roster-grid.named-roster { gap:4px; }
+  .named-roster .roster-unit { gap:4px; height:48px; padding:3px 4px 7px; }
+  .named-roster .roster-unit svg { width:30px; height:30px; }
+  .roster-caption { font-size:11px; }
+  .roster-caption small { margin-top:3px; font-size:10px; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-header { height:44px; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-workspace { height:calc(100% - 44px); }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-order-actions button { min-height:44px; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-tabs { gap:10px; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-mode { display:none; }
+}
+@media (min-width:760px) and (max-width:950px) and (min-height:501px) {
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-orders { width:164px; }
+}
+@media (max-width:759px) and (orientation:portrait) {
+  body[data-mode="tactical"] .command-dock[data-formation="unit"] { --dock-height:204px; }
+  body[data-mode="tactical"] .command-dock[data-formation="squad"] { --dock-height:186px; }
+  body[data-mode="tactical"] .command-dock[data-formation="squad"][data-mixed] { --dock-height:216px; }
+  body[data-mode="tactical"] .command-dock[data-formation="force"] { --dock-height:232px; }
+  body[data-mode="tactical"] .command-dock[data-formation="force"][data-mixed] { --dock-height:260px; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-header { padding:0 6px; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-tabs { gap:8px; }
+  .squad-tools { gap:0; }
+}
+@media (max-width:380px) {
+  .squad-tools #frame-squad span { display:none; }
+  .squad-tools svg { width:19px; height:19px; }
+}
+@media (max-width:365px) {
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-tabs button { font-size:11px; }
+  .squad-tools button { padding:0 4px; gap:3px; font-size:11px; }
+  .squad-tools #follow-scout svg { display:none; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  body[data-mode="tactical"] .command-dock:is([data-formation="unit"],[data-formation="squad"]) { --dock-height:128px; }
+  body[data-mode="tactical"] .command-dock[data-formation="force"],
+  body[data-mode="tactical"] .command-dock:is([data-formation="squad"],[data-formation="force"])[data-mixed] { --dock-height:154px; }
+  body[data-mode="tactical"] .command-dock[data-formation="force"]:has(.roster-pages button) .dock-orders {
+    justify-content:flex-start; padding-top:7px;
+  }
+  .command-dock[data-formation="force"] .roster-pages:has(button) {
+    position:absolute; bottom:7px; right:5px; width:150px; justify-content:space-between;
+  }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-orders { padding:4px; width:160px; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-order-actions { gap:3px; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .dock-order-actions button { flex-direction:column; gap:2px; padding:3px 0; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] #selection-content { padding:4px; gap:4px; }
+  body[data-mode="tactical"] .command-dock[data-view="selection"] .roster-caption { font-size:10px; }
+  .squad-tools button { padding:0 6px; }
+  .squad-types { min-height:44px; }
+  .squad-types button span { display:none; }
+  .squad-line { font-size:10px; }
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:790px) {
+  body[data-mode="tactical"] .command-dock[data-formation="unit"]:has(.role-note) { --dock-height:144px; }
+}
+@media (max-width:950px), (pointer:coarse) {
+  .command-dock[data-formation="force"] .roster-pages button {
+    min-width:44px; min-height:44px; font-size:18px;
+  }
+}
+
+/* Orders share the right-hand command card. The roster stays selectable. */
+#dock-factory { display:flex; align-items:center; justify-content:center; gap:5px; color:var(--sky); }
+#dock-factory svg {
+  width:18px; height:18px; stroke:currentColor; stroke-width:1.75; stroke-linejoin:round;
+  stroke-linecap:round; fill:none; flex:none;
+}
+#dock-factory[aria-pressed="true"] { color:var(--accent); }
+#hud .command-dock[data-plans] { --dock-height:204px; }
+#hud .command-dock[data-plans] .dock-workspace { flex-direction:row; }
+#hud .command-dock[data-plans] .dock-orders {
+  display:flex; flex:0 0 auto; justify-content:center; width:clamp(280px,35vw,444px);
+  height:100%; min-height:0; padding:6px; border-left:1px solid var(--line); border-top:none;
+  gap:0; container:orders / inline-size;
+}
+/* Only actions available to this selection participate in layout. Rows
+   fill the strip without blank disabled cells. The first pair stays together. */
+#hud .command-dock[data-plans] .dock-order-actions {
+  --key-gap:4px; --key-cols:4;
+  display:flex; flex-wrap:wrap; align-content:stretch; align-items:stretch;
+  height:100%; min-height:0; width:100%; gap:var(--key-gap);
+}
+#hud .command-dock[data-plans]:is([data-actions="5"],[data-actions="6"]) .dock-order-actions { --key-cols:3; }
+#hud .command-dock[data-plans]:is([data-actions="3"],[data-actions="4"]) .dock-order-actions { --key-cols:2; }
+#hud .command-dock[data-plans]:is([data-actions="9"],[data-actions="10"],[data-actions="11"],[data-actions="12"]) {
+  --pair-cols:5;
+}
+#hud .command-dock[data-plans]:is([data-actions="11"],[data-actions="12"]) { --pair-cols:6; }
+/* Keep the movement row in place when a casualty or a new order adds a
+   ninth action. Share the remaining rows instead of stretching Deselect. */
+@media (min-width:760px) and (min-height:501px) {
+  #hud .command-dock[data-plans]:is([data-actions="9"],[data-actions="10"]) .dock-order-actions
+    button:not(:is(#order-move,#plan-advance,#plan-patrol,#plan-chain)) { --key-cols:3; }
+}
+#hud .command-dock[data-plans] .dock-order-actions :is(#plan-auto,#plan-treat,#plan-repair,#plan-mine,#plan-detach) > span { white-space:normal; }
+#hud .command-dock[data-plans] #squad-plans { display:contents; }
+#hud .command-dock[data-plans] #tactical-hint { display:none; }
+#hud .command-dock[data-plans] .dock-order-actions button {
+  position:relative; min-width:0; min-height:44px; display:flex; align-items:center; justify-content:center;
+  flex:1 1 calc((100% + var(--key-gap)) / var(--key-cols) - var(--key-gap) - .1px);
+  gap:4px; padding:1px; border:1px solid var(--line); border-radius:3px;
+  box-shadow:var(--bevel); background:var(--raised); color:var(--ink);
+  font-size:11px; line-height:1.08; font-weight:550; flex-direction:column; white-space:nowrap;
+}
+#hud .command-dock[data-plans] .dock-order-actions :is(small,kbd) {
+  font-size:10px; height:auto; line-height:1.1; color:var(--muted);
+}
+#hud .command-dock[data-plans] .dock-order-actions :is(small,kbd) {
+  display:block; position:absolute; top:3px; padding:0; border:0; min-width:0; background:none;
+}
+#hud .command-dock[data-plans] .dock-order-actions small { right:3px; color:var(--accent); }
+#hud .command-dock[data-plans] .dock-order-actions kbd { left:3px; }
+#hud .command-dock[data-plans] .dock-order-actions svg {
+  width:19px; height:19px; color:var(--sky); stroke:currentColor; stroke-width:1.7;
+  stroke-linejoin:round; stroke-linecap:round; fill:none;
+}
+#hud .command-dock[data-plans] :is(#plan-treat,#plan-auto,#plan-repair,#plan-mine) svg { color:var(--accent); }
+#hud .command-dock[data-plans] #plan-stop svg { color:#ffb5a8; }
+#hud .command-dock[data-plans] .dock-order-actions button:disabled {
+  opacity:.64; background:var(--well); box-shadow:none; color:var(--muted);
+}
+#hud .command-dock[data-plans] .dock-order-actions button:not(:disabled):hover { background:var(--lit); border-color:var(--sky); }
+#hud .command-dock[data-plans] .dock-order-actions button[aria-pressed="true"] {
+  border-color:var(--accent); background:#184452; color:var(--accent); box-shadow:inset 0 -3px 0 var(--accent);
+}
+#hud .command-dock[data-plans] .dock-order-actions button[aria-pressed="true"] svg { color:var(--accent); }
+#hud [data-plans] #order-move { order:1; }
+#plan-advance { order:2; }
+#plan-patrol { order:3; }
+#plan-chain { order:4; }
+#follow-scout, #plan-repair { order:5; }
+#plan-stop { order:6; }
+#plan-treat, #plan-mine { order:7; }
+#plan-auto { order:8; }
+#plan-split, #plan-undo { order:9; }
+#plan-detach { order:10; }
+#hud [data-plans] #select-army { order:11; }
+#hud [data-plans] #order-cancel { order:12; }
+#hud [data-plans] #plan-auto[aria-pressed="mixed"] { border-color:var(--accent); border-style:dashed; }
+#plan-advance, #plan-patrol { touch-action:none; }
+@container orders (max-width:378px) {
+  #hud .command-dock[data-plans] .dock-order-actions kbd { display:none; }
+  #hud .command-dock[data-plans] .dock-order-actions button { gap:3px; font-size:10px; }
+  #hud .command-dock[data-plans] .dock-order-actions small { font-size:9px; top:3px; right:2px; }
+  #hud .command-dock[data-plans] button:has(small:not(:empty)) svg { margin-right:12px; }
+}
+@media (max-width:759px) and (orientation:portrait) {
+  #hud .command-dock[data-plans] { --dock-height:250px; }
+  #hud .command-dock[data-plans][data-formation="unit"] { --dock-height:258px; }
+  #hud .command-dock[data-plans] .dock-workspace { flex-direction:column; }
+  #hud .command-dock[data-plans] .dock-orders {
+    width:100%; height:104px; padding:4px; border-top:1px solid var(--line); border-left:none;
+  }
+  #hud .command-dock[data-plans] .dock-order-actions { --key-cols:var(--pair-cols,4); --key-gap:3px; }
+  #hud .command-dock[data-plans] .dock-main { min-height:0; flex:1; height:auto; }
+  body[data-mode="playing"] #hud:has(.command-dock[data-plans]) { --battle-size:250px; }
+  body[data-mode="playing"] #hud .command-dock:is([data-plans],[data-factory]) { --dock-height:var(--battle-size); }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  #hud .command-dock[data-plans] { --dock-height:154px; }
+  #hud .command-dock[data-plans] .dock-orders { width:clamp(290px,42vw,420px); padding:4px; }
+  #hud .command-dock[data-plans] .dock-order-actions {
+    --key-cols:var(--pair-cols,4); --key-gap:3px;
+  }
+  #hud .command-dock[data-plans] .dock-order-actions kbd { display:none; }
+  #hud .command-dock[data-plans] .dock-order-actions button { font-size:10px; gap:2px; }
+  #hud .command-dock[data-plans] button:has(small:not(:empty)) svg { margin-right:12px; }
+  #hud .command-dock[data-plans] .dock-order-actions span { white-space:normal; line-height:1.03; }
+  #hud .command-dock[data-plans]:has(.roster-pages button) .dock-mode { display:none; }
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:760px) {
+  #hud .command-dock[data-plans]:has(.roster-pages button) .squad-tools button span { display:none; }
+  #hud .command-dock[data-plans] .dock-order-actions button { font-size:9px; }
+  #hud .command-dock[data-plans] .dock-order-actions small { font-size:8px; }
+  #hud .command-dock[data-plans] .squad-types { gap:2px; }
+  #hud .command-dock[data-plans] .squad-types button { padding:2px; }
+}
+@media (max-width:490px), (max-height:500px) and (max-width:680px) {
+  #hud .command-dock[data-view="selection"]:has(#dock-factory:not([hidden]),.roster-pages button) .dock-tabs {
+    gap:2px; align-items:stretch;
+  }
+  #hud .command-dock[data-view="selection"]:has(#dock-factory:not([hidden]),.roster-pages button) .dock-tabs button {
+    display:flex; align-items:center; justify-content:center; min-width:44px; padding-inline:4px;
+  }
+  #hud .command-dock[data-view="selection"]:has(#dock-factory:not([hidden]),.roster-pages button) .dock-tab-name { display:none; }
+  #hud .command-dock[data-view="selection"]:not([data-strip="compact"]):has(#dock-factory:not([hidden]),.roster-pages button) .dock-tab-icon { display:block; }
+  #hud #order-cue { font-size:11px; }
+}
+#hud .command-dock:not([data-plans]) #squad-pages { display:none; }
+#hud .command-dock[data-plans] #squad-pages {
+  position:static; width:auto; gap:4px; white-space:nowrap; margin:0 auto; align-self:stretch;
+}
+#squad-pages button { height:100%; min-width:38px; font-size:17px; color:var(--sky); }
+#squad-pages button:disabled { opacity:.45; }
+#hud .command-dock[data-plans] .squad-total:has(button) { overflow:hidden; }
+#hud .command-dock[data-plans] .squad-total .squad-hp { justify-self:stretch; justify-content:end; }
+@container squad-total (max-width:89px) {
+  #hud .squad-total .squad-hp b { margin:auto; }
+  #hud .squad-total .squad-hp:not(:has(b)), #hud .squad-total .squad-hp span { display:none; }
+}
+@media (pointer:coarse) {
+  #squad-pages button { min-width:44px; min-height:44px; }
+  #hud .command-dock[data-plans] #squad-pages { align-items:center; }
+}
+@media (max-width:490px) {
+  #hud .command-dock[data-plans]:has(#squad-pages:not([hidden])) .dock-header { gap:3px; padding-inline:4px; }
+  #hud .command-dock[data-plans]:has(#squad-pages:not([hidden])) .squad-tools button span { display:none; }
+  #hud .command-dock[data-plans]:has(#squad-pages:not([hidden])) .squad-tools button { min-width:44px; padding:0; }
+}
+@media (max-width:355px) {
+  #hud .command-dock[data-plans] #squad-pages span, #hud .command-dock[data-plans]:has(#order-cue:not([hidden])) #squad-pages { display:none; }
+  #hud .command-dock[data-plans] .squad-types { gap:3px; }
+  #hud .command-dock[data-plans] .squad-types button { padding:2px; gap:3px; }
+}
+@media (max-width:440px) and (max-height:690px) and (orientation:portrait) {
+  #hud .command-dock[data-plans] { --dock-height:256px; }
+  #hud .command-dock[data-plans][data-formation="squad"]:not([data-mixed]) { --dock-height:224px; }
+  #hud .command-dock[data-plans][data-formation="unit"] { --dock-height:262px; }
+  #hud .command-dock[data-plans] .dock-orders { height:103px; padding:4px; }
+  #hud .command-dock[data-plans] .dock-order-actions button { font-size:9px; gap:2px; white-space:normal; }
+  #hud .command-dock[data-plans] .dock-order-actions small { font-size:8px; }
+  body[data-mode="playing"] #hud:has(.command-dock[data-plans]) { --battle-size:224px; }
+}
+/* In live play, reserve space for both thumbs. The command card adapts to
+   the actual gap between the joysticks, including cutouts and handedness. */
+body[data-mode="playing"] .command-dock:is([data-plans],[data-factory]) .dock-workspace { container:live-dock / inline-size; }
+@media (orientation:landscape) and (pointer:coarse) and (max-width:810px) {
+  body[data-mode="playing"] #hud .command-dock[data-plans] { --dock-height:188px; }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .dock-orders { width:clamp(188px,59%,256px); padding:3px; }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .dock-order-actions {
+    --key-cols:4; --key-gap:2px;
+  }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .dock-header { gap:3px; padding-inline:3px; height:44px; }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .dock-workspace { height:calc(100% - 44px); }
+  body[data-mode="playing"] #hud .command-dock[data-plans] #selection-content { padding:2px; }
+  body[data-mode="playing"] #hud .command-dock[data-plans] #squad-pages { margin-left:auto; margin-right:0; }
+  body[data-mode="playing"] #hud .command-dock[data-plans] #squad-pages span { display:none; }
+}
+/* Use the space above the orders when a thumb and the map leave too
+   little room for a unit's identity. Both tabs keep 44px touch targets. */
+@media (orientation:landscape) and (pointer:coarse) and (max-width:640px) {
+  body[data-mode="playing"] #hud .command-dock[data-plans]:has([data-single="true"]) { --dock-height:190px; }
+  body[data-mode="playing"] #hud .command-dock[data-plans]:has([data-single="true"]) .dock-header {
+    width:calc(100% - 143px); padding:0 2px; gap:0;
+  }
+  body[data-mode="playing"] #hud .command-dock[data-plans]:has([data-single="true"]) .dock-tabs {
+    gap:0; justify-content:space-around; width:100%;
+  }
+  body[data-mode="playing"] #hud .command-dock[data-plans]:has([data-single="true"]) .dock-tabs button {
+    display:flex; align-items:center; justify-content:center; padding:0; flex:1; min-width:0;
+  }
+  body[data-mode="playing"] #hud .command-dock[data-plans]:has([data-single="true"]) .dock-tabs button > :not(.dock-tab-icon) { display:none; }
+  body[data-mode="playing"] #hud .command-dock[data-plans]:has([data-single="true"]) .dock-tabs .dock-tab-icon { display:block; }
+  body[data-mode="playing"] #hud .command-dock[data-plans]:has([data-single="true"]) .dock-orders {
+    width:143px; height:calc(100% + 44px); margin-top:-44px;
+  }
+  body[data-mode="playing"] #hud .command-dock[data-plans]:has([data-single="true"]) .dock-order-actions {
+    --key-cols:3; --key-gap:2px;
+  }
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:811px) {
+  body[data-mode="playing"] #hud .command-dock[data-plans] .dock-orders { width:clamp(290px,36vw,410px); }
+  body[data-mode="playing"] #hud .command-dock[data-plans] { --dock-height:169px; }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .dock-header { height:44px; }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .dock-workspace { height:calc(100% - 44px); }
+}
+body[data-mode="playing"] #hud .command-dock[data-plans] #selection-content[data-single="true"] { container:unit-card / inline-size; padding:2px 3px; }
+@container unit-card (max-width:256px) {
+  body[data-mode="playing"] #hud .command-dock[data-plans] .roster-detail {
+    display:flex; flex-direction:column; justify-content:safe center; gap:3px;
+  }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .roster-detail-head {
+    grid-template-columns:auto minmax(0,1fr); gap:4px; text-align:left;
+  }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .roster-detail-body {
+    border-left:0; padding:0; gap:2px; flex:none;
+  }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .roster-stats {
+    gap:2px; font-size:9px; justify-content:space-between;
+  }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .roster-stats b { font-size:10px; }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .roster-note { font-size:10px; line-height:1.13; }
+}
+@container unit-card (max-width:134px) {
+  body[data-mode="playing"] #hud .command-dock[data-plans] .roster-detail-head { grid-template-columns:1fr; text-align:center; }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .roster-detail-head > svg { display:none; }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .roster-detail-head strong { font-size:10px; }
+  body[data-mode="playing"] #hud .command-dock[data-plans] .roster-detail-body { text-align:center; }
+}
+.squad-types .squad-total button.squad-hp, .squad-line button.squad-hp {
+  border:0; border-radius:2px; color:var(--ink); font-size:inherit; font-weight:inherit;
+  padding:1px 3px; background:transparent;
+}
+.squad-types .squad-total button.squad-hp svg, .squad-line button.squad-hp svg {
+  width:14px; height:14px; color:var(--amber); stroke:currentColor;
+}
+.squad-types .squad-total button.squad-hp:hover, .squad-line button.squad-hp:hover { background:var(--lit); }
+.squad-types .squad-total button.squad-hp b, .squad-line button.squad-hp b { font-size:11px; color:var(--amber); }
+
+/* Selected factories share a catalogue, but each building keeps its own queue. */
+#hud .command-dock[data-factory] { --dock-height:202px; }
+#hud .command-dock[data-factory] :is(.dock-main,.dock-orders) { display:none; }
+#joint-production {
+  min-width:0; flex:1; height:100%; display:grid; padding:7px; gap:9px;
+  grid-template-columns:clamp(170px,29%,286px) minmax(0,1fr);
+}
+.factory-info { min-width:0; display:grid; gap:5px; align-content:center; }
+.factory-info .producer-pager { min-width:0; gap:4px; }
+.factory-info .producer-pager button, .factory-footer button, .shop-tail .deck-queue-heading [data-all-producers] {
+  min-width:44px; height:44px; padding:0 6px; font-size:11px;
+  background:var(--raised); border:1px solid var(--line); color:var(--sky); border-radius:3px;
+}
+.factory-info .producer-pager button[data-only-producer] {
+  flex:1; min-width:0; border-color:transparent; color:var(--ink); background:transparent; padding:0;
+}
+.factory-info .producer-pager small { color:var(--muted); font-size:10px; }
+.factory-info .producer-pager [data-producer-page] { font-size:24px; }
+.factory-info .production-queue { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.factory-info .production-queue :is(.roster-job,.roster-slot) { height:46px; }
+.factory-info .production-queue .roster-job {
+  grid-template-columns:1fr; grid-template-rows:24px 12px; padding:3px 1px;
+  justify-items:center; gap:0; color:var(--ink);
+}
+.factory-info .production-queue .roster-job svg { grid-row:1; width:24px; height:24px; }
+.factory-info .production-queue .roster-job strong { display:none; }
+.factory-info .roster-job::after { content:"×"; position:absolute; top:1px; right:3px; font-size:11px; color:var(--muted); }
+.factory-info .roster-job:hover { background:#4d283a; border-color:var(--danger); }
+.factory-footer {
+  display:flex; align-items:center; justify-content:space-between; gap:4px; min-width:0;
+  color:var(--accent); font-size:11px; line-height:1.2;
+}
+.factory-footer span { min-width:0; }
+.factory-footer button { flex:none; }
+.factory-info .producer-pager button:hover, .factory-footer button:hover,
+.shop-tail .deck-queue-heading [data-all-producers]:hover { background:var(--lit); }
+.factory-grid {
+  min-width:0; min-height:0; display:grid; grid-template-columns:repeat(var(--units),minmax(0,1fr));
+  grid-auto-rows:minmax(44px,1fr); gap:5px; container:recruits / inline-size;
+}
+.factory-card {
+  display:grid; align-items:center; align-content:center; text-align:left; color:var(--ink);
+  grid-template-columns:clamp(27px,6cqi,50px) minmax(0,1fr); gap:4px 8px; padding:4px 8px;
+  min-width:0; min-height:44px; border:1px solid var(--line); border-radius:3px;
+  background:var(--raised); box-shadow:var(--bevel);
+}
+.factory-card > svg {
+  grid-row:1/4; width:100%; aspect-ratio:1; fill:#4195e122; stroke:var(--sky);
+  stroke-width:2; stroke-linejoin:round; stroke-linecap:round;
+}
+.factory-card strong { line-height:1.08; font-size:clamp(11px,1.8cqi,14px); font-weight:550; }
+.factory-card .production-lock { grid-column:2; font-size:11px; line-height:1.1; }
+.factory-card .matter-cost { color:var(--lilac,#d5bcf2); font-style:normal; }
+.factory-card[aria-disabled="true"] { background:var(--well); box-shadow:none; }
+.factory-card[aria-disabled="true"] > svg { stroke:var(--muted); }
+.factory-card[aria-disabled="true"] .production-lock { color:var(--amber); }
+.factory-card:is(:hover,:focus-visible) { background:var(--lit); border-color:var(--sky); }
+.factory-card:active { border-color:var(--accent); }
+.shop-tail .deck-queue-heading [data-all-producers] { white-space:nowrap; }
+@container catalogue (max-width:330px) {
+  .shop-tail .deck-queue-heading:has([data-all-producers]) > span { display:none; }
+}
+@container recruits (max-width:697px) {
+  .factory-card { grid-template-columns:26px minmax(0,1fr); padding:3px; gap:3px; }
+  .factory-card > svg { grid-row:1/3; }
+  .factory-card .production-lock { grid-column:1/-1; text-align:center; font-size:10px; }
+  .factory-card .production-cost small { display:none; }
+}
+@container recruits (max-width:507px) {
+  .factory-card {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:1px; gap:3px; text-align:center;
+  }
+  .factory-card > svg { display:none; }
+  .factory-card strong { font-size:11px; }
+  .factory-card .production-cost { line-height:1; font-size:11px; gap:2px; }
+  .factory-card .production-cost svg { height:11px; width:11px; }
+}
+@container recruits (max-width:355px) {
+  .factory-card .production-lock { font-size:9px; }
+  .factory-card .production-cost svg { display:none; }
+}
+@media (max-width:900px), (pointer:coarse) {
+  #hud .command-dock[data-factory] { --dock-height:204px; }
+  #joint-production { padding:5px; gap:5px; }
+  .factory-info { gap:3px; }
+  .factory-info .producer-pager strong { font-size:11px; }
+  .factory-grid { gap:3px; }
+}
+@media (max-width:759px) and (orientation:portrait) {
+  body[data-mode="playing"] #hud:has(.command-dock[data-factory]) { --battle-size:291px; }
+  body[data-mode="playing"] #hud:has(.command-dock[data-factory]) .factory-info { grid-template-columns:minmax(0,1fr) minmax(136px,1fr); }
+  #hud .command-dock[data-factory] { --dock-height:291px; }
+  #joint-production { display:flex; flex-direction:column-reverse; gap:4px; }
+  .factory-info { grid-template-columns:minmax(0,1fr) minmax(136px,1fr); gap:4px; }
+  .factory-info .producer-pager { gap:1px; }
+  .factory-footer { grid-column:1/-1; padding-left:3px; }
+  .factory-grid { flex:1; }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  #hud .command-dock[data-factory] { --dock-height:194px; }
+  #joint-production { gap:5px; padding:3px 5px; grid-template-columns:156px minmax(0,1fr); }
+  .factory-info { gap:2px; }
+  .factory-info .producer-pager { gap:1px; }
+  .factory-footer, .factory-footer button { font-size:10px; }
+}
+
+@media (orientation:portrait) and (max-height:690px) {
+  body[data-mode="playing"] #hud:has(.command-dock[data-factory]) { --battle-size:231px; }
+  body[data-mode="playing"] #joint-production .factory-footer { display:none; }
+}
+@container live-dock (max-width:445px) {
+  #joint-production {
+    grid-template-columns:1fr; grid-template-rows:1fr 44px;
+    padding:3px; gap:3px;
+  }
+  .factory-grid { grid-row:1; }
+  .factory-info { grid-template-columns:minmax(0,1fr) repeat(1,minmax(136px,49%)); grid-row:2; gap:3px; }
+  .factory-info .producer-pager button { min-width:44px; }
+  .factory-info .production-queue { gap:2px; }
+  .factory-info .production-queue :is(.roster-job,.roster-slot) { height:44px; }
+  .factory-info .producer-pager [data-only-producer] strong { font-size:10px; }
+  .factory-info .factory-footer { display:none; }
+  .factory-card { gap:2px; }
+  .factory-card .production-lock { font-size:9px; }
+}
+@container live-dock (max-width:307px) {
+  .factory-info .producer-pager [data-only-producer] strong { display:none; }
+  .factory-info .producer-pager [data-only-producer] { padding:0; min-width:26px; }
+  .factory-info .producer-pager { gap:0; }
+  .factory-info .producer-pager button { min-width:38px; }
+  .factory-card strong { font-size:10px; overflow-wrap:anywhere; }
+  .factory-card .production-cost { font-size:10px; }
+  .factory-card .production-lock { display:none; }
+  .factory-card[aria-disabled="true"] { color:var(--muted); box-shadow:inset 0 -2px 0 var(--amber); }
+}
+.factory-card .production-lock { white-space:normal; overflow-wrap:anywhere; max-width:100%; }
+@container recruits (max-width:378px) {
+  .factory-card strong { overflow-wrap:anywhere; }
+}
+/* On compact pads the portrait shares the price row. Keep the two full
+   names of long units readable even when the time no longer fits. */
+@container recruits (min-width:270px) and (max-width:507px) {
+  .factory-grid .factory-card {
+    display:grid; grid-template-columns:auto auto; justify-content:center;
+    align-content:center; grid-template-rows:auto auto auto; gap:2px 3px; padding:2px 1px;
+  }
+  .factory-card > strong {
+    grid-area:1/1/2/3; justify-self:center;
+    font-size:clamp(10px,3cqi,12px); letter-spacing:-.12px;
+  }
+  .factory-card > svg { grid-area:2/1/3/2; display:block; height:21px; width:21px; justify-self:end; }
+  .factory-card > .production-cost { grid-area:2/2; justify-self:start; }
+  .factory-card > .production-lock { grid-area:3/1/4/3; justify-self:center; font-size:10px; }
+  .factory-card .production-cost small { display:inline; font-size:9px; color:var(--muted); margin-left:3px; }
+  .factory-card:has(.matter-cost) .production-cost small { display:none; }
+}
+@container recruits (min-width:270px) and (max-width:359px) {
+  .factory-card .production-cost small { display:none; }
+  .factory-card .production-cost { font-size:10px; }
+  .factory-card > .production-lock { font-size:9px; }
+}
+@container live-dock (max-width:445px) {
+  .factory-grid .factory-card { gap:1px 3px; padding:1px; }
+  .factory-card > svg { height:18px; width:18px; }
+  .factory-card > .production-lock { font-size:9px; }
+  .factory-card > strong { font-size:10px; }
+}
+
+/* Shop cards. One click buys or starts placement. Scarcity and prerequisites
+   stay on the card, detailed stats use the selection column on the left. */
+#shop-shortcuts { display:none; }
+@media (min-width:1120px) and (min-height:501px) and (pointer:fine) {
+  #shop-shortcuts { display:flex; gap:0; align-self:stretch; padding-left:6px; border-left:1px solid var(--line); }
+  #shop-shortcuts button {
+    border:0; padding:0 clamp(6px,.8vw,14px); color:var(--muted);
+    font-size:12px; font-weight:500; background:none;
+  }
+  #shop-shortcuts button:is(:hover,:focus-visible) { background:var(--raised); color:var(--accent); }
+  .command-dock:has(#squad-pages:not([hidden])) #shop-shortcuts { display:none; }
+  body[data-mode="playing"] .command-dock:has(#interact-panel:not([hidden])) #shop-shortcuts { display:none; }
+}
+.command-dock .shop-body .offer-copy { display:grid; min-width:0; gap:4px; align-content:center; }
+.command-dock .shop-body .offer-copy small {
+  display:flex; align-items:center; gap:7px; color:var(--muted); line-height:1.08; margin:0;
+}
+.command-dock .shop-body .offer-copy b { display:flex; align-items:center; gap:3px; white-space:nowrap; }
+.command-dock .shop-body .offer-copy b i {
+  display:block; width:15px; height:15px; flex:none; color:inherit;
+}
+.hud-art .offer-copy .currency { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+html:not(.hud-art) .command-dock .shop-body .offer-copy b i { display:none; }
+html:not(.hud-art) .command-dock .shop-body .offer-copy small { flex-wrap:wrap; gap:2px; }
+.command-dock .shop-body .offer-copy .offer-time { white-space:nowrap; font-size:11px; }
+.command-dock .shop-body .offer-summary { display:block; font-size:11px; line-height:1.12; color:var(--muted); }
+.command-dock .shop-body .command-tile:disabled .offer-summary { color:var(--amber); }
+.command-dock .shop-body .command-tile:disabled strong { color:#c3d0e4; }
+.command-dock .shop-body .shop-offer:has(.command-tile:disabled) .offer-info { color:var(--sky); }
+.command-dock .shop-body .shop-offer:hover { border-color:var(--sky); }
+.command-dock .shop-body .shop-offer .command-tile:active { background:var(--lit); }
+.command-dock .shop-body .command-tile > svg { align-self:center; }
+.command-dock .shop-body .shop-offer .command-tile { min-height:48px; }
+.shop-categories button[aria-selected="true"] { box-shadow:inset 0 -2px 0 var(--accent); }
+.shop-scroll { scroll-padding-block:3px; }
+.shop-offer .offer-info { border-left-color:transparent; }
+.shop-offer .offer-info:hover { border-left-color:var(--line); }
+@container catalogue (min-width:700px) {
+  .command-dock .command-deck[data-category="build"] .shop-body .command-grid {
+    grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px;
+  }
+  .command-dock .command-deck:is([data-category="build"],[data-category="research"]) .shop-offer { min-height:80px; }
+  .command-dock .command-deck[data-category="research"] .shop-body .command-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .command-dock .command-deck[data-category="build"] .shop-body .shop-offer .command-tile { gap:6px; padding:4px 1px 4px 7px; }
+  .command-dock .command-deck[data-category="build"] .command-tile strong { font-size:clamp(12px,1.68cqi,15px); }
+  .command-dock .command-deck[data-category="build"] .command-tile > svg { width:clamp(28px,4.4cqi,46px); height:auto; aspect-ratio:1; }
+  .shop-categories button { padding-inline:16px; }
+}
+@container catalogue (min-width:700px) and (max-width:839px) {
+  .command-dock .command-deck[data-category="build"] .offer-copy { gap:3px; }
+  .command-dock .command-deck[data-category="build"] .offer-copy :is(.offer-summary,.offer-time,small) { font-size:11px; }
+  .command-dock .command-deck[data-category="build"] .offer-copy small { gap:4px; }
+}
+@container catalogue (min-width:535px) and (max-width:699px) {
+  .command-dock .command-deck:is([data-category="build"],[data-category="research"]) .shop-body .command-grid {
+    grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+  }
+  .command-dock .shop-body .shop-offer .command-tile { gap:5px; padding:3px 1px 3px 5px; min-height:48px; }
+  .command-dock .shop-body .command-tile strong { font-size:12px; }
+}
+@container catalogue (max-width:699px) {
+  .command-dock .shop-body .offer-copy { gap:2px; }
+  .command-dock .shop-body .offer-copy small { gap:4px; }
+  .command-dock .shop-body .offer-copy .offer-summary, .command-dock .shop-body .offer-copy .offer-time { font-size:10px; }
+  .command-dock .shop-body .offer-copy b i { width:11px; height:11px; }
+  .command-dock .shop-body .shop-offer .command-tile { min-height:44px; padding:3px 1px 3px 5px; }
+}
+/* With a short queue, put the building tabs beside it instead of reserving
+   a separate row between the catalogue and its section selector. */
+@container catalogue (min-width:387px) {
+  .command-dock #development-panel.command-deck[data-recruits] {
+    display:grid; grid-template-columns:auto minmax(0,1fr);
+    grid-template-rows:var(--shop-head) minmax(0,1fr) auto; gap:4px 8px;
+  }
+  .command-deck[data-recruits] .shop-categories { grid-area:1/1/2/-1; }
+  .command-deck[data-recruits] .shop-context { grid-area:3/1; gap:4px; }
+  .command-deck[data-recruits] .shop-context .back-name { display:none; }
+  .command-deck[data-recruits] .deck-building-back { width:44px; min-width:44px; }
+  .command-deck[data-recruits] #development-body.shop-body { display:contents; }
+  .command-deck[data-recruits] .shop-scroll { grid-area:2/1/3/-1; }
+  .command-deck[data-recruits] .shop-tail { grid-area:3/2; }
+  .command-dock .command-deck[data-recruits] .shop-body .command-grid {
+    grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; min-height:100%; grid-auto-rows:1fr; align-content:stretch;
+  }
+  .command-dock .command-deck[data-recruits] .shop-body .shop-offer .command-tile { padding:2px 4px; }
+  .command-dock .command-deck[data-recruits] .shop-body .command-tile strong { font-size:clamp(12px,1.7cqi,15px); }
+  .command-deck[data-recruits] .offer-copy { gap:2px; }
+}
+@container catalogue (min-width:387px) and (max-width:730px) {
+  .command-deck[data-recruits] .shop-context .building-tabs button { font-size:10px; padding-inline:4px; }
+  .command-deck[data-recruits] .shop-tail .deck-queue-heading:has([data-all-producers]) > span { display:none; }
+  .command-deck[data-recruits] .shop-tail .deck-queue-heading .queue-count { display:block; }
+  .command-deck[data-recruits] .shop-tail .deck-producer { padding:0; white-space:normal; }
+  .command-deck[data-recruits] .shop-tail .deck-queue-heading { min-width:0; }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .command-dock .shop-body .command-tile .offer-copy { gap:2px; }
+  .command-dock .shop-body .command-grid .shop-offer .command-tile { min-height:44px; padding:1px 1px 1px 5px; }
+  .command-dock .shop-body .offer-copy strong { font-size:11px; }
+  .command-dock .shop-body .command-tile .offer-copy :is(.offer-summary,.offer-time,small) { font-size:10px; }
+  .command-dock .shop-body .command-tile:enabled .offer-copy .offer-summary { display:none; }
+  .command-dock .shop-body .command-tile:disabled .offer-copy small:has(.cost-alloy) { display:none; }
+  .command-dock .shop-body .shop-offer .command-tile > svg { width:24px; height:24px; }
+  .command-dock .shop-body .command-grid { gap:3px; }
+  .command-dock #development-panel.command-deck[data-recruits] { gap:3px; padding:0 6px 3px; }
+  .command-dock #development-panel.command-deck[data-recruits] .shop-tail { padding-top:0; border-top:0; }
+  .command-dock .command-deck[data-recruits] .shop-body .command-grid { gap:3px; }
+}
+@container catalogue (max-width:509px) {
+  .command-dock .shop-body .command-tile .offer-copy { gap:2px; }
+  .command-dock .shop-body .command-tile .offer-copy strong { font-size:12px; }
+  .command-dock .shop-body .command-tile .offer-copy small { font-size:11px; }
+  .command-dock .shop-body .command-tile .offer-copy .offer-summary { font-size:10px; }
+}
+@container catalogue (max-width:240px) {
+  .command-dock .shop-body .command-tile .offer-copy .offer-summary { font-size:10px; }
+  .command-dock .shop-body .command-tile .offer-copy strong { font-size:11px; }
+  .command-dock .shop-body .shop-offer .command-tile { gap:3px; }
+  .command-dock .shop-body .shop-offer .command-tile > svg { width:22px; height:22px; }
+}
+
+@container catalogue (min-width:390px) and (max-width:534px) {
+  .command-dock .command-deck[data-category="build"] .shop-body .command-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .command-dock .command-deck[data-category="build"] .offer-copy strong { font-size:11px; }
+}
+@container catalogue (max-width:699px) {
+  .command-dock .command-deck[data-recruits] .command-tile:enabled .offer-copy .offer-summary { display:none; }
+  .command-dock .command-deck[data-recruits] .command-tile:disabled .offer-copy small { display:none; }
+  .command-dock .command-deck[data-category="build"] .offer-copy { gap:2px; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  @container catalogue (min-width:550px) {
+    .command-dock .command-deck[data-category="build"] .shop-body .command-grid {
+      grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px;
+    }
+    .command-dock .command-deck[data-category="build"] .shop-body .shop-offer { min-height:57px; }
+    .command-dock .command-deck[data-category="build"] .shop-body .command-tile strong { font-size:11px; }
+    .command-dock .command-deck[data-category="build"] .shop-body .command-tile > svg { width:22px; }
+    .command-dock .command-deck[data-category="build"] .shop-body .shop-offer .command-tile { gap:3px; padding:2px 0 2px 3px; }
+    .command-dock .command-deck[data-category="build"] .offer-copy small { gap:3px; }
+  }
+  @container catalogue (min-width:390px) and (max-width:549px) {
+    .command-dock .command-deck[data-category="build"] .shop-body .command-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px; }
+    .command-dock .command-deck[data-category="build"] .shop-body .command-tile .offer-copy strong { font-size:10px; }
+  }
+}
+@media (orientation:landscape) and (min-height:347px) and (max-height:500px) and (max-width:785px) {
+  body[data-mode="tactical"] #hud .command-dock[data-view="shop"]:has([data-category="build"]) { --dock-height:202px; }
+}
+@container catalogue (min-width:237px) and (max-width:386px) {
+  .command-dock .command-deck:is([data-category="build"],[data-category="research"],[data-recruits]) .shop-body .command-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px;
+  }
+}
+@container catalogue (min-width:237px) and (max-width:475px) {
+  .command-dock .command-deck:is([data-category="build"],[data-category="research"],[data-recruits]) .shop-body .shop-offer {
+    position:relative; min-height:46px; grid-template-columns:1fr;
+  }
+  .command-dock .command-deck:is([data-category="build"],[data-category="research"],[data-recruits]) .shop-offer .command-tile {
+    display:flex; flex-direction:row-reverse; gap:1px; padding:2px 0 2px 3px; border-radius:3px;
+  }
+  .command-dock .command-deck:is([data-category="build"],[data-category="research"],[data-recruits]) .shop-offer .offer-info {
+    position:absolute; right:0; width:44px; height:100%; display:flex; justify-content:flex-end; align-items:flex-start;
+    padding:1px; background:none; border:none;
+  }
+
+  .command-dock .command-deck[data-category] .shop-offer:has(.command-tile:disabled) .offer-info { width:100%; }
+  .command-dock .command-deck:is([data-category="build"],[data-category="research"],[data-recruits]) .shop-offer:has(.command-tile:enabled) .offer-info {
+    border-left:1px solid var(--line); cursor:help; color:var(--sky);
+  }
+  .command-dock .command-deck .shop-offer:has(.offer-info:hover) .offer-info { background:#7abaff10; }
+  .command-dock .command-deck:is([data-category="build"],[data-category="research"],[data-recruits]) .shop-offer .offer-info svg { width:12px; height:12px; }
+  .command-dock .command-deck:is([data-category="build"],[data-category="research"],[data-recruits]) .shop-offer .command-tile > svg {
+    width:24px; height:24px; margin:4px 10px 0 8px;
+  }
+  .command-dock .command-deck .shop-offer .command-tile .offer-copy { flex:1; gap:2px; }
+  .command-dock .command-deck .shop-offer .command-tile .offer-copy strong { font-size:11px; line-height:1.05; }
+  .command-dock .command-deck .shop-offer .command-tile .offer-copy small { font-size:10px; }
+  .command-dock .command-deck .shop-offer .command-tile .offer-time { font-size:10px; }
+  .command-dock .command-deck .shop-offer .command-tile:enabled .offer-summary { display:none; }
+  .command-dock .command-deck .shop-offer .command-tile:disabled .offer-summary { font-size:9px; }
+  .command-dock .command-deck .shop-offer .command-tile:disabled small:has(b) { display:none; }
+  .command-dock .command-deck .shop-offer .command-tile small:has(.cost-matter) .offer-time { display:none; }
+}
+
+/* Empty and occupied slots are identical in size. The next click lands on
+   the same recruit even when the queue, wallet or lock reason changes. */
+.command-dock .shop-tail .free-queue:not(.bunker-slots) > * { height:44px; min-height:44px; }
+.command-dock .shop-tail .free-queue:not(.bunker-slots) .job-select { padding-block:2px; }
+.command-dock .shop-body .shop-offer .command-tile:disabled { pointer-events:none; }
+@container catalogue (min-width:387px) and (max-width:547px) {
+  .command-deck[data-recruits] .shop-context .building-tabs button { font-size:10px; padding-inline:2px; }
+  .command-deck[data-recruits] .shop-context .building-tabs { gap:2px; }
+  .command-dock .command-deck[data-recruits] .shop-body .command-tile strong { font-size:11px; line-height:1.04; }
+  .command-dock .command-deck[data-recruits] .shop-body .command-tile { gap:2px; }
+  .command-deck[data-recruits] .shop-context { gap:2px; }
+  .command-deck[data-recruits] .shop-context .producer-types { max-width:177px; }
+  .command-deck[data-recruits] .shop-context .producer-types button { flex:1; white-space:normal; }
+}
+@container catalogue (max-width:543px) {
+  .command-deck .shop-tail:has([data-queue-cycle]) { flex-wrap:nowrap; gap:2px; }
+  .command-deck .shop-tail:has([data-queue-cycle]) .free-queue { flex:1; gap:2px; }
+  .command-deck .shop-tail .deck-queue-heading:has([data-queue-cycle]) { flex:none; }
+  .shop-tail .deck-queue-heading:has([data-queue-cycle]) .deck-producer { min-width:44px; padding-inline:2px; text-align:center; }
+  #development-panel .shop-tail .deck-queue-heading:has([data-queue-cycle]) .deck-producer > span { display:none; }
+  .shop-tail .deck-queue-heading:has([data-queue-cycle]) .deck-producer::before { content:attr(data-sequence); }
+  .shop-tail:has([data-queue-cycle]) [data-queue-cycle="-1"] { display:none; }
+  .shop-tail:has([data-queue-cycle]) [data-queue-cycle="1"] { min-width:44px; }
+}
+@container catalogue (max-width:235px) {
+  .shop-tail:has([data-queue-cycle]) .deck-producer { display:none; }
+  .command-deck .shop-tail:has([data-queue-cycle]) .deck-queue-heading { flex:none; }
+}
+@container catalogue (min-width:237px) and (max-width:386px) {
+  .command-dock .command-deck[data-category="build"] .shop-offer { min-height:55px; }
+  .command-dock .command-deck[data-recruits] .shop-body .command-grid { gap:2px; }
+  .command-dock .command-deck[data-recruits] .shop-offer .command-tile .offer-copy strong { font-size:10px; }
+}
+@container catalogue (min-width:387px) and (max-width:475px) {
+  .command-dock .command-deck .shop-offer .command-tile .offer-copy strong { font-size:10px; }
+}
+@container catalogue (min-width:476px) and (max-width:699px) {
+  .command-dock .command-deck[data-category="build"] .command-grid .shop-offer .command-tile { gap:3px; padding:2px 0 2px 3px; }
+  .command-dock .command-deck[data-category="build"] .command-tile .offer-copy strong { font-size:11px; }
+  .command-dock .command-deck[data-category="build"] .offer-copy .offer-summary { display:none; }
+  .command-dock .command-deck[data-category="build"] .command-tile:disabled .offer-summary { display:block; }
+  .command-dock .command-deck[data-category="build"] .command-tile:disabled small { display:none; }
+}
+@media (min-width:1100px) and (min-height:501px) {
+  .command-dock .command-deck[data-recruits] .shop-tail { height:50px; }
+  .command-dock .command-deck[data-recruits] .shop-tail .free-queue > * { height:44px; }
+}
+
+/* A fingertip needs open ground. Only the routing controls stay on screen
+   while picking a destination. The full command pad returns after the tap. */
+@media (pointer:coarse) {
+  #hud .command-dock[data-plans][data-pointing] {
+    display:flex; height:56px; padding:0; align-items:stretch;
+  }
+  #hud .command-dock[data-pointing][data-plans] .dock-header {
+    height:auto; flex:1 1 0; min-width:0; padding:0 3px; border-bottom:none; gap:0;
+  }
+  #hud .command-dock[data-pointing][data-plans] .dock-header > :not(.squad-tools),
+  #hud .command-dock[data-pointing][data-plans] #collapse-deck,
+  #hud .command-dock[data-pointing][data-plans] .dock-main,
+  #hud .command-dock[data-pointing][data-plans] :is(#select-army,#plan-treat,#plan-auto,#plan-mine,#plan-repair,#plan-split,#plan-detach,#plan-stop) {
+    display:none;
+  }
+  #hud [data-pointing] #order-cue { white-space:normal; text-align:center; line-height:1.15; }
+  #hud [data-pointing] #squad-tools { justify-content:center; }
+  #hud .command-dock[data-pointing][data-plans] .dock-workspace {
+    flex:0 0 min(78%,540px); min-width:240px; height:100%;
+  }
+  #hud .command-dock[data-pointing][data-plans] .dock-orders {
+    width:100%; height:100%; padding:4px; border:0;
+  }
+  #hud .command-dock[data-pointing][data-plans] .dock-order-actions {
+    display:flex; flex-wrap:nowrap; align-items:stretch; gap:3px;
+  }
+  #hud .command-dock[data-pointing][data-plans] .dock-order-actions button {
+    flex:1 1 0; min-width:44px; gap:2px; font-size:11px;
+  }
+  #hud .command-dock[data-pointing][data-plans] .dock-order-actions kbd { display:none; }
+}
+@media (pointer:coarse) and (max-width:469px) {
+  #hud .command-dock[data-pointing][data-plans] #follow-scout { display:none; }
+  #hud .command-dock[data-pointing][data-plans] .dock-order-actions button { font-size:9px; }
+  #hud [data-pointing] #order-cue { font-size:10px; }
+}
+
+/* Keep the last waypoint within reach while aiming on the map. */
+#hud [data-assault] #plan-advance:enabled { color:#ffdec9; border-color:#79584a; background:#392e32; }
+#hud [data-assault] #plan-advance:enabled:is(:hover,[aria-pressed="true"]) {
+  border-color:#ffb17c; background:#543830; color:#fff5ee;
+}
+#hud [data-assault] #plan-advance[aria-pressed="true"] { box-shadow:inset 0 -3px #ffb17c; }
+#hud [data-assault] #plan-advance:enabled :is(svg,small),
+#order-preview[data-kind="advance"], #touch-order[data-kind="advance"] { color:#ffb17c; }
+:is(#plan-advance,#plan-patrol)[data-drag="target"] { outline:2px solid currentColor; outline-offset:-2px; }
+:is(#plan-advance,#plan-patrol)[data-drag="cancel"] { outline:2px solid #ff978a; outline-offset:-2px; }
+#hud .dock-header > #plan-undo {
+  order:0; flex:0 0 auto; display:flex; align-self:stretch; align-items:center;
+  justify-content:center; gap:5px; background:none; color:var(--sky);
+  padding:0 8px; border:0; font-size:11px; font-weight:550; min-width:44px;
+}
+#hud .dock-header > #plan-undo:hover:enabled { background:var(--lit); }
+#hud .dock-header > #plan-undo:disabled { opacity:.47; }
+#hud .dock-header > #plan-undo svg {
+  width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.75;
+  stroke-linejoin:round; stroke-linecap:round;
+}
+#hud .dock-header > #plan-undo kbd { font-size:10px; }
+#hud .dock-header > #plan-undo small { display:none; }
+@media (pointer:fine) {
+  #hud .dock-header > #plan-undo { margin-left:auto; }
+  #hud .dock-header > #plan-undo:not([hidden]) + #squad-tools { margin-left:0; }
+}
+@media (max-width:1220px), (pointer:coarse) {
+  #hud .dock-header > #plan-undo :is(kbd,span) { display:none; }
+  #hud .dock-header > #plan-undo { padding:0; }
+}
+@media (pointer:coarse) {
+  #hud [data-plans] .squad-tools button { min-height:44px; }
+  body[data-mode="playing"] #hud [data-assault]:not([data-pointing]) .dock-header { height:44px; }
+  body[data-mode="playing"] #hud [data-assault]:not([data-pointing]) .dock-workspace { height:calc(100% - 44px); }
+  #hud .dock-header > #plan-undo { height:44px; align-self:center; }
+  #hud [data-plans][data-pointing] .dock-header > #plan-undo { display:flex; }
+  #hud [data-plans][data-pointing] #order-cue { color:var(--accent); }
+  #hud [data-plans][data-pointing]:has(#plan-advance[aria-pressed="true"]) #order-cue { color:#ffb17c; }
+}
+@media (pointer:coarse) and (max-width:540px) {
+  #hud .command-dock[data-plans][data-pointing] .dock-workspace { flex-basis:max(240px,calc(100% - 132px)); }
+  #hud .command-dock[data-plans][data-pointing] .dock-header > #plan-undo:disabled { display:none; }
+  #hud .command-dock[data-plans][data-pointing]:has(#plan-undo:disabled) .dock-workspace { flex-basis:76%; }
+  #hud .command-dock[data-plans][data-pointing] #order-cue { font-size:10px; }
+}
+@media (pointer:coarse) and (max-width:390px) {
+  #hud .command-dock[data-plans][data-pointing]:has(#plan-undo:enabled) .dock-workspace { flex-basis:calc(100% - 51px); }
+  #hud .command-dock[data-plans][data-pointing]:has(#plan-undo:enabled) #squad-tools { display:none; }
+}
+@media (max-width:410px) {
+  #hud .command-dock[data-assault] .dock-header { gap:2px; padding-inline:3px; }
+  #hud .command-dock[data-assault] .dock-tabs { gap:2px; }
+  #hud .command-dock[data-assault] .dock-tabs button {
+    display:flex; align-items:center; justify-content:center; min-width:44px; padding-inline:4px;
+  }
+  #hud .command-dock[data-assault] .dock-tab-name { display:none; }
+  #hud .command-dock[data-assault] .dock-tab-icon { display:block; }
+  #hud .command-dock[data-assault][data-strip] #dock-selection .dock-tab-icon { display:none; }
+}
+@media (max-width:380px) {
+  body[data-mode="tactical"] #hud .command-dock[data-assault]:has(#squad-pages button) {
+    left:max(4px,env(safe-area-inset-left)); right:max(4px,env(safe-area-inset-right));
+  }
+  #hud .command-dock[data-plans][data-assault]:has(#squad-pages button) :is(.dock-header,.dock-tabs,#squad-pages) {
+    gap:0; padding:0;
+  }
+  body[data-mode="tactical"] #hud [data-assault]:has(#squad-pages button) #dock-selection { width:44px; padding:0; gap:1px; }
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-width:760px) {
+  body[data-mode="playing"] #hud [data-assault]:has(#squad-pages button) :is(#strip-label,#dock-selection .dock-tab-icon) { display:none; }
+  body[data-mode="playing"] #hud [data-assault]:has(#squad-pages button) #dock-selection {
+    width:44px; min-width:44px; padding:0; gap:1px;
+  }
+  body[data-mode="playing"] #hud [data-plans]:not(:has([data-single="true"])) .dock-orders { min-width:189px; }
+  body[data-mode="playing"] #hud [data-assault] #squad-pages { gap:1px; }
+}
+
+/* Production has the same rally and clear buttons as the selection view.
+   Leave the catalogue and its queue at fixed coordinates during targeting. */
+#hud .command-dock[data-factory] .dock-header .dock-orders {
+  display:flex; flex:0 0 auto; align-self:stretch; width:auto; padding:2px 0;
+  border:none; height:auto; min-width:0;
+}
+#hud .command-dock[data-factory] .dock-header .dock-order-actions {
+  display:flex; gap:4px; height:100%; align-items:stretch;
+}
+#hud .command-dock[data-factory] .dock-order-actions :is(#select-army,#follow-scout),
+#hud .command-dock[data-factory] :is(#tactical-hint,#squad-pages) { display:none; }
+#hud .command-dock[data-factory] .dock-header .dock-order-actions button {
+  flex-direction:row; min-width:76px; min-height:0; height:auto; padding:0 6px; gap:4px;
+  font-size:11px; font-weight:550;
+}
+#hud .command-dock[data-factory] .dock-order-actions svg { width:16px; height:16px; }
+@media (max-width:1180px), (pointer:coarse) {
+  #hud .command-dock[data-factory] .dock-header { gap:3px; }
+  #hud .command-dock[data-factory] .dock-header .dock-orders { padding:0; }
+  #hud .command-dock[data-factory] .dock-header .dock-order-actions { gap:2px; }
+  #hud .command-dock[data-factory] .dock-header .dock-order-actions button { min-width:46px; }
+  #hud .command-dock[data-factory] .dock-mode { display:none; }
+  #hud .command-dock[data-factory] .squad-tools button span { display:none; }
+}
+@media (max-width:760px) {
+  #hud .command-dock[data-factory] .dock-header .dock-order-actions button {
+    flex-direction:column; padding:0 2px; gap:3px; font-size:9px; min-width:44px;
+  }
+  #hud .command-dock[data-factory] .dock-header .dock-tabs { gap:2px; }
+  #hud .command-dock[data-factory] #dock-factory span { display:none; }
+  #hud .command-dock[data-factory] .squad-tools { gap:2px; }
+  #hud .command-dock[data-factory] .squad-tools button { min-width:44px; padding:0; }
+}
+@media (pointer:coarse) {
+  #hud .command-dock[data-factory] .dock-header { height:45px; }
+  #hud .command-dock[data-factory] .dock-workspace { height:calc(100% - 45px); }
+  #hud .command-dock[data-factory] .dock-header .dock-orders { margin-left:auto; }
+  #hud .command-dock[data-factory] .squad-tools { flex:0 0 auto; margin-left:auto; }
+  #hud .command-dock[data-factory] .squad-tools:not([hidden]) + .dock-orders { margin-left:0; }
+}
+@media (pointer:coarse) and (orientation:landscape) {
+  #hud .command-dock[data-factory] .dock-workspace { container:live-dock / inline-size; }
+}
+@media (max-width:360px) {
+  #hud .command-dock[data-factory] .dock-header { padding-inline:4px; gap:3px; }
+  #hud .command-dock[data-factory] .dock-header .dock-tabs #dock-factory[aria-pressed="true"] { display:none; }
+}
