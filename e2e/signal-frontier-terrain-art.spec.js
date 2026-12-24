@@ -53,11 +53,19 @@ for(const renderer of ["babylon","canvas"]){
   await capture(page);const errors=[];page.on("pageerror",e=>errors.push(e.message));
   let release;const gate=new Promise(r=>release=r),requests=[];
   await page.route(/\/assets\/(?:terrain\/[^?]+\.webp|landscape\/arc\.png)/,async route=>{requests.push(route.request().url());await gate;await route.continue();});
-  await page.goto("/games/signal-frontier/?renderer="+renderer);await page.waitForFunction(()=>window.SignalGame);
-  await page.locator("#start").click();await expect.poll(()=>page.evaluate(()=>SignalGame.mode())).toBe("tactical");
-  await page.waitForFunction(()=>SignalGame.cameraSettled()&&!terrainTestView.memoryNeedsRefine);
-  const initial=PNG.sync.read(await page.screenshot()),state=await page.evaluate(()=>SignalGame.snapshot());
-  release();
+  // The held Image requests can block window.load if the menu starts drawing early.
+  // Capture the fallback first, then require a full load after releasing the artwork.
+  let initial,state;
+  try {
+   await page.goto("/games/signal-frontier/?renderer="+renderer,{waitUntil:"domcontentloaded"});
+   await page.waitForFunction(()=>window.SignalGame);
+   await page.locator("#start").click();await expect.poll(()=>page.evaluate(()=>SignalGame.mode())).toBe("tactical");
+   await page.waitForFunction(()=>SignalGame.cameraSettled()&&!terrainTestView.memoryNeedsRefine);
+   await expect.poll(()=>requests.some(url=>url.includes("/landscape/arc.png"))).toBe(true);
+   initial=PNG.sync.read(await page.screenshot());
+   state=await page.evaluate(()=>SignalGame.snapshot());
+  } finally { release(); }
+  await page.waitForLoadState("load");
   await page.waitForFunction(renderer=>renderer==="babylon"?
     terrainTestView.gpuMap?.terrain.art.ground==="ready"&&terrainTestView.gpuMap?.terrain.art.cliff==="ready":
     SignalTerrainArt.peek("districts-arc")&&SignalTerrainArt.peek("cliff")&&!terrainTestView.groundArtPending,renderer);
