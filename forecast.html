@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="styles/buttons.css?v=20260929-2">
     <link rel="stylesheet" href="style-new.css?v=20260929-2">
     <link rel="stylesheet" href="styles/typography.css?v=20261002-1">
-    <link rel="stylesheet" href="styles/physics-forecast.css?v=20261224-creators">
+    <link rel="stylesheet" href="styles/physics-forecast.css?v=20261224-drafts">
     <link rel="stylesheet" href="styles/physics-forecast-feed.css?v=20261224-find">
     <link rel="stylesheet" href="styles/physics-forecast-desk.css?v=20261215-overview">
     <link rel="stylesheet" href="styles/physics-forecast-market.css?v=20261215-overview">
@@ -349,11 +349,16 @@
                 <h2 id="creatorTitle">Новый прогноз</h2>
                 <button class="forecast-secondary" id="creatorClose" type="button" aria-label="Закрыть">×</button>
             </div>
-            <p class="forecast-footnote">После публикации сразу начнутся торги. Изменить время закрытия, отменить прогноз и объявить итог сможет только владелец.</p>
-            <form id="createRound">
+            <form autocomplete="off" id="createRound">
                 <fieldset class="forecast-event-fields" id="eventFields">
                     <legend class="forecast-sr">Новое событие</legend>
                     <label class="forecast-field-wide">Шаблон<select id="eventTemplate"><option value="">Свой вопрос</option></select></label>
+                    <label class="forecast-field-wide">Вопрос<textarea id="eventQuestion" rows="2" required placeholder="Например, сколько задач будет в серии?"></textarea></label>
+                    <fieldset class="forecast-answer-editor forecast-event-fields" id="answerEditor">
+                        <legend>Варианты ответа</legend>
+                        <button type="button" class="forecast-secondary" id="addAnswer">+ Вариант</button>
+                    </fieldset>
+                    <label class="forecast-field-wide">Как определить итог <small>Необязательно</small><textarea id="newCriteria" rows="2"></textarea></label>
                     <div class="forecast-date-field">
                         <label>Дата события<input type="date" id="newDay" required></label>
                         <div class="forecast-date-shortcuts" role="group" aria-label="Быстрый выбор даты">
@@ -361,12 +366,11 @@
                         </div>
                     </div>
                     <label>Закрыть торги в день события, мск <small>По умолчанию в конце дня</small><input type="time" id="newTime" step="60"></label>
-                    <label class="forecast-field-wide">Вопрос<input type="text" id="eventQuestion" required placeholder="Например, сколько задач будет в серии?"></label>
-                    <fieldset class="forecast-answer-editor forecast-event-fields" id="answerEditor">
-                        <legend>Варианты ответа</legend>
-                        <button type="button" class="forecast-secondary" id="addAnswer">+ Вариант</button>
-                    </fieldset>
-                    <label class="forecast-field-wide">Как определить итог <small>Необязательно</small><textarea id="newCriteria" rows="2"></textarea></label>
+                    <div class="forecast-field-wide forecast-editor-draft" id="editorDraft">
+                        <span id="draftMessage" role="status"></span>
+                        <button type="button" id="keepDraft" hidden>Отмена</button>
+                        <button type="button" id="clearDraft" hidden>Очистить</button>
+                    </div>
                 </fieldset>
                 <button type="submit" class="forecast-primary">Проверить прогноз</button>
             </form>
@@ -375,6 +379,7 @@
                 <p id="creatorTiming"></p>
                 <ol id="creatorAnswers"></ol>
                 <p id="creatorCondition"></p>
+                <p class="forecast-footnote">После публикации сразу начнутся торги. Изменить время закрытия, отменить прогноз и объявить итог сможет только владелец.</p>
                 <div>
                     <button class="forecast-secondary" type="button" id="creatorEdit">Изменить</button>
                     <button class="forecast-primary" type="button" id="creatorPublish">Открыть прогноз</button>
@@ -570,12 +575,12 @@
     <script defer src="physics-forecast-analytics.js?v=20261215-overview"></script>
     <script defer src="physics-forecast-chart.js?v=20261215-overview"></script>
     <script defer src="physics-forecast-ledger.js?v=20261224-creators"></script>
-    <script defer src="physics-forecast-composer.js?v=20261224-creators"></script>
+    <script defer src="physics-forecast-composer.js?v=20261224-drafts"></script>
     <script defer src="physics-forecast-notifications.js?v=20261127-results"></script>
     <script defer src="physics-forecast-guide.js?v=20261215-overview"></script>
     <script defer src="physics-forecast-ranking.js?v=20261219-1"></script>
     <script defer src="physics-forecast-feed.js?v=20261224-resume"></script>
     <script defer src="physics-forecast-desk.js?v=20261215-overview"></script>
-    <script defer src="physics-forecast.js?v=20261224-resume"></script>
+    <script defer src="physics-forecast.js?v=20261224-drafts"></script>
 </body>
 </html>

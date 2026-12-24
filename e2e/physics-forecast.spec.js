@@ -27,7 +27,7 @@ for (const [count, width] of [[2, 320], [3, 390], [4, 1280]]) {
         await page.locator('#newTime').fill('10:15');
         const labels = ['Северная команда учебного корпуса', 'Юг', 'Восток', 'Запад'].slice(0, count);
         const sides = M.SIDE_IDS.slice(0, count), selected = sides.at(-1), winning = labels.at(-1);
-        const inputs = page.locator('#answerEditor input');
+        const inputs = page.locator('#answerEditor').getByRole('textbox');
         for (let i = 2; i < count; i++) await page.locator('#addAnswer').click();
         if (count === 4) {
             await expect(page.locator('#addAnswer')).toBeHidden();
@@ -1043,7 +1043,7 @@ test('every forecast template fills a valid question, resolution rule and two to
         await picker.selectOption(preset);
         const question = await page.locator('#eventQuestion').inputValue();
         const criteria = await page.locator('#newCriteria').inputValue();
-        const answers = await page.locator('#answerEditor input').evaluateAll(inputs => inputs.map(input => input.value));
+        const answers = await page.locator('#answerEditor').getByRole('textbox').evaluateAll(inputs => inputs.map(input => input.value));
         expect(question.trim(), preset).toBeTruthy();
         expect(question.length, preset).toBeLessThanOrEqual(M.QUESTION_LIMIT);
         expect(criteria.trim(), preset).toBeTruthy();
@@ -1065,7 +1065,7 @@ test('an owner can restore a manual draft and publish an edited forecast templat
     await page.locator('#showCreate').click();
 
     const picker = page.locator('#eventTemplate'), question = page.locator('#eventQuestion');
-    const criteria = page.locator('#newCriteria'), answers = page.locator('#answerEditor input');
+    const criteria = page.locator('#newCriteria'), answers = page.locator('#answerEditor').getByRole('textbox');
     const answerValues = () => answers.evaluateAll(inputs => inputs.map(input => input.value));
 
     await page.locator('[data-offset="1"]').click();

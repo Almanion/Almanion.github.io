@@ -20,7 +20,10 @@
         let current, markets = [], creating = false, busy = false, disabled = true, pending = null, initialized = false;
         resultNote.maxLength = M.RESULT_NOTE_LIMIT;
         resultUrl.maxLength = M.RESULT_URL_LIMIT;
-        const composer = window.createForecastComposer({ now, selectMarket, send });
+        const composer = window.createForecastComposer({
+            now, selectMarket, send,
+            onDraftChange: dirty => { $('showCreate').textContent = dirty ? 'Черновик' : 'Новое событие'; }
+        });
         const { resetForm } = composer;
 
         function setWinners(market) {
@@ -53,6 +56,7 @@
         }
         function setMode(create) {
             creating = create;
+            composer.cancelClear();
             dismiss();
             $('adminFeedback').textContent = '';
             displayMode();
@@ -76,6 +80,7 @@
             busy = saving;
             disabled = busy || !connected;
             if (!initialized) {
+                composer.connect(M.OWNER);
                 creating = !current;
                 initialized = true;
             }
@@ -118,17 +123,27 @@
             $('nextPending').hidden = !anotherPending();
             $('nextPending').disabled = busy;
         }
-        function reset() {
+        let replacing = false;
+        function reset(discardDraft) {
+            if (replacing) { window.AdminUI.dismiss(); replacing = false; }
             current = null; markets = []; creating = busy = initialized = false; disabled = true;
-            dismiss(); resetForm(); panel.hidden = true; shownId = ''; shownDeadline = null;
+            dismiss(); composer.disconnect(discardDraft); panel.hidden = true; shownId = ''; shownDeadline = null;
             $('adminFeedback').textContent = $('manageCriteria').textContent = '';
             $('manageTitle').textContent = $('manageStatus').textContent = '';
         }
         $('showCreate').addEventListener('click', () => { setMode(true); template.focus(); });
         $('showManage').addEventListener('click', () => setMode(false));
         $('nextPending').addEventListener('click', () => { const next = anotherPending(); if (next) selectMarket(next.id); });
-        $('repeatEvent').addEventListener('click', () => {
-            if (!current) return;
+        $('repeatEvent').addEventListener('click', async () => {
+            if (!current || busy || replacing) return;
+            if (composer.replacesDraft(current)) {
+                const source = current;
+                replacing = true;
+                const agreed = await window.AdminUI.confirm('Вместо сохранённого вопроса появится копия прогноза «' + source.question + '».',
+                    { title:'Заменить черновик?', confirmLabel:'Заменить', danger:true });
+                replacing = false;
+                if (!agreed || current !== source || busy) return;
+            }
             setMode(true);
             composer.repeat(current);
         });

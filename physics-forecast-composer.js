@@ -92,12 +92,42 @@
         }));
     };
 
-    window.createForecastComposer = function ({ now, selectMarket, send }) {
+    // One editable question per tab. Keep the model independent of previews,
+    // pending commands and the public journal, including when storage is denied.
+    const draftKey = 'almanion:forecast:composer:v1';
+    let cachedDraft, temporary = false;
+    function storeDraft(value) {
+        cachedDraft = value;
+        try {
+            if (value) sessionStorage.setItem(draftKey, JSON.stringify(value));
+            else sessionStorage.removeItem(draftKey);
+            temporary = false;
+        } catch {
+            temporary = true;
+            try { sessionStorage.removeItem(draftKey); } catch { /* Memory only. */ }
+        }
+    }
+    function readDraft() {
+        if (cachedDraft === undefined) {
+            try { cachedDraft = JSON.parse(sessionStorage.getItem(draftKey)); }
+            catch { storeDraft(null); }
+        }
+        return cachedDraft;
+    }
+    function validCustom(value) {
+        const text = (item, limit) => typeof item === 'string' && item.length <= limit;
+        return value === null || (value && text(value.question, M.QUESTION_LIMIT) && text(value.criteria, M.CRITERIA_LIMIT)
+            && Array.isArray(value.answers) && value.answers.length >= 2 && value.answers.length <= M.SIDE_IDS.length
+            && value.answers.every(label => text(label, M.ANSWER_LIMIT)));
+    }
+
+    window.createForecastComposer = function ({ now, selectMarket, send, onDraftChange }) {
         const form = $('createRound'), date = $('newDay'), clockInput = $('newTime');
         const template = $('eventTemplate'), question = $('eventQuestion'), criteria = $('newCriteria');
         const addAnswer = $('addAnswer'), editor = $('answerEditor');
         const dateButtons = [...form.querySelectorAll('[data-offset]')];
-        let markets = [], disabled = true;
+        const clear = $('clearDraft'), keep = $('keepDraft'), message = $('draftMessage'), submit = form.querySelector('[type="submit"]');
+        let markets = [], disabled = true, author = '', dirty = false, clearing = false;
         question.maxLength = M.QUESTION_LIMIT;
         criteria.maxLength = M.CRITERIA_LIMIT;
         const presets = new Map();
@@ -111,7 +141,25 @@
             template.append(group);
         }
 
-        function answerInputs() { return [...editor.querySelectorAll('input')]; }
+        function answerInputs() { return [...editor.querySelectorAll('textarea')]; }
+        // On browsers without field-sizing, measure again when a hidden editor
+        // opens or the phone rotates as well as when the text changes.
+        const autoFit = !CSS.supports('field-sizing', 'content');
+        function fitFields() {
+            if (!autoFit || !form.clientWidth) return;
+            const fields = [question, ...answerInputs()];
+            for (const field of fields) field.style.height = 'auto';
+            const heights = fields.map(field => field.scrollHeight + field.offsetHeight - field.clientHeight);
+            fields.forEach((field, i) => { field.style.height = heights[i] + 'px'; });
+        }
+        if (autoFit && typeof ResizeObserver === 'function') {
+            let width = 0;
+            new ResizeObserver(([entry]) => {
+                if (width === entry.contentRect.width) return;
+                width = entry.contentRect.width;
+                fitFields();
+            }).observe(form);
+        }
         const draft = $('forecastDraft');
         if (draft) draft.open = window.matchMedia('(min-width: 1000px)').matches;
         function previewDraft() {
@@ -122,6 +170,61 @@
             });
         }
         let customDraft = null;
+        function draftStatus() {
+            const expired = date.value && !M.validDeadline(M.deadline(date.value, clockInput.value), now(), M.endOfDay(date.value));
+            const text = clearing ? 'Удалить черновик?' : expired ? 'Выбери новую дату или время по Москве.'
+                : temporary ? 'Черновик доступен до обновления страницы.'
+                : dirty ? 'Черновик сохранён в этой вкладке.' : 'Черновик сохраняется в этой вкладке.';
+            if (message.textContent !== text) message.textContent = text;
+            submit.disabled = disabled || clearing;
+            clear.hidden = !dirty;
+            keep.hidden = !clearing;
+            clear.textContent = clearing ? 'Удалить' : 'Очистить';
+            clear.setAttribute('aria-label', clearing ? 'Удалить черновик' : 'Очистить черновик');
+        }
+        function markDraft(value) {
+            if (value !== dirty) onDraftChange(value);
+            dirty = value; clearing = false;
+            draftStatus();
+        }
+        function saveDraft() {
+            if (!author) return;
+            const changed = Boolean(template.value || clockInput.value || date.value !== M.dayKey(now()) ||
+                (customDraft && (customDraft.question || customDraft.criteria ||
+                    JSON.stringify(customDraft.answers) !== JSON.stringify(Object.values(M.DEFAULT_ANSWERS)))));
+            storeDraft(changed ? { uid:author, day:date.value, time:clockInput.value, template:template.value, custom:customDraft } : null);
+            markDraft(changed);
+        }
+        function applyTemplate() {
+            const chosen = presets.get(template.value) || customDraft;
+            question.value = chosen?.question || '';
+            criteria.value = chosen?.criteria || '';
+            question.setCustomValidity('');
+            setAnswers(chosen?.answers);
+        }
+        function connect(uid) {
+            if (author === uid) return;
+            author = uid;
+            clearForm();
+            const saved = readDraft();
+            if (!saved) return;
+            if (saved.uid !== uid || !validCustom(saved.custom) || (saved.template !== '' && !presets.has(saved.template)) ||
+                typeof saved.day !== 'string' || (saved.day !== '' && !Number.isFinite(M.endOfDay(saved.day))) ||
+                typeof saved.time !== 'string' || !Number.isFinite(M.deadline(saved.day || M.dayKey(now()), saved.time))) {
+                storeDraft(null);
+                return;
+            }
+            customDraft = saved.custom;
+            template.value = saved.template;
+            date.value = saved.day;
+            clockInput.value = saved.time;
+            applyTemplate(); syncDate(); markDraft(true);
+        }
+        function disconnect(discard = false) {
+            if (discard) storeDraft(null);
+            author = ''; markets = []; disabled = true;
+            clearForm();
+        }
         function rememberCustomDraft() {
             template.value = '';
             customDraft = {
@@ -133,9 +236,9 @@
         function setAnswers(labels = Object.values(M.DEFAULT_ANSWERS), focus = -1) {
             for (const row of editor.querySelectorAll('.forecast-answer-row')) row.remove();
             labels.forEach((label, index) => {
-                const row = document.createElement('div'), input = document.createElement('input');
+                const row = document.createElement('div'), input = document.createElement('textarea');
                 row.className = 'forecast-answer-row';
-                input.type = 'text'; input.value = label; input.maxLength = M.ANSWER_LIMIT; input.required = true;
+                input.rows = 1; input.value = label; input.maxLength = M.ANSWER_LIMIT; input.required = true;
                 input.setAttribute('aria-label', 'Вариант ' + (index + 1)); input.placeholder = 'Вариант ' + (index + 1);
                 row.append(input);
                 if (index >= 2) {
@@ -144,7 +247,7 @@
                     remove.setAttribute('aria-label', 'Удалить вариант ' + (index + 1));
                     remove.addEventListener('click', () => {
                         const values = answerInputs().map(el => el.value); values.splice(index, 1);
-                        setAnswers(values); rememberCustomDraft(); addAnswer.focus();
+                        setAnswers(values); rememberCustomDraft(); saveDraft(); addAnswer.focus();
                     });
                     row.append(remove);
                 }
@@ -152,13 +255,14 @@
                 if (index === focus) input.focus();
             });
             addAnswer.hidden = labels.length >= M.SIDE_IDS.length;
+            fitFields();
             previewDraft();
         }
         addAnswer.addEventListener('click', () => {
             const values = answerInputs().map(el => el.value);
             if (values.length < M.SIDE_IDS.length) {
                 setAnswers([...values, ''], values.length);
-                rememberCustomDraft();
+                rememberCustomDraft(); saveDraft();
             }
         });
         setAnswers();
@@ -174,36 +278,63 @@
             const today = M.dayKey(now());
             date.min = today;
             date.max = M.dayKey(now() + 31 * M.DAY);
-            if (!date.value) date.value = today;
-            syncDate();
+            if (!dirty) date.value = today;
+            syncDate(); draftStatus();
             $('eventFields').disabled = busy;
-            form.querySelector('[type="submit"]').disabled = disabled;
         }
-        function resetForm() {
+        function clearForm() {
             form.reset();
             customDraft = null;
+            if (author) date.value = M.dayKey(now());
             question.setCustomValidity(''); clockInput.setCustomValidity(''); setAnswers();
+            syncDate(); markDraft(false);
         }
-        template.addEventListener('change', () => {
-            const chosen = presets.get(template.value) || customDraft;
-            question.value = chosen?.question || '';
-            criteria.value = chosen?.criteria || '';
-            question.setCustomValidity('');
-            setAnswers(chosen?.answers);
+        function resetForm() {
+            storeDraft(null);
+            clearForm();
+        }
+        function cancelClear() {
+            clearing = false;
+            draftStatus();
+        }
+        clear.addEventListener('click', () => {
+            if (!clearing) {
+                clearing = true; draftStatus(); keep.focus();
+                return;
+            }
+            resetForm();
+            $('adminFeedback').textContent = '';
+            if ($('creatorExisting')) $('creatorExisting').hidden = true;
+            template.focus();
         });
+        keep.addEventListener('click', () => { cancelClear(); clear.focus(); });
+        form.addEventListener('keydown', event => {
+            if (clearing && event.key === 'Escape') { event.preventDefault(); keep.click(); }
+        });
+        template.addEventListener('change', () => { applyTemplate(); saveDraft(); });
         form.addEventListener('input', e => {
+            if (e.target === template) return;
             if (e.target === date) syncDate(); else previewDraft();
             if (e.target === date || e.target === clockInput) clockInput.setCustomValidity('');
             const editingAnswer = editor.contains(e.target);
+            if (editingAnswer || e.target === question) fitFields();
             if (editingAnswer) answerInputs().forEach(input => input.setCustomValidity(''));
             if (e.target === question) question.setCustomValidity('');
             if (e.target === question || e.target === criteria || editingAnswer) rememberCustomDraft();
+            saveDraft();
         });
         for (const button of dateButtons) button.addEventListener('click', () => {
             date.value = M.dayKey(now() + Number(button.dataset.offset) * M.DAY);
             clockInput.setCustomValidity('');
-            syncDate();
+            syncDate(); saveDraft();
         });
+        function replacesDraft(current) {
+            if (!dirty) return false;
+            const inputs = answerInputs();
+            return Boolean(template.value && customDraft) || question.value !== current.question || criteria.value !== (current.criteria || '')
+                || date.value !== current.date || M.deadline(date.value, clockInput.value) !== current.endAt
+                || inputs.length !== current.sides.length || inputs.some((input, i) => input.value !== current.answers[current.sides[i]]);
+        }
         function repeat(current) {
             question.value = current.question; criteria.value = current.criteria;
             question.setCustomValidity(''); clockInput.setCustomValidity('');
@@ -213,7 +344,7 @@
             const tomorrow = now() + M.DAY;
             const next = M.dayKey(Math.max(tomorrow, current.eventEnd));
             date.value = next > date.max ? M.dayKey(tomorrow) : next;
-            syncDate(); date.focus();
+            syncDate(); saveDraft(); date.focus();
         }
         function canPublish({ question: title, endAt, eventEnd }) {
             if (!M.validDeadline(endAt, now(), eventEnd)) {
@@ -233,7 +364,8 @@
         }
         form.addEventListener('submit', e => {
             e.preventDefault();
-            if (form.hidden || disabled) return;
+            if (form.hidden || disabled || !author) return;
+            if (clearing) { keep.focus(); return; }
             const title = clean(question.value), condition = clean(criteria.value);
             if (!title) { question.setCustomValidity('Напиши вопрос о событии.'); question.reportValidity(); return; }
             const eventEnd = M.endOfDay(date.value), endAt = M.deadline(date.value, clockInput.value);
@@ -248,6 +380,7 @@
             }
             send({ kind: 'open', question: title, ...(condition ? { criteria: condition } : {}), eventEnd, endAt, answers, liquidity: 1 });
         });
-        return { render, resetForm, repeat, canPublish };
+        return { render, connect, disconnect, resetForm, repeat, canPublish, cancelClear, replacesDraft };
     };
+    window.createForecastComposer.forgetDraft = () => storeDraft(null);
 }());

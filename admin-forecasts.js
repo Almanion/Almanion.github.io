@@ -381,7 +381,7 @@
             matchList.replaceChildren();
             balanceStatus.textContent = balanceFeedback.textContent = '';
             balanceList.replaceChildren(); moreBalances.hidden = true;
-            form.reset(); chart.reset();
+            form.reset(!isOwner()); chart.reset();
             workspace.hidden = retry.hidden = true;
             statusLine.textContent = '';
             picker.replaceChildren(); byId('forecastTape').replaceChildren();

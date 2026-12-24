@@ -68,7 +68,7 @@ for (const width of [320,390,1280]) {
         await expect(page.locator('#eventQuestion')).toHaveValue(question);
         await page.locator('#addAnswer').click();
         const extra = 'Вариант с длинным названием';
-        await page.locator('#answerEditor input').last().fill(extra);
+        await page.locator('#answerEditor').getByRole('textbox').last().fill(extra);
         expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
         await page.locator('#createRound [type=submit]').click();
         await expect(page.locator('#creatorAnswers')).toContainText(extra);
@@ -141,7 +141,7 @@ test('owner draft preview follows template, manual edits and dates without touch
     await expect(page.locator('#forecastDraft #creatorQuestion')).toHaveText(question);
     await page.locator('#newTime').fill('18:15');
     await expect(page.locator('#creatorTiming')).toContainText('18:15 мск');
-    await page.locator('#answerEditor input').first().fill('Первый вариант');
+    await page.locator('#answerEditor').getByRole('textbox').first().fill('Первый вариант');
     await expect(page.locator('#creatorAnswers')).toContainText('Первый вариант');
     await page.locator('#showManage').click();
     await expect(page.locator('#forecastEventData')).toBeVisible();

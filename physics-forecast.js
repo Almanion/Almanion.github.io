@@ -521,6 +521,7 @@
     let canCreate = false, creatorOff, composer, proposal;
     function editProposal(command = null) {
         proposal = command;
+        composer?.cancelClear();
         $('adminFeedback').textContent = '';
         $('createRound').hidden = !!command;
         $('creatorPreview').hidden = !command;
@@ -544,22 +545,30 @@
         else if ($('adminFeedback').textContent.startsWith('Нет связи.')) $('adminFeedback').textContent = '';
     }
 
-    function setCreatorAccess(granted) {
+    function setCreatorAccess(granted, discard = false) {
         canCreate = granted;
         createButton.hidden = !canCreate || !ready;
-        if (!canCreate && composer) {
+        if (canCreate) {
+            composer ??= window.createForecastComposer({
+                now, send: editProposal,
+                onDraftChange: dirty => {
+                    createButton.textContent = dirty ? 'Продолжить черновик' : '+ Создать прогноз';
+                },
+                selectMarket: id => {
+                    $('creatorExisting').dataset.event = id;
+                    $('creatorExisting').hidden = false;
+                }
+            });
+            composer.connect(user.uid);
+        } else if (composer) {
             if (creatorDialog.open) creatorDialog.close();
-            composer.resetForm();
+            composer.disconnect(discard);
             editProposal();
-        }
+        } else if (discard) window.createForecastComposer.forgetDraft();
     }
 
     createButton.addEventListener('click', () => {
         if (busy || !ready || !canCreate) return;
-        composer ??= window.createForecastComposer({ now, send: editProposal, selectMarket: id => {
-            $('creatorExisting').dataset.event = id;
-            $('creatorExisting').hidden = false;
-        } });
         editProposal();
         creatorDialog.showModal();
         updateCreator(ledger.orderedMarkets(engine, now()));
@@ -593,7 +602,12 @@
         }, 8000);
         if (user.uid !== M.OWNER) {
             const role = api.database.ref('adminRoles/' + user.uid + '/forecastCreator');
-            const changed = snap => { if (session === epoch) setCreatorAccess(snap?.val() === true); };
+            const changed = snap => {
+                if (session !== epoch) return;
+                const granted = snap?.val() === true;
+                // Only discard the draft on confirmed revocation, never on a read error.
+                setCreatorAccess(granted, !!snap && !granted);
+            };
             creatorOff = () => role.off('value', changed);
             role.on('value', changed, () => changed(null));
         }
@@ -616,6 +630,7 @@
     }
 
     function activate(account) {
+        if (!account || account.isAnonymous || (user && user.uid !== account.uid)) window.createForecastComposer.forgetDraft();
         clearMarket();
         user = account && !account.isAnonymous ? account : null;
         $('forecastAdminLink').hidden = user?.uid !== M.OWNER;

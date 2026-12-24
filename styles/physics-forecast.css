@@ -761,8 +761,7 @@ body:has(#marketTour[open]) .forecast-shell { padding-bottom: max(50vh, 220px); 
 .forecast-answer-editor { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .forecast-answer-editor legend { margin-bottom: 6px; font-weight: 650; }
 .forecast-answer-editor .forecast-answer-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.forecast-answer-row input { flex: 1 1 0; }
-.forecast-answer-row button { flex: none; width: 40px; padding: 0; }
+.forecast-answer-row button { flex: none; width: 44px; padding: 0; }
 .forecast-answer-editor > button { justify-self: start; grid-column: 1 / -1; }
 .forecast-deadline-editor { padding-block: 10px; justify-items: start; }
 .forecast-deadline-editor summary { cursor: pointer; color: var(--signal); font-weight: 600; }
@@ -773,6 +772,22 @@ body:has(#marketTour[open]) .forecast-shell { padding-bottom: max(50vh, 220px); 
 @media (max-width: 520px) { .forecast-answer-editor { grid-template-columns: minmax(0, 1fr); } }
 .forecast-event-fields :is(input, select, textarea) { width: 100%; min-width: 0; background-color: var(--inset); font-size: 1rem; font-weight: 400; }
 .forecast-event-fields textarea { resize: vertical; min-height: 64px; max-height: 16rem; }
+.forecast-event-fields #eventQuestion { field-sizing: content; min-height: 4.5rem; line-height: 1.4; }
+.forecast-answer-editor .forecast-answer-row textarea {
+    flex: 1 1 0; field-sizing: content; line-height: 1.35; min-height: 44px; resize: none; padding-block: 10px;
+}
+.forecast-editor-draft {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-width: 0;
+    color: var(--quiet); font-size: .85rem; line-height: 1.4;
+}
+.forecast-editor-draft span { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.forecast-editor-draft button {
+    flex: none; min-height: 44px; padding: 0 8px; border: 0; background: transparent;
+    color: var(--signal); font-size: .87rem; font-weight: 600;
+}
+.forecast-editor-draft button:hover { background: var(--selection); }
+#editorDraft:has(#keepDraft:not([hidden])) span { flex-basis: 100%; }
+#keepDraft:not([hidden]) + #clearDraft { color: var(--sell-ink, var(--danger)); }
 .forecast-admin form > .forecast-primary { margin-top: 16px; }
 .forecast-field-wide { grid-column: 1 / -1; }
 .forecast-date-field { display: flex; flex-wrap: wrap; gap: 5px 8px; align-items: end; }
@@ -1275,7 +1290,17 @@ html:has(#tradeSheet[open], #tradeReview[open]) { overflow: hidden; }
     padding: clamp(14px, 3vw, 26px); overscroll-behavior: contain; color: var(--ink); background: var(--surface);
 }
 #forecastCreatorDialog::backdrop { background: rgb(9 14 31 / 55%); }
-#forecastCreatorDialog .forecast-section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#forecastCreatorDialog .forecast-section-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    position: sticky; top: calc(-1 * clamp(14px, 3vw, 26px)); z-index: 1;
+    margin-block-start: -8px; padding-block: 8px; background: var(--surface);
+}
+#forecastCreatorDialog { scroll-padding-block-start: 70px; }
+#forecastCreatorDialog #createRound { margin-block-start: 6px; }
+#forecastCreatorDialog #eventFields { row-gap: 12px; }
+@media (min-width: 760px) {
+    #forecastCreatorDialog #eventFields { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
 #creatorClose { width: 44px; flex: none; font-size: 1.3rem; padding: 0; }
 #forecastCreatorDialog fieldset { min-width: 0; margin-inline: 0; }
 #creatorPreview { margin-top: 16px; overflow-wrap: anywhere; }
