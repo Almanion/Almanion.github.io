@@ -419,6 +419,7 @@ for (const width of sizes) test('a resumed purchase and sale use current offers 
     await expect(amount).toHaveValue('4');
     await submit.click();
     await expect(el('#reviewOrder')).toContainText('Продажа · 4 доли');
+    await expect(el('#reviewImpact .forecast-footnote')).toContainText('0,79 оч. Для полного');
     await expect(el('#reviewSummary')).toContainText('при продаже от 3,16 оч.');
     if (width < 760) {
         await el('#tradeReview .forecast-review-body').evaluate(body => { body.scrollTop = body.scrollHeight; });
@@ -429,6 +430,9 @@ for (const width of sizes) test('a resumed purchase and sale use current offers 
     expect(await readOrders(page)).toBe(5);
     await el('#reviewConfirm').click();
     await expect(el('#reviewTitle')).toHaveText('Заявка выставлена');
+    await expect(el('#reviewSummary')).toHaveText('В резерве 4 доли. При продаже от 3,16 оч.');
+    await expect(el('#reviewSummary')).toBeInViewport({ratio:1});
+    await expect(el('#reviewStatus')).toBeInViewport({ratio:1});
     await el('#reviewBack').click();
     await page.reload();
     await expect(el('#myOrders button')).toHaveCount(2);
@@ -497,6 +501,80 @@ test('budgets remain isolated across markets, removal, closing and switching acc
     expect(await readOrders(page)).toBe(3);
 });
 
+test('a disconnect before confirmation removes the obsolete estimate and shows the reason first', async ({page}) => {
+    await openMarket(page,320);
+    await chooseOutcome(page,'fourth');
+    await page.locator('#budget').fill('4,55');
+    await page.locator('#placeOrder').click();
+    await page.locator('.forecast-review-body').evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await page.evaluate(() => setForecastConnection(false));
+    await expect(page.locator('#reviewConfirm')).toBeHidden();
+    await expect(page.locator('#reviewQuote')).toBeHidden();
+    await expect(page.locator('#reviewImpact')).toBeHidden();
+    await expect(page.locator('#reviewSummary')).toBeHidden();
+    await expect(page.locator('#reviewStatus')).toContainText('Связь потеряна');
+    await expect(page.locator('#reviewStatus')).toBeInViewport({ratio:1});
+    await page.evaluate(() => setForecastConnection(true));
+    await expect(page.locator('#reviewConfirm')).toBeHidden();
+    await page.locator('#reviewBack').click();
+    await expect(page.locator('#budget')).toHaveValue('4,55');
+    await page.locator('#placeOrder').click();
+    await expect(page.locator('#reviewStatus')).toBeHidden();
+    await expect(page.locator('#reviewQuote')).toBeVisible();
+    await expect(page.locator('#reviewConfirm')).toBeEnabled();
+    expect(await readOrders(page)).toBe(2);
+});
+
+for (const recorded of [true,false]) test('a lost write reply does not resubmit a ' +
+        (recorded ? 'recorded' : 'missing') + ' order', async ({page}) => {
+    await openMarket(page,320);
+    await chooseOutcome(page,'no');
+    await page.locator('#budget').fill('3,50');
+    await page.locator('#placeOrder').click();
+    await page.evaluate(recorded => {
+        const db = window.AlmanionAccount.database, ref = db.ref;
+        window.writes = 0;
+        db.ref = path => {
+            const root = ref(path);
+            if (path !== 'physicsForecast') return root;
+            const update = root.update;
+            root.update = async patch => {
+                window.writes++;
+                if (recorded) await update(patch);
+                setForecastConnection(false);
+                await new Promise(resolve => { window.finishRequest = resolve; });
+                throw Error('Нет ответа');
+            };
+            return root;
+        };
+    },recorded);
+    await page.locator('#reviewConfirm').click();
+    const status = page.locator('#reviewStatus'), retry = page.locator('#reviewRetry');
+    await expect(status).toContainText('Связь прервалась');
+    await expect(status).toBeInViewport({ratio:1});
+    await expect(page.locator('#reviewConfirm')).toBeDisabled();
+    await page.evaluate(() => window.finishRequest());
+    await expect(page.locator('#reviewTitle')).toHaveText('Статус заявки неизвестен');
+    await expect(page.locator('#reviewConfirm')).toBeHidden();
+    await expect(retry).toBeDisabled();
+    await expect(status).toBeInViewport({ratio:1});
+    await page.evaluate(() => setForecastConnection(true));
+    await retry.click();
+    if (recorded) {
+        await expect(page.locator('#reviewTitle')).toHaveText('Сделка принята');
+        await expect(status).toContainText(answers[1]);
+        await expect(page.locator('#reviewOrder')).toBeHidden();
+        await expect(retry).toBeHidden();
+    } else {
+        await expect(status).toContainText('Подтверждения пока нет');
+        await expect(retry).toBeEnabled();
+        await expect(page.locator('#walletCash')).toHaveText('100 оч.');
+    }
+    expect(await readOrders(page)).toBe(recorded ? 3 : 2);
+    expect(await page.evaluate(() => window.writes)).toBe(1);
+    expect(await readTicket(page)).toBeNull();
+});
+
 test('one lost response re-reads the exact receipt without writing a repeat order', async ({page}) => {
     await openMarket(page,390);
     await chooseOutcome(page,'no');
@@ -563,6 +641,9 @@ test('manual receipt verification reads only and keeps newer fills after repeate
     await expect(page.locator('#reviewOrders')).toBeVisible();
     await expect(page.locator('#reviewStatus')).toContainText('Покупка · 2 доли');
     await expect(page.locator('#reviewStatus')).toContainText('В открытой заявке 3 доли');
+    await expect(page.locator('#reviewSummary')).toHaveText('Покупка · в резерве 0,75 оч.');
+    await expect(page.locator('#reviewSummary')).toBeInViewport({ratio:1});
+    await expect(page.locator('#reviewOrder')).toBeHidden();
     await expect(page.locator('#walletHeld')).toHaveText('0,75 оч.');
     await page.locator('#reviewOrders').click();
     await expect(page.locator('#myOrders [data-order]')).toBeFocused();

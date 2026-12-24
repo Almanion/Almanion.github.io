@@ -13,6 +13,8 @@
         const form = plurals.select(qty);
         return qty + ' ' + (accusative && form === 'one' ? 'долю' : shareForms[form]);
     }
+    // Keep an amount and its unit on the same line in the phone ticket and receipt.
+    const withUnits = text => text.replace(/(\d) (?=оч\.|дол)/gu, '$1\u00a0');
     const priceInput = cents => (cents / 100).toFixed(2).replace('.', ',');
     function readPoints(value) {
         const match = /^(\d*)(?:[.,](\d{1,2}))?$/.exec(value.trim());
@@ -47,7 +49,8 @@
         };
     });
     const ranking = window.createForecastRanking(api, amount);
-    const tradeDrafts = window.createForecastTradeDrafts({ now, readPoints, points, shares });
+    const tradeDrafts = window.createForecastTradeDrafts({ now, readPoints,
+        points: value => withUnits(points(value)), shares: value => withUnits(shares(value)) });
     const feed = window.createForecastFeed({ node, shares, percentFmt, now, navigate: openFromFeed, hasDraft: tradeDrafts.has });
     const eventPicker = $('eventPicker'), eventDialog = $('forecastEvents'), eventList = $('forecastEventList');
     const pickerSearch = $('pickerSearch'), pickerClear = $('pickerClear');
@@ -1054,8 +1057,7 @@
         if (plan.filled) parts.push(shares(plan.filled) + ' · ' + (buy ? '−' : '+') + points(plan.cash));
         if (plan.left) parts.push('В резерв ' + (buy ? points(plan.reserved) + ' за ' + shares(plan.left, true)
             : shares(plan.left) + ' · при продаже от ' + points(plan.left * order.limit)));
-        // Keep each amount and its unit on the same line in the ticket and the review.
-        summary.textContent = parts.join('  /  ').replace(/(\d) (?=оч\.|дол)/gu, '$1\u00a0');
+        summary.textContent = withUnits(parts.join('  /  '));
         summary.hidden = false;
         showEstimate(order, plan, free, unusedLimit);
         desk.impact($('tradeImpact'), m, user.uid, order, plan);
@@ -1231,12 +1233,19 @@
         const outcome = ' «' + m.answers[order.side] + '»';
         const parts = [];
         if (order.filled) parts.push((buy ? 'Покупка' : 'Продажа') + ' · ' + shares(order.filled) + outcome + ' за ' + points(order.cash));
-        if (open) parts.push('В открытой заявке ' + shares(left) + outcome + ' по ' + points(order.limit));
+        if (open) parts.push('В открытой заявке ' + shares(left) + (order.filled ? '' : outcome) + ' по ' + points(order.limit));
         else if (left) parts.push('Резерв снят · ' + (buy ? points(left * order.limit) : shares(left)));
-        return { title, text: parts.join(' · ') };
+        const summary = !open ? '' : buy ? 'Покупка · в резерве ' + points(left * order.limit)
+            : 'В резерве ' + shares(left) + '. При продаже от ' + points(left * order.limit);
+        return { title, text: parts.join(' · '), summary, includesOutcome: open || order.filled > 0 };
     }
 
     function renderReceipt(m, phase) {
+        if (review.open && review.hasAttribute('data-sending')) {
+            const status = connected ? 'Ждём ответа сервера…' : 'Связь прервалась. Ждём подключения, чтобы узнать результат.';
+            if ($('reviewStatus').textContent !== status) $('reviewStatus').textContent = status;
+            return;
+        }
         if (receiptCheck) {
             $('reviewRetry').disabled = receiptCheck.loading || !connected;
             $('reviewRetry').textContent = receiptCheck.loading ? 'Сверяем…' : connected ? 'Сверить результат' : 'Нет связи';
@@ -1245,9 +1254,12 @@
         if (!review.open || !receivedOrder) return;
         const order = m.orderHistory.get(receivedOrder);
         if (!order) return;
-        const { title, text } = orderReceipt(m, order, phase);
+        const { title, text, summary = '', includesOutcome } = orderReceipt(m, order, phase);
+        if (!review.hasAttribute('data-receipt')) review.setAttribute('data-receipt','');
+        $('reviewOrder').hidden = !!includesOutcome;
         if ($('reviewTitle').textContent !== title) $('reviewTitle').textContent = title;
-        if ($('reviewStatus').textContent !== text) $('reviewStatus').textContent = text;
+        if ($('reviewStatus').textContent !== withUnits(text)) $('reviewStatus').textContent = withUnits(text);
+        if ($('reviewSummary').textContent !== withUnits(summary)) $('reviewSummary').textContent = withUnits(summary);
         if ($('feedback').textContent !== text) notice(text);
         $('reviewOrders').hidden = order.mode !== 'limit';
     }
@@ -1535,7 +1547,7 @@
         } catch (err) {
             if (session !== epoch) return;
             if (err.receiptId && command.kind === 'order' && review.open && selectedId === command.day) {
-                receiptCheck = { id:err.receiptId, loading:false };
+                receiptCheck = { id:err.receiptId, unverified:!!err.unverified, loading:false };
             }
             report(err.message || 'Не удалось подтвердить действие.');
         }
@@ -1856,10 +1868,19 @@
             && reviewedOrder.quote === $('quotePreview').textContent && reviewedOrder.impact === desk.signature($('tradeImpact'));
     }
 
+    function clearReviewEstimate() {
+        $('reviewSummary').textContent = '';
+        $('reviewQuote').replaceChildren();
+        $('reviewImpact').hidden = true;
+        review.querySelector('.forecast-review-body').scrollTop = 0;
+    }
+
     function invalidateReview() {
         reviewedOrder = null;
-        $('reviewSummary').textContent = '';
+        clearReviewEstimate();
+        $('reviewTitle').textContent = 'Нужен новый расчёт';
         $('reviewConfirm').hidden = true;
+        $('reviewBack').textContent = 'К расчёту';
         $('reviewStatus').textContent = !connected ? 'Связь потеряна. Вернись к форме после подключения.'
             : 'Условия изменились. Вернись к расчёту и проверь его ещё раз.';
         $('reviewBack').focus({ preventScroll: true });
@@ -1873,12 +1894,15 @@
         desk.impact($('reviewImpact'), market(), user.uid, ticket, M.preview(engine, ticket, now()), $('tradeImpact'));
         review.querySelector('.forecast-review-body').scrollTop = 0;
         receivedOrder = ''; receiptCheck = null;
+        review.removeAttribute('data-receipt');
+        review.removeAttribute('data-sending');
         $('reviewRetry').hidden = true;
         $('reviewTitle').textContent = 'Проверка сделки';
         $('reviewSummary').textContent = $('submitSummary').textContent;
         $('reviewEvent').textContent = market().question;
         const action = ticket.action === 'buy' ? 'Покупка' : 'Продажа';
-        $('reviewOrder').textContent = action + ' · ' + shares(ticket.qty) + ' «' + market().answers[ticket.side] + '»';
+        $('reviewOrder').hidden = false;
+        $('reviewOrder').textContent = action + ' · ' + withUnits(shares(ticket.qty)) + ' «' + market().answers[ticket.side] + '»';
         $('reviewQuote').replaceChildren(...Array.from($('quotePreview').children, row => row.cloneNode(true)));
         if (ticket.mode === 'limit') $('reviewQuote').prepend(quoteRow(ticket.action === 'buy' ? 'Максимальная цена за долю' : 'Минимальная цена за долю', points(ticket.limit)));
         $('reviewStatus').textContent = '';
@@ -1908,24 +1932,28 @@
         const command = reviewedOrder.command, session = epoch;
         reviewedOrder = null;
         $('reviewConfirm').disabled = true;
+        $('reviewConfirm').textContent = 'Ждём ответа…';
         $('reviewBack').disabled = true;
-        $('reviewStatus').textContent = 'Отправляем…';
+        review.setAttribute('data-sending','');
+        clearReviewEstimate();
+        $('reviewTitle').textContent = 'Отправляем заявку';
         // Even a lost acknowledgement must not offer to repeat a submitted order.
         tradeDrafts.forget(command.day);
         const id = await send(command);
         if (session !== epoch || selectedId !== command.day || !review.open) return;
+        review.removeAttribute('data-sending');
         $('reviewConfirm').hidden = true;
         $('reviewBack').disabled = false;
-        $('reviewSummary').textContent = '';
-        $('reviewQuote').replaceChildren();
-        $('reviewImpact').hidden = true;
+        review.querySelector('.forecast-review-body').scrollTop = 0;
         $('reviewBack').textContent = id ? 'Готово' : 'К расчёту';
         if (id) {
             receivedOrder = id;
             renderReceipt(market(), M.status(market(), now()));
         } else if (receiptCheck) {
-            $('reviewTitle').textContent = 'Заявка отправлена';
-            $('reviewStatus').textContent = 'Результат пока не получен. Сверь его с журналом, не отправляя заявку повторно.';
+            $('reviewTitle').textContent = receiptCheck.unverified ? 'Статус заявки неизвестен' : 'Заявка отправлена';
+            $('reviewStatus').textContent = receiptCheck.unverified
+                ? 'Неизвестно, принял ли сервер заявку. Сверь её с журналом перед следующей сделкой.'
+                : 'Результат пока не получен. Сверь его с журналом, не отправляя заявку повторно.';
             $('reviewBack').textContent = 'Закрыть';
             $('reviewRetry').hidden = false;
             renderReceipt(market(), M.status(market(), now()));
@@ -1940,6 +1968,7 @@
         const current = () => receiptCheck === check && session === epoch && day === selectedId && review.open;
         if (!check || check.loading || !current() || !connected) return;
         check.loading = true;
+        review.querySelector('.forecast-review-body').scrollTop = 0;
         renderReceipt(market(), M.status(market(), now()));
         try {
             const snapshot = await ledger.readConfirmation(api.database, check.id, () => current() && connected);
@@ -1964,7 +1993,9 @@
         } catch {
             if (!current()) return;
             check.loading = false;
-            $('reviewStatus').textContent = 'Журнал пока недоступен. Повтори сверку позже или открой «Мои заявки» после подключения.';
+            $('reviewStatus').textContent = check.unverified
+                ? 'Подтверждения пока нет. Повтори сверку позже или проверь историю сделок и заявки.'
+                : 'Журнал пока недоступен. Повтори сверку позже или открой «Мои заявки» после подключения.';
             renderReceipt(market(), M.status(market(), now()));
             $('reviewBack').focus();
         }

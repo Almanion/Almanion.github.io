@@ -279,6 +279,13 @@
     .overview-caption { padding-block: 6px; }
 }
 #tradeReview { container: trade-review / inline-size; max-width: calc(100% - 20px); }
+#reviewStatus:not(:empty) {
+    margin: 0 0 10px; padding: 9px 10px; border-radius: 10px; background: var(--selection);
+    color: var(--ink); font-size: .94rem; line-height: 1.4; font-variant-numeric: tabular-nums;
+}
+#tradeReview[data-receipt] #reviewSummary:not(:empty) { display: block; }
+#tradeReview[data-receipt] #reviewEvent { margin-bottom: 0; }
+#reviewOrder { line-height: 1.4; }
 #reviewSummary {
     display: none; font-size: .84rem; line-height: 1.35; font-weight: 640; margin-top: 6px;
     font-variant-numeric: tabular-nums; text-wrap: balance; overflow-wrap: anywhere;

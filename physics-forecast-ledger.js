@@ -65,8 +65,8 @@
         };
     }
 
-    // Called only after the write was acknowledged or the exact event was found.
-    // A lost response here must never return the caller to the write retry loop.
+    // Both the automatic check after an acknowledged write and the user's
+    // explicit check after a disconnect are read-only, scoped to this event.
     async function readConfirmation(database, id, active) {
         const events = database.ref('physicsForecast/events').orderByChild('n');
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -125,8 +125,21 @@
             } else event.expires = expires;
             try { await root.update(patch); }
             catch {
-                checkSession();
-                if ((await root.child('events/' + id).get()).exists()) return confirmed();
+                let recorded;
+                try {
+                    checkSession();
+                    recorded = (await root.child('events/' + id).get()).exists();
+                    if (!recorded) checkSession();
+                } catch (reason) {
+                    if (command.kind !== 'order') throw reason;
+                    // We cannot tell a rejected write from a lost acknowledgement.
+                    // Keep the original key for a read-only check, never generate a second order.
+                    const error = Error('Нет ответа сервера. Сверь заявку с журналом перед следующей сделкой.');
+                    error.receiptId = id;
+                    error.unverified = true;
+                    throw error;
+                }
+                if (recorded) return confirmed();
                 const latest = (await root.child('head').get()).val();
                 if ((latest?.n || 0) >= n) continue;
                 if (!admin || liquidity || command.kind === 'deadline') {

@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="styles/physics-forecast.css?v=20261224-editor">
     <link rel="stylesheet" href="styles/physics-forecast-feed.css?v=20261224-find">
     <link rel="stylesheet" href="styles/physics-forecast-desk.css?v=20261215-overview">
-    <link rel="stylesheet" href="styles/physics-forecast-market.css?v=20261224-legibility">
+    <link rel="stylesheet" href="styles/physics-forecast-market.css?v=20261224-status">
 </head>
 <body class="forecast-page" data-no-math>
     <script>window.AlmanionThemeBootstrap.applyBody();</script>
@@ -399,11 +399,11 @@
         <dialog id="tradeReview" aria-labelledby="reviewTitle">
             <header><h2 id="reviewTitle" tabindex="-1">Проверка сделки</h2><span id="reviewSummary"></span></header>
             <div class="forecast-review-body">
+                <p role="status" aria-atomic="true" id="reviewStatus"></p>
                 <p id="reviewEvent"></p>
                 <strong id="reviewOrder"></strong>
                 <div id="reviewQuote" class="forecast-quote"></div>
                 <div id="reviewImpact" class="trade-impact" hidden></div>
-                <p role="status" id="reviewStatus"></p>
             </div>
             <footer>
                 <button type="button" id="reviewBack" class="forecast-secondary">Изменить</button>
@@ -582,14 +582,14 @@
     <script defer src="physics-forecast-core.js?v=20261224-creators"></script>
     <script defer src="physics-forecast-analytics.js?v=20261215-overview"></script>
     <script defer src="physics-forecast-chart.js?v=20261215-overview"></script>
-    <script defer src="physics-forecast-ledger.js?v=20261224-receipts"></script>
+    <script defer src="physics-forecast-ledger.js?v=20261224-status"></script>
     <script defer src="physics-forecast-composer.js?v=20261224-editor"></script>
     <script defer src="physics-forecast-notifications.js?v=20261127-results"></script>
     <script defer src="physics-forecast-guide.js?v=20261215-overview"></script>
     <script defer src="physics-forecast-ranking.js?v=20261219-1"></script>
     <script defer src="physics-forecast-feed.js?v=20261224-trades"></script>
-    <script defer src="physics-forecast-desk.js?v=20261215-overview"></script>
+    <script defer src="physics-forecast-desk.js?v=20261224-status"></script>
     <script defer src="physics-forecast-drafts.js?v=20261224-trades"></script>
-    <script defer src="physics-forecast.js?v=20261224-legibility"></script>
+    <script defer src="physics-forecast.js?v=20261224-status"></script>
 </body>
 </html>

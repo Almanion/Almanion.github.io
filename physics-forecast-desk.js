@@ -60,7 +60,7 @@
                 const first = levels[0].price, last = levels.at(-1).price;
                 const change = Math.abs(last - first);
                 if (change >= 5 || change / first >= .1) {
-                    target.append(node('p', 'Цена заметно меняется. Первая доля — ' + points(first) + ', последняя — ' + points(last) + '.', 'impact-warning'));
+                    target.append(node('p', 'Цена заметно меняется. Первая доля — ' + points(first) + ', последняя — ' + points(last), 'impact-warning'));
                 }
             }
             if (target.id === 'tradeImpact') {
@@ -96,7 +96,7 @@
                     group.append(b);
                 }
                 target.append(group);
-                target.append(node('p', 'Остаток · ' + shares(plan.left) + ' по ' + points(order.limit) + '. Для полного исполнения взята цена заявки.', 'forecast-footnote'));
+                target.append(node('p', 'Остаток · ' + shares(plan.left) + ' по ' + points(order.limit) + ' Для полного исполнения взята цена заявки.', 'forecast-footnote'));
             }
             target.append(table);
         }

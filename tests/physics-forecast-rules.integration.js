@@ -27,6 +27,36 @@ async function verifyReceipt(database, day) {
     assert.equal(after.receipts.get(cancel.id).error,undefined);
     assert.equal(M.held(after.markets.get(day),actor,Date.now()).cash,0);
     assert.equal(M.available(after,actor,day,Date.now()),M.INITIAL);
+
+    // Let the emulator accept the update, but drop the reply before it reaches
+    // the client. A later check must use the original key, without another update.
+    await new Promise(resolve => setTimeout(resolve,550));
+    let connected = true, writes = 0, key;
+    const interrupted = { ref(path) {
+        const root = database.ref(path);
+        if (path !== 'physicsForecast') return root;
+        return {
+            child: name => root.child(name),
+            async update(patch) {
+                writes++;
+                key = patch.head.id;
+                await root.update(patch);
+                connected = false;
+                throw Error('Connection lost after write');
+            }
+        };
+    } };
+    await assert.rejects(ledger.append({database:interrupted,actor,now:Date.now,active:()=>connected,
+        command:{kind:'order',day,action:'buy',mode:'limit',side:'yes',qty:2,limit:1}}),
+        error => error.unverified && error.receiptId === key);
+    connected = true;
+    const recovered = read(await ledger.readConfirmation(database,key,()=>connected));
+    assert.equal(writes,1);
+    assert.equal(recovered.n,n+2);
+    assert.equal(recovered.receipts.get(key).left,2);
+    assert.equal(M.held(recovered.markets.get(day),actor,Date.now()).cash,2);
+    assert.equal(M.available(recovered,actor,day,Date.now()),M.INITIAL-2);
+    return () => ledger.readConfirmation(database,key,active).then(read);
 }
 
 (async function () {
@@ -364,8 +394,11 @@ async function verifyReceipt(database, day) {
         journal.forEach(item => { M.apply(replayed,item.val(),item.key); });
         assert.equal(replayed.markets.get(topic).creator, 'writer');
         assert.equal(replayed.markets.get(topic).trades.length, 1);
-        await verifyReceipt(db('receipt-player'),topic);
+        const readAfterVoid = await verifyReceipt(db('receipt-player'),topic);
         await assertSucceeds(book.update(await v6(M.OWNER,'void',{day:topic})));
+        const voided = await readAfterVoid();
+        assert.equal(M.held(voided.markets.get(topic),'receipt-player',Date.now()).cash,0);
+        assert.equal(M.available(voided,'receipt-player',topic,Date.now()),M.INITIAL);
         console.log('Forecast rules passed owner controls, delegated creation, revocation, receipt recovery, replay and version checks.');
     } finally { await env.cleanup(); }
 })().catch(e => { console.error(e); process.exitCode=1; });
