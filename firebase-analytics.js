@@ -172,13 +172,17 @@
     // ============================================
 
     async function registerVisitor() {
+        // A partial SDK can still record sessions. Never substitute a
+        // read/modify/write of private totals for a server-side increment.
+        const increment = firebase.database.ServerValue.increment;
+        if (typeof increment !== 'function') return;
         const meta = identityMeta();
         const visitorRef = db.ref('visitors/' + meta.visitorId);
         const generation = identityGeneration;
         const timestamp = firebase.database.ServerValue.TIMESTAMP;
         const entry = {
             ...meta, id: meta.visitorId, lastVisit: timestamp, lastPage: pagePath(),
-            pageViews: firebase.database.ServerValue.increment(1)
+            pageViews: increment(1)
         };
         try {
             // Only this immutable marker is readable by its author. Increment

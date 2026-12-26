@@ -427,6 +427,9 @@ test('the narrow contents sheet leaves separate touch targets for search, home, 
     const sidebar = page.locator('#sidebar');
     await expect(sidebar.locator('#accountBtn.signed-in')).toBeInViewport();
     await expect(sidebar.locator('#searchInput')).toHaveAttribute('placeholder', 'Поиск');
+    // The sheet can already intersect the viewport while its transform is
+    // moving. Wait for a stable, actionable control before measuring targets.
+    await sidebar.locator('#settingsButtonSidebar').click({ trial: true });
     let right = 0;
     for (const selector of ['.sidebar-header h2 a', '#searchInput', '#accountBtn', '#settingsButtonSidebar']) {
         const box = await sidebar.locator(selector).boundingBox();

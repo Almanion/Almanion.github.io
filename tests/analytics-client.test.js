@@ -221,6 +221,19 @@ async function run() {
     ]);
     assert.equal(counts().bookmarkAdd, 2, 'startup buffer is consumed once across account changes');
     assert.doesNotMatch(JSON.stringify(writes), /private-|Users/);
+    await new Promise(resolve => setImmediate(resolve));
+    const visitorCount = findWrites('visitors/').length;
+    const actionCount = findWrites('usageCounters').length;
+    const beforeFallback = findWrites('analyticsSessions').length;
+    delete firebase.database.ServerValue.increment;
+    await signedIn(user);
+    visibility(false);
+    win.AlmanionCount('bookmarkAdd');
+    visibility(true);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(findWrites('visitors/').length, visitorCount, 'private counts cannot fall back to a read-modify-write');
+    assert.equal(findWrites('usageCounters').length, actionCount);
+    assert.equal(findWrites('analyticsSessions').length, beforeFallback + 1, 'a limited SDK should still record views');
     console.log('telemetry: auth, lifecycle, Moscow dates, performance, privacy and counters passed');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });
