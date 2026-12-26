@@ -10,8 +10,11 @@ let failAppOnce = true;
 let holdApp = false;
 let pendingApp = null;
 const timers = new Map();
+const windowEvents = new EventTarget();
 let nextTimer = 0;
 const context = { URL, Map, Promise, location, console: { warn() {} },
+    addEventListener: windowEvents.addEventListener.bind(windowEvents),
+    removeEventListener: windowEvents.removeEventListener.bind(windowEvents),
     setTimeout(callback) { const id = ++nextTimer; timers.set(id, callback); return id; },
     clearTimeout(id) { timers.delete(id); }
 };
@@ -76,6 +79,13 @@ vm.runInNewContext(source, context);
         context.AlmanionNoteRuntime.ensure('offline')
     ]);
     assert.ok(pendingApp, 'the local tools were tested while the app SDK request was pending');
+    context.AlmanionCount('bookmarkAdd');
+    context.AlmanionCount('bookmarkAdd');
+    const filter = new CustomEvent('almanion:note-filter-changed', { detail: { userChange: true } });
+    windowEvents.dispatchEvent(filter);
+    assert.deepEqual(Object.fromEntries(context.AlmanionCount.takePending()), { bookmarkAdd: 2, filter: 1 });
+    windowEvents.dispatchEvent(filter);
+    assert.equal(context.AlmanionCount.takePending().length, 0, 'startup listener is released after handoff');
     for (const callback of [...timers.values()]) callback();
     await timedOut;
     const retry = context.AlmanionNoteRuntime.ensure('account');
