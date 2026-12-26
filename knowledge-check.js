@@ -2341,6 +2341,7 @@
 
         if (storeDirty) { saveStore(); storeDirty = false; }
         if (!queue.length) {
+            window.AlmanionCount?.('studyEmpty');
             const notice = document.getElementById('kcSelectNotice');
             notice.className = 'kc-session-notice kc-session-notice-error';
             notice.hidden = false;
@@ -2379,6 +2380,7 @@
         };
         persistSession();
         openReview();
+        window.AlmanionCount?.('studyStart');
         return true;
     }
 
@@ -2396,6 +2398,7 @@
         }
         session = restored;
         openReview(restored.reviewPosition);
+        window.AlmanionCount?.('studyResume');
     }
 
     function openReview(position) {
@@ -2670,6 +2673,8 @@
         delete session.reviewPosition;
         const persisted = persistState(item.card.id, transition.state);
         persistSession();
+        window.AlmanionCount?.('studyAnswer');
+        if (!session.queue.length) window.AlmanionCount?.('studyFinish');
         const notice = document.getElementById('kcReviewNotice');
         if (!persisted && notice) {
             notice.hidden = false;
@@ -2686,6 +2691,7 @@
         delete session.reviewPosition;
         persistState(result.cardId, result.state);
         persistSession();
+        window.AlmanionCount?.('studyUndo');
         showCard();
     }
 
@@ -2716,6 +2722,7 @@
     function goToSource(card) {
         const target = findSourceElement(card);
         if (!target) return;
+        window.AlmanionCount?.('studySource');
         saveReviewPosition();
         releaseSketch();
         clearWait();
@@ -2808,6 +2815,7 @@
 
     function pauseSession() {
         if (!session) return;
+        window.AlmanionCount?.('studyPause');
         releaseSketch();
         saveReviewPosition();
         clearWait();

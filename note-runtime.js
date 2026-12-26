@@ -7,6 +7,26 @@
     let accountAttempt = null;
     let accountServicesStarted = false;
     let learningOpening = false;
+
+    // The first click can precede lazy Firebase startup. Keep only a small
+    // histogram in this document, never a sequence or a persistent queue.
+    if (!window.AlmanionCount) {
+        const early = new Map();
+        const buffer = name => {
+            if (document.hidden || typeof name !== 'string' || !/^[a-zA-Z_]{1,48}$/.test(name)) return;
+            if (early.size < 40 || early.has(name)) early.set(name, Math.min(50, (early.get(name) || 0) + 1));
+        };
+        const filter = event => { if (event.detail?.userChange) buffer('filter'); };
+        window.addEventListener('almanion:note-filter-changed', filter);
+        buffer.takePending = () => {
+            window.removeEventListener('almanion:note-filter-changed', filter);
+            const batch = [...early];
+            early.clear();
+            return batch;
+        };
+        window.AlmanionCount = buffer;
+    }
+
     const versions = {
         experiments: 'experiment-notebook.js?v=20261014-1',
         featureStyles: 'styles/site/features.css?v=20261206-2',
@@ -14,15 +34,15 @@
         editorStyles: 'styles/note-editor.css?v=20261126-2',
         readerToolsStyles: 'styles/reader-tools.css?v=20261002-2',
         personalNotes: 'personal-notes.js?v=20261204-4',
-        offline: 'offline-library.js?v=20261114',
+        offline: 'offline-library.js?v=20261226-1',
         printStyles: 'styles/print.css?v=20261121-4',
         filterStyles: 'styles/note-filter.css?v=20261215-1',
         filter: 'note-filter.js?v=20261215-1',
         settings: 'settings.js?v=20261217-1',
         searchText: 'search-text.js?v=20261223-1',
-        search: 'search.js?v=20261224-1',
-        print: 'print-export.js?v=20261217-2',
-        knowledge: 'knowledge-check.js?v=20261224-1',
+        search: 'search.js?v=20261226-1',
+        print: 'print-export.js?v=20261226-1',
+        knowledge: 'knowledge-check.js?v=20261226-1',
         knowledgeStyles: 'styles/knowledge-check.css?v=20261224-1',
         studyInk: 'study-ink.js?v=2',
         newyear: 'newyear.js?v=20261210-home',
@@ -31,9 +51,9 @@
         firebaseAuth: 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth-compat.js',
         firebaseConfig: 'firebase-config.js?v=20261126-1',
         dataSync: 'data-sync.js?v=20260908-1',
-        analytics: 'firebase-analytics.js?v=20261009-4',
+        analytics: 'firebase-analytics.js?v=20261226-1',
         account: 'account.js?v=20261220-1',
-        bookmarks: 'bookmarks.js?v=20261204-10',
+        bookmarks: 'bookmarks.js?v=20261226-1',
         editor: 'note-editor.js?v=20261126-2'
     };
 

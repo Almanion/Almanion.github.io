@@ -1100,6 +1100,7 @@ function addCopyButtons(root = document) {
             try {
                 const payload = buildWordCopyPayload(block);
                 await writeRichClipboard(payload.html, payload.text);
+                window.AlmanionCount?.('copy');
                 if (fromMenu) showCopyToast(english ? 'Block copied' : 'Блок скопирован');
                 else showCopyState(copyBtn, COPY_ICONS.check, 'is-copied');
             } catch (error) {

@@ -435,7 +435,9 @@
                 link.download = title.replace(/[<>:"/\\|?*]/g, '-') + '.pdf';
                 document.body.appendChild(link); link.click(); link.remove();
             }
+            window.AlmanionCount?.(mode === 'preview' ? 'pdfPreview' : autoPrint ? 'pdfPrint' : 'pdfDownload');
         } catch (error) {
+            window.AlmanionCount?.('pdfError');
             console.error('Almanion PDF download:', error);
             const description = document.getElementById('printExportDescription');
             if (description) { description.setAttribute('role', 'alert'); description.textContent = text('Не удалось создать PDF. ', 'Could not create PDF. ') + (error.message || ''); }

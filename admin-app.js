@@ -19,6 +19,7 @@ const SITE_OWNER_EMAIL = 'dmb23930@gmail.com';
 const SITE_OWNER_UID = '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2';
 const adminListeners = new Map();
 let presenceTimer = null;
+let todayPath = '';
 
 function observeAdmin(path, callback, onError, orderBy) {
     const previous = adminListeners.get(path);
@@ -40,6 +41,7 @@ function resetDashboardSession() {
     adminListeners.clear();
     clearInterval(presenceTimer);
     presenceTimer = null;
+    todayPath = '';
     dashboardInitialized = false;
     visitorNamesCache = {};
     lastOnlineSnapshot = null;
@@ -291,7 +293,10 @@ function listenOnlineUsers() {
         refreshOnlineUsers();
     });
     // Expire disconnected visitors even when no new snapshot arrives.
-    presenceTimer = setInterval(refreshOnlineUsers, 10000);
+    presenceTimer = setInterval(() => {
+        refreshOnlineUsers();
+        loadTodayVisitors();
+    }, 10000);
 }
 
 function renderOnlineTable(data, available = presenceLoaded && presenceConnected) {
@@ -314,9 +319,10 @@ function renderOnlineTable(data, available = presenceLoaded && presenceConnected
         const vid = user.visitorId || '?';
         const name = getVisitorDisplayName(vid);
         const shortId = vid.substring(0, 12);
-        const isMobile = /Mobile|Android|iPhone|iPad/i.test(user.userAgent || '');
+        const tablet = /tablet|iPad/i.test(user.userAgent || '');
+        const isMobile = tablet || /Mobile|Android|iPhone/i.test(user.userAgent || '');
         const deviceClass = isMobile ? 'device-mobile' : 'device-desktop';
-        const deviceLabel = isMobile ? '<span class="eic eic-phone" aria-hidden="true"></span> Мобильный' : '<span class="eic eic-laptop" aria-hidden="true"></span> Десктоп';
+        const deviceLabel = isMobile ? '<span class="eic eic-phone" aria-hidden="true"></span> ' + (tablet ? 'Планшет' : 'Телефон') : '<span class="eic eic-laptop" aria-hidden="true"></span> Компьютер';
         const page = (user.page || '/').replace(/^\//, '') || 'index';
         const pageDisplay = page.replace('.html', '');
         const timeAgo = getTimeAgo(user.timestamp);
@@ -368,9 +374,22 @@ function loadUniqueVisitors() {
 
 // --- Посетители сегодня ---
 function loadTodayVisitors() {
-    const now = new Date();
-    const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
-    observeAdmin('dailyStats/' + today, (snapshot) => {
+    const now = Date.now() + presenceClockOffset;
+    const path = 'dailyStats/' + AdminStatistics.isoDay(AdminStatistics.dayNo(now));
+    if (path === todayPath) return;
+    const previous = adminListeners.get(todayPath);
+    if (previous) {
+        previous.ref.off('value', previous.callback);
+        adminListeners.delete(todayPath);
+    }
+    todayPath = path;
+    document.getElementById('adminDate').textContent = new Date(now).toLocaleDateString('ru-RU', {
+        day: 'numeric', month: 'long', timeZone: 'Europe/Moscow'
+    });
+    document.getElementById('todayCount').textContent = '—';
+    document.getElementById('anonymousTodayCount').textContent = '—';
+    observeAdmin(path, (snapshot) => {
+        if (todayPath !== path) return;
         const data = snapshot.val() || {};
         const identities = Object.values(data).filter(value => value && typeof value === 'object');
         const accounts = identities.filter(value => value.authProvider && value.authProvider !== 'anonymous').length;
@@ -1222,12 +1241,14 @@ async function clearAllPresence() {
 }
 
 async function clearAllData() {
+    const user = auth.currentUser;
     const code = await AdminUI.prompt(
-        'Будут удалены аналитика, посетители, сообщения и опросы. Роли и пользовательские данные конспектов не затрагиваются.',
+        (user?.uid === SITE_OWNER_UID ? 'Будут удалены аналитика, счётчики действий, посетители, сообщения и опросы.' : 'Будут удалены аналитика посещений, посетители, сообщения и опросы.') +
+        ' Роли и пользовательские данные конспектов не затрагиваются.',
         '',
         { title: 'Удалить аналитические данные?', inputLabel: 'Введите УДАЛИТЬ', confirmLabel: 'Продолжить', danger: true }
     );
-    if (code === null) return;
+    if (code === null || !user || user.uid !== auth.currentUser?.uid) return;
     if (code !== 'УДАЛИТЬ') { AdminUI.notify('Подтверждение не совпало — данные сохранены.'); return; }
 
     Promise.all([
@@ -1238,9 +1259,11 @@ async function clearAllData() {
         db.ref('polls').remove(),
         db.ref('pollResponses').remove(),
         db.ref('analyticsSessions').remove(),
+        ...(user.uid === SITE_OWNER_UID ? [db.ref('usageCounters').remove()] : []),
         db.ref('webVitals').remove(),
         db.ref('presence').remove()
     ]).then(() => {
+        window.dispatchEvent(new CustomEvent('almanion:analytics-cleared'));
         AdminUI.notify('Аналитические данные удалены.', { tone: 'success' });
     }).catch(err => {
         AdminUI.notify('Не удалось удалить данные: ' + err.message, { tone: 'error' });

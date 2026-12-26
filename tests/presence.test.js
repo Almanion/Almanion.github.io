@@ -23,7 +23,8 @@ assert.equal(active(data, now)[0].page, '/new');
 assert.equal(active(data, now + 160000).length, 0, 'records expire without any database mutation');
 
 const source = fs.readFileSync(path.join(root, 'firebase-analytics.js'), 'utf8');
-const presence = source.slice(source.indexOf('    let presenceIntervalId'), source.indexOf('    // РЕГИСТРАЦИЯ УНИКАЛЬНОГО'));
+const presence = source.slice(source.indexOf('    let presenceIntervalId'), source.indexOf('    // РЕГИСТРАЦИЯ УНИКАЛЬНОГО'))
+    + source.slice(source.indexOf('    function getUsageDevice()'), source.indexOf('    function getReferrerHost()'));
 let connection;
 const writes = [];
 const listeners = new Map();

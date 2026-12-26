@@ -565,6 +565,7 @@
       ".read": "auth != null && (auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2' || root.child('adminRoles').child(auth.uid).child('siteAdmin').val() === true)",
       ".write": "auth != null && (auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2' || root.child('adminRoles').child(auth.uid).child('siteAdmin').val() === true)",
       "$visitorId": {
+        ".read": "auth != null && auth.uid === $visitorId",
         ".write": "auth != null && ((auth.uid === $visitorId && newData.exists()) || auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2' || root.child('adminRoles').child(auth.uid).child('siteAdmin').val() === true)",
         ".validate": "!newData.exists() || newData.hasChildren(['id', 'visitorId', 'authProvider', 'browserContext', 'firstVisit', 'lastVisit', 'lastPage', 'pageViews'])",
         "id": { ".validate": "newData.isString() && newData.val() === $visitorId" },
@@ -595,6 +596,20 @@
       }
     },
 
+    "usageCounters": {
+      ".read": "auth != null && auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2'",
+      ".write": "auth != null && auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2' && !newData.exists()",
+      "$day": {
+        ".validate": "$day === 'd' + ((now + 10800000) - (now + 10800000) % 86400000) / 86400000 || $day === 'd' + ((now + 10500000) - (now + 10500000) % 86400000) / 86400000",
+        "$page": {
+          ".validate": "$page.matches(/^(index|physics|physics-8|physics-10|physics-exam|physics-zachet|chemistry|chemistry-10|geometry|geometry-formulas|math|literature-10|russian-ege|english|likbez|matcenter|duty-10-1)$/)",
+          "$metric": {
+            ".write": "auth != null && newData.isNumber() && newData.val() % 1 === 0 && newData.val() > 0 && newData.val() <= 100000000 && (!data.exists() || newData.val() > data.val()) && newData.val() <= (data.exists() ? data.val() : 0) + ($metric.beginsWith('seconds_') ? 600 : 100)",
+            ".validate": "$metric.matches(/^(samples|studyStart|studyResume|studyFinish|studyPause|studyAnswer|studyUndo|studySource|studyEmpty|bookmarkAdd|bookmarkRemove|bookmarkOpen|filter|pdfDownload|pdfPreview|pdfPrint|pdfError|offlineSave|offlineError|copy|scriptError|promiseError|connectionLost|search_(page|section|all)_(formula|text)_(hit|empty|error|open)|(view|engaged|seconds)_[a-zA-Z0-9][a-zA-Z0-9_-]{0,89})$/) || ($page === 'index' && $metric.matches(/^home_(quick|subjects|extra)_(physics|physics-8|physics-10|physics-exam|physics-zachet|chemistry|chemistry-10|geometry|math|literature-10|russian-ege|english|likbez|matcenter|duty-10-1|games)$/))"
+          }
+        }
+      }
+    },
     "webVitals": {
       ".read": "auth != null && (auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2' || root.child('adminRoles').child(auth.uid).child('siteAdmin').val() === true)",
       ".write": "auth != null && (auth.uid === '2M2ZdLQcJAhluPjUVFNJ6MyQrdH2' || root.child('adminRoles').child(auth.uid).child('siteAdmin').val() === true)",
@@ -610,6 +625,7 @@
             "deployment": { ".validate": "newData.isString() && newData.val().length <= 40" },
             "lcp": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 120000" },
             "cls": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+            "clsSupported": { ".validate": "newData.isBoolean()" },
             "inp": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 120000" },
             "navigationMs": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 120000" },
             "failedResources": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },

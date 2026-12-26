@@ -49,7 +49,7 @@ function isIgnored(frame) {
     return frame.ignored || Array.from(frame.classes).some(className => IGNORED_CLASSES.has(className));
 }
 
-function parseEntries(html, page) {
+function parseEntries(html, page, { topicsOnly = false } = {}) {
     const entries = [];
     const stack = [];
     const activeEntries = [];
@@ -107,8 +107,8 @@ function parseEntries(html, page) {
             };
             frame.ignored = isIgnored(frame);
 
-            const accentWord = tag.classes.has('accent-word-card');
-            if (!frame.ignored && tag.id && (tag.classes.has('topic') || tag.classes.has('content-section') || accentWord)) {
+            const accentWord = !topicsOnly && tag.classes.has('accent-word-card');
+            if (!frame.ignored && tag.id && (tag.classes.has('topic') || (!topicsOnly && tag.classes.has('content-section')) || accentWord)) {
                 if (accentWord) activeEntries.forEach(entry => { entry.hasAccentChildren = true; });
                 frame.entry = { id: tag.id, title: '', text: '', blocks: [], heading: [], accentWord, hasAccentChildren: false };
                 activeEntries.push(frame.entry);

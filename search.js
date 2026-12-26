@@ -41,6 +41,20 @@
     const formulaCache = new WeakMap();
     const blockCache = new WeakMap();
     let restoredEntry = false;
+    let searchMeasurement = null;
+    // Measure a settled results list or an explicit selection, never keystrokes,
+    // an automatic focus refresh, pagination or history restoration.
+    function measureResults(request, formula, outcome) {
+        const key = 'search_' + state.scope + '_' + (formula ? 'formula' : 'text') + '_';
+        let reported = false;
+        searchMeasurement = opened => {
+            if (request !== state.request || !window.AlmanionCount) return;
+            if (!reported) window.AlmanionCount(key + outcome);
+            reported = true;
+            if (opened && outcome === 'hit') window.AlmanionCount(key + 'open');
+        };
+        window.setTimeout(searchMeasurement, 1100);
+    }
     const home = document.body.classList.contains('home-page');
     const currentPath = pagePath(location.href);
 
@@ -283,7 +297,7 @@
         const scope = home ? 'all' : currentSection() ? 'section' : 'page';
         if (state.scope === scope) return;
         setScope(scope);
-        if (state.input.value.trim()) run(state.input.value);
+        if (state.input.value.trim()) run(state.input.value, 36, false);
     }
 
     function show() {
@@ -583,7 +597,8 @@
         return 'результатов';
     }
 
-    async function run(query, limit = 36) {
+    async function run(query, limit = 36, measure = true) {
+        searchMeasurement = null;
         state.query = String(query || '').trim();
         const formula = formulaQuery(state.query);
         const tokens = tokensFor(state.query);
@@ -605,6 +620,7 @@
             entries = await ensureIndex();
             if (request !== state.request) return;
             if (!entries.length) {
+                if (measure) measureResults(request, formula, 'error');
                 state.count.textContent = 'Поиск по сайту недоступен';
                 state.list.innerHTML = '<button type="button" class="search-result-item">Повторить поиск</button>';
                 state.list.firstElementChild.onclick = () => run(state.query);
@@ -640,6 +656,7 @@
         state.results = state.matches.slice(0, limit);
         state.selected = -1;
         render(tokens);
+        if (measure) measureResults(request, formula, distinct.length ? 'hit' : 'empty');
     }
 
     function select(index, scroll) {
@@ -835,7 +852,7 @@
         }
         state.input.value = saved.query;
         setScope(saved.scope);
-        await run(saved.query, saved.limit);
+        await run(saved.query, saved.limit, false);
         if (!restoredEntry || state.query !== saved.query || state.scope !== saved.scope) return;
         const index = state.results.findIndex(entry => entry.page === saved.page && entry.id === saved.id);
         if (index >= 0) select(index, false);
@@ -849,6 +866,7 @@
 
     function openResult(result) {
         if (!result) return;
+        searchMeasurement?.(true);
         rememberResults(result);
         const currentPage = pagePath(location.pathname);
         state.input.closest('.reader-search-dialog[open]')?.close();
@@ -905,7 +923,7 @@
             state.debounce = window.setTimeout(() => run(state.input.value), 80);
         });
         state.input.addEventListener('focus', () => {
-            if (state.input.value.trim() && state.panel.classList.contains('hidden')) run(state.input.value);
+            if (state.input.value.trim() && state.panel.classList.contains('hidden')) run(state.input.value, 36, false);
         });
         state.input.addEventListener('keydown', event => {
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

@@ -46,7 +46,7 @@ const settingsAsset = /settings:\s*'(settings\.js\?v=[^']+)'/;
 assert.match(runtime, settingsAsset);
 assert.equal(matcenterRuntime.match(settingsAsset)?.[1], runtime.match(settingsAsset)[1],
     'notes and Matcenter must load the same version of sync-aware settings');
-assert.match(matcenterRuntime, /analytics:\s*'firebase-analytics\.js\?v=20261009-4'/);
+assert.match(matcenterRuntime, /analytics:\s*'firebase-analytics\.js\?v=20261226-1'/);
 assert.match(matcenterRuntime, /hints:\s*'matcenter\/70-hints\.js\?v=20260911-2'/);
 
 const account = read('account.js');

@@ -284,7 +284,8 @@ function build(options) {
             .replace(/((?:src|href)=["'](?:\.\.\/)?styles\/(?:duty|planner|tour-10-1|contests|admin|physics-forecast)\.css)(?:\?[^"']*)?(["'])/g, '$1?v=20261219-1$2')
             .replace(/((?:src|href)=["'](?:\.\.\/)?(?:(?:note-runtime|account)\.js|styles\/site\/(?:index|reader)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261220-1$2')
             .replace(/(src=["'](?:\.\.\/)?search-text\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261223-1$2')
-            .replace(/(src=["'](?:\.\.\/)?(?:note-runtime|search|script|experimental-reader|knowledge-check)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261224-1$2');
+            .replace(/(src=["'](?:\.\.\/)?experimental-reader\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261224-1$2')
+            .replace(/(src=["'](?:\.\.\/)?(?:note-runtime|search|script|knowledge-check|firebase-analytics|bookmarks|print-export|offline-library|matcenter\/runtime)\.js)(?:\?[^"']*)?(["'])/g, '$1?v=20261226-1$2');
         // The browser decides whether to take a navigation snapshot before
         // deferred scripts run. Make the opt-in available with the first bytes of HTML.
         const transitionLink = /[ \t]*<link rel="stylesheet" href="styles\/page-transitions\.css[^"]*">\n/;
@@ -333,6 +334,18 @@ function build(options) {
         site: output,
         output: path.join(output, 'search-index.json')
     });
+    // Resolve public IDs locally in the reports. Readers never submit heading
+    // text, and the admin panel need not fetch the full-text search index.
+    const topics = Object.create(null);
+    const topicPages = [...SearchIndex.publicPages(root), { path: 'physics-zachet.html' }, { path: 'english.html' }];
+    for (const page of topicPages) {
+        const source = path.join(output, page.path);
+        if (!fs.existsSync(source)) continue;
+        const entries = SearchIndex.parseEntries(fs.readFileSync(source, 'utf8'), page, { topicsOnly: true });
+        const scope = page.path.replace(/\.html$/, '');
+        topics[scope] = Object.fromEntries(entries.map(({ id, title }) => [id, title]));
+    }
+    fs.writeFileSync(path.join(output, 'admin-topics.json'), JSON.stringify(topics));
     DefinitionIndex.build({ root, site: output });
     OfflineLibrary.build({ root, site: output });
     Watch.build({ root, site: output });

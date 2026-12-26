@@ -530,9 +530,11 @@
                 event.stopPropagation();
                 if (hasBookmark(id)) {
                     removeBookmark(id);
+                    window.AlmanionCount?.('bookmarkRemove');
                     setBookmarkButtonState(button, false);
                 } else {
                     saveBookmark(id, Object.assign(bookmarkMetadata(box), { timestamp: Date.now() }));
+                    window.AlmanionCount?.('bookmarkAdd');
                     setBookmarkButtonState(button, true);
                     button.classList.remove('bookmark-pop');
                     requestAnimationFrame(function () { button.classList.add('bookmark-pop'); });
@@ -1184,6 +1186,7 @@
         const all = sortedEntries();
         lastRemoved = { id: bookmark.id, data: Object.assign({}, bookmark), index: all.findIndex(function (item) { return item.id === bookmark.id; }) };
         removeBookmark(bookmark.id);
+        window.AlmanionCount?.('bookmarkRemove');
         refreshAllButtons();
         const undo = document.getElementById('bookmarksUndo');
         undo.hidden = false;
@@ -1196,6 +1199,7 @@
         delete restored.id;
         delete restored.deleted;
         saveBookmark(lastRemoved.id, restored);
+        window.AlmanionCount?.('bookmarkAdd');
         lastRemoved = null;
         document.getElementById('bookmarksUndo').hidden = true;
         refreshAllButtons();
@@ -1441,6 +1445,7 @@
             if (window.experimentalReader && window.experimentalReader.isActive()) {
                 window.experimentalReader.revealElement(box, { source: 'bookmark', animate: false, scroll: false, updateHash: true });
             }
+            window.AlmanionCount?.('bookmarkOpen');
             closeBookmarksPanel();
             if (typeof window.closeMobileMenu === 'function') window.closeMobileMenu();
             setTimeout(function () { highlightBookmarkTarget(box, true); }, 80);
@@ -1450,6 +1455,7 @@
         let target;
         try { target = new URL(bookmark.page, location.href); } catch (_) { return; }
         if (target.origin !== location.origin) return;
+        window.AlmanionCount?.('bookmarkOpen');
         if (bookmark.topicId) target.hash = bookmark.topicId;
         try { sessionStorage.setItem(RESTORE_TARGET_KEY, bookmark.id); } catch (_) {}
         location.href = target.href;

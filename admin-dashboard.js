@@ -35,6 +35,7 @@
         if (options.scroll) window.scrollTo({ top: viewScroll.get(name) || 0, behavior: 'instant' });
         if (options.focus) byId('view-' + name).querySelector('h1').focus({ preventScroll: true });
         reviews?.setVisible(name === 'reviews');
+        refreshVisibleStats();
         if (name === 'forecasts') {
             forecasts ??= window.createAdminForecasts({
                 database: db, currentUser: () => auth.currentUser,
@@ -114,134 +115,79 @@
         window.setTimeout(function () { toast.remove(); }, 4200);
     }
 
-    function localDayKey(date) {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return year + '-' + month + '-' + day;
-    }
-
-    function recentDays(count) {
-        const result = [];
-        const now = new Date();
-        now.setHours(12, 0, 0, 0);
-        for (let offset = count - 1; offset >= 0; offset--) {
-            const date = new Date(now);
-            date.setDate(now.getDate() - offset);
-            result.push({ key: localDayKey(date), date: date });
-        }
-        return result;
-    }
-
-    function flattenSessions(dayValue) {
-        const sessions = [];
-        Object.keys(dayValue || {}).forEach(function (visitorId) {
-            const visitorSessions = dayValue[visitorId] || {};
-            Object.keys(visitorSessions).forEach(function (sessionId) {
-                const session = visitorSessions[sessionId];
-                if (!session || typeof session !== 'object') return;
-                sessions.push(Object.assign({ visitorId: visitorId, sessionId: sessionId }, session));
+    // Keep only account-day counts for the six completed days. Refreshing
+    // today's totals should not download or retain last week's page records.
+    let weekBase = null;
+    function renderOverview(sessions, end, refreshWeek) {
+        const raw = { analyticsSessions: sessions };
+        if (refreshWeek) {
+            AdminStatistics.summarize(raw, end - 6, end - 1, accounts => {
+                weekBase = { day: end, accounts, returning: [...accounts.values()].filter(days => days > 1).length };
             });
-        });
-        return sessions;
-    }
-
-    function flattenVitals(dayValue) {
-        const samples = [];
-        Object.keys(dayValue || {}).forEach(function (visitorId) {
-            const sessions = dayValue[visitorId] || {};
-            Object.keys(sessions).forEach(function (sessionId) {
-                const sample = sessions[sessionId];
-                if (!sample || typeof sample !== 'object') return;
-                samples.push(Object.assign({ visitorId: visitorId, sessionId: sessionId }, sample));
-            });
-        });
-        return samples;
-    }
-
-    function percentile(values, fraction) {
-        const sorted = values.map(Number).filter(Number.isFinite).sort(function (a, b) { return a - b; });
-        if (!sorted.length) return null;
-        return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * fraction) - 1))];
-    }
-
-    function renderWebVitals(samples) {
-        const root = byId('webVitalsSummary');
-        if (!root) return;
-        root.replaceChildren();
-        if (!samples.length) {
-            const empty = document.createElement('div');
-            empty.className = 'no-data';
-            empty.textContent = 'Данные появятся после следующего обновления сайта';
-            root.appendChild(empty);
-            return;
         }
-        const metrics = [
-            ['LCP', percentile(samples.map(function (item) { return item.lcp; }), 0.75), ' мс'],
-            ['INP', percentile(samples.map(function (item) { return item.inp; }).filter(function (value) { return value > 0; }), 0.75), ' мс'],
-            ['CLS', percentile(samples.map(function (item) { return item.cls; }), 0.75), ''],
-            ['Загрузка', percentile(samples.map(function (item) { return item.navigationMs; }), 0.75), ' мс'],
-            ['Ошибки ресурсов', samples.reduce(function (sum, item) { return sum + (Number(item.failedResources) || 0); }, 0), '']
-        ];
-        const list = document.createElement('div');
-        list.className = 'usage-breakdown-list';
-        metrics.forEach(function (metric) {
+        let total = weekBase.accounts.size;
+        let returning = weekBase.returning;
+        const today = AdminStatistics.summarize(raw, end, end, accounts => {
+            for (const id of accounts.keys()) {
+                const prior = weekBase.accounts.get(id);
+                if (!prior) total++;
+                if (prior === 1) returning++;
+            }
+        }).metrics;
+        byId('pagesCount').textContent = String(today.views);
+        byId('avgDuration').textContent = AdminReports.duration(today.duration);
+        byId('returningRate').textContent = total ? Math.round(returning * 100 / total) + '%' : '—';
+    }
+
+    // Existing site administrators keep their 14-day traffic report. They
+    // never request the owner-only event tree or receive its cached results.
+    function renderLegacyReport(result) {
+        const model = AdminStatistics;
+        renderTrend(result.days);
+        renderBreakdown('deviceBreakdown', result.devices, model.DEVICES);
+        renderBreakdown('trafficSources', result.sources, model.SOURCES);
+        renderBreakdown('identityBreakdown', result.identities, model.IDENTITIES);
+        renderBreakdown('browserContextBreakdown', result.contexts, model.CONTEXTS);
+        const pages = Object.fromEntries(result.pages.map(row => [model.PAGES[row.key], row.views]));
+        renderTopPages(pages);
+        const lines = byId('webVitalsSummary');
+        lines.replaceChildren();
+        const fields = { ...model.VITALS, failedResources: 'Ошибки ресурсов' };
+        for (const [key, label] of Object.entries(fields)) {
             const row = document.createElement('div');
             row.className = 'usage-breakdown-row';
             const name = document.createElement('span');
-            name.textContent = metric[0];
+            name.textContent = label;
             const value = document.createElement('strong');
-            value.textContent = metric[1] == null ? '—' : String(metric[1]) + metric[2];
+            value.textContent = result.metrics[key] ?? '—';
             row.append(name, value);
-            list.appendChild(row);
-        });
-        root.appendChild(list);
-    }
-
-    function formatDuration(seconds) {
-        const value = Math.max(0, Math.round(Number(seconds) || 0));
-        if (value < 60) return value + ' сек';
-        const minutes = Math.round(value / 60);
-        if (minutes < 60) return minutes + ' мин';
-        const hours = Math.floor(minutes / 60);
-        const rest = minutes % 60;
-        return hours + ' ч' + (rest ? ' ' + rest + ' мин' : '');
-    }
-
-    function pageLabel(page) {
-        const path = String(page || '/').split('?')[0];
-        if (path === '/' || path === '/index.html') return 'Главная';
-        return decodeURIComponent(path.replace(/^\//, '').replace(/\.html$/i, '')) || 'Главная';
-    }
-
-    function increment(map, key) {
-        const normalized = key || 'Неизвестно';
-        map[normalized] = (map[normalized] || 0) + 1;
+            lines.appendChild(row);
+        }
     }
 
     function renderTrend(days) {
         const root = byId('usageTrend');
         if (!root) return;
         root.replaceChildren();
-        const maxViews = Math.max(1, ...days.map(function (day) { return day.sessions.length; }));
+        const maxViews = Math.max(1, ...days.map(function (day) { return day.views; }));
         days.forEach(function (day) {
             const column = document.createElement('div');
             column.className = 'usage-trend-day';
-            column.title = day.date.toLocaleDateString('ru-RU') + ': ' + day.sessions.length;
+            column.title = day.key + ': ' + day.views;
 
             const wrap = document.createElement('div');
             wrap.className = 'usage-trend-bar-wrap';
             const bar = document.createElement('div');
             bar.className = 'usage-trend-bar';
-            bar.style.height = Math.max(3, Math.round(day.sessions.length / maxViews * 100)) + '%';
+            bar.style.height = Math.max(3, Math.round(day.views / maxViews * 100)) + '%';
             wrap.appendChild(bar);
 
             const value = document.createElement('span');
             value.className = 'usage-trend-value';
-            value.textContent = String(day.sessions.length);
+            value.textContent = String(day.views);
             const label = document.createElement('span');
             label.className = 'usage-trend-label';
-            label.textContent = String(day.date.getDate());
+            label.textContent = day.key.slice(-2);
             column.append(wrap, value, label);
             root.appendChild(column);
         });
@@ -299,7 +245,7 @@
             const row = document.createElement('div');
             row.className = 'usage-page-row';
             const name = document.createElement('span');
-            name.textContent = pageLabel(item[0]);
+            name.textContent = item[0];
             name.title = String(item[0]);
             const value = document.createElement('strong');
             value.textContent = String(item[1]);
@@ -309,84 +255,57 @@
         root.appendChild(list);
     }
 
+    let analyticsAccess = false;
+    let statisticsOwner = false;
+    let overviewUpdatedAt = 0;
+    let overviewGeneration = 0;
+    function clearOverview() {
+        overviewGeneration++;
+        weekBase = null;
+        overviewUpdatedAt = 0;
+        analyticsLoading = false;
+        for (const id of ['pagesCount', 'avgDuration', 'returningRate']) byId(id).textContent = '—';
+    }
+    const reports = AdminReports.create({
+        database: db, now: () => Date.now() + presenceClockOffset,
+        allowed: () => analyticsAccess && statisticsOwner && isOwner(auth.currentUser),
+        notify: showAdminToast
+    });
+
     async function loadUsageAnalytics(showFeedback) {
-        if (analyticsLoading) return;
-        const current = dashboardGeneration;
-        analyticsLoading = true;
+        if (!analyticsAccess || analyticsLoading || !auth.currentUser) return;
+        const current = overviewGeneration;
+        const end = AdminStatistics.dayNo(Date.now() + presenceClockOffset);
+        const legacy = !statisticsOwner;
+        const start = legacy ? end - ANALYTICS_DAYS + 1 : weekBase?.day === end ? end : end - 6;
         const button = byId('refreshUsageBtn');
-        setButtonPending(button, true, 'Обновление…');
+        analyticsLoading = true;
+        if (legacy) setButtonPending(button, true, 'Обновление…');
         try {
-            const days = recentDays(ANALYTICS_DAYS);
-            const snapshots = await Promise.all(days.map(function (day) {
-                return db.ref('analyticsSessions/' + day.key).once('value');
-            }));
-            const vitalSnapshots = await Promise.all(days.map(function (day) {
-                return db.ref('webVitals/' + day.key).once('value');
-            }));
-            if (current !== dashboardGeneration) return;
-            const analyticsDays = days.map(function (day, index) {
-                return Object.assign({}, day, { sessions: flattenSessions(snapshots[index].val()) });
-            });
-            const sessions = analyticsDays.flatMap(function (day) { return day.sessions; });
-            const vitals = vitalSnapshots.flatMap(function (snapshot) { return flattenVitals(snapshot.val()); });
-            const todaySessions = analyticsDays[analyticsDays.length - 1].sessions;
-            const pages = {};
-            const devices = {};
-            const sources = {};
-            const identities = {};
-            const browserContexts = {};
-            sessions.forEach(function (session) {
-                increment(pages, session.page || '/');
-                increment(devices, session.device || 'desktop');
-                increment(sources, session.referrerHost || 'direct');
-                increment(identities, !session.authProvider
-                    ? 'legacy'
-                    : (session.authProvider === 'anonymous' ? 'anonymous' : 'account'));
-                increment(browserContexts, session.browserContext || 'web');
-            });
-
-            const completedDurations = sessions
-                .map(function (session) { return Number(session.durationSeconds) || 0; })
-                .filter(function (seconds) { return seconds > 0; });
-            const averageDuration = completedDurations.length
-                ? completedDurations.reduce(function (sum, value) { return sum + value; }, 0) / completedDurations.length
-                : 0;
-
-            const weeklyDays = analyticsDays.slice(-7);
-            const visitorDays = {};
-            weeklyDays.forEach(function (day) {
-                const seenToday = new Set(day.sessions
-                    .filter(function (session) { return session.authProvider && session.authProvider !== 'anonymous'; })
-                    .map(function (session) { return session.visitorId; }));
-                seenToday.forEach(function (visitorId) {
-                    if (!visitorDays[visitorId]) visitorDays[visitorId] = new Set();
-                    visitorDays[visitorId].add(day.key);
-                });
-            });
-            const visitorIds = Object.keys(visitorDays);
-            const returning = visitorIds.filter(function (visitorId) { return visitorDays[visitorId].size > 1; }).length;
-
-            if (byId('pagesCount')) byId('pagesCount').textContent = String(todaySessions.length);
-            if (byId('avgDuration')) byId('avgDuration').textContent = formatDuration(averageDuration);
-            if (byId('returningRate')) byId('returningRate').textContent = visitorIds.length ? Math.round(returning / visitorIds.length * 100) + '%' : '0%';
-            renderTrend(analyticsDays);
-            renderBreakdown('deviceBreakdown', devices, { desktop: 'Компьютеры', mobile: 'Телефоны', tablet: 'Планшеты' });
-            renderBreakdown('trafficSources', sources, { direct: 'Прямые переходы', internal: 'Внутри сайта' });
-            renderBreakdown('identityBreakdown', identities, { account: 'Аккаунты', anonymous: 'Анонимные браузеры', legacy: 'Старые данные' });
-            renderBreakdown('browserContextBreakdown', browserContexts, { web: 'Обычный браузер', telegram: 'Telegram' });
-            renderTopPages(pages);
-            renderWebVitals(vitals);
+            const [sessions, vitals] = await Promise.all([
+                AdminReports.read(db, 'analyticsSessions', start, end),
+                legacy ? AdminReports.read(db, 'webVitals', start, end) : null
+            ]);
+            if (current !== overviewGeneration || !analyticsAccess) return;
+            renderOverview(sessions, end, start < end);
+            if (legacy) renderLegacyReport(AdminStatistics.summarize({ analyticsSessions: sessions, webVitals: vitals }, start, end));
+            overviewUpdatedAt = Date.now();
             if (showFeedback) showAdminToast('Аналитика обновлена');
-        } catch (error) {
-            if (current !== dashboardGeneration) return;
-            console.error('Admin analytics:', error);
-            showAdminToast('Не удалось загрузить расширенную аналитику', true);
+        } catch (_) {
+            if (current === overviewGeneration) showAdminToast('Статистику посещений не удалось обновить', true);
         } finally {
-            if (current === dashboardGeneration) {
+            if (current === overviewGeneration) {
                 analyticsLoading = false;
-                setButtonPending(button, false);
+                if (legacy) setButtonPending(button, false);
             }
         }
+    }
+
+    function refreshVisibleStats() {
+        if (document.hidden || !analyticsAccess) return;
+        if (activeView === 'overview' && (Date.now() - overviewUpdatedAt >= 60000
+            || weekBase?.day !== AdminStatistics.dayNo(Date.now() + presenceClockOffset))) loadUsageAnalytics(false);
+        if (activeView === 'analytics' && statisticsOwner) reports.show();
     }
 
     function isOwner(user) {
@@ -941,7 +860,18 @@
         byId('contestShareDisable').addEventListener('click', () => changeContestSharing(false));
         byId('contestShareCopy').addEventListener('click', copyContestLink);
         const refresh = byId('refreshUsageBtn');
-        if (refresh) refresh.addEventListener('click', function () { loadUsageAnalytics(true); });
+        if (refresh) refresh.addEventListener('click', () => {
+            if (statisticsOwner) reports.refresh();
+            else loadUsageAnalytics(true);
+        });
+        document.addEventListener('visibilitychange', refreshVisibleStats);
+        window.setInterval(refreshVisibleStats, 60000);
+        window.addEventListener('almanion:analytics-cleared', () => {
+            reports.reset();
+            if (statisticsOwner) reports.enable();
+            clearOverview();
+            refreshVisibleStats();
+        });
         const refreshAccounts = byId('refreshRegisteredAccountsBtn');
         if (refreshAccounts) refreshAccounts.addEventListener('click', function () {
             loadAccountDirectory(true);
@@ -961,6 +891,11 @@
     initControls();
     auth.onAuthStateChanged(async function (user) {
         const current = ++dashboardGeneration;
+        analyticsAccess = false;
+        statisticsOwner = false;
+        clearOverview();
+        reports.reset();
+        byId('legacyAnalytics').hidden = true;
         if (changingAuthor) window.AdminUI.dismiss();
         changingAuthor = false;
         authorSearch.value = '';
@@ -980,7 +915,6 @@
             reviews.start();
         }
         selectView(location.hash.slice(1));
-        analyticsLoading = false;
         accountDirectoryLoading = false;
         accountDirectory = {};
         adminRoles = {};
@@ -1006,7 +940,12 @@
             }
         }
         if (current !== dashboardGeneration || !hasSiteAccess || !auth.currentUser || auth.currentUser.uid !== user.uid) return;
-        loadUsageAnalytics(false);
+        analyticsAccess = true;
+        statisticsOwner = isOwner(user) && !user.isAnonymous;
+        byId('legacyAnalytics').hidden = statisticsOwner;
+        if (statisticsOwner) reports.enable();
+        if (!statisticsOwner) loadUsageAnalytics(false);
+        refreshVisibleStats();
         loadAccountDirectory(false);
         loadRoleManager(user);
         if (isOwner(user)) loadContestSharing();

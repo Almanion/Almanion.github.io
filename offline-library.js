@@ -164,12 +164,14 @@
             // package survives cancellation, failure and insufficient storage.
             await index.put(key(id), new Response(JSON.stringify(record), { headers: { 'Content-Type': 'application/json' } }));
             committed = true;
+            window.AlmanionCount?.('offlineSave');
             installed[id] = record;
             navigator.serviceWorker.controller?.postMessage({ type: 'OFFLINE_LIBRARY_CHANGED' });
             if (previousInfo?.cacheName?.startsWith(PREFIX)) await caches.delete(previousInfo.cacheName);
             navigator.storage?.persist?.().catch(() => {});
             announce('Готово: ' + subject.title);
         } catch (error) {
+            if (!committed && error.name !== 'AbortError') window.AlmanionCount?.('offlineError');
             announce(error.name === 'AbortError' ? 'Загрузка отменена.' + (installed[id] ? ' Предыдущая копия сохранена.' : '') : error.name === 'QuotaExceededError' ? 'Недостаточно места на устройстве.' : error.message || 'Не удалось скачать конспект.', error.name !== 'AbortError');
         } finally {
             if (!committed) await caches.delete(cacheName);

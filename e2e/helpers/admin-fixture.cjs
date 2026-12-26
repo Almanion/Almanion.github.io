@@ -50,10 +50,12 @@ async function setupAdmin(page, options = {}) {
                 }
             };
         }
+        if (options.statistics) Object.assign(values, options.statistics);
         let failedAccountDirectoryListener = !options.failDirectoryStartup;
         const listeners = new Map();
         const authListeners = [];
         const reads = [];
+        const ranges = [];
         const delayedDirectory = [];
         const delayedRoles = [];
         if (options.role === 'admin') values.adminRoles['editor-1'].siteAdmin = true;
@@ -82,6 +84,18 @@ async function setupAdmin(page, options = {}) {
                     return Promise.resolve(snapshot(valueAt(path)));
                 },
                 orderByChild: function () { return reference; },
+                orderByKey: function () {
+                    return { startAt: first => ({ endAt: last => ({
+                        once: async () => {
+                            ranges.push({ path, first, last });
+                            const all = (await reference.once('value')).val();
+                            if (options.failStatistics === 'all' || path === options.failStatistics) throw new Error('simulated unavailable source');
+                            if (options.statsDelay) await new Promise(resolve => setTimeout(resolve, options.statsDelay));
+                            const days = Object.entries(all || {}).filter(([key]) => key >= first && key <= last);
+                            return snapshot(Object.fromEntries(days));
+                        }
+                    }) }) };
+                },
                 push: function (value) { return value === undefined ? { key: 'mock-key' } : Promise.resolve(); },
                 set: function () { return Promise.resolve(); },
                 remove: function () { return Promise.resolve(); },
@@ -116,6 +130,8 @@ async function setupAdmin(page, options = {}) {
             },
             logout: () => setUser(null),
             reads: () => [...reads],
+            ranges: () => [...ranges],
+            failStatistics: path => { options.failStatistics = path; },
             flushDirectory: () => { options.deferDirectory = false; delayedDirectory.splice(0).forEach(resolve => resolve()); },
             flushRoles: () => { options.deferRoles = false; delayedRoles.splice(0).forEach(resolve => resolve()); },
             listenerCount: () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0)

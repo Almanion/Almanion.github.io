@@ -157,6 +157,47 @@ function serverTimestamp() {
             lastVisit: serverTimestamp(),
             pageViews: 2
         }));
+        // The visitor transaction needs access to its own record, never to the list.
+        await assertFails(accountDb.ref('visitors').once('value'));
+        await assertFails(anonDb.ref('visitors/' + accountUid).once('value'));
+        const visitor = await assertSucceeds(accountDb.ref('visitors/' + accountUid).transaction(row =>
+            row && { ...row, lastVisit: serverTimestamp(), pageViews: row.pageViews + 1 }
+        ));
+        assert.strictEqual(visitor.snapshot.val().pageViews, 3);
+
+        const reportsAdmin = environment.authenticatedContext('stats-admin', auth('stats-admin', 'password')).database();
+        await environment.withSecurityRulesDisabled(context => context.database().ref('adminRoles/stats-admin/siteAdmin').set(true));
+        const reportDay = 'd' + Math.floor((Date.now() + 10800000) / 86400000);
+        const counters = 'usageCounters/' + reportDay + '/physics-10';
+        const increment = delta => ({ '.sv': { increment: delta } });
+        const noAuth = environment.unauthenticatedContext().database();
+        await assertFails(noAuth.ref(counters + '/samples').set(increment(1)));
+        await assertSucceeds(accountDb.ref(counters).update({
+            samples: increment(1), studyStart: increment(1), view_gas: increment(1), seconds_gas: increment(45)
+        }));
+        await Promise.all([accountDb, anonDb].map(client => assertSucceeds(client.ref(counters).update({
+            studyAnswer: increment(2), search_page_formula_hit: increment(1)
+        }))));
+        for (const client of [noAuth, anonDb, accountDb, forgedOwnerDb, reportsAdmin]) {
+            await assertFails(client.ref(counters + '/studyAnswer').once('value'));
+            await assertFails(client.ref('usageCounters').once('value'));
+            await assertFails(client.ref(counters + '/studyAnswer').remove());
+        }
+        for (const invalid of [-1, 0, 3, 4, 4.5, 105, 'answer', { content: 'text' }]) {
+            await assertFails(accountDb.ref(counters + '/studyAnswer').set(invalid));
+        }
+        await assertFails(accountDb.ref(counters).update({ samples: increment(1), query: 'secret' }));
+        await assertFails(anonDb.ref('usageCounters/d1/physics-10/samples').set(1));
+        await assertFails(anonDb.ref('usageCounters/' + reportDay + '/planner/samples').set(1));
+        await assertSucceeds(anonDb.ref('usageCounters/' + reportDay + '/index/home_quick_physics-10').set(1));
+        await assertFails(anonDb.ref(counters + '/home_quick_physics-10').set(1));
+        await assertFails(anonDb.ref('usageCounters/' + reportDay + '/index/home_quick_userID').set(1));
+        await assertFails(anonDb.ref(counters + '/studyAnswer/child').set(1));
+        const totals = (await assertSucceeds(ownerDb.ref(counters).once('value'))).val();
+        assert.deepStrictEqual(totals, {
+            samples: 1, studyStart: 1, view_gas: 1, seconds_gas: 45, studyAnswer: 4, search_page_formula_hit: 2
+        });
+        await assertSucceeds(ownerDb.ref('usageCounters').remove());
         await assertSucceeds(accountDb.ref('accountDirectory/' + accountUid).set({
             email: 'reader@example.test',
             displayName: 'Reader',
@@ -188,6 +229,9 @@ function serverTimestamp() {
             page: '/', deployment: 'test', lcp: 1200, cls: 0.02, inp: 80,
             navigationMs: 400, failedResources: 0, recordedAt: serverTimestamp()
         })));
+        const sample = anonDb.ref('webVitals/2026-09-08/' + anonUid + '/session-1');
+        await assertSucceeds(sample.update({ cls: 0, clsSupported: false, recordedAt: serverTimestamp() }));
+        await assertFails(sample.update({ clsSupported: 'no', recordedAt: serverTimestamp() }));
         await assertFails(accountDb.ref('webVitals/2026-09-08/' + anonUid + '/session-2').set(Object.assign(meta(anonUid, 'password'), {
             page: '/', deployment: 'test', lcp: 1, cls: 0, inp: 0,
             navigationMs: 1, failedResources: 0, recordedAt: serverTimestamp()

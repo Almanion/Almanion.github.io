@@ -20,6 +20,79 @@
 Legacy `v_*` records remain available for historical inspection, but are not
 mixed into the account totals.
 
+## Owner reports and the data they use
+
+The owner UID is checked by the admin controller and by the database rules.
+The owner's five reports and CSV are available in `admin.html#analytics`.
+An assigned site administrator retains the previous 14-day traffic view and
+its existing data permissions. Such accounts do not subscribe to the new
+counter tree. Changing accounts drops the in-memory results and invalidates
+outstanding reads. The CSV contains aggregates and public headings only.
+
+- `dailyStats` records presence within a calendar day. `analyticsSessions`
+  stores one keyed opening per visible page and signed-in or anonymous
+  context. These existing records and `webVitals` are still keyed by UID.
+  The collector uses a coarse device type and a source category. It excludes
+  URL queries, fragments, local folders, dynamic titles and full user agents.
+  A client can read its own `visitors/<uid>` record for the existing atomic
+  page-view transaction. This does not grant access to the visitor list.
+- `usageCounters/d<day>/<page>/<metric>` contains daily sums. The day is
+  `floor((serverTimeMs + 10800000) / 86400000)`, in Moscow time. Scope keys
+  refer to public pages. The names encode a known action, a public topic ID,
+  a home area and destination, or a search scope, format and outcome.
+  There are no account keys, per-event timestamps, query strings, answers,
+  grades, saved contents, private notes, copied text, filenames or error
+  messages in this tree. Counts for a small audience can still be revealing.
+  Only the owner can read these counters or clear the tree.
+- A bounded in-memory histogram covers early actions during deferred sign-in.
+  Public pages send atomic increments in short batches and flush on hide.
+  Firebase validates the day (with five minutes of rollover grace), page,
+  key and positive integer increase. Clients cannot decrement or reset totals.
+  The counts are approximate. Events can be lost before startup or on network
+  failure, and a modified client could contribute extra counts. These numbers
+  should not be used to grade students or make access decisions.
+- `admin-topics.json` is generated from public headings by the site build.
+  It carries no visitor data. The report uses current titles, so removed
+  topics can lack a name. The collector does not send headings.
+
+### Reading the numbers
+
+Periods span 1–31 Moscow calendar days. Comparison uses the immediately
+preceding period of equal length. Today is explicitly partial. Previous
+client versions used different day boundaries and included hidden time.
+Historical rows are left intact. New counters cannot be reconstructed
+retroactively. A dash denotes no observation. A zero is a measured absence.
+Activity deltas are withheld when coverage is incomplete.
+
+An estimated visit groups openings for the same context until at least
+30 minutes after its last estimated active end. The visit belongs to its
+first day within the selected period. The overview's return rate divides
+accounts active on at least two of the last seven days by accounts active
+in those seven days. The report also shows the account overlap between
+the selected and preceding periods. Guests remain separate in both.
+
+The opening stays on its start date. Foreground time uses a monotonic timer
+with a 45-second gap cap and a 30-second heartbeat. Topic time pauses during
+study and native dialogs, and starts a fresh daily counter at midnight.
+Fifteen seconds is a visibility threshold, not proof of reading. Search is
+counted once after 1.1 seconds of stable results or on selection. A PDF
+action records handoff to the browser. Card evaluations and undo actions
+are separate events. Starts, resumes and finishes may occur on different days.
+
+Quality uses the nearest-rank 75th percentile per metric over valid samples,
+including genuine zero layout shifts. Unsupported CLS observations are
+flagged by new clients. A zero timing is excluded. The response metric is
+an estimate from the observed interaction durations. Subsequent observations
+update the same page record. The report never averages daily percentiles.
+
+### Release and checks
+
+Publish the reviewed Realtime Database rules before deploying the client.
+No backfill, automatic deletion or change to historical roles is required.
+Use `npm run test:rules` with the test emulator, `node tests/analytics-client.test.js`
+and `node tests/admin-statistics.test.js`. The browser checks are
+`e2e/admin-statistics.spec.js` and `e2e/usage-events.spec.js` against a built site.
+
 ## Why an exact anonymous-person count is impossible in the current website
 
 Incognito mode and embedded browsers isolate or erase site storage. A static
