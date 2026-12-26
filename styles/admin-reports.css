@@ -1,4 +1,5 @@
 /* Statistics sit in the available admin column, including split-screen tablets. */
+body.admin-page [data-owner-stats][hidden] { display: none !important; }
 #view-analytics {
     --rp-highlight: color-mix(in srgb, var(--accent) 10%, var(--bg-card));
     --rp-stroke: color-mix(in srgb, var(--accent) 60%, var(--border));
@@ -6,10 +7,22 @@
     --rp-pad: clamp(14px, 2vw, 22px);
     container: reports / inline-size;
 }
-#view-analytics .report-heading { align-items: center; gap: 8px; margin-bottom: 20px; }
+#view-analytics .report-heading { align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 .report-tools, .report-bar, .report-period, .report-compare, .report-dates, .report-custom,
 .rp-key, .rp-highlight, .rp-meta { display: flex; align-items: center; }
-.report-tools { gap: 8px; }
+.report-tools { gap: 8px; flex-wrap: wrap; }
+.report-language {
+    display: inline-flex; gap: 2px; padding: 2px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+}
+.report-language button {
+    appearance: none; background: transparent; padding: 0 9px; min-height: 32px;
+    font: inherit; font-weight: 650; font-size: .76rem; border: 0; border-radius: 9px;
+    color: var(--text-secondary); cursor: pointer;
+}
+.report-language button:is(:hover, :focus-visible) { color: var(--text); }
+.report-language button[aria-pressed=true] { color: var(--text); background: var(--rp-highlight); }
+.report-language button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 body.admin-page .report-tools .btn {
     display: inline-flex; align-items: center; justify-content: center;
     width: auto; min-height: 38px; gap: 7px; padding: 8px 13px; font-size: .79rem;
@@ -238,6 +251,7 @@ body.admin-page .report-tools .btn {
     .rp-value { font-size: 1.23rem; }
     #view-analytics .report-heading h1 { font-size: 1.45rem; }
     .report-tools { gap: 5px; }
+    .report-language button { padding: 0 7px; }
     #reportPanels .rp-table thead th { font-size: .69rem; }
 }
 @container reports (max-width: 680px) {

@@ -115,6 +115,17 @@ assert.ok(csv.startsWith('\uFEFF'));
 assert.ok(csv.includes('"\u0027=1+2"'));
 assert.ok(csv.includes('"Имя; ""термин"" тема"'));
 assert.doesNotMatch(JSON.stringify(result) + csv, /private|untrusted-field|secret-query|user-name|Not public|userA|userB|__proto__/);
+const englishCsv = S.exportCsv(result, { 'physics-10': { gas: '=1+2' }, math: { gas: '3.2 Векторы / направленные отрезки' } }, 'en');
+assert.ok(englishCsv.startsWith('\uFEFF"From","To","Group","Section","Metric","Value"\r\n'));
+assert.ok(englishCsv.includes('"\u0027=1+2"'));
+assert.ok(englishCsv.includes('"3.2 Vectors and directed line segments"'));
+assert.doesNotMatch(englishCsv, /[а-яё]|secret-query|userA|userB|private/i);
+assert.match(englishCsv, /"Samples · INP, ms",4/);
+const seriesValues = (value, delimiter) => value.trim().split('\r\n').slice(1).map(row =>
+    Number(row.slice(row.lastIndexOf(delimiter) + 1).replace(',', '.')));
+assert.deepEqual(seriesValues(csv, ';'), seriesValues(englishCsv, ','));
+assert.equal(S.topicName({ scope: 'math', id: 'new' }, { math: { new: 'Новый заголовок' } }, 'en'), 'Новый заголовок');
+assert.equal(S.topicName({ scope: 'math', id: 'missing' }, {}, 'en'), 'Untitled topic');
 const noHistory = S.comparePeriods({ usageCounters: raw.usageCounters }, S.period(day, day, false));
 assert.equal(noHistory.previous, null);
 assert.equal(noHistory.current.metrics.views, null, 'failed reads must not look like no traffic');

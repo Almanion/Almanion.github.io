@@ -4,6 +4,7 @@
     "account.js",
     "account-notifications.js",
     "admin-dashboard.js",
+    "admin-statistics-i18n.js",
     "admin-statistics.js",
     "admin-reports.js",
     "admin-topics.json",

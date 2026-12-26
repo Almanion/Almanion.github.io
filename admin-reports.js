@@ -3,16 +3,53 @@
     'use strict';
     const S = window.AdminStatistics;
     const byId = id => document.getElementById(id);
-    const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
-    const dates = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-    const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' });
+    const language = window.AdminStatsLanguage;
+    const { t } = language;
+    let number, dates, time;
+
+    function updateFormatters() {
+        number = new Intl.NumberFormat(language.locale, { maximumFractionDigits: 2 });
+        dates = new Intl.DateTimeFormat(language.locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+        time = new Intl.DateTimeFormat(language.locale, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' });
+    }
+    updateFormatters();
+
+    // Capture only fixed labels before rendering. Names, titles and statistics are
+    // rendered separately and are never passed to a translation service.
+    function bindLabels() {
+        const sections = document.querySelectorAll('#tab-analytics, #view-analytics, #onlineSection, .stats-grid');
+        const staticLabels = [];
+        for (const section of sections) {
+            const nodes = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+            while (nodes.nextNode()) {
+                const node = nodes.currentNode;
+                const text = node.data.trim();
+                if (!text || node.parentElement.closest('#allVisitorsList, #onlineTableBody, .admin-collapse-label, #reportRangeHint')) continue;
+                const source = node.data;
+                staticLabels.push(() => { node.data = source.replace(text, () => t(text)); });
+            }
+            for (const node of [section, ...section.querySelectorAll('[aria-label]')]) {
+                const text = node.getAttribute('aria-label');
+                if (text && !node.hasAttribute('data-report-language')) {
+                    staticLabels.push(() => node.setAttribute('aria-label', t(text)));
+                }
+            }
+        }
+        return () => {
+            for (const section of sections) section.lang = language.code;
+            for (const apply of staticLabels) apply();
+            for (const btn of document.querySelectorAll('[data-report-language]')) {
+                btn.setAttribute('aria-pressed', String(btn.dataset.reportLanguage === language.code));
+            }
+        };
+    }
+
     const sourceTitles = { analyticsSessions: 'посещения', usageCounters: 'действия', webVitals: 'качество' };
     const tabs = {
         audience: {
             cards: [['views', 'Открытия страниц'], ['visits', 'Визиты'], ['accounts', 'Аккаунты'], ['browsers', 'Гостевые профили']],
             help: [
                 'Открытие — одна загрузка страницы при видимой вкладке. Последовательные открытия с одного профиля объединяются в визит. После 30 минут без активности начинается новый визит.',
-                'Аккаунты считаются по идентификатору входа. Для гостя учитывается профиль браузера. Один человек может использовать несколько браузеров, поэтому эти числа нельзя складывать для подсчёта людей.',
                 'Вернулись — аккаунты, которые открывали сайт и в предыдущем, и в выбранном периоде. На карте активности показана сумма открытий в каждый трёхчасовой интервал по Москве.',
                 'Время на странице — среднее по открытиям, включая короткие. Старые записи могут включать время в фоновой вкладке.'
             ]
@@ -53,17 +90,17 @@
     function duration(seconds) {
         if (seconds == null) return '—';
         const s = Math.round(seconds);
-        if (s < 60) return s + ' с';
-        if (s < 3600) return Math.floor(s / 60) + ' мин' + (s % 60 ? ' ' + s % 60 + ' с' : '');
+        if (s < 60) return s + t(' с');
+        if (s < 3600) return Math.floor(s / 60) + t(' мин') + (s % 60 ? ' ' + s % 60 + t(' с') : '');
         const min = Math.floor(s / 60) % 60;
-        return Math.floor(s / 3600) + ' ч' + (min ? ' ' + min + ' мин' : '');
+        return Math.floor(s / 3600) + t(' ч') + (min ? ' ' + min + t(' мин') : '');
     }
 
     function display(key, value) {
         if (value == null) return '—';
         if (key === 'duration' || key === 'topicDuration' || key === 'seconds') return duration(value);
-        if (key === 'cls') return value.toLocaleString('ru-RU', { maximumFractionDigits: 4 });
-        if (key in S.VITALS) return value >= 1000 ? number.format(value / 1000) + ' с' : number.format(value) + ' мс';
+        if (key === 'cls') return value.toLocaleString(language.locale, { maximumFractionDigits: 4 });
+        if (key in S.VITALS) return value >= 1000 ? number.format(value / 1000) + t(' с') : number.format(value) + t(' мс');
         return number.format(value);
     }
 
@@ -78,7 +115,7 @@
     function el(name, classes, text) {
         const node = document.createElement(name);
         if (classes) node.className = classes;
-        if (text != null) node.textContent = text;
+        if (text != null) node.textContent = t(text);
         return node;
     }
     function panel(title, wide = false) {
@@ -126,7 +163,7 @@
         const node = panel(title, wide);
         if (!rows.length) return empty(node);
         const grid = el('table', 'rp-table');
-        grid.setAttribute('aria-label', title);
+        grid.setAttribute('aria-label', t(title));
         const head = grid.createTHead().insertRow();
         for (const label of columns) {
             const th = el('th', '', label);
@@ -140,22 +177,22 @@
             for (const [j, value] of values.entries()) {
                 const cell = el(j === 0 ? 'th' : 'td');
                 if (j === 0) cell.scope = 'row';
-                cell.dataset.label = columns[j];
+                cell.dataset.label = t(columns[j]);
                 if (value instanceof Node) cell.append(value);
-                else cell.textContent = value ?? '—';
+                else cell.textContent = t(value ?? '—');
                 tr.append(cell);
             }
         }
         node.append(grid);
         if (rows.length > 7) {
-            const more = el('button', 'rp-more', 'Показать все (' + rows.length + ')');
+            const more = el('button', 'rp-more', t('Показать все ({count})', { count: number.format(rows.length) }));
             more.type = 'button';
             more.setAttribute('aria-expanded', 'false');
             more.addEventListener('click', () => {
                 const reveal = more.getAttribute('aria-expanded') === 'false';
                 [...body.rows].slice(7).forEach(row => { row.hidden = !reveal; });
                 more.setAttribute('aria-expanded', String(reveal));
-                more.textContent = reveal ? 'Свернуть' : 'Показать все (' + rows.length + ')';
+                more.textContent = reveal ? t('Свернуть') : t('Показать все ({count})', { count: number.format(rows.length) });
                 if (!reveal) node.scrollIntoView({ block: 'nearest' });
             });
             node.append(more);
@@ -168,7 +205,7 @@
         const peak = Math.max(...report.week.flat());
         if (!peak) return empty(node);
         const heat = el('table', 'rp-heat');
-        heat.setAttribute('aria-label', 'Открытия по дням недели и трёхчасовым интервалам, МСК');
+        heat.setAttribute('aria-label', t('Открытия по дням недели и трёхчасовым интервалам, МСК'));
         const heading = heat.createTHead().insertRow();
         heading.append(el('th', '', 'МСК'));
         const hour = i => String(i * 3).padStart(2, '0');
@@ -177,7 +214,7 @@
             th.scope = 'col';
             heading.append(th);
         }
-        const compact = new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 0 });
+        const compact = new Intl.NumberFormat(language.locale, { notation: 'compact', maximumFractionDigits: 0 });
         const body = heat.createTBody();
         report.week.forEach((blocks, day) => {
             const row = body.insertRow();
@@ -187,7 +224,7 @@
             blocks.forEach((count, i) => {
                 const cell = row.insertCell();
                 const value = el('span', '', count ? (count < 1000 ? count : compact.format(count)) : '·');
-                cell.title = S.WEEK[day] + ', ' + hour(i) + ':00–' + hour(i + 1) + ':00 · ' + number.format(count);
+                cell.title = t(S.WEEK[day]) + ', ' + hour(i) + ':00–' + hour(i + 1) + ':00 · ' + number.format(count);
                 cell.setAttribute('aria-label', cell.title);
                 value.style.setProperty('--intensity', Math.round(count / peak * 35) + '%');
                 if (count === peak) value.classList.add('is-peak');
@@ -225,7 +262,7 @@
         if (tab === 'materials') {
             const topics = report.topics.map(item => {
                 const name = el('span', 'rp-topic');
-                const title = S.topicName(item, catalog);
+                const title = S.topicName(item, catalog, language.code);
                 if (Object.hasOwn(catalog?.[item.scope] || {}, item.id) && /^[a-z0-9-]+$/.test(item.scope)) {
                     const link = el('a', '', title);
                     link.href = item.scope + '.html#' + encodeURIComponent(item.id);
@@ -278,7 +315,7 @@
         ];
     }
 
-    function drawChart(metric, title, { current, previous }) {
+    function drawChart(metric, title, { current, previous }, selectedIndex) {
         const node = panel(title, true);
         node.classList.add('rp-chart');
         const byHour = current.start === current.end && metric === 'views';
@@ -299,7 +336,7 @@
         chart.append(axis, plot);
         plot.tabIndex = 0;
         plot.setAttribute('role', 'slider');
-        plot.setAttribute('aria-label', title + (byHour ? ' по часам' : ' по дням'));
+        plot.setAttribute('aria-label', t(byHour ? '{metric} по часам' : '{metric} по дням', { metric: t(title) }));
         plot.setAttribute('aria-valuemin', '1');
         plot.setAttribute('aria-valuemax', String(values.length));
         const bars = [];
@@ -354,7 +391,7 @@
         });
         let last = values.length - 1;
         if (byHour) while (last > 0 && values[last] == null) last--;
-        select(last);
+        select(selectedIndex ?? last);
         node.append(focus, chart);
         return node;
     }
@@ -374,7 +411,7 @@
             : percentage < 0.1 ? 'Менее 0,1%' : sign + number.format(Math.round(percentage * 10) / 10) + '%';
         const badge = el('span', 'rp-delta', change);
         if (difference && before && S.VITAL_KEYS.has(key)) badge.classList.add(difference > 0 ? 'rp-slower' : 'rp-faster');
-        badge.title = 'Предыдущий период — ' + display(key, before);
+        badge.title = t('Предыдущий период — {value}', { value: display(key, before) });
         return badge;
     }
 
@@ -424,6 +461,37 @@
         let stale = false;
         let generation = 0;
         let busy = false;
+        let statusLabel = '';
+        let hintLabel = 'До 31 дня';
+        const applyLabels = bindLabels();
+        applyLabels();
+        hint.textContent = t(hintLabel);
+
+        function setHint(text) {
+            hintLabel = text;
+            hint.textContent = t(text);
+        }
+        function setStatus(text) {
+            statusLabel = text;
+            status.textContent = t(text);
+        }
+        byId('view-analytics').querySelector('.report-language').addEventListener('click', event => {
+            const button = event.target.closest('[data-report-language]');
+            if (!button || !allowed() || !language.select(button.dataset.reportLanguage)) return;
+            updateFormatters();
+            applyLabels();
+            updateControls();
+            hint.textContent = t(hintLabel);
+            const plot = chart.querySelector('[aria-valuenow]');
+            const index = plot ? Number(plot.getAttribute('aria-valuenow')) - 1 : undefined;
+            const expanded = [...details.querySelectorAll('.rp-more')].map(btn => btn.getAttribute('aria-expanded') === 'true');
+            if (reports) {
+                render(index);
+                [...details.querySelectorAll('.rp-more')].forEach((btn, i) => { if (expanded[i]) btn.click(); });
+            }
+            if (!reports || busy) status.textContent = t(statusLabel);
+            window.dispatchEvent(new CustomEvent('almanion:stats-language'));
+        });
 
         function updateControls() {
             for (const btn of root.querySelectorAll('[data-days]')) {
@@ -433,38 +501,43 @@
                 btn.setAttribute('aria-pressed', String(btn.dataset.report === tab));
             }
             if (!range) return;
+            byId('reportIdentity').hidden = tab !== 'audience';
             const showYear = S.isoDay(range.first).slice(0, 4) !== S.isoDay(today()).slice(0, 4);
             const format = (start, end) => showYear ? S.isoDay(start) + ' – ' + S.isoDay(end) : dateRange(start, end);
             const current = el('span', 'rp-key rp-now', format(range.start, range.end));
             const dates = byId('reportDates');
             dates.replaceChildren(current);
             if (range.compare) dates.append(el('span', 'rp-key rp-prev', format(range.first, range.start - 1)));
-            const stamp = lastSuccess && range.end === today() ? 'На ' + time.format(lastSuccess) + ' МСК' : 'МСК';
-            dates.append(el('span', 'rp-zone', stamp + (range.end === today() ? ' · день не завершён' : '')));
+            const stamp = lastSuccess && range.end === today()
+                ? t('На {time} МСК', { time: time.format(lastSuccess) }) : t('МСК');
+            dates.append(el('span', 'rp-zone', range.end === today() ? t('{stamp} · день не завершён', { stamp }) : stamp));
         }
 
-        function selectMetric(key) {
+        function selectMetric(key, selectedIndex) {
             if (!reports) return;
             metric = key;
             for (const btn of cards.children) btn.setAttribute('aria-pressed', String(btn.dataset.metric === metric));
             const title = tabs[tab].cards.find(([id]) => id === key)[1];
-            chart.replaceChildren(drawChart(key, title, reports));
+            chart.replaceChildren(drawChart(key, title, reports, selectedIndex));
         }
 
-        function render() {
+        function render(selectedIndex) {
             if (!reports || !allowed()) return;
             const current = reports.current;
             const meta = tabs[tab];
             const warnings = [];
-            if (stale) warnings.push('Не удалось обновить отчёт. Показаны данные на ' + time.format(lastSuccess) + ' МСК.');
-            if (unavailable.length) warnings.push('Не удалось загрузить ' + unavailable.join(', ') + '. Попробуйте обновить.');
+            if (stale) warnings.push(t('Не удалось обновить отчёт. Показаны данные на {time} МСК.', { time: time.format(lastSuccess) }));
+            if (unavailable.length) warnings.push(t('Не удалось загрузить {sources}. Попробуйте обновить.', {
+                sources: unavailable.map(label => t(label)).join(', ')
+            }));
             if (tab !== 'audience' && current.coverage < current.days.length && !unavailable.includes('действия')) {
-                const coverage = current.coverage ? 'Счётчики действий работали ' + current.coverage + ' из ' + current.days.length + ' дн.'
-                    : 'За этот период ещё нет замеров действий.';
-                warnings.push(coverage + ' Пропуски отмечены прочерком.');
+                const coverage = current.coverage
+                    ? t('Счётчики действий работали {days} из {total} дн.', { days: current.coverage, total: current.days.length })
+                    : t('За этот период ещё нет замеров действий.');
+                warnings.push(coverage + ' ' + t('Пропуски отмечены прочерком.'));
             }
             if (!current.metrics.views && !current.metrics.samples && !current.metrics.measurements && !unavailable.length && !stale) {
-                warnings.splice(0, warnings.length, 'За этот период нет данных. Попробуйте выбрать другие даты.');
+                warnings.splice(0, warnings.length, t('За этот период нет данных. Попробуйте выбрать другие даты.'));
             }
             status.textContent = warnings.join(' ');
             status.classList.toggle('is-error', stale || unavailable.length > 0);
@@ -485,7 +558,7 @@
                 return btn;
             });
             cards.replaceChildren(...buttons);
-            selectMetric(metric);
+            selectMetric(metric, selectedIndex);
             details.replaceChildren(...panels(tab, current, catalog));
             const help = meta.help.concat('Сутки считаются по Москве. При сравнении берётся предыдущий отрезок той же длины. Отдельные события могут не попасть в отчёт, если вкладка закрыта до отправки или сеть недоступна.');
             byId('reportExplanation').replaceChildren(...help.map(line => el('p', '', line)));
@@ -525,7 +598,7 @@
             updateControls();
             setLoading(true);
             status.classList.remove('is-error');
-            status.textContent = manual ? 'Обновление…' : 'Загружаем статистику…';
+            setStatus(manual ? 'Обновление…' : 'Загружаем статистику…');
             try {
                 const sources = Object.keys(sourceTitles);
                 const [snapshots, titles] = await Promise.all([
@@ -550,13 +623,13 @@
                 reports = S.comparePeriods(raw, range, lastSuccess);
                 updateControls();
                 render();
-                if (manual && !unavailable.length) notify('Аналитика обновлена');
+                if (manual && !unavailable.length) notify(t('Аналитика обновлена'));
             } catch (_) {
                 if (id !== generation || !allowed()) return;
                 reports = null;
                 results.hidden = true;
                 status.classList.add('is-error');
-                status.textContent = 'Не удалось построить отчёт. Попробуйте обновить данные.';
+                setStatus('Не удалось построить отчёт. Попробуйте обновить данные.');
             } finally {
                 if (id === generation) setLoading(false);
             }
@@ -568,7 +641,7 @@
                 from.max = to.max = S.isoDay(today());
                 from.value = S.isoDay(range.start);
                 to.value = S.isoDay(range.end);
-                hint.textContent = 'До 31 дня';
+                setHint('До 31 дня');
                 from.focus();
             }
         }
@@ -588,11 +661,11 @@
             const start = S.parseDay(from.value);
             const end = S.parseDay(to.value);
             if (start == null || end == null || start > end || end > today() || start < 0) {
-                hint.textContent = 'Проверьте даты';
+                setHint('Проверьте даты');
                 return;
             }
             if (end - start >= S.MAX_DAYS) {
-                hint.textContent = 'Выберите не более 31 дня';
+                setHint('Выберите не более 31 дня');
                 return;
             }
             range = S.period(start, end, compare.checked);
@@ -616,10 +689,10 @@
         });
         download.addEventListener('click', () => {
             if (!allowed() || !reports || busy) return;
-            const file = new Blob([S.exportCsv(reports, catalog)], { type: 'text/csv;charset=utf-8' });
+            const file = new Blob([S.exportCsv(reports, catalog, language.code)], { type: 'text/csv;charset=utf-8' });
             const link = el('a');
             link.href = URL.createObjectURL(file);
-            link.download = 'Almanion-' + S.isoDay(range.start) + '-' + S.isoDay(range.end) + '.csv';
+            link.download = (language.code === 'en' ? 'Almanion-en-' : 'Almanion-') + S.isoDay(range.start) + '-' + S.isoDay(range.end) + '.csv';
             document.body.append(link);
             link.click();
             link.remove();
@@ -637,6 +710,8 @@
             stale = false;
             unavailable = [];
             preset = 7;
+            setHint('До 31 дня');
+            setStatus('');
             compare.checked = true;
             from.value = to.value = '';
             openDates(false);

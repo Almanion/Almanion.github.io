@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="styles/physics-forecast.css?v=20261224-editor">
     <link rel="stylesheet" href="styles/admin.css?v=20261224-creators">
     <link rel="stylesheet" href="styles/admin-reviews.css?v=20261126-art">
-    <link rel="stylesheet" href="styles/admin-reports.css?v=20261226-1">
+    <link rel="stylesheet" href="styles/admin-reports.css?v=20261227-1">
 </head>
 <body class="admin-page">
 <script>window.AlmanionThemeBootstrap.applyBody();</script>
@@ -35,13 +35,13 @@
     <div class="admin-workspace">
         <nav class="admin-navigation" aria-label="Разделы панели"><div class="admin-nav-tabs" role="tablist" aria-label="Панель управления" aria-orientation="vertical"><button id="tab-overview" class="admin-nav-item" role="tab" type="button" aria-controls="view-overview" aria-selected="true" tabindex="0" data-admin-view="overview"><span class="eic eic-chart" aria-hidden="true"></span><span>Обзор</span></button>
 <button id="tab-users" class="admin-nav-item" role="tab" type="button" aria-controls="view-users" aria-selected="false" tabindex="-1" data-admin-view="users"><span class="eic eic-users" aria-hidden="true"></span><span class="admin-nav-full">Пользователи</span><span class="admin-nav-short">Аккаунты</span></button>
-<button id="tab-analytics" class="admin-nav-item" role="tab" type="button" aria-controls="view-analytics" aria-selected="false" tabindex="-1" data-admin-view="analytics" aria-label="Статистика"><span class="eic eic-calendar" aria-hidden="true"></span><span class="admin-nav-full">Статистика</span><span class="admin-nav-short">Отчёты</span></button>
+<button id="tab-analytics" data-owner-stats hidden class="admin-nav-item" role="tab" type="button" aria-controls="view-analytics" aria-selected="false" tabindex="-1" data-admin-view="analytics" aria-label="Статистика"><span class="eic eic-calendar" aria-hidden="true"></span><span class="admin-nav-full">Статистика</span><span class="admin-nav-short">Отчёты</span></button>
 <button id="tab-polls" class="admin-nav-item" role="tab" type="button" aria-controls="view-polls" aria-selected="false" tabindex="-1" data-admin-view="polls"><span class="eic eic-chat" aria-hidden="true"></span><span>Опросы</span></button>
 <button id="tab-forecasts" class="admin-nav-item" role="tab" type="button" aria-controls="view-forecasts" aria-selected="false" tabindex="-1" data-admin-view="forecasts" aria-label="Прогнозы" hidden><svg class="admin-forecast-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4v12h14M5 12h3V9h4V6h5"/></svg><span class="admin-nav-full">Прогнозы</span><span class="admin-nav-short">Прогнозы</span></button>
 <button id="tab-reviews" class="admin-nav-item" role="tab" type="button" aria-controls="view-reviews" aria-selected="false" tabindex="-1" data-admin-view="reviews" aria-label="Редакция" hidden><span class="eic eic-pen" aria-hidden="true"></span><span>Редакция</span><span class="review-count" id="reviewTabCount" hidden></span></button>
-<button id="tab-data" class="admin-nav-item" role="tab" type="button" aria-controls="view-data" aria-selected="false" tabindex="-1" data-admin-view="data"><span class="eic eic-gear" aria-hidden="true"></span><span>Данные</span></button></div><a class="admin-nav-home" href="index.html">← Открыть сайт</a></nav>
+<button id="tab-data" data-owner-stats hidden class="admin-nav-item" role="tab" type="button" aria-controls="view-data" aria-selected="false" tabindex="-1" data-admin-view="data"><span class="eic eic-gear" aria-hidden="true"></span><span>Данные</span></button></div><a class="admin-nav-home" href="index.html">← Открыть сайт</a></nav>
         <main class="admin-main">
-            <section class="admin-view" id="view-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0"><div class="admin-view-heading"><h1 tabindex="-1">Обзор</h1><span class="admin-date" id="adminDate"></span></div><div class="stats-grid">
+            <section class="admin-view" id="view-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0"><div class="admin-view-heading"><h1 tabindex="-1">Обзор</h1><span class="admin-date" id="adminDate"></span></div><div class="stats-grid" data-owner-stats hidden>
             <div class="stat-card online">
                 <div class="stat-icon"><span class="eic eic-dot" aria-hidden="true"></span></div>
                 <div class="stat-value" id="onlineCount">—</div>
@@ -77,7 +77,7 @@
                 <div class="stat-value" id="returningRate">—</div>
                 <div class="stat-label">Аккаунты вернулись за неделю</div>
             </div>
-        </div><div class="admin-shortcuts"><button class="admin-shortcut" type="button" data-admin-view="users"><span class="eic eic-users" aria-hidden="true"></span><span>Пользователи и доступ</span><span class="shortcut-arrow" aria-hidden="true">↗</span></button><button class="admin-shortcut" type="button" data-admin-view="polls"><span class="eic eic-pen" aria-hidden="true"></span><span>Создать опрос</span><span class="shortcut-arrow" aria-hidden="true">↗</span></button><a class="admin-shortcut" href="constructor.html"><span class="eic eic-book" aria-hidden="true"></span><span>Конструктор</span><span class="shortcut-arrow" aria-hidden="true">↗</span></a></div><div class="section">
+        </div><div class="admin-shortcuts"><button class="admin-shortcut" type="button" data-admin-view="users"><span class="eic eic-users" aria-hidden="true"></span><span>Пользователи и доступ</span><span class="shortcut-arrow" aria-hidden="true">↗</span></button><button class="admin-shortcut" type="button" data-admin-view="polls"><span class="eic eic-pen" aria-hidden="true"></span><span>Создать опрос</span><span class="shortcut-arrow" aria-hidden="true">↗</span></button><a class="admin-shortcut" href="constructor.html"><span class="eic eic-book" aria-hidden="true"></span><span>Конструктор</span><span class="shortcut-arrow" aria-hidden="true">↗</span></a></div><div class="section" id="onlineSection" data-owner-stats hidden>
             <div class="section-title">
                 <span class="status-dot"></span>
                 Посетители онлайн
@@ -123,7 +123,7 @@
                     <input id="adminRoleAccount" list="accountDirectoryOptions" placeholder="Email или Firebase UID" autocomplete="off" required="">
                     <datalist id="accountDirectoryOptions"></datalist>
                 </div>
-                <label class="admin-role-check"><input type="checkbox" id="siteAdminRole"> <span><b>Администратор сайта</b><small>Аналитика, посетители, сообщения и опросы</small></span></label>
+                <label class="admin-role-check"><input type="checkbox" id="siteAdminRole"> <span><b>Администратор сайта</b><small>Управление аккаунтами и опросами</small></span></label>
                 <label class="admin-role-check"><input type="checkbox" id="matcenterAdminRole"> <span><b>Администратор Матцентра</b><small>Статусы задач и подсказки</small></span></label>
                 <label class="admin-role-check"><input type="checkbox" id="contentEditorRole"> <span><b>Редактор конспектов</b><small>Создание и редактирование новых разделов</small></span></label>
                 <label class="admin-role-check"><input type="checkbox" id="dutyEditorRole"> <span><b>Редактор дежурства</b><small>Изменение списка дежурства 10-1</small></span></label>
@@ -154,6 +154,10 @@
                 <div class="admin-view-heading report-heading">
                     <h1 tabindex="-1">Статистика</h1>
                     <div class="report-tools">
+                        <div class="report-language" role="group" aria-label="Язык отчётов">
+                            <button type="button" lang="ru" data-report-language="ru" aria-label="Русский" aria-pressed="true">RU</button>
+                            <button type="button" lang="en" data-report-language="en" aria-label="English" aria-pressed="false">EN</button>
+                        </div>
                         <button class="btn btn-outline btn-sm" id="refreshUsageBtn" type="button" aria-label="Обновить статистику">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 13-2l2 5M19 16a8 8 0 0 1-13 2l-2-5"/></svg>
                             <span>Обновить</span>
@@ -199,48 +203,10 @@
                     </div>
                     <details class="admin-explanation report-info">
                         <summary>Как считаются показатели</summary>
+                        <p id="reportIdentity">Аккаунты считаются по идентификатору входа. Анонимный профиль — это профиль браузера, а не гарантированно отдельный человек. У одного посетителя может быть несколько профилей.</p>
                         <div id="reportExplanation"></div>
                     </details>
                 </div>
-                <div id="legacyAnalytics" hidden>
-                    <details class="admin-explanation"><summary>Как считаются посетители</summary><p class="analytics-identity-note"><strong>Как читать числа:</strong> аккаунт соответствует одному Firebase UID. Анонимный профиль — это отдельное хранилище браузера, а не гарантированно отдельный человек; инкогнито и встроенный браузер Telegram могут создать новый профиль. Поэтому общий показатель «уникальные люди» намеренно не вычисляется.</p></details><div class="section admin-usage-section">
-            <div class="section-heading-row">
-                <div>
-                    <div class="section-kicker">Последние 14 дней</div>
-                    <div class="section-title"><span class="eic eic-chart" aria-hidden="true"></span> Использование сайта</div>
-                </div>
-            </div>
-            <div class="usage-dashboard-grid">
-                <div class="usage-panel usage-panel-wide">
-                    <h3>Открытия страниц по дням</h3>
-                    <div class="usage-trend" id="usageTrend"><div class="no-data">Загрузка...</div></div>
-                </div>
-                <div class="usage-panel">
-                    <h3>Устройства</h3>
-                    <div id="deviceBreakdown"><div class="no-data">Загрузка...</div></div>
-                </div>
-                <div class="usage-panel">
-                    <h3>Источники переходов</h3>
-                    <div id="trafficSources"><div class="no-data">Загрузка...</div></div>
-                </div>
-                <div class="usage-panel">
-                    <h3>Открытия по типу профиля</h3>
-                    <div id="identityBreakdown"><div class="no-data">Загрузка...</div></div>
-                </div>
-                <div class="usage-panel">
-                    <h3>Контекст браузера</h3>
-                    <div id="browserContextBreakdown"><div class="no-data">Загрузка...</div></div>
-                </div>
-                <div class="usage-panel usage-panel-wide">
-                    <h3>Популярные страницы</h3>
-                    <div id="topPages"><div class="no-data">Загрузка...</div></div>
-                </div>
-                <div class="usage-panel usage-panel-wide">
-                    <h3>Скорость и стабильность · 75-й процентиль</h3>
-                    <div id="webVitalsSummary"><div class="no-data">Загрузка...</div></div>
-                </div>
-            </div>
-        </div></div>
         <div class="section" id="allVisitorsSection">
             <div class="admin-collapsible-heading">
                 <div class="section-title"><span class="eic eic-book" aria-hidden="true"></span> Все посетители</div>
@@ -291,7 +257,7 @@
             <div id="pollsList">
                 <div class="no-data">Загрузка...</div>
             </div>
-        </div></div><div class="section">
+        </div></div><div class="section" data-owner-stats hidden>
             <div class="section-title"><span class="eic eic-megaphone" aria-hidden="true"></span> Сообщение всем онлайн</div>
             <div class="form-group">
                 <textarea id="broadcastText" rows="2" aria-label="Сообщение всем онлайн" placeholder="Текст сообщения для всех, кто сейчас на сайте..." style="resize:vertical;"></textarea>
@@ -518,9 +484,10 @@
     <script src="https://www.gstatic.com/firebasejs/12.18.0/firebase-database-compat.js"></script>
     <script src="firebase-config.js?v=20260903-3"></script>
     <script src="admin-dialogs.js?v=20261118-workspace"></script>
-    <script src="admin-statistics.js?v=20261226-1"></script>
-    <script src="admin-reports.js?v=20261226-1"></script>
-    <script src="admin-app.js?v=20261226-1"></script>
+    <script src="admin-statistics-i18n.js?v=20261227-1"></script>
+    <script src="admin-statistics.js?v=20261227-1"></script>
+    <script src="admin-reports.js?v=20261227-1"></script>
+    <script src="admin-app.js?v=20261227-1"></script>
     <script src="physics-forecast-core.js?v=20261224-creators"></script>
     <script src="physics-forecast-ledger.js?v=20261224-status"></script>
     <script src="physics-forecast-composer.js?v=20261224-editor"></script>
@@ -531,6 +498,6 @@
     <script src="constructor/model.js?v=20261126-1"></script>
     <script src="constructor/review.js?v=20261126-1"></script>
     <script src="admin-reviews.js?v=20261126-2"></script>
-    <script src="admin-dashboard.js?v=20261226-1"></script>
+    <script src="admin-dashboard.js?v=20261227-1"></script>
 </body>
 </html>

@@ -171,21 +171,31 @@
     // РЕГИСТРАЦИЯ УНИКАЛЬНОГО ПОСЕТИТЕЛЯ
     // ============================================
 
-    function registerVisitor() {
+    async function registerVisitor() {
         const meta = identityMeta();
         const visitorRef = db.ref('visitors/' + meta.visitorId);
-        visitorRef.transaction(function (current) {
-            const value = current && typeof current === 'object' ? current : {};
-            return Object.assign({}, meta, {
-                id: meta.visitorId,
-                firstVisit: Number(value.firstVisit) || firebase.database.ServerValue.TIMESTAMP,
-                lastVisit: firebase.database.ServerValue.TIMESTAMP,
-                lastPage: pagePath(),
-                pageViews: Math.max(0, Number(value.pageViews || value.visitCount) || 0) + 1
-            });
-        }).catch(function (err) {
-            console.warn('Almanion analytics: visitor registration deferred.', err);
-        });
+        const generation = identityGeneration;
+        const timestamp = firebase.database.ServerValue.TIMESTAMP;
+        const entry = {
+            ...meta, id: meta.visitorId, lastVisit: timestamp, lastPage: pagePath(),
+            pageViews: firebase.database.ServerValue.increment(1)
+        };
+        try {
+            // Only this immutable marker is readable by its author. Increment
+            // on the server so the client never reads a page count or history.
+            const first = await visitorRef.child('firstVisit').once('value');
+            if (generation !== identityGeneration) return;
+            if (first.exists()) return await visitorRef.update(entry);
+            try {
+                await visitorRef.update({ ...entry, firstVisit: timestamp });
+            } catch (error) {
+                // A concurrent first tab may have set firstVisit already.
+                if (error?.code !== 'PERMISSION_DENIED' || generation !== identityGeneration) throw error;
+                await visitorRef.update(entry);
+            }
+        } catch (error) {
+            console.warn('Almanion analytics: visitor registration deferred.', error);
+        }
     }
 
     function getUsageDevice() {

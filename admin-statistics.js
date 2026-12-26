@@ -1,10 +1,9 @@
 /* Pure, aggregate-only data model for the Almanion statistics dashboard. */
 (function (root, factory) {
     'use strict';
-    const api = factory();
-    if (typeof module !== 'undefined' && module.exports) module.exports = api;
-    else root.AdminStatistics = api;
-})(typeof window !== 'undefined' ? window : globalThis, function () {
+    if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./admin-statistics-i18n.js'));
+    else root.AdminStatistics = factory(root.AdminStatsLanguage);
+})(typeof window !== 'undefined' ? window : globalThis, function (languages) {
     'use strict';
 
     const DAY = 86400000;
@@ -74,7 +73,7 @@
     function period(start, end, compare = true) {
         const length = end - start + 1;
         if (![start, end].every(Number.isInteger) || start < 0 || length < 1 || length > MAX_DAYS) {
-            throw new RangeError('Выберите от 1 до 31 дня');
+            throw new RangeError(languages.t('Выберите от 1 до 31 дня'));
         }
         return { start, end, length, compare, first: compare ? start - length : start };
     }
@@ -313,32 +312,34 @@
         return { current, previous };
     }
 
-    function topicName(row, catalog) {
+    function topicName(row, catalog, language = 'ru') {
         const subject = catalog?.[row.scope];
         return subject && own(subject, row.id) && typeof subject[row.id] === 'string'
-            ? subject[row.id] : 'Тема без названия';
+            ? languages.topic(subject[row.id], language) : languages.translate('Тема без названия', language);
     }
 
-    function csvCell(value) {
+    function csvCell(value, language) {
         if (value == null) return '';
-        if (typeof value === 'number') return Number.isFinite(value) ? String(+value.toFixed(4)).replace('.', ',') : '';
+        if (typeof value === 'number') return Number.isFinite(value) ? String(+value.toFixed(4)).replace('.', language === 'en' ? '.' : ',') : '';
         const plain = String(value).replace(/[\r\n\t]+/g, ' ');
         // A public title may begin with an Excel formula or whitespace.
         return '"' + (/^[\s\uFEFF]*[=+\-@]/.test(plain) ? "'" : '') + plain.replace(/"/g, '""') + '"';
     }
 
-    function exportCsv(reports, catalog) {
-        const rows = [['Период с', 'Период по', 'Группа', 'Раздел', 'Показатель', 'Значение']];
+    function exportCsv(reports, catalog, language = 'ru') {
+        const t = label => languages.translate(label, language);
+        const separator = language === 'en' ? ',' : ';';
+        const rows = [['Период с', 'Период по', 'Группа', 'Раздел', 'Показатель', 'Значение'].map(t)];
         for (const r of [reports.current, reports.previous]) {
             if (!r) continue;
             const from = isoDay(r.start), to = isoDay(r.end);
             function row(group, section, label, value) {
-                if (value != null) rows.push([from, to, group, section, label, value]);
+                if (value != null) rows.push([from, to, t(group), t(section), t(label), value]);
             }
             const values = (group, section, item, keys) => keys.forEach(key => row(group, section, METRICS[key], item[key]));
             function quality(group, section, item) {
                 for (const key of Object.keys(VITALS)) {
-                    if (item[key] != null) row(group, section, 'Замеров · ' + VITALS[key], item[key + 'Count']);
+                    if (item[key] != null) row(group, section, t('Замеров · ') + t(VITALS[key]), item[key + 'Count']);
                 }
             }
             values('Сводка', 'Весь период', r.metrics, Object.keys(METRICS));
@@ -355,7 +356,7 @@
             }
             if (r.metrics.views) r.hours.forEach((value, hour) => row('Часы, МСК', hour + ':00', METRICS.views, value));
             if (r.metrics.views) r.week.forEach((bins, i) => bins.forEach((value, block) =>
-                row('Начало трёхчасового интервала, МСК', WEEK[i] + ' ' + block * 3 + ':00', METRICS.views, value)));
+                row('Начало трёхчасового интервала, МСК', t(WEEK[i]) + ' ' + block * 3 + ':00', METRICS.views, value)));
             if (r.overlap != null) row('Аудитория', 'Сравнение', 'Аккаунты в обоих периодах', r.overlap);
             for (const item of r.home) {
                 for (const [area, title] of entries(HOME_AREAS)) row('С главной', PAGES[item.key], title, item[area]);
@@ -368,7 +369,7 @@
                 values('Материалы', PAGES[item.key], item, [...COUNTER_KEYS].filter(key => key !== 'topicDuration'));
             }
             for (const item of r.topics) {
-                values(PAGES[item.scope], topicName(item, catalog), item, ['topicViews', 'engaged', 'seconds']);
+                values(PAGES[item.scope], topicName(item, catalog, language), item, ['topicViews', 'engaged', 'seconds']);
             }
             for (const item of r.search) {
                 values('Поиск', SEARCH_TYPES[item.key], item, ['searches', 'opened', 'empty', 'searchErrors']);
@@ -387,7 +388,7 @@
                 quality('Версии сайта', version.key, version);
             }
         }
-        return '\uFEFF' + rows.map(row => row.map(csvCell).join(';')).join('\r\n') + '\r\n';
+        return '\uFEFF' + rows.map(row => row.map(value => csvCell(value, language)).join(separator)).join('\r\n') + '\r\n';
     }
 
     return Object.freeze({

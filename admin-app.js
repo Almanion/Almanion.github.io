@@ -46,6 +46,7 @@ function resetDashboardSession() {
     visitorNamesCache = {};
     lastOnlineSnapshot = null;
     onlineVisitorIds = [];
+    document.getElementById('broadcastCount').textContent = '0';
     lastVisitorsSnapshot = null;
     visitorsListener = null;
     visitorsWasLoaded = false;
@@ -81,6 +82,7 @@ function getVisitorDisplayName(visitorId) {
 }
 
 async function renameVisitor(visitorId) {
+    if (!hasStatisticsAccess()) return;
     const currentName = visitorNamesCache[visitorId] || '';
     const shortId = visitorId.substring(0, 15);
     const name = await AdminUI.prompt(
@@ -205,17 +207,23 @@ auth.onAuthStateChanged(async (user) => {
 
 let dashboardInitialized = false;
 
+function hasStatisticsAccess(user = auth.currentUser) {
+    return !!user && user.uid === SITE_OWNER_UID && !user.isAnonymous;
+}
+
 function initDashboard() {
     if (dashboardInitialized) return;
     dashboardInitialized = true;
 
-    const modules = [
-        ['имена посетителей', loadVisitorNames],
-        ['посетители онлайн', listenOnlineUsers],
-        ['счётчик аккаунтов', loadUniqueVisitors],
-        ['активность за сегодня', loadTodayVisitors],
-        ['опросы', listenPolls]
-    ];
+    const modules = [['опросы', listenPolls]];
+    if (hasStatisticsAccess()) {
+        modules.push(
+            ['имена посетителей', loadVisitorNames],
+            ['посетители онлайн', listenOnlineUsers],
+            ['счётчик аккаунтов', loadUniqueVisitors],
+            ['активность за сегодня', loadTodayVisitors]
+        );
+    }
     const failedModules = [];
     modules.forEach(([name, start]) => {
         try {
@@ -227,7 +235,7 @@ function initDashboard() {
     });
 
     const visitorsBody = document.getElementById('allVisitorsBody');
-    if (!visitorsBody || !visitorsBody.hidden) {
+    if (hasStatisticsAccess() && (!visitorsBody || !visitorsBody.hidden)) {
         try {
             loadAllVisitors('all');
         } catch (error) {
@@ -247,6 +255,16 @@ let onlineVisitorIds = [];
 let presenceClockOffset = 0;
 let presenceLoaded = false;
 let presenceConnected = true;
+
+const { t: statsText } = AdminStatsLanguage;
+
+function refreshAdminDate() {
+    const date = document.getElementById('adminDate');
+    date.lang = AdminStatsLanguage.code;
+    date.textContent = new Date(Date.now() + presenceClockOffset).toLocaleDateString(AdminStatsLanguage.locale, {
+        day: 'numeric', month: 'long', timeZone: 'Europe/Moscow'
+    });
+}
 
 function getActiveOnlineUsers(data, now = Date.now()) {
     const newestByVisitor = new Map();
@@ -305,11 +323,11 @@ function renderOnlineTable(data, available = presenceLoaded && presenceConnected
     if (!tbody) return;
 
     if (!available) {
-        tbody.innerHTML = '<tr><td colspan="5" class="no-data">Не удалось обновить онлайн. Ожидаем соединения.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="no-data">' + statsText('Не удалось обновить онлайн. Ожидаем соединения.') + '</td></tr>';
         return;
     }
     if (users.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="no-data">Никого нет онлайн</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="no-data">' + statsText('Никого нет онлайн') + '</td></tr>';
         return;
     }
 
@@ -322,31 +340,33 @@ function renderOnlineTable(data, available = presenceLoaded && presenceConnected
         const tablet = /tablet|iPad/i.test(user.userAgent || '');
         const isMobile = tablet || /Mobile|Android|iPhone/i.test(user.userAgent || '');
         const deviceClass = isMobile ? 'device-mobile' : 'device-desktop';
-        const deviceLabel = isMobile ? '<span class="eic eic-phone" aria-hidden="true"></span> ' + (tablet ? 'Планшет' : 'Телефон') : '<span class="eic eic-laptop" aria-hidden="true"></span> Компьютер';
+        const deviceLabel = isMobile
+            ? '<span class="eic eic-phone" aria-hidden="true"></span> ' + statsText(tablet ? 'Планшет' : 'Телефон')
+            : '<span class="eic eic-laptop" aria-hidden="true"></span> ' + statsText('Компьютер');
         const page = (user.page || '/').replace(/^\//, '') || 'index';
         const pageDisplay = page.replace('.html', '');
         const timeAgo = getTimeAgo(user.timestamp);
 
         const encodedVisitorId = escapeHtml(vid);
         const nameHtml = name
-            ? `<button class="visitor-name" type="button" data-admin-command="rename-visitor" data-admin-value="${encodedVisitorId}" title="Клик для переименования">
+            ? `<button class="visitor-name" type="button" data-admin-command="rename-visitor" data-admin-value="${encodedVisitorId}" title="${statsText('Клик для переименования')}">
                    <span class="name-label">${escapeHtml(name)}</span>
                    <span class="name-id">${shortId}…</span>
                    <span class="edit-icon"><span class="eic eic-pen" aria-hidden="true"></span></span>
                </button>`
-            : `<button class="visitor-name" type="button" data-admin-command="rename-visitor" data-admin-value="${encodedVisitorId}" title="Клик для присвоения имени">
+            : `<button class="visitor-name" type="button" data-admin-command="rename-visitor" data-admin-value="${encodedVisitorId}" title="${statsText('Клик для присвоения имени')}">
                    <code style="font-size:0.8rem; color:var(--text-secondary)">${shortId}…</code>
                    <span class="edit-icon"><span class="eic eic-pen" aria-hidden="true"></span></span>
                </button>`;
 
         return `<tr>
-            <td data-label="Посетитель">${nameHtml}</td>
-            <td data-label="Страница"><span class="page-badge">${escapeHtml(pageDisplay)}</span></td>
-            <td data-label="Устройство"><span class="device-badge ${deviceClass}">${deviceLabel}</span></td>
-            <td data-label="Время" style="color:var(--text-secondary)">${timeAgo}</td>
-            <td data-label="Действия" style="white-space:nowrap;">
-                <button class="action-btn" type="button" data-admin-command="open-visitor-profile" data-admin-value="${encodedVisitorId}" title="Профиль посетителя"><span class="eic eic-clip" aria-hidden="true"></span></button>
-                <button class="action-btn" type="button" data-admin-command="open-direct-message" data-admin-value="${encodedVisitorId}" title="Написать сообщение"><span class="eic eic-mail" aria-hidden="true"></span></button>
+            <td data-label="${statsText('Посетитель')}">${nameHtml}</td>
+            <td data-label="${statsText('Страница')}"><span class="page-badge">${escapeHtml(pageDisplay)}</span></td>
+            <td data-label="${statsText('Устройство')}"><span class="device-badge ${deviceClass}">${deviceLabel}</span></td>
+            <td data-label="${statsText('Время')}" style="color:var(--text-secondary)">${timeAgo}</td>
+            <td data-label="${statsText('Действия')}" style="white-space:nowrap;">
+                <button class="action-btn" type="button" data-admin-command="open-visitor-profile" data-admin-value="${encodedVisitorId}" title="${statsText('Профиль посетителя')}"><span class="eic eic-clip" aria-hidden="true"></span></button>
+                <button class="action-btn" type="button" data-admin-command="open-direct-message" data-admin-value="${encodedVisitorId}" title="${statsText('Написать сообщение')}"><span class="eic eic-mail" aria-hidden="true"></span></button>
             </td>
         </tr>`;
     }).join('');
@@ -355,10 +375,10 @@ function renderOnlineTable(data, available = presenceLoaded && presenceConnected
 function getTimeAgo(timestamp) {
     if (!timestamp) return '—';
     const diff = Math.max(0, Math.floor((Date.now() + presenceClockOffset - timestamp) / 1000));
-    if (diff < 10) return 'только что';
-    if (diff < 60) return `${diff}с назад`;
-    if (diff < 3600) return `${Math.floor(diff / 60)}м назад`;
-    return `${Math.floor(diff / 3600)}ч назад`;
+    if (diff < 10) return statsText('только что');
+    if (diff < 60) return statsText('{n}с назад', { n: diff });
+    if (diff < 3600) return statsText('{n}м назад', { n: Math.floor(diff / 60) });
+    return statsText('{n}ч назад', { n: Math.floor(diff / 3600) });
 }
 
 // --- Уникальные посетители ---
@@ -383,9 +403,7 @@ function loadTodayVisitors() {
         adminListeners.delete(todayPath);
     }
     todayPath = path;
-    document.getElementById('adminDate').textContent = new Date(now).toLocaleDateString('ru-RU', {
-        day: 'numeric', month: 'long', timeZone: 'Europe/Moscow'
-    });
+    refreshAdminDate();
     document.getElementById('todayCount').textContent = '—';
     document.getElementById('anonymousTodayCount').textContent = '—';
     observeAdmin(path, (snapshot) => {
@@ -397,10 +415,14 @@ function loadTodayVisitors() {
         const accountCounter = document.getElementById('todayCount');
         const anonymousCounter = document.getElementById('anonymousTodayCount');
         accountCounter.textContent = accounts;
-        accountCounter.title = accounts + ' стабильных UID зарегистрированных аккаунтов';
         anonymousCounter.textContent = anonymous;
-        anonymousCounter.title = anonymous + ' браузерных профилей; это не число уникальных людей';
+        updateCounterHints();
     });
+}
+
+function updateCounterHints() {
+    document.getElementById('todayCount').title = statsText('Учитываются разные идентификаторы зарегистрированных аккаунтов');
+    document.getElementById('anonymousTodayCount').title = statsText('Профили браузеров, это не число уникальных людей');
 }
 
 // ============================================
@@ -1086,7 +1108,7 @@ function setAllVisitorsCollapsed(collapsed) {
     const icon = button.querySelector('[aria-hidden]');
     const label = button.querySelector('.admin-collapse-label');
     if (icon) icon.textContent = collapsed ? '+' : '−';
-    if (label) label.textContent = collapsed ? 'Показать' : 'Скрыть';
+    if (label) label.textContent = statsText(collapsed ? 'Показать' : 'Скрыть');
     try {
         localStorage.setItem('admin-all-visitors-collapsed', collapsed ? '1' : '0');
     } catch (_) {
@@ -1101,6 +1123,7 @@ function setAllVisitorsCollapsed(collapsed) {
 }
 
 function loadAllVisitors(period) {
+    if (!hasStatisticsAccess()) return;
     visitorsListPeriod = period;
     visitorsWasLoaded = true;
 
@@ -1111,7 +1134,7 @@ function loadAllVisitors(period) {
 
     const container = document.getElementById('allVisitorsList');
     if (!container) return;
-    container.innerHTML = '<div class="no-data pulse">Загрузка...</div>';
+    container.innerHTML = '<div class="no-data pulse">' + statsText('Загрузка...') + '</div>';
 
     // Подписываемся на real-time обновления
     visitorsListener = observeAdmin('visitors', (snap) => {
@@ -1119,13 +1142,26 @@ function loadAllVisitors(period) {
         renderAllVisitors(lastVisitorsSnapshot, visitorsListPeriod);
     }, (error) => {
         console.error('Admin visitors listener:', error);
-        container.innerHTML = '<div class="no-data">Не удалось загрузить список посетителей</div>';
+        container.innerHTML = '<div class="no-data">' + statsText('Не удалось загрузить список посетителей') + '</div>';
     });
 
     document.querySelectorAll('[data-admin-command="load-visitors"]').forEach(button => {
         button.setAttribute('aria-pressed', String(button.dataset.adminValue === period));
     });
 }
+
+window.addEventListener('almanion:stats-language', () => {
+    if (!hasStatisticsAccess()) return;
+    refreshAdminDate();
+    updateCounterHints();
+    refreshOnlineUsers();
+    const button = document.getElementById('allVisitorsToggle');
+    button.querySelector('.admin-collapse-label').textContent = statsText(button.getAttribute('aria-expanded') === 'true' ? 'Скрыть' : 'Показать');
+    const pending = document.querySelector('#allVisitorsList .no-data');
+    if (pending && !lastVisitorsSnapshot) {
+        pending.textContent = statsText(pending.classList.contains('pulse') ? 'Загрузка...' : 'Не удалось загрузить список посетителей');
+    }
+});
 
 function renderAllVisitors(data, period) {
     const container = document.getElementById('allVisitorsList');
@@ -1140,9 +1176,12 @@ function renderAllVisitors(data, period) {
         lastPage: v.lastPage || '/'
     }));
 
-    const now = Date.now();
+    const now = Date.now() + presenceClockOffset;
+    const visitorDate = new Intl.DateTimeFormat(AdminStatsLanguage.locale, {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow'
+    });
     if (period === 'today') {
-        const todayStart = new Date().setHours(0, 0, 0, 0);
+        const todayStart = Date.parse(AdminStatistics.isoDay(AdminStatistics.dayNo(now)) + 'T00:00:00+03:00');
         visitors = visitors.filter(v => v.lastVisit >= todayStart);
     } else if (period === 'week') {
         visitors = visitors.filter(v => v.lastVisit >= now - 7 * 24 * 60 * 60 * 1000);
@@ -1151,23 +1190,23 @@ function renderAllVisitors(data, period) {
     visitors.sort((a, b) => b.lastVisit - a.lastVisit);
 
     if (visitors.length === 0) {
-        container.innerHTML = '<div class="no-data">Нет посетителей за этот период</div>';
+        container.innerHTML = '<div class="no-data">' + statsText('Нет посетителей за этот период') + '</div>';
         return;
     }
 
     container.innerHTML = `
         <div style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:0.75rem;">
-            Найдено: ${visitors.length} · <span style="color:var(--success);">● live</span>
+            ${statsText('Найдено')}: ${visitors.length} · <span style="color:var(--success);">● live</span>
         </div>
         <div style="overflow-x:auto;">
             <table class="online-table">
                 <thead>
                     <tr>
-                        <th>Посетитель</th>
-                        <th>Посл. визит</th>
-                        <th>Просмотров</th>
-                        <th>Посл. страница</th>
-                        <th>Действия</th>
+                        <th>${statsText('Посетитель')}</th>
+                        <th>${statsText('Посл. визит')}</th>
+                        <th>${statsText('Просмотров')}</th>
+                        <th>${statsText('Посл. страница')}</th>
+                        <th>${statsText('Действия')}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1176,22 +1215,22 @@ function renderAllVisitors(data, period) {
                         const nameClass = v.name ? 'color:var(--accent-hover); font-weight:600;' : 'color:var(--text-secondary); font-size:0.8rem;';
                         const encodedVisitorId = escapeHtml(v.id);
                         const page = (v.lastPage || '/').replace(/^\//, '').replace('.html', '') || 'index';
-                        const time = v.lastVisit ? formatDate(v.lastVisit) : '—';
+                        const time = v.lastVisit ? visitorDate.format(v.lastVisit) : '—';
                         const isOnline = onlineVisitorIds.includes(v.id);
                         const onlineDot = isOnline ? '<span class="status-dot" style="margin-right:0.3rem;"></span>' : '';
                         return `<tr>
-                            <td data-label="Посетитель">
-                                ${onlineDot}<button class="visitor-name" type="button" style="${nameClass}" data-admin-command="rename-visitor" data-admin-value="${encodedVisitorId}" title="Переименовать">
+                            <td data-label="${statsText('Посетитель')}">
+                                ${onlineDot}<button class="visitor-name" type="button" style="${nameClass}" data-admin-command="rename-visitor" data-admin-value="${encodedVisitorId}" title="${statsText('Переименовать')}">
                                     ${escapeHtml(displayName)}
                                 </button>
                             </td>
-                            <td data-label="Последний визит" style="color:var(--text-secondary); font-size:0.85rem;">${time}</td>
-                            <td data-label="Просмотры" style="text-align:center;" title="${v.authProvider === 'anonymous' ? 'Анонимный браузер' : (v.authProvider === 'legacy' ? 'Старая запись' : 'Аккаунт')}${v.browserContext === 'telegram' ? ' · Telegram' : ''}">${v.pageViews}</td>
-                            <td data-label="Страница"><span class="page-badge">${escapeHtml(page)}</span></td>
-                            <td data-label="Действия" style="white-space:nowrap;">
-                                <button class="action-btn" type="button" data-admin-command="open-visitor-profile" data-admin-value="${encodedVisitorId}" title="Профиль"><span class="eic eic-clip" aria-hidden="true"></span></button>
-                                <button class="action-btn" type="button" data-admin-command="open-direct-message" data-admin-value="${encodedVisitorId}" title="Написать"><span class="eic eic-mail" aria-hidden="true"></span></button>
-                                <button class="action-btn" type="button" data-admin-command="delete-visitor" data-admin-value="${encodedVisitorId}" title="Удалить" style="color:var(--danger);"><span class="eic eic-trash" aria-hidden="true"></span></button>
+                            <td data-label="${statsText('Последний визит')}" style="color:var(--text-secondary); font-size:0.85rem;">${time}</td>
+                            <td data-label="${statsText('Просмотры')}" style="text-align:center;" title="${statsText(v.authProvider === 'anonymous' ? 'Анонимный браузер' : (v.authProvider === 'legacy' ? 'Старая запись' : 'Аккаунт'))}${v.browserContext === 'telegram' ? ' · Telegram' : ''}">${v.pageViews}</td>
+                            <td data-label="${statsText('Страница')}"><span class="page-badge">${escapeHtml(page)}</span></td>
+                            <td data-label="${statsText('Действия')}" style="white-space:nowrap;">
+                                <button class="action-btn" type="button" data-admin-command="open-visitor-profile" data-admin-value="${encodedVisitorId}" title="${statsText('Профиль')}"><span class="eic eic-clip" aria-hidden="true"></span></button>
+                                <button class="action-btn" type="button" data-admin-command="open-direct-message" data-admin-value="${encodedVisitorId}" title="${statsText('Написать')}"><span class="eic eic-mail" aria-hidden="true"></span></button>
+                                <button class="action-btn" type="button" data-admin-command="delete-visitor" data-admin-value="${encodedVisitorId}" title="${statsText('Удалить')}" style="color:var(--danger);"><span class="eic eic-trash" aria-hidden="true"></span></button>
                             </td>
                         </tr>`;
                     }).join('')}
@@ -1202,6 +1241,7 @@ function renderAllVisitors(data, period) {
 }
 
 async function deleteVisitor(visitorId) {
+    if (!hasStatisticsAccess()) return;
     const name = getVisitorDisplayName(visitorId) || visitorId.substring(0, 20);
     if (!await AdminUI.confirm(`Профиль «${name}», его имя и личные сообщения будут удалены.`, {
         title: 'Удалить профиль?', confirmLabel: 'Удалить', danger: true
@@ -1223,6 +1263,7 @@ async function deleteVisitor(visitorId) {
 // ============================================
 
 async function clearDailyStats() {
+    if (!hasStatisticsAccess()) return;
     if (!await AdminUI.confirm('Счётчики активности за все дни будут удалены.', {
         title: 'Очистить дневную статистику?', confirmLabel: 'Очистить', danger: true
     })) return;
@@ -1232,6 +1273,7 @@ async function clearDailyStats() {
 }
 
 async function clearAllPresence() {
+    if (!hasStatisticsAccess()) return;
     if (!await AdminUI.confirm('Текущие подключения появятся снова после следующего обновления.', {
         title: 'Сбросить список онлайн?', confirmLabel: 'Сбросить'
     })) return;
@@ -1241,9 +1283,10 @@ async function clearAllPresence() {
 }
 
 async function clearAllData() {
+    if (!hasStatisticsAccess()) return;
     const user = auth.currentUser;
     const code = await AdminUI.prompt(
-        (user?.uid === SITE_OWNER_UID ? 'Будут удалены аналитика, счётчики действий, посетители, сообщения и опросы.' : 'Будут удалены аналитика посещений, посетители, сообщения и опросы.') +
+        'Будут удалены аналитика, счётчики действий, посетители, сообщения и опросы.' +
         ' Роли и пользовательские данные конспектов не затрагиваются.',
         '',
         { title: 'Удалить аналитические данные?', inputLabel: 'Введите УДАЛИТЬ', confirmLabel: 'Продолжить', danger: true }
@@ -1259,7 +1302,7 @@ async function clearAllData() {
         db.ref('polls').remove(),
         db.ref('pollResponses').remove(),
         db.ref('analyticsSessions').remove(),
-        ...(user.uid === SITE_OWNER_UID ? [db.ref('usageCounters').remove()] : []),
+        db.ref('usageCounters').remove(),
         db.ref('webVitals').remove(),
         db.ref('presence').remove()
     ]).then(() => {

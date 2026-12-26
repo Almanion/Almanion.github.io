@@ -1,7 +1,6 @@
 (function () {
     'use strict';
 
-    const ANALYTICS_DAYS = 14;
     let analyticsLoading = false;
     let accountDirectoryLoading = false;
     let accountDirectory = {};
@@ -20,7 +19,8 @@
     function byId(id) { return document.getElementById(id); }
 
     function selectView(name, options = {}) {
-        if (!byId('view-' + name) || (name === 'forecasts' && !forecastOwner) || (name === 'reviews' && !reviewOwner)) name = 'overview';
+        if (!byId('view-' + name) || (['analytics', 'data'].includes(name) && !statisticsOwner)
+            || (name === 'forecasts' && !forecastOwner) || (name === 'reviews' && !reviewOwner)) name = 'overview';
         viewScroll.set(activeView, window.scrollY);
         activeView = name;
         document.querySelectorAll('.admin-view').forEach(panel => {
@@ -53,7 +53,7 @@
         const orientation = () => tablist.setAttribute('aria-orientation', mobile.matches ? 'horizontal' : 'vertical');
         orientation();
         mobile.addEventListener('change', orientation);
-        byId('adminDate').textContent = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+        refreshAdminDate();
         selectView(location.hash.slice(1));
         window.addEventListener('hashchange', () => selectView(location.hash.slice(1), { scroll: true }));
         document.addEventListener('click', event => {
@@ -118,6 +118,10 @@
     // Keep only account-day counts for the six completed days. Refreshing
     // today's totals should not download or retain last week's page records.
     let weekBase = null;
+    let averageDuration = null;
+    window.addEventListener('almanion:stats-language', () => {
+        if (statisticsOwner) byId('avgDuration').textContent = AdminReports.duration(averageDuration);
+    });
     function renderOverview(sessions, end, refreshWeek) {
         const raw = { analyticsSessions: sessions };
         if (refreshWeek) {
@@ -135,177 +139,51 @@
             }
         }).metrics;
         byId('pagesCount').textContent = String(today.views);
-        byId('avgDuration').textContent = AdminReports.duration(today.duration);
+        averageDuration = today.duration;
+        byId('avgDuration').textContent = AdminReports.duration(averageDuration);
         byId('returningRate').textContent = total ? Math.round(returning * 100 / total) + '%' : '—';
     }
 
-    // Existing site administrators keep their 14-day traffic report. They
-    // never request the owner-only event tree or receive its cached results.
-    function renderLegacyReport(result) {
-        const model = AdminStatistics;
-        renderTrend(result.days);
-        renderBreakdown('deviceBreakdown', result.devices, model.DEVICES);
-        renderBreakdown('trafficSources', result.sources, model.SOURCES);
-        renderBreakdown('identityBreakdown', result.identities, model.IDENTITIES);
-        renderBreakdown('browserContextBreakdown', result.contexts, model.CONTEXTS);
-        const pages = Object.fromEntries(result.pages.map(row => [model.PAGES[row.key], row.views]));
-        renderTopPages(pages);
-        const lines = byId('webVitalsSummary');
-        lines.replaceChildren();
-        const fields = { ...model.VITALS, failedResources: 'Ошибки ресурсов' };
-        for (const [key, label] of Object.entries(fields)) {
-            const row = document.createElement('div');
-            row.className = 'usage-breakdown-row';
-            const name = document.createElement('span');
-            name.textContent = label;
-            const value = document.createElement('strong');
-            value.textContent = result.metrics[key] ?? '—';
-            row.append(name, value);
-            lines.appendChild(row);
-        }
-    }
-
-    function renderTrend(days) {
-        const root = byId('usageTrend');
-        if (!root) return;
-        root.replaceChildren();
-        const maxViews = Math.max(1, ...days.map(function (day) { return day.views; }));
-        days.forEach(function (day) {
-            const column = document.createElement('div');
-            column.className = 'usage-trend-day';
-            column.title = day.key + ': ' + day.views;
-
-            const wrap = document.createElement('div');
-            wrap.className = 'usage-trend-bar-wrap';
-            const bar = document.createElement('div');
-            bar.className = 'usage-trend-bar';
-            bar.style.height = Math.max(3, Math.round(day.views / maxViews * 100)) + '%';
-            wrap.appendChild(bar);
-
-            const value = document.createElement('span');
-            value.className = 'usage-trend-value';
-            value.textContent = String(day.views);
-            const label = document.createElement('span');
-            label.className = 'usage-trend-label';
-            label.textContent = day.key.slice(-2);
-            column.append(wrap, value, label);
-            root.appendChild(column);
-        });
-    }
-
-    function renderBreakdown(rootId, entries, labels) {
-        const root = byId(rootId);
-        if (!root) return;
-        root.replaceChildren();
-        const list = document.createElement('div');
-        list.className = 'usage-breakdown-list';
-        const sorted = Object.entries(entries).sort(function (a, b) { return b[1] - a[1]; });
-        const total = sorted.reduce(function (sum, item) { return sum + item[1]; }, 0);
-        if (!total) {
-            const empty = document.createElement('div');
-            empty.className = 'no-data';
-            empty.textContent = 'Данных пока нет';
-            root.appendChild(empty);
-            return;
-        }
-        sorted.slice(0, 7).forEach(function (item) {
-            const row = document.createElement('div');
-            row.className = 'usage-breakdown-row';
-            const name = document.createElement('span');
-            name.textContent = (labels && labels[item[0]]) || item[0];
-            const value = document.createElement('strong');
-            value.textContent = item[1] + ' · ' + Math.round(item[1] / total * 100) + '%';
-            const track = document.createElement('div');
-            track.className = 'usage-breakdown-track';
-            const fill = document.createElement('div');
-            fill.className = 'usage-breakdown-fill';
-            fill.style.width = (item[1] / total * 100) + '%';
-            track.appendChild(fill);
-            row.append(name, value, track);
-            list.appendChild(row);
-        });
-        root.appendChild(list);
-    }
-
-    function renderTopPages(entries) {
-        const root = byId('topPages');
-        if (!root) return;
-        root.replaceChildren();
-        const sorted = Object.entries(entries).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 10);
-        if (!sorted.length) {
-            const empty = document.createElement('div');
-            empty.className = 'no-data';
-            empty.textContent = 'Данных пока нет';
-            root.appendChild(empty);
-            return;
-        }
-        const list = document.createElement('div');
-        list.className = 'usage-page-list';
-        sorted.forEach(function (item) {
-            const row = document.createElement('div');
-            row.className = 'usage-page-row';
-            const name = document.createElement('span');
-            name.textContent = item[0];
-            name.title = String(item[0]);
-            const value = document.createElement('strong');
-            value.textContent = String(item[1]);
-            row.append(name, value);
-            list.appendChild(row);
-        });
-        root.appendChild(list);
-    }
-
-    let analyticsAccess = false;
     let statisticsOwner = false;
     let overviewUpdatedAt = 0;
     let overviewGeneration = 0;
     function clearOverview() {
         overviewGeneration++;
         weekBase = null;
+        averageDuration = null;
         overviewUpdatedAt = 0;
         analyticsLoading = false;
         for (const id of ['pagesCount', 'avgDuration', 'returningRate']) byId(id).textContent = '—';
     }
     const reports = AdminReports.create({
         database: db, now: () => Date.now() + presenceClockOffset,
-        allowed: () => analyticsAccess && statisticsOwner && isOwner(auth.currentUser),
+        allowed: () => statisticsOwner && hasStatisticsAccess(),
         notify: showAdminToast
     });
 
-    async function loadUsageAnalytics(showFeedback) {
-        if (!analyticsAccess || analyticsLoading || !auth.currentUser) return;
+    async function loadUsageAnalytics() {
+        if (!statisticsOwner || analyticsLoading || !hasStatisticsAccess()) return;
         const current = overviewGeneration;
         const end = AdminStatistics.dayNo(Date.now() + presenceClockOffset);
-        const legacy = !statisticsOwner;
-        const start = legacy ? end - ANALYTICS_DAYS + 1 : weekBase?.day === end ? end : end - 6;
-        const button = byId('refreshUsageBtn');
+        const start = weekBase?.day === end ? end : end - 6;
         analyticsLoading = true;
-        if (legacy) setButtonPending(button, true, 'Обновление…');
         try {
-            const [sessions, vitals] = await Promise.all([
-                AdminReports.read(db, 'analyticsSessions', start, end),
-                legacy ? AdminReports.read(db, 'webVitals', start, end) : null
-            ]);
-            if (current !== overviewGeneration || !analyticsAccess) return;
-            renderOverview(sessions, end, start < end);
-            if (legacy) renderLegacyReport(AdminStatistics.summarize({ analyticsSessions: sessions, webVitals: vitals }, start, end));
+            const sessions = await AdminReports.read(db, 'analyticsSessions', start, end);
+            if (current !== overviewGeneration || !statisticsOwner || !hasStatisticsAccess()) return;
+            renderOverview(sessions, end, start !== end);
             overviewUpdatedAt = Date.now();
-            if (showFeedback) showAdminToast('Аналитика обновлена');
         } catch (_) {
-            if (current === overviewGeneration) showAdminToast('Статистику посещений не удалось обновить', true);
+            if (current === overviewGeneration && hasStatisticsAccess()) showAdminToast(AdminStatsLanguage.t('Статистику посещений не удалось обновить'), true);
         } finally {
-            if (current === overviewGeneration) {
-                analyticsLoading = false;
-                if (legacy) setButtonPending(button, false);
-            }
+            if (current === overviewGeneration) analyticsLoading = false;
         }
     }
 
     function refreshVisibleStats() {
-        if (document.hidden || !analyticsAccess) return;
+        if (document.hidden || !statisticsOwner) return;
         if (activeView === 'overview' && (Date.now() - overviewUpdatedAt >= 60000
-            || weekBase?.day !== AdminStatistics.dayNo(Date.now() + presenceClockOffset))) loadUsageAnalytics(false);
-        if (activeView === 'analytics' && statisticsOwner) reports.show();
+            || weekBase?.day !== AdminStatistics.dayNo(Date.now() + presenceClockOffset))) loadUsageAnalytics();
+        if (activeView === 'analytics') reports.show();
     }
 
     function isOwner(user) {
@@ -862,7 +740,6 @@
         const refresh = byId('refreshUsageBtn');
         if (refresh) refresh.addEventListener('click', () => {
             if (statisticsOwner) reports.refresh();
-            else loadUsageAnalytics(true);
         });
         document.addEventListener('visibilitychange', refreshVisibleStats);
         window.setInterval(refreshVisibleStats, 60000);
@@ -891,11 +768,10 @@
     initControls();
     auth.onAuthStateChanged(async function (user) {
         const current = ++dashboardGeneration;
-        analyticsAccess = false;
-        statisticsOwner = false;
+        statisticsOwner = hasStatisticsAccess(user);
+        document.querySelectorAll('[data-owner-stats]').forEach(element => { element.hidden = !statisticsOwner; });
         clearOverview();
         reports.reset();
-        byId('legacyAnalytics').hidden = true;
         if (changingAuthor) window.AdminUI.dismiss();
         changingAuthor = false;
         authorSearch.value = '';
@@ -918,7 +794,7 @@
         accountDirectoryLoading = false;
         accountDirectory = {};
         adminRoles = {};
-        ['refreshUsageBtn', 'refreshRegisteredAccountsBtn'].forEach(id => setButtonPending(byId(id), false));
+        setButtonPending(byId('refreshRegisteredAccountsBtn'), false);
         setButtonPending(byId('adminRoleForm').querySelector('button[type="submit"]'), false);
         setRolesReady(false);
         byId('adminRolesSection').hidden = true;
@@ -927,7 +803,7 @@
         byId('registeredAccountsSearch').value = '';
         byId('adminRoleForm').reset();
         byId('adminRoleSelection').textContent = '';
-        ['registeredAccountsList', 'adminRolesList', 'accountDirectoryOptions', 'usageTrend', 'deviceBreakdown', 'trafficSources', 'identityBreakdown', 'browserContextBreakdown', 'topPages', 'webVitalsSummary'].forEach(id => byId(id).replaceChildren());
+        ['registeredAccountsList', 'adminRolesList', 'accountDirectoryOptions'].forEach(id => byId(id).replaceChildren());
         clearContestSharing();
         if (!user) return;
         let hasSiteAccess = isOwner(user);
@@ -940,11 +816,7 @@
             }
         }
         if (current !== dashboardGeneration || !hasSiteAccess || !auth.currentUser || auth.currentUser.uid !== user.uid) return;
-        analyticsAccess = true;
-        statisticsOwner = isOwner(user) && !user.isAnonymous;
-        byId('legacyAnalytics').hidden = statisticsOwner;
         if (statisticsOwner) reports.enable();
-        if (!statisticsOwner) loadUsageAnalytics(false);
         refreshVisibleStats();
         loadAccountDirectory(false);
         loadRoleManager(user);

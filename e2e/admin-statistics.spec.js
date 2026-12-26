@@ -69,11 +69,16 @@ test('only the owner can load and export the new reports, with no background rea
     expect(csv).toContain('Опытные обоснования');
     expect(csv).not.toMatch(/private-uid|Private title|@|visitorId/);
     await page.evaluate(() => adminFixture.admin());
-    await expect(page.locator('#legacyAnalytics')).toBeVisible();
+    await expect(page.locator('#view-overview')).toBeVisible();
+    await expect(page.locator('#tab-analytics')).toBeHidden();
+    await expect(page.locator('#tab-data')).toBeHidden();
     await expect(page.locator('#reportWorkspace')).toBeHidden();
     await expect(page.locator('#reportsCsv')).toBeHidden();
     await expect(page.locator('#reportPanels')).toBeEmpty();
-    await page.locator('#refreshUsageBtn').click();
+    await expect(page.locator('#onlineTableBody')).toBeEmpty();
+    await expect(page.locator('#allVisitorsList')).toBeEmpty();
+    await expect(page.locator('#broadcastCount')).toHaveText('0');
+    await expect(page.locator('.stats-grid')).toBeHidden();
     expect((await page.evaluate(() => adminFixture.reads())).filter(name => name === 'usageCounters')).toHaveLength(1);
 });
 
@@ -145,7 +150,8 @@ test('late data does not survive account changes, even with a direct link', asyn
     await page.goto('/admin.html#analytics', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.adminFixture.reads().includes('usageCounters'));
     await page.evaluate(() => window.adminFixture.admin());
-    await expect(page.locator('#legacyAnalytics #topPages')).toContainText('Физика');
+    await expect(page.locator('#view-overview')).toBeVisible();
+    await expect(page.locator('#tab-analytics')).toBeHidden();
     await expect(page.locator('#reportCards')).toBeEmpty();
     await expect(page.locator('#reportWorkspace')).toBeHidden();
     await page.evaluate(() => window.adminFixture.owner());
@@ -156,13 +162,102 @@ test('late data does not survive account changes, even with a direct link', asyn
     expect(await page.evaluate(() => adminFixture.listenerCount())).toBe(0);
 });
 
-test('all reports fit narrow phones, tablets and desktop with 30 daily points', async ({page}) => {
+test('a delegated administrator cannot open reports or request statistics, even by hash', async ({page}) => {
+    await setupAdmin(page, { role: 'admin', statistics: sampleStatistics() });
+    await page.goto('/admin.html#analytics', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#view-overview')).toBeVisible();
+    await expect(page.locator('#tab-analytics')).toBeHidden();
+    await expect(page.locator('#tab-data')).toBeHidden();
+    await expect(page.locator('#onlineSection')).toBeHidden();
+    await expect(page.locator('.stats-grid')).toBeHidden();
+    await page.locator('#tab-users').click();
+    await expect(page.locator('#registeredAccountsList')).toBeVisible();
+    await page.evaluate(() => { location.hash = 'data'; });
+    await expect(page.locator('#view-overview')).toBeVisible();
+    await page.evaluate(() => {
+        document.querySelector('#tab-analytics').click();
+        document.querySelector('#refreshUsageBtn').click();
+        document.querySelector('#reportsCsv').click();
+    });
+    await expect(page.locator('#reportWorkspace')).toBeHidden();
+    expect(await page.evaluate(() => adminFixture.reads().filter(path =>
+        /^(usageCounters|analyticsSessions|presence|dailyStats|visitors|visitorNames|webVitals)(\/|$)/.test(path)
+    ))).toEqual([]);
+});
+
+test('English switches in place, keeps graph and range, translates the CSV and persists locally', async ({page}) => {
+    await setupAdmin(page, { statistics: sampleStatistics(30) });
+    await page.goto('/admin.html#analytics', { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-days="14"]').click();
+    await whenLoaded(page);
+    await page.locator('[data-metric="accounts"]').click();
+    await page.locator('.rp-bars').press('Home');
+    const reads = await page.evaluate(() => adminFixture.ranges());
+    await page.locator('[data-report-language="en"]').click();
+    await expect(page.locator('#view-analytics')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#reportChart h3')).toHaveText('Accounts');
+    await expect(page.locator('.rp-bars')).toHaveAttribute('aria-valuenow', '1');
+    await expect(page.locator('[data-days="14"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#reportDates')).toContainText('MSK');
+    for (const key of ['audience', 'materials', 'study', 'actions', 'quality']) {
+        await page.locator('[data-report="' + key + '"]').click();
+        const content = await page.locator('#view-analytics').evaluate(root => [
+            root.textContent,
+            ...[...root.querySelectorAll('[aria-label]:not([data-report-language]), [data-label], [title]')].map(e =>
+                [e.title, e.dataset.label, e.getAttribute('aria-label')].join(' '))
+        ].join(' '));
+        expect(content, key).not.toMatch(/[а-яё]/i);
+        if (key === 'materials') {
+            await expect(page.locator('#reportPanels a').first()).toContainText('Experimental evidence');
+            await expect(page.locator('#reportPanels a').first()).toHaveAttribute('href', 'physics-10.html#opytnye-obosnovaniya-mkt');
+        }
+    }
+    const received = page.waitForEvent('download');
+    await page.locator('#reportsCsv').click();
+    const download = await received;
+    expect(download.suggestedFilename()).toMatch(/^Almanion-en-/);
+    const csv = await fs.readFile(await download.path(), 'utf8');
+    expect(csv).toContain('"From","To","Group","Section","Metric","Value"');
+    expect(csv).toContain('Experimental evidence');
+    expect(csv).not.toMatch(/[а-яё]|private-uid|Private title|@|visitorId/i);
+    expect(await page.evaluate(() => adminFixture.ranges())).toEqual(reads);
+    await page.locator('#tab-overview').click();
+    await expect(page.locator('.stats-grid')).toContainText('Online now');
+    await expect(page.locator('#onlineSection')).not.toContainText(/[а-яё]/i);
+    await expect(page.locator('#view-overview h1')).toHaveText('Обзор');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#tab-analytics').click();
+    await expect(page.locator('#reportChart h3')).toHaveText('Page views');
+    await page.locator('[data-report-language="ru"]').click();
+    await expect(page.locator('#reportChart h3')).toHaveText('Открытия страниц');
+    await expect(page.locator('#view-analytics')).toHaveAttribute('lang', 'ru');
+});
+
+test('report language works without storage and while a source is unavailable', async ({page}) => {
+    await setupAdmin(page, { statistics: sampleStatistics(), failStatistics: 'usageCounters', statsDelay: 500 });
+    await page.addInitScript(() => {
+        const original = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+            if (key === 'almanion:stats-language') throw new DOMException('Denied', 'SecurityError');
+            return original.call(this, key, value);
+        };
+    });
+    await page.goto('/admin.html#analytics', { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-report-language="en"]').click();
+    await expect(page.locator('#reportStatus')).toContainText('Could not load actions');
+    await page.locator('[data-report-language="ru"]').click();
+    await expect(page.locator('#reportStatus')).toContainText('действия');
+    expect((await page.evaluate(() => adminFixture.reads())).filter(name => name === 'usageCounters')).toHaveLength(1);
+});
+
+for (const language of ['ru', 'en']) test('all reports fit narrow phones, tablets and desktop with 30 daily points in ' + language, async ({page}) => {
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
     await setupAdmin(page, { statistics: sampleStatistics(60) });
     await page.goto('/admin.html#analytics', { waitUntil: 'domcontentloaded' });
     await page.locator('[data-days="30"]').click();
     await whenLoaded(page);
+    await page.locator('[data-report-language="' + language + '"]').click();
     for (const width of [320, 390, 768, 840, 1024, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         for (const key of ['audience', 'materials', 'study', 'actions', 'quality']) {

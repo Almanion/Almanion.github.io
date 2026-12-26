@@ -18,7 +18,11 @@ const database = {
         const ref = {
             key: key.split('/').pop(),
             push() { return database.ref(key + '/item-' + (++session)); },
-            transaction(fn) { return ref.set(fn(null)); },
+            child(part) { return database.ref(key + '/' + part); },
+            async once() {
+                assert.match(key, /^visitors\/[^/]+\/firstVisit$/);
+                return { exists: () => false };
+            },
             set(value) {
                 writes.push({ key, value });
                 if (denySession && key.startsWith('analyticsSessions/')) return denySession;

@@ -157,13 +157,18 @@ function serverTimestamp() {
             lastVisit: serverTimestamp(),
             pageViews: 2
         }));
-        // The visitor transaction needs access to its own record, never to the list.
+        // Only the immutable registration marker may be read by its author.
         await assertFails(accountDb.ref('visitors').once('value'));
         await assertFails(anonDb.ref('visitors/' + accountUid).once('value'));
-        const visitor = await assertSucceeds(accountDb.ref('visitors/' + accountUid).transaction(row =>
-            row && { ...row, lastVisit: serverTimestamp(), pageViews: row.pageViews + 1 }
-        ));
-        assert.strictEqual(visitor.snapshot.val().pageViews, 3);
+        await assertFails(accountDb.ref('visitors/' + accountUid).once('value'));
+        await assertFails(accountDb.ref('visitors/' + accountUid + '/pageViews').once('value'));
+        await assertFails(anonDb.ref('visitors/' + accountUid + '/firstVisit').once('value'));
+        await assertSucceeds(accountDb.ref('visitors/' + accountUid + '/firstVisit').once('value'));
+        await Promise.all([1, 2].map(() => assertSucceeds(accountDb.ref('visitors/' + accountUid).update({
+            lastVisit: serverTimestamp(), pageViews: { '.sv': { increment: 1 } }
+        }))));
+        const visitor = await ownerDb.ref('visitors/' + accountUid).once('value');
+        assert.strictEqual(visitor.val().pageViews, 4);
 
         const reportsAdmin = environment.authenticatedContext('stats-admin', auth('stats-admin', 'password')).database();
         await environment.withSecurityRulesDisabled(context => context.database().ref('adminRoles/stats-admin/siteAdmin').set(true));
@@ -171,6 +176,14 @@ function serverTimestamp() {
         const counters = 'usageCounters/' + reportDay + '/physics-10';
         const increment = delta => ({ '.sv': { increment: delta } });
         const noAuth = environment.unauthenticatedContext().database();
+        for (const root of ['usageCounters','visitors','dailyStats','presence','visitorNames','analyticsSessions','webVitals']) {
+            await assertSucceeds(ownerDb.ref(root).once('value'));
+            for (const client of [noAuth, anonDb, accountDb, forgedOwnerDb, reportsAdmin]) {
+                await assertFails(client.ref(root).once('value'));
+                await assertFails(client.ref(root + '/private').once('value'));
+            }
+            await assertFails(reportsAdmin.ref(root).remove());
+        }
         await assertFails(noAuth.ref(counters + '/samples').set(increment(1)));
         await assertSucceeds(accountDb.ref(counters).update({
             samples: increment(1), studyStart: increment(1), view_gas: increment(1), seconds_gas: increment(45)

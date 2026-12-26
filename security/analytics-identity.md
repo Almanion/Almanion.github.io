@@ -24,18 +24,20 @@ mixed into the account totals.
 
 The owner UID is checked by the admin controller and by the database rules.
 The owner's five reports and CSV are available in `admin.html#analytics`.
-An assigned site administrator retains the previous 14-day traffic view and
-its existing data permissions. Such accounts do not subscribe to the new
-counter tree. Changing accounts drops the in-memory results and invalidates
-outstanding reads. The CSV contains aggregates and public headings only.
+Only the owner UID can read reports, visitor lists, online presence, session
+records, daily totals, performance samples and action counters. Assigning
+siteAdmin does not grant these rights. Changing accounts drops in-memory
+results and invalidates outstanding reads. The CSV contains aggregates and
+public headings only. RU/EN is a local preference; it reuses loaded data and
+does not contact an external service or send statistics for translation.
 
 - `dailyStats` records presence within a calendar day. `analyticsSessions`
   stores one keyed opening per visible page and signed-in or anonymous
   context. These existing records and `webVitals` are still keyed by UID.
   The collector uses a coarse device type and a source category. It excludes
   URL queries, fragments, local folders, dynamic titles and full user agents.
-  A client can read its own `visitors/<uid>` record for the existing atomic
-  page-view transaction. This does not grant access to the visitor list.
+  The only self-readable visitor field is `visitors/<uid>/firstVisit`, used
+  for initialisation. Page views are updated via atomic server increments.
 - `usageCounters/d<day>/<page>/<metric>` contains daily sums. The day is
   `floor((serverTimeMs + 10800000) / 86400000)`, in Moscow time. Scope keys
   refer to public pages. The names encode a known action, a public topic ID,
