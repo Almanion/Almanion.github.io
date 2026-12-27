@@ -13,38 +13,38 @@
       content="Предел сигнала — стратегия на заброшенном орбитальном кольце."
     />
     <title>Предел сигнала · Almanion</title>
-    <link id="signal-style" rel="stylesheet" href="style.css?v=0.45.0" />
-    <script src="terrain.js?v=0.45.0" defer></script>
-    <script src="districts.js?v=0.45.0" defer></script>
-    <script src="east.js?v=0.45.0" defer></script>
-    <script src="arc.js?v=0.45.0" defer></script>
-    <script src="construction.js?v=0.45.0" defer></script>
-    <script src="front-map.js?v=0.45.0" defer></script>
-    <script src="front-bases.js?v=0.45.0" defer></script>
-    <script src="front.js?v=0.45.0" defer></script>
-    <script src="matter.js?v=0.45.0" defer></script>
-    <script src="tactics.js?v=0.45.0" defer></script>
-    <script src="campaign.js?v=0.45.0" defer></script>
-    <script src="recon.js?v=0.45.0" defer></script>
-    <script src="support.js?v=0.45.0" defer></script>
-    <script src="orders.js?v=0.45.0" defer></script>
-    <script src="maneuvers.js?v=0.45.0" defer></script>
-    <script src="engine.js?v=0.45.0" defer></script>
-    <script src="unit-models.js?v=0.45.0" defer></script>
-    <script src="minimap.js?v=0.45.0" defer></script>
-    <script src="terrain-art.js?v=0.45.0" defer></script>
-    <script src="view.js?v=0.45.0" defer></script>
-    <script src="renderer-loader.js?v=0.45.0" defer></script>
-    <script src="audio.js?v=0.45.0" defer></script>
-    <script src="development-ui.js?v=0.45.0" defer></script>
-    <script src="cloud-core.js?v=0.45.0" defer></script>
-    <script src="persistence.js?v=0.45.0" defer></script>
-    <script src="account-ui.js?v=0.45.0" defer></script>
-    <script src="selection-ui.js?v=0.45.0" defer></script>
-    <script src="orders-ui.js?v=0.45.0" defer></script>
-    <script src="field-tasks.js?v=0.45.0" defer></script>
-    <script src="touch-controls.js?v=0.45.0" defer></script>
-    <script src="app.js?v=0.45.0" defer></script>
+    <link id="signal-style" rel="stylesheet" href="style.css?v=0.47.0" />
+    <script src="terrain.js?v=0.47.0" defer></script>
+    <script src="districts.js?v=0.47.0" defer></script>
+    <script src="east.js?v=0.47.0" defer></script>
+    <script src="arc.js?v=0.47.0" defer></script>
+    <script src="construction.js?v=0.47.0" defer></script>
+    <script src="front-map.js?v=0.47.0" defer></script>
+    <script src="front-bases.js?v=0.47.0" defer></script>
+    <script src="front.js?v=0.47.0" defer></script>
+    <script src="matter.js?v=0.47.0" defer></script>
+    <script src="tactics.js?v=0.47.0" defer></script>
+    <script src="campaign.js?v=0.47.0" defer></script>
+    <script src="recon.js?v=0.47.0" defer></script>
+    <script src="support.js?v=0.47.0" defer></script>
+    <script src="orders.js?v=0.47.0" defer></script>
+    <script src="maneuvers.js?v=0.47.0" defer></script>
+    <script src="engine.js?v=0.47.0" defer></script>
+    <script src="unit-models.js?v=0.47.0" defer></script>
+    <script src="minimap.js?v=0.47.0" defer></script>
+    <script src="terrain-art.js?v=0.47.0" defer></script>
+    <script src="view.js?v=0.47.0" defer></script>
+    <script src="renderer-loader.js?v=0.47.0" defer></script>
+    <script src="audio.js?v=0.47.0" defer></script>
+    <script src="development-ui.js?v=0.47.0" defer></script>
+    <script src="cloud-core.js?v=0.47.0" defer></script>
+    <script src="persistence.js?v=0.47.0" defer></script>
+    <script src="account-ui.js?v=0.47.0" defer></script>
+    <script src="selection-ui.js?v=0.47.0" defer></script>
+    <script src="orders-ui.js?v=0.47.0" defer></script>
+    <script src="field-tasks.js?v=0.47.0" defer></script>
+    <script src="touch-controls.js?v=0.47.0" defer></script>
+    <script src="app.js?v=0.47.0" defer></script>
   </head>
   <body data-mode="menu">
     <canvas
@@ -69,7 +69,7 @@
       </div>
       <header class="home-header">
         <a class="home-back" href="/games/"><span aria-hidden="true">←</span> Игры Almanion</a>
-        <span class="edition" title="Версия игры">0.45.0</span>
+        <span class="edition" title="Версия игры">0.47.0</span>
       </header>
       <div class="home-content">
         <h1 id="home-title">
@@ -172,13 +172,15 @@
           <span
              id="army-capacity-counter"><i data-glyph="rifle" aria-hidden="true"></i><small>Армия</small
             ><strong id="field-capacity"><span id="field-army-used">3</span><span id="field-army-denominator" class="counter-ratio-limit"> / <span id="field-army-limit">24</span></span></strong><em id="army-reserved" hidden><span></span> в очереди</em>
-            <button type="button" id="army-shortcut" aria-label="Выделить всю армию" aria-describedby="field-capacity" title="Выделить всю армию · F2"></button></span
+            <button type="button" id="army-shortcut" aria-label="Выделить армию вне гарнизона" aria-describedby="field-capacity" title="Выделить армию вне гарнизона · F2"></button></span
           >
           <span id="worker-capacity-counter"><i data-glyph="drone" aria-hidden="true"></i><small>Зонды</small><strong id="field-workers"><span id="field-worker-used">2</span><span class="counter-ratio-limit"> / <span id="field-worker-limit">16</span></span></strong><em id="worker-reserved" hidden><span></span> в очереди</em></span>
         </div>
         <button id="tactical" class="tactical-button" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 4h6v6H4zm10 10h6v6h-6zM14 4h6v6h-6zM4 14h6v6H4z" /></svg
+            <path class="plan-mark" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+            <path class="plan-mark" fill="currentColor" stroke="none" d="M8 7h3v10H8zm5 0h3v10h-3z"/>
+            <path class="play-mark" fill="currentColor" stroke="none" d="M6 3v18l15-9z"/></svg
           ><span>Приказы</span><kbd>Tab</kbd>
         </button>
         <div class="objective">
@@ -196,7 +198,7 @@
         </div>
         <button id="menu-button" class="icon-button" aria-label="Открыть меню">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 8h14M5 16h14" />
+            <path stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
           </svg>
         </button>
       </header>
@@ -333,11 +335,13 @@
         <div class="actions">
           <button id="reload" class="action-button" aria-label="Перезарядить">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M18 8a7 7 0 1 0 1 7M18 3v5h-5" /></svg
+              <path d="M20 9a9 9 0 1 0 0 7m0-12v5h-5"/>
+              <path class="solid" d="M10 15V9l2-3 2 3v6zm0 1.5h4v2h-4z"/></svg
             ><kbd>R</kbd><span class="action-caption">Заряд</span></button
           ><button id="dash" class="action-button" aria-label="Рывок">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m5 6 6 6-6 6m7-12 6 6-6 6" /></svg
+              <path d="M2 9h4m-5 3h7m-6 3h4"/>
+              <path class="solid" d="M5 4h5l7 8-7 8H5l7-8zm9 0h3l7 8-7 8h-3l7-8z"/></svg
             ><kbd>Shift</kbd><span class="action-caption">Рывок</span
             ><span class="cooldown" id="dash-cooldown"></span>
           </button>
@@ -364,11 +368,11 @@
           <aside class="dock-orders" aria-label="Приказы выделению">
             <section id="combat-production" aria-label="Производство выбранного здания" hidden></section>
             <div class="dock-order-actions">
-            <button id="order-move" aria-pressed="false" title="Перейти к точке, атаковать врага или следовать за союзником"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 18 13-13M8 5h10v10"/></svg><span>Идти</span></button>
-            <button id="order-cancel" aria-keyshortcuts="F1 Escape" title="Снять выделение или отменить подготовку приказа"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>Снять</span></button>
-            <button id="select-army" aria-label="Вся армия" aria-keyshortcuts="F2" title="Выделить всю армию · F2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M7 21v-5a5 5 0 0 1 10 0v5M4 8a3 3 0 0 0 0 6v5m16-11a3 3 0 0 1 0 6v5"/></svg><span>Вся армия</span><kbd>F2</kbd></button>
+            <button id="order-move" aria-pressed="false" title="Перейти к точке, атаковать врага или следовать за союзником"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M2 11 22 2l-9 20-2-9z"/><path d="m4 20 4-4"/></svg><span>Идти</span></button>
+            <button id="order-cancel" aria-keyshortcuts="F1 Escape" title="Снять выделение или отменить подготовку приказа"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="clear-mark" d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5m5-8 8 8m0-8-8 8"/><path class="done-mark" d="m3 12 6 6L21 6" stroke-width="3"/></svg><span>Снять</span></button>
+            <button id="select-army" aria-label="Вся армия вне гарнизона" aria-keyshortcuts="F2" title="Выделить армию вне гарнизона · F2"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M9 5h6v6H9zM5 21v-5l4-3h6l4 3v5z"/><path d="M5 8H2v4h3m-3 7v-3l2-1m15-7h3v4h-3m3 7v-3l-2-1"/></svg><span>Вся армия</span><kbd>F2</kbd></button>
             <button id="follow-scout" type="button" title="Следовать за разведчиком" aria-label="Следовать за разведчиком" hidden>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 10 8-7 8 7-8-3zM6 14l6-3 6 3M6 19l6-3 6 3"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="m12 1 8 11-8-3-8 3z"/><path d="m5 16 7-3 7 3m-12 5 5-2 5 2"/></svg>
               <span>За мной</span>
             </button>
             <section id="squad-plans" aria-label="Маршрут и поведение" hidden></section>
@@ -501,7 +505,7 @@
             <dt><kbd>Shift</kbd> / <kbd>R</kbd> / <kbd>E</kbd></dt><dd>Рывок / перезарядка / удержать для действия.</dd>
             <dt><kbd>Tab</kbd> / <kbd>B</kbd></dt><dd>Тактическая пауза / магазин.</dd>
             <dt><kbd>F1</kbd> / <kbd>Esc</kbd></dt><dd>Снять выделение. Esc сначала закрывает активное действие.</dd>
-            <dt><kbd>F2</kbd></dt><dd>Выделить всю армию. В паузе нажмите дважды, чтобы увидеть её на карте.</dd>
+            <dt><kbd>F2</kbd></dt><dd>Выделить войска вне гарнизона. В паузе нажмите дважды, чтобы увидеть её на карте.</dd>
             <dt><kbd>F3</kbd></dt><dd>Казармы и тяжёлые цехи. Alt + рамка выделяет только здания.</dd>
           </dl>
           <dl class="control-guide help-touch">
@@ -515,7 +519,7 @@
             <div class="help-desktop">
               <p>В паузе обведите отряд ЛКМ. В бою удерживайте ПКМ и растяните рамку. Короткий щелчок ПКМ отправляет выбранных в точку, на врага или вслед за союзником. Shift добавляет бойца к выделению или убирает его.</p>
               <p>Двойной щелчок выбирает всех бойцов или здания этого типа на видимой части карты. На портретах щелчок оставляет одного, Shift убирает его, Ctrl оставляет весь тип из выделения.</p>
-              <p>F2 выбирает армию без разведчика, зондов и зданий. Двойное нажатие в паузе показывает всех на карте. «За мной» отправляет отряд за разведчиком.</p>
+              <p>F2 выбирает полевые войска. Гарнизон и бойцы на пути в бункер остаются на посту. Двойное нажатие в паузе показывает отряд на карте. «За мной» отправляет отряд за разведчиком.</p>
               <p>Ctrl + цифра записывает группу, цифра выбирает её, Shift + цифра добавляет к выделению. Ctrl + Shift + цифра дополняет сохранённую группу. Для очистки запишите пустое выделение.</p>
               <p>Дважды нажмите номер группы в паузе, чтобы найти её на карте. G открывает приказы, V делит отряд на две группы, P задаёт патруль, H отправляет раненых на лечение.</p>
               <p>T и щелчок по карте — идти с боем. Shift + T добавляет наступление к маршруту.</p>
@@ -524,7 +528,7 @@
               <p>В магазине стрелки влево и вправо меняют раздел, вниз переводит к покупке. Enter выполняет действие, Tab переводит фокус дальше.</p>
             </div>
             <div class="help-touch">
-              <p>Коснитесь счётчика «Армия», чтобы выбрать все войска. «На карте» покажет отряд, «За мной» отправит его за разведчиком.</p>
+              <p>Коснитесь счётчика «Армия», чтобы выбрать войска вне гарнизона. «На карте» покажет отряд, «За мной» отправит его за разведчиком.</p>
               <p>В паузе коснитесь бойца или обведите группу. В бою кнопка «Отряд» раскрывает состав.</p>
               <p>В паузе нажмите закладку с плюсом, чтобы закрепить группу. Её номер над панелью выбирает группу даже в бою. Нажмите закладку с номером, чтобы открепить.</p>
               <p>Выберите отряд и нажмите «Маршрут». Касайтесь точек по порядку, затем нажмите «Готово». Удерживайте номер другой группы, чтобы добавить её к выделению.</p>

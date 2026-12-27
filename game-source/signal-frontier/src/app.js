@@ -4,7 +4,7 @@
   // This request does not block the menu or the graphics fallback.
   const glyphAtlas = new Image();
   glyphAtlas.onload = () => document.documentElement.classList.add("hud-art");
-  glyphAtlas.src = "assets/interface/commands.png?v=0.45.0";
+  glyphAtlas.src = "assets/interface/commands.png?v=0.47.0";
   if(window.SignalGraphics)await window.SignalGraphics.ready;
   const E = window.SignalEngine,
     $ = (id) => document.getElementById(id),
@@ -31,6 +31,8 @@
     mapArea = null,
     aim = { x: 700, y: 650 },
     mousePoint = null,
+    firePointer = null,
+    pendingShot = null,
     saved = null,
     settings = { volume: 40, reduced: motionPref.matches, assist: true, leftHand: false, travel: 38 },
     lastMode = "playing",
@@ -64,7 +66,7 @@
     rallyBuilding = null;
   const siteLocks = {},
     keys = new Set(),
-    input = { fire: false, dash: false, reload: false, interact: false },
+    input = { dash: false, reload: false, interact: false },
     moveStick = { x: 0, y: 0, id: null },
     aimStick = { x: 1, y: 0, id: null, active: false };
   let localStore = null,
@@ -178,13 +180,13 @@
     closeMiniLegend();
     keys.clear();
     cancelSelection();
-    input.tapFire = false;
+    firePointer = pendingShot = null;
     buildingPress = null;
     for (const id of mapPointers.keys())
       if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
     mapPointers.clear();
     edge = pinch = null;
-    input.fire = input.dash = input.reload = input.interact = false;
+    input.dash = input.reload = input.interact = false;
     clearStick(moveStick, $("move-stick"));
     clearStick(aimStick, $("aim-stick"));
     for (const [pointer, button] of actionPointers) {
@@ -719,7 +721,7 @@
     const next = String(value);
     if (el.textContent !== next) el.textContent = next;
   }
-  function refreshSelection() {
+  function refreshSelection(periodic = false) {
     // All tactical orders, purchases and state changes refresh the roster.
     // Camera motion alone can reuse the same fog-filtered world.
     tacticalScene = null;
@@ -769,19 +771,21 @@
         : rally ? "Задать точку сбора подкреплений"
         : armed ? "Перейти к точке, атаковать врага или следовать за союзником"
         : "Перейти к точке или следовать за союзником";
-    moveButton.disabled = !members.length && !producer;
+    const disabled = !members.length && !producer;
+    if (moveButton.disabled !== disabled) moveButton.disabled = disabled;
     if (moveButton.title !== title) moveButton.title = title;
     setText(moveButton.querySelector("span"), onlyWorkers ? "К цели" : rally ? "Сбор" : "Идти");
     refreshControlGroups(members);
-    refreshDock(members);
-    $("order-move").setAttribute(
-      "aria-pressed",
-      String((orderMode && !plan.chain && !plan.patrol && !plan.advance) || !!rallyBuilding),
-    );
-    $("order-cancel").hidden =
-      !orderMode && !rallyBuilding && !building && !members.length;
-    setText($("order-cancel").querySelector("span"),
-      plan.chain ? "Готово" : orderMode || rallyBuilding ? "Отмена" : "Снять");
+    refreshDock(members, periodic);
+    const pressed = String((orderMode && !plan.chain && !plan.patrol && !plan.advance) || !!rallyBuilding);
+    if (moveButton.getAttribute("aria-pressed") !== pressed) moveButton.setAttribute("aria-pressed", pressed);
+    const cancel = $("order-cancel"), pointing = orderMode || rallyBuilding;
+    cancel.hidden = !pointing && !building && !members.length;
+    cancel.toggleAttribute("data-done", plan.chain);
+    const cancelTitle = plan.chain ? "Завершить ввод маршрута" : pointing ? "Отменить подготовку приказа"
+      : "Снять выделение · F1 / Esc";
+    if (cancel.title !== cancelTitle) cancel.title = cancelTitle;
+    setText(cancel.querySelector("span"), plan.chain ? "Готово" : pointing ? "Отмена" : "Снять");
     const touch = coarse.matches || innerWidth < 700;
     setText($("tactical-hint"),
       plan.advance ? "Укажите точку наступления" : plan.patrol ? "Укажите точку разворота патруля"
@@ -839,7 +843,7 @@
     panel.dataset.strip = strip;
     return true;
   }
-  function refreshDock(members = selectedUnits()) {
+  function refreshDock(members = selectedUnits(), periodic = false) {
     const active = dockVisible(),
       shop = mode === "tactical" && dockTab === "shop" && !!state.campaign,
       panel = $("command-dock"), next = shop ? "shop" : "selection",
@@ -853,7 +857,7 @@
     if ($("dock-shop").getAttribute("aria-pressed") !== String(shop)) $("dock-shop").setAttribute("aria-pressed", String(shop));
     if ($("dock-count").textContent !== String(members.length)) $("dock-count").textContent = members.length;
     $("dock-count").hidden = !members.length;
-    panel.dataset.empty = String(!members.length);
+    if (panel.dataset.empty !== String(!members.length)) panel.dataset.empty = String(!members.length);
     const field = active && !shop && mode === "tactical";
     const moving = field && members.every(u => E.C[u.kind].speed);
     const format = !moving ? "" : members.length < 2 ? "unit"
@@ -889,15 +893,19 @@
     // The compact combat strip hides the roster and never has a producer.
     // Opening the strip rebuilds the cards from the live selection immediately.
     if (active && !pooled && panel.dataset.strip !== "compact" && !$("selection-content").hidden)
-      selectionPanel?.render();
+      selectionPanel?.render(periodic && !changed && !stripChanged && !pageChanged && previousFactory === pooled);
     else if (selectionPanel && productionContext !== null) selectionPanel.renderProduction(state, null);
     const narrow = matchMedia("(max-width:759px) and (orientation:portrait), (max-width:809px) and (orientation:landscape) and (max-height:500px)").matches,
       production = narrow && document.body.classList.contains("has-production") && !shop;
     $("dock-production").hidden = !production;
     const showingProduction = production && mobileDockView === "production";
-    panel.dataset.mobileView = showingProduction ? "production" : "selection";
-    $("dock-production").setAttribute("aria-pressed", String(showingProduction));
-    $("dock-selection").setAttribute("aria-pressed", String(!shop && !pooled && !showingProduction));
+    const mobileView = showingProduction ? "production" : "selection",
+      selectionActive = String(!shop && !pooled && !showingProduction);
+    if (panel.dataset.mobileView !== mobileView) panel.dataset.mobileView = mobileView;
+    if ($("dock-production").getAttribute("aria-pressed") !== String(showingProduction))
+      $("dock-production").setAttribute("aria-pressed", String(showingProduction));
+    if ($("dock-selection").getAttribute("aria-pressed") !== selectionActive)
+      $("dock-selection").setAttribute("aria-pressed", selectionActive);
     if (changed || stripChanged || pageChanged || previousFactory !== pooled) measureMapArea();
   }
   function selectedUnits() {
@@ -1410,10 +1418,10 @@
       Math.floor(t / 60) + ":" + String(Math.floor(t) % 60).padStart(2, "0")
     );
   }
-  function updateUI() {
+  function updateUI(periodic = false) {
     renderDirty = true;
     if (selected) selected = selectedUnits().map((u) => u.id);
-    refreshSelection();
+    refreshSelection(periodic);
     const h = E.hero(state),
       n = state.phase;
     const task = E.objective(state);
@@ -1467,7 +1475,7 @@
       hints.expand = "Стройка · поставьте экстрактор у свободной жилы";
       hints["expand-network"] = "Постройте экстрактор у второй свободной жилы";
     }
-    journal.update(state,task.title || titles[task.id],task.hint || hints[task.id],mode==="tactical");
+    journal.update(state,task.title || titles[task.id],task.hint || hints[task.id],mode==="tactical",task.contested && task.target);
     if (n !== phase) {
       phase = n;
       if (!state.front && state.approach === "siege") {
@@ -1489,7 +1497,7 @@
     $("worker-capacity-counter").hidden = !economy;
     if (!economy) {
       setText($("field-army-used"), selectedUnits().length);
-      $("army-shortcut").title = "Выделить всю армию · F2";
+      $("army-shortcut").title = $("select-army").title;
     } else {
       for (const [id, assigned, reserved, capacity] of [
         ["army", economy.population - economy.armyReserved, economy.armyReserved, economy.capacity],
@@ -1505,7 +1513,7 @@
         counter.classList.toggle("capacity-full", used >= capacity);
         counter.title = `${used} занято с очередью из ${capacity}` +
           (E.development.logistics(state) ? ` · максимум ${id === "army" ? 120 : 48}` : "");
-        if (id === "army") $("army-shortcut").title = "Выделить всю армию · F2\nСнабжение · " + counter.title;
+        if (id === "army") $("army-shortcut").title = $("select-army").title + "\nСнабжение · " + counter.title;
       }
     }
     $("map-overview").setAttribute(
@@ -2073,9 +2081,12 @@
   function selectArmy() {
     if (placement || storageConflict || $("dialog").open ||
         !["playing", "tactical"].includes(mode) || state.status !== "playing") return false;
-    const ids = state.units.filter(u => selectable(u) && inArmy(u)).map(u => u.id);
+    const ids = state.units.filter(u => SignalOrdersUI.fieldTroop(E, state, u)).map(u => u.id);
     if (!ids.length) {
-      notice("Нет доступных войск");
+      // Do not leave an old garrison selection armed for the next order.
+      if (selectedUnits().some(u => u.care?.garrison)) clearSelection();
+      notice(state.units.some(u => E.orders.army(u) && u.care?.garrison)
+        ? "Вне гарнизона нет войск" : "Нет доступных войск");
       return false;
     }
     cancelMapGesture();
@@ -2835,6 +2846,7 @@
         hoverPoint = { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType };
       else clearOrderPreview();
     } else if (mode === "playing" && e.pointerType !== "touch") {
+      if (e.pointerId === firePointer && !(e.buttons & 1)) firePointer = null;
       // Only retain the latest position. The browser draws the native reticle;
       // terrain projection and the scout's turn belong to the simulation frame.
       mousePoint = { x: e.clientX, y: e.clientY };
@@ -2928,7 +2940,7 @@
         buildingsOnly: e.altKey,
       };
       edge = null;
-      input.fire = false;
+      firePointer = pendingShot = null;
       canvas.setPointerCapture(e.pointerId);
       e.preventDefault();
       return;
@@ -2952,7 +2964,10 @@
     ) {
       mousePoint = { x: e.clientX, y: e.clientY };
       aim = view.aim(e.clientX, e.clientY, E.hero(state));
-      input.fire = true;
+      // Press and release can both arrive before the next simulation step.
+      // A released shot keeps the clicked bearing even if the cursor moves.
+      firePointer = e.pointerId;
+      pendingShot = aim;
       canvas.setPointerCapture(e.pointerId);
     }
   });
@@ -2988,7 +3003,10 @@
         e.preventDefault();
         return;
       }
-      input.fire = false;
+      if (firePointer === e.pointerId) {
+        firePointer = null;
+        if (type !== "pointerup") pendingShot = null;
+      }
       const press = buildingPress;
       if (press?.id === e.pointerId) {
         buildingPress = null;
@@ -3108,7 +3126,7 @@
           // Preserve its bearing exactly once, never on a cancelled contact.
           aim = aimByTouch(stick.pending ? stick : null, tap ? e : null);
           mousePoint = null;
-          input.tapFire = true;
+          pendingShot = aim;
         }
         clearStick(stick, el);
         if (building) selectEntity(building, e);
@@ -3420,25 +3438,34 @@
         }
         const strength = Math.hypot(moveStick.x, moveStick.y),
           projected = Math.hypot(moveStick.x, moveStick.y / 0.73) || 1;
-        view.captureStep?.(state);
+        const held = firePointer !== null || aimStick.firing;
+        // Interpolation needs only the two most recent simulation states.
+        if (acc - E.DT < E.DT) view.captureStep?.(state);
         E.step(state, {
           x: mx + (moveStick.x / projected) * strength,
           y: my + (moveStick.y / 0.73 / projected) * strength,
-          aim,
-          fire: input.fire || aimStick.firing || input.tapFire,
+          aim: held || !pendingShot ? aim : pendingShot,
+          fire: held || !!pendingShot,
           dash: input.dash,
           reload: input.reload,
           interact: input.interact || keys.has("KeyE"),
         });
-        input.dash = input.reload = input.tapFire = false;
+        // Buffer at most one tap in the last three ticks of the firing
+        // interval. Never queue a second round after a shot or across a reload.
+        if (pendingShot) {
+          const h = E.hero(state);
+          if (!h.cool || h.cool > 3 * E.DT || state.reload || h.care ||
+              input.interact || keys.has("KeyE")) pendingShot = null;
+        }
+        input.dash = input.reload = false;
         const events = E.knownEvents(state);
         for (const e of events) {
-          if (e.type !== "end") sound.play(e);
+          if (e.type !== "end" && !(e.type === "front-link" && e.stage === 5)) sound.play(e);
           if(e.type.startsWith("archive-") || e.type==="field-task" || e.type==="front-link"){save();lastSaved=now;}
           if(e.type==="front-link" && e.stage<5)
             notice(E.front.stages[e.stage-1].name+" на связи · "+E.front.stages[e.stage].action);
           if(e.type==="front-warning")
-            notice("Радиоперехват · "+E.front.bases[e.index].name+" готовит колонну");
+            notice("Перехват · "+E.front.bases[e.index].name+" → "+E.front.targetName(e,E.living(state,"base")));
           if(e.type === "archive-open")notice("Цитадель подавлена. Восточный шлюз открыт — заберите носитель архива");
           if(e.type === "archive-warning")notice("Восточный двор готовит колонну. Можно подавить производство");
           if(e.type === "archive-claimed")notice("Носитель готов. Выберите маршрут и прикажите двигаться к доку");
@@ -3509,7 +3536,7 @@
       : null;
     const casualty = mode === "playing" && selectionIds && selectionIds.length < selected?.length;
     if (casualty || (animated && now - lastUI > 80)) {
-      updateUI();
+      updateUI(!casualty && mode === "playing");
       lastUI = now;
     } else if (mode === "tactical" &&
         $("map-overview").getAttribute("aria-pressed") !== String(view.tactical.overview)) {

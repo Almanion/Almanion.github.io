@@ -104,6 +104,70 @@ test("opposite pincers, range recovery and leaving a visible shell on reload use
   assert.equal(step(gun),null,"a ready gun commits instead of endlessly dodging");
 });
 
+test("front riflemen spread across firing lanes, with a clear path and no extra range", () => {
+  const s = E.make(E.front.profile), a = post(s,"sentinel",950,2470),
+    b = post(s,"sentinel",955,2480,1), goal = E.hero(s);
+  Object.assign(goal,{x:420,y:2470});
+  E.refreshRecon(s);
+  const reach=E.stats(s,a).range;
+  assert.ok(E.dist(a,goal)>reach);
+  for(const [u,mate] of [[a,b],[b,a]]) {
+    const p=plan.maneuver(s,u,goal,E.stats(s,u),[goal],[mate]);
+    assert.ok(p && E.dist(p,goal)<reach);
+    assert.ok(E.travelClear(u,p,E.C[u.kind].r,E.navigation(s)));
+    assert.ok(E.fireClear({...p,kind:u.kind,map:u.map},goal));
+    u.path=[p];
+  }
+  assert.ok((a.path[0].y-goal.y)*(b.path[0].y-goal.y)<0);
+  assert.ok(E.dist(a.path[0],b.path[0])>150);
+});
+
+test("front mortars spread barrages over visible clusters while shells are airborne", () => {
+  const s=E.make(E.front.profile), u=post(s,"mortar",1060,2480);
+  const targets=[[645,2410],[668,2415],[500,2580],[523,2590]].map(([x,y],i)=>
+    ({...contact(800+i,x,y),map:E.front.id}));
+  const first=plan.acquire(s,{},u,targets);
+  assert(targets.slice(0,2).includes(first));
+  s.bullets.push({team:1,kind:"shell",tx:first.x,ty:first.y,life:1.2});
+  assert(targets.slice(2).includes(plan.acquire(s,{},u,targets)));
+  assert.equal(plan.acquire(s,{},u,[first]),first);
+  s.bullets[0].team=0;
+  assert.equal(plan.acquire(s,{},u,targets),first);
+});
+
+test("a ready front gun can escape a visible impact but cannot see hidden shots or break a warning", () => {
+  const s=E.make(E.front.profile), u=post(s,"sentinel",755,2470), h=E.hero(s), def=E.stats(s,u);
+  E.refreshRecon(s);
+  const shell={kind:"shell",team:0,map:u.map,x:620,y:2450,tx:720,ty:2470,age:.05,life:1,radius:78};
+  s.bullets.push(shell);
+  const flee=()=>plan.evade(s,{},u,def);
+  assert.equal(flee(),undefined,"reaction delay");
+  shell.age=.32; shell.x=2000;
+  assert.equal(flee(),undefined,"outside sight");
+  shell.x=620; shell.life=.17;
+  assert.equal(flee(),undefined,"too late to clear the radius");
+  shell.life=1; shell.duration=.49;
+  assert.equal(flee(),undefined,"the shell will hit before its lifetime expires");
+  shell.duration=1.32;
+  const p=flee();
+  assert.ok(p && E.dist(p,{x:shell.tx,y:shell.ty})>shell.radius);
+  assert.ok(E.travelClear(u,p,def.r,E.navigation(s)));
+  E.development.enemy(s,u,E.DT,[h]);
+  assert.equal(u.combat.mode,"idle");
+  assert.ok(u.x>755,"a reachable dodge takes priority over starting a new attack");
+  s.bullets=[];
+  s.t+=E.DT;
+  E.development.enemy(s,u,E.DT,[h]);
+  assert.equal(u.combat.mode,"aim");
+  const lock={...u.target};
+  s.bullets=[shell];
+  s.t+=E.DT;
+  E.development.enemy(s,u,E.DT,[h]);
+  assert.deepEqual(u.target,lock);
+  assert.equal(u.combat.mode,"aim");
+  assert.equal(flee(),undefined);
+});
+
 test("aim uses observed motion, keeps the warning fixed and forgets a lost track", () => {
   const s = fresh(), u = post(s,"sentinel",790,2470), target = E.hero(s);
   Object.assign(target, {x:475, y:2410});
@@ -167,7 +231,31 @@ test("training is offline, bounded and only consulted for an observed armored ve
   assert.equal(count,1);
 });
 
-test("both current operations resume on the same step, including observed motion and locked fire", () => {
+test("the long front resumes in the middle of a flame sweep and two locked shots", () => {
+  const s = E.make(E.front.profile), flame = post(s, "flamer", 615, 2470);
+  post(s, "sentinel", 875, 2430);
+  post(s, "warden", 890, 2510);
+  const mortar = post(s, "mortar", 1050, 2470), rocket = post(s, "rocket", 940, 2340);
+  E.refreshRecon(s);
+  for (let i=0;i<39;i++) E.step(s);
+  assert.equal(flame.combat.mode, "fire");
+  assert.equal(mortar.combat.mode, "aim");
+  assert.equal(rocket.combat.mode, "aim");
+  assert.ok(s.units.filter(u=>u.kind==="rifle").every(u=>u.hp<E.C.rifle.hp));
+  const resumed = E.restore(E.snapshot(s));
+  assert.ok(resumed);
+  for (let i=0;i<140;i++) {
+    const input = { aim: { x: 840, y: 2425 }, fire: true };
+    E.step(s, input);
+    E.step(resumed, input);
+    assert.deepEqual(resumed.events, s.events);
+    if (i%30===0) assert.deepEqual(resumed.recon.visible, s.recon.visible);
+  }
+  assert.ok(s.shots>=12);
+  assert.deepEqual(E.snapshot(resumed), E.snapshot(s));
+});
+
+test("both earlier operations resume on the same step, including observed motion and locked fire", () => {
   for (const id of ["frontier-9","frontier-10"]) {
     const s = E.make(id,{resources:2,arc:true,tactics:1});
     if (s.arc) {

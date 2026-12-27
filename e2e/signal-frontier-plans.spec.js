@@ -559,7 +559,11 @@ for (const [width,height] of [[844,390],[390,844],[568,320],[320,568]]) {
       expect(path.length).toBeGreaterThanOrEqual(2);
       for (const p of path.slice(0,2)) await page.touchscreen.tap(p.x,p.y);
       await expect(page.locator("#order-cancel")).toContainText("Готово");
+      await expect(page.locator("#order-cancel .done-mark")).toBeVisible();
+      await expect(page.locator("#order-cancel .clear-mark")).toBeHidden();
       await page.locator("#order-cancel").tap();
+      await expect(page.locator("#order-cancel .clear-mark")).toBeVisible();
+      await expect(page.locator("#order-cancel .done-mark")).toBeHidden();
       const moved = infantry(await state(page));
       for (const u of moved) {
         expect(u.autoCare).toBeUndefined();

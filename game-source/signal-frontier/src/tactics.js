@@ -118,16 +118,21 @@
       const amount = burst(u) ? (u.combat.mode === "aim" ? 3 : u.combat.burst) * def.damage * .65 :
         u.kind === "flamer" ? def.damage * .65 : def.damage;
       frame.commitments.set(id, (frame.commitments.get(id) || 0) + amount);
+      if (frame.barrages && (u.kind === "mortar" || def.siege)) frame.barrages.push(u.target);
     }
     function committed(s, frame) {
       if (!frame.commitments) {
         frame.commitments = new Map();
+        if (s.front?.revision === 2) frame.barrages = [];
         for (const ally of s.units)
           if (ally.team && ally.hp > 0 && ally.combat && ally.combat.mode !== "idle")
             reserve(frame, ally, E.stats(s, ally));
-        for (const b of s.bullets)
+        for (const b of s.bullets) {
           if (b.team && b.guided && b.lockId)
             frame.commitments.set(b.lockId, (frame.commitments.get(b.lockId) || 0) + b.damage);
+          else if (frame.barrages && b.team && b.kind === "shell" && b.life > 0)
+            frame.barrages.push({ x: b.tx, y: b.ty });
+        }
       }
       return frame.commitments;
     }
@@ -186,8 +191,13 @@
         else if (E.stats(s, v).damage) value += 1.25;
         else if (v.kind === "drone") value += closing(u) ? 1.2 : .35;
         else if (v.kind === "scout") value -= .45;
-        if (area && ready) value += areaBonus(u, v, contacts);
-        else if (!area && !closing(u) && u.kind !== "rocket" && shielded(u, v, contacts))
+        if (area && ready) {
+          value += areaBonus(u, v, contacts);
+          // A second mortar can cover a different cluster while the first
+          // shell is still in flight. A lone target is always eligible.
+          if (u.kind !== "flamer" && frame.barrages?.some(p => E.dist(p, v) < 78 && E.clear(p, v)))
+            value -= 5;
+        } else if (!area && !closing(u) && u.kind !== "rocket" && shielded(u, v, contacts))
           value -= 3.2;
         if (u.kind === "tank")
           value += 1.8 * Math.cos(Math.atan2(v.y - u.y, v.x - u.x) - u.combat.angle);
@@ -197,6 +207,64 @@
         }
       }
       return target;
+    }
+
+    // Close in on different lines. A neighbour's actual destination breaks
+    // ties even for two shooters with the same preferred side. Blocked arcs
+    // fall through to the normal path search around walls and ramps.
+    function approach(s, u, target, def, contacts, neighbors) {
+      if (target.construction || u.kind === "mortar" || !neighbors.some(v =>
+          v !== u && v.hp > 0 && E.dist(v, u) < 124)) return;
+      const map = E.navigation(u), angle = Math.atan2(u.y - target.y, u.x - target.x),
+        radius = def.range * .89, step = Math.min(.38, 112 / radius), side = u.id % 2 ? 1 : -1;
+      let best = Infinity, plan;
+      for (const turn of [side, -side, 0]) {
+        const a = angle + step * turn;
+        const p = { x: target.x + Math.cos(a) * radius, y: target.y + Math.sin(a) * radius, kind: u.kind, map };
+        if ((!u.ai.raid && E.dist(p, u.ai.home) > 360) || !E.free(p.x, p.y, def.r, map) ||
+            !E.travelClear(u, p, def.r, map) || !E.fireClear(p, target)) continue;
+        let cost = E.dist(u, p) + (turn ? 0 : 80);
+        if (u.kind !== "flamer" && shielded(p, target, contacts)) cost += 160;
+        for (const mate of neighbors) {
+          if (mate === u || mate.hp <= 0) continue;
+          cost += Math.max(0, 144 - E.dist(p, mate.path.at(-1) || mate)) * 2;
+        }
+        if (cost < best) {
+          best = cost;
+          plan = { x: p.x, y: p.y };
+        }
+      }
+      return plan;
+    }
+
+    // Only react to an observed projectile after a delay. A unit already
+    // winding up, a heavy chassis or a melee attacker cannot sidestep it.
+    function evade(s, frame, u, def) {
+      if (!def.speed || closing(u) || u.kind === "tank" || u.combat.mode !== "idle") return;
+      const incoming = frame.incoming ||= s.bullets.filter(b => !b.team &&
+        (b.kind === "shell" || b.kind === "grenade") && b.age > .25 && b.life > .06);
+      for (const b of incoming) {
+        const r = b.radius || 70;
+        if (Math.abs(u.x - b.tx) >= r || Math.abs(u.y - b.ty) >= r) continue;
+        const mark = { x: b.tx, y: b.ty }, d = E.dist(u, mark);
+        // A gun's range bounds shell lifetime. A nearer aim point reaches
+        // the ground sooner, so use flight time when it is available.
+        const eta = b.duration == null ? b.life : Math.min(b.life, b.duration - b.age);
+        const travel = Math.min(110, (eta - .04) * def.speed);
+        if (d >= r || d + travel < r + 2 || E.dist(u, b) > E.sightRange(s, u) ||
+            !E.clear(u, b) || !E.visible(s, u.team, b, u) ||
+            (b.radius && !E.insideArea(E.impactArea(s, mark, r), u))) continue;
+        const next = u.path[0];
+        if (next && E.dist(next, mark) >= r + 2 && E.dist(next, u) <= travel) return next;
+        const angle = d < 1 ? u.id * 2.4 : Math.atan2(u.y - mark.y, u.x - mark.x);
+        const map = E.navigation(u), side = u.id % 2 ? 1 : -1;
+        for (const offset of [0, side * .65, -side * .65, side * 1.2, -side * 1.2]) {
+          const a = angle + offset;
+          const p = { x: u.x + Math.cos(a) * travel, y: u.y + Math.sin(a) * travel };
+          if (E.dist(p, mark) < r + 2 || (!u.ai.raid && E.dist(p, u.ai.home) > 360)) continue;
+          if (E.free(p.x, p.y, def.r, map) && E.travelClear(u, p, def.r, map)) return p;
+        }
+      }
     }
 
     // The local movement planner is only called on the staggered decision
@@ -209,8 +277,10 @@
       if (rush) {
         if (d < reach) return null;
         if (d > 355) return;
-      } else if (d >= reach) return;
-      else if (flame || u.cool < .3 && !(u.kind === "mortar" && d < 240)) return null;
+      } else if (d >= reach) {
+        if (s.front?.revision === 2) return approach(s, u, target, def, contacts, neighbors);
+        return;
+      } else if (flame || u.cool < .3 && !(u.kind === "mortar" && d < 240)) return null;
 
       const sign = u.id % 2 ? 1 : -1;
       const from = Math.atan2(u.y - target.y, u.x - target.x);
@@ -222,7 +292,7 @@
       const ideal = rush ? reach * .73 :
         u.hp < def.hp * .32 ? .89 * reach : u.kind === "mortar" ? .75 * reach : .78 * reach;
       const map = E.navigation(u);
-      const blast = !rush && s.bullets.find(b =>
+      const blast = s.front?.revision !== 2 && !rush && s.bullets.find(b =>
         b.team !== u.team && (b.kind === "shell" || b.kind === "grenade") &&
         b.age > .25 && b.life > .25 && Math.hypot(u.x - b.tx, u.y - b.ty) < (b.radius || 70) &&
         E.dist(u, b) < E.sightRange(s, u) && E.clear(u, b) && E.visible(s, u.team, b, u));
@@ -275,7 +345,7 @@
       return plan || (rush || d < minRange ? undefined : null);
     }
 
-    return { aim, acquire, reserve, maneuver };
+    return { aim, acquire, reserve, maneuver, evade };
   }
 
   const api = { create, intercept, courses, vehicleCourse, analyticCourse, weights };

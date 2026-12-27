@@ -131,12 +131,17 @@
   const matter = [
     [6040,2440],[7800,3320],[9560,1200],[11560,4120],[14040,3480],[15400,1560],[18440,3480],[19680,840],
   ].map(([x,y],i)=>({id:"F-M"+(i+1),x,y,stock:800,resource:"matter"}));
-  const mines = [...A.mines,...alloy,...matter];
+  // Keep the original table for existing operations, including their
+  // extraction ledgers. Whole loads let a last worker empty each seam.
+  const originalMines = [...A.mines,...alloy,...matter];
+  const mines = originalMines.map(m=>({
+    ...m, stock:Math.round(m.stock * (m.x < 4400 ? .93 : .85)/40)*40,
+  }));
   const caches = [...A.caches, ...[
     [5840,640],[4840,4240],[7120,840],[9220,4080],[10800,2040],[12600,2320],
     [13920,1080],[14800,3720],[16680,840],[18160,1040],[20280,4200],[21600,1520],
   ].map(([x,y],i)=>({id:"F-C"+(i+1),x,y}))];
-  const relay = {x:3160,y:1880}, veins = alloy.slice(0,2),
+  const relay = {x:3160,y:1880}, veins = mines.filter(m=>m.id==="kiln" || m.id==="bay"),
     array = [{x:11440,y:760},{x:10960,y:4120}],
     jammer = {x:15760,y:2160}, terminal = {x:16800,y:640},
     beacon = {x:21580,y:2520};
@@ -169,6 +174,16 @@
     ["turret",19000,4040],["tank",19560,3960],["mortar",19680,4360],
     ["turret",20480,1040],["turret",21120,2280],["rocket",21200,2640],["warden",21520,2200],
     ["tank",19800,2280],["mortar",20000,2720],["flamer",19680,2680],
+    // The landing pad still has just the original pair. Further east,
+    // support the uncovered approaches to the mines and the two crossings.
+    ["sentinel",1960,560],["runner",2200,3410],
+    ["sentinel",5480,900],["rocket",5940,2280],["runner",5760,3800],
+    ["warden",6860,900],["sentinel",7280,3660],
+    ["sentinel",9590,1030],["rocket",9760,3690],["flamer",10540,1050],["warden",11420,3900],
+    ["warden",14120,1000],["sentinel",14320,3910],["flamer",14960,2600],
+    ["rocket",15720,4000],["runner",16400,2300],
+    ["warden",18400,1080],["sentinel",18340,3710],["rocket",18880,2590],
+    ["flamer",20420,2140],["tank",20960,2800],
   ];
   const enabled = s => s?.campaign?.id === profile;
   const identifies = s => s === id || s?.id === id || s?.map === id || enabled(s);
@@ -183,7 +198,7 @@
       walls:[...D.walls,...A.walls,...walls],revision:"front-1" };
   }
   const api = {id,profile,W,H,enabled,identifies,geometry,world,districts,regions,links,cuts,walls,
-    mines,caches,bases,guards,relay,veins,array,jammer,terminal,beacon};
+    mines,originalMines,caches,bases,guards,relay,veins,array,jammer,terminal,beacon};
   if (common) module.exports=api;
   else root.SignalFrontMap=api;
 })(typeof globalThis !== "undefined" ? globalThis : window);

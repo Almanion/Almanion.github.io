@@ -36,6 +36,51 @@ test("bunker is in the build menu, has its own SVG and supports four placement d
   }
   expect(await page.evaluate(() => SignalGame.mode())).toBe("tactical");
 });
+test("F2, double F2 and the army counter leave bunker reservations and numbered groups intact", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const { b, army } = await boot(page, 1);
+  const selected = () => page.evaluate(() => SignalGame.selection());
+  const ids = army.map(u => u.id);
+  await page.keyboard.press("1");
+  expect((await selected()).ids).toEqual(ids);
+  await page.keyboard.press("F2");
+  expect((await selected()).ids).toEqual(ids.slice(1));
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("F2");
+  await page.keyboard.press("F2");
+  expect((await selected()).ids).toEqual(ids.slice(1));
+  await expect(page.locator("#select-army")).toBeHidden();
+  await page.locator("#follow-scout").click();
+  const after = await snapshot(page);
+  expect(after.units.find(u => u.id === ids[0]).care).toMatchObject({ inside: true, garrison: true, facility: b.id });
+  for (const id of ids.slice(1))
+    expect(after.units.find(u => u.id === id).order.followId).toBe(after.heroId);
+  await page.keyboard.press("1");
+  await page.locator("#army-shortcut").click();
+  expect(await selected()).toMatchObject({ ids: ids.slice(1), groups: { 1: ids } });
+});
+
+test.describe("touch army selection", () => {
+  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  test("both army buttons keep the garrison in place on a phone", async ({ page }) => {
+    const { army, b } = await boot(page, 2), fieldIds = [army[2].id];
+    for (const id of ["#select-army", "#army-shortcut"]) {
+      await page.locator(id).tap();
+      expect(await page.evaluate(() => SignalGame.selection().ids)).toEqual(fieldIds);
+      await page.locator("#order-cancel").tap();
+    }
+    await page.locator("#tactical").tap();
+    await page.locator("#army-shortcut").tap();
+    await page.locator("#follow-scout").tap();
+    await page.locator("#tactical").tap();
+    await page.clock.runFor(500);
+    const s = await snapshot(page);
+    for (const soldier of army.slice(0, 2))
+      expect(s.units.find(u => u.id === soldier.id).care).toMatchObject({ inside: true, garrison: true, facility: b.id });
+    expect(s.units.find(u => u.id === army[2].id).order.followId).toBe(s.heroId);
+  });
+});
+
 test("right click admits a group without pausing; bunker roster releases individuals and all", async ({ page }) => {
   test.setTimeout(60000);
   await page.setViewportSize({ width: 1440, height: 900 }); const { b, army } = await boot(page);
@@ -44,6 +89,10 @@ test("right click admits a group without pausing; bunker roster releases individ
   await page.mouse.click(p.x, p.y - 8, { button: "right" });
   let s = await snapshot(page); expect(s.units.filter((u) => u.care?.garrison)).toHaveLength(3);
   expect(await page.evaluate(() => SignalGame.mode())).toBe("playing");
+  // A second order after F2 must not cancel admission, even before the
+  // last soldier reaches the door or when the bunker holds the entire army.
+  await page.keyboard.press("F2");
+  expect(await page.evaluate(() => SignalGame.selection().ids)).toEqual([]);
   await page.clock.runFor(4800); s = await snapshot(page);
   for (const u of army) expect(s.units.find((v) => v.id === u.id).care.inside).toBe(true);
   await page.keyboard.press("7"); await expect(page.locator('[data-care="exit"]')).toHaveCount(3);

@@ -279,20 +279,43 @@
     }
     return true;
   }
-  const barriers = new Map();
-  function visionWalls(z) {
-    const threshold = Math.floor((z / STEP) * 16),
-      cached = barriers.get(threshold);
-    if (cached) return cached;
-    const result = [];
-    for (let y = 0; y < H / CELL; y++)
-      for (let x = 0; x < W / CELL; ) {
-        if (height(x * CELL + 20, y * CELL + 20) <= z) {
-          x++;
-          continue;
+  // A ramp can cross a sight line inside a single rounded height band.
+  // Cache only between actual cell heights, independent of observer order
+  // or which operation was loaded first. Flat spans are sampled just once.
+  const barriers = [], visionRows = [];
+  let visionLevels;
+  function indexVision() {
+    const levels = new Set();
+    for (let y = 0; y < groundRows; y++) {
+      const row = [];
+      for (let x = 0; x < groundCols; x++) {
+        const z = height(x * CELL + CELL / 2, y * CELL + CELL / 2);
+        if (!row.length || row[row.length - 1].z !== z) {
+          levels.add(z);
+          row.push({ z, start: x });
         }
-        const start = x;
-        while (x < W / CELL && height(x * CELL + 20, y * CELL + 20) > z) x++;
+      }
+      visionRows.push(row);
+    }
+    visionLevels = [...levels].sort((a, b) => a - b);
+  }
+  function visionWalls(z) {
+    if (!visionLevels) indexVision();
+    let threshold = 0, high = visionLevels.length;
+    while (threshold < high) {
+      const mid = (threshold + high) >> 1;
+      if (visionLevels[mid] <= z) threshold = mid + 1;
+      else high = mid;
+    }
+    if (barriers[threshold]) return barriers[threshold];
+    const result = [];
+    for (let y = 0; y < groundRows; y++) {
+      const row = visionRows[y];
+      for (let i = 0; i < row.length; ) {
+        const span = row[i++];
+        if (span.z <= z) continue;
+        while (i < row.length && row[i].z > z) i++;
+        const start = span.start, x = i < row.length ? row[i].start : groundCols;
         const prev = result.findLast(
           (r) =>
             r.x === start * CELL &&
@@ -308,8 +331,8 @@
             h: CELL,
           });
       }
-    if (barriers.size > 48) barriers.clear();
-    barriers.set(threshold, result);
+    }
+    barriers[threshold] = result;
     return result;
   }
   const map = {

@@ -1,6 +1,11 @@
 /* Contextual command card shared by keyboard, mouse and touch. */
 (function (root) {
   "use strict";
+  // F2 and both army shortcuts select field troops. A reserved bunker
+  // slot is already an assignment, even while its owner walks to the door.
+  function fieldTroop(E, s, u) {
+    return E.orders.army(u) && !u.care?.garrison && (u.kind !== "carrier" || s.east?.claimed);
+  }
   // Keep the pad in sync with what the selection can do *now*. A soldier
   // is a patient, not the healer. Medics give field aid on their own.
   function context(E, s, units, groups, keys) {
@@ -31,7 +36,7 @@
       detach: (shared || subset) && (reusable || free > 0), merge: subset && !shared,
       follow: !workers.length && !!hero && hero.hp > 0 && !hero.care?.inside &&
         fighters.some(u => u.order?.followId !== hero.id || u.nextOrders),
-      all: !workers.length && s.units.some(u => Q.army(u) && (u.kind !== "carrier" || s.east?.claimed) && !ids.has(u.id)),
+      all: !workers.length && s.units.some(u => fieldTroop(E, s, u) && !ids.has(u.id)),
       auto: !!(infirmary || policy),
       repair: probes && E.support.enabled(s),
       repairing: probes && workers.some(u => !u.manualRepair) &&
@@ -44,21 +49,21 @@
     const Q = E.orders, page = $("squad-plans"),
       dock = $("command-dock"), actions = [
         ["advance", "С боем", "Держать строй, останавливаться для боя и продолжать путь", "T",
-          "M4 10 12 3l8 7M4 17l8-7 8 7M12 16v5m-2-2h4"],
+          "M4 11V5h6m4 0h6v6m0 3v5h-6m-4 0H4v-5M2 12h5m10 0h5M12 2v5m0 10v5", "M8 12l4-4 4 4-4 4z"],
         ["chain", "Маршрут", "Задать несколько точек по порядку. Повторное нажатие завершает маршрут", "Shift",
-          "M4 4h5v5H4zM15 15h5v5h-5zM9 6.5h8.5V12m-3-3 3 3 3-3"],
+          "M8 18h8a4 4 0 0 0 0-8H8a2 2 0 0 1 0-4h5M2 15h6v6H2z", "M15 1l8 5-8 5z"],
         ["patrol", "Патруль", "Патрулировать от текущего места до указанной точки и обратно", "P",
-          "M3 8h17l-4-4m5 12H4l4 4M20 8l-4 4M4 16l4-4"],
+          "M3 11V9l2-2h13m3 6v2l-2 2H6", "M15 2l7 5-7 5zm-6 10-7 5 7 5z"],
         ["undo", "Шаг назад", "Убрать последний отложенный приказ", "Z",
           "M4 9h11a6 6 0 0 1 0 12h-4M9 4 4 9l5 5"],
         ["stop", "Стоп", "Остановить отряд и очистить маршрут", "X",
-          "M8 3h8l5 5v8l-5 5H8l-5-5V8zM9 9h6v6H9z"],
+          "M8 3h8l5 5v8l-5 5H8l-5-5V8z", "M8 8h8v8H8z"],
         ["split", "Пополам", "Разделить поровну по типам и прочности. Обе группы сохранятся", "V",
-          "M12 21v-6L4 7m0 6V7h6m2 8 8-8m-6 0h6v6"],
+          "M12 21v-7L5 7m7 7 7-7", "M2 4h9l-9 9zm20 0h-9l9 9z"],
         ["detach", "Отделить", "Выделить в отдельную группу и убрать из остальных групп", "",
           "M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v7H3zM14 15h7v7h-7zM13 18h4m-2-2 2 2-2 2"],
         ["treat", "На лечение", "Отправить раненых в экстрактор с возвратом к заданию", "H",
-          "M4 20 13 11M5 11h8v8M17 3v6m-3-3h6"],
+          "M3 21 12 12M4 12h8v8", "M15 1h4v4h4v4h-4v4h-4V9h-4V5h4z"],
         ["auto", "Авто<wbr>отход", "При 30% прочности отойти в экстрактор, вылечиться и вернуться", "",
           "M12 3 3 6v5c0 5 5 9 9 11 4-2 9-6 9-11V6zM9 12h6m-3-3v6"],
         ["mine", "К добыче", "Вернуть занятые зонды к добыче с грузом", "",
@@ -66,10 +71,11 @@
         ["repair", "Авто<wbr>ремонт", "Свободные зонды ремонтируют соседние здания, оставляя 20 сплава", "",
           "M15 4a5 5 0 0 0-5 6L3 17v4h4l7-7a5 5 0 0 0 6-6l-4 3-3-3z"],
       ];
-    page.innerHTML = actions.map(([name, label, title, key, path]) =>
+    page.innerHTML = actions.map(([name, label, title, key, path, solid]) =>
       '<button type="button" id="plan-' + name + '" data-plan="' + name + '" title="' + title +
       (key ? " · " + key : "") + '"' + (key && key !== "Shift" ? ' aria-keyshortcuts="' + key + '"' : "") + '>' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/>' +
+      (solid ? '<path class="solid" d="' + solid + '"/>' : "") + '</svg>' +
       '<span>' + label + '</span><small></small>' + (key ? '<kbd>' + key + '</kbd>' : "") + '</button>'
     ).join("");
     const stop = $("plan-stop"), stopTitle = stop.title;
@@ -194,7 +200,7 @@
     groups.set(slot, ids);
     return slot;
   }
-  const api = { create, context, divide, detach };
+  const api = { create, context, fieldTroop, divide, detach };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SignalOrdersUI = api;
 })(typeof globalThis !== "undefined" ? globalThis : window);

@@ -307,7 +307,11 @@
   const FRONT_RULES = Front && Object.freeze({
     ...Matter.rules({...LOGISTICS_RULES,mines:Front.mines}),version:16,
   });
-  const rules = (s) => s.version===16 ? FRONT_RULES : s.version===15 ? ARC_RULES : Matter.enabled(s) ? Matter.rules(baseRules(s)) : baseRules(s);
+  const ORIGINAL_FRONT = Front && Object.freeze({
+    ...FRONT_RULES, mines: Object.freeze([...Front.originalMines, ...Matter.craters]),
+  });
+  const rules = (s) => s.version===16 ? (s.front?.revision===2 ? FRONT_RULES : ORIGINAL_FRONT)
+    : s.version===15 ? ARC_RULES : Matter.enabled(s) ? Matter.rules(baseRules(s)) : baseRules(s);
   const items = (s) => rules(s).items;
   const cacheValue=(s,c)=>eastern(s)&&c.id==="E-C01"?120:eastern(s)&&c.id==="E-C02"?180:rules(s).cache;
   const expedition = (s) =>
@@ -1758,11 +1762,11 @@
       u.cool = Math.max(u.cool, cooldown);
     }
     function battle(s, u, dt, visible) {
+      if (u.combat.mode === "idle") return false;
       const a = u.combat,
         def = E.stats(s, u),
         locked = u.target,
         prey = locked && visible.find((v) => v.id === locked.id);
-      if (a.mode === "idle") return false;
       if (a.mode === "aim") {
         // Only rockets track during lock-on, and only while the same target is visible.
         if (u.kind === "rocket") {
@@ -1832,6 +1836,7 @@
           if (
             v.hp > 0 &&
             v.team !== u.team &&
+            E.inRange(u, v, def.range + 1e-7) &&
             E.insideArea(area, v) &&
             E.clear(u, v)
           )
@@ -2055,6 +2060,23 @@
         balanced = E.balance.enabled(s),
         homeRange = mapped(s) ? 240 : 470;
       u.think -= dt;
+      const transition = modern && ai.raid &&
+        ((s.t >= ai.assembleUntil && s.t - dt < ai.assembleUntil) ||
+          (s.t >= ai.regroupUntil && s.t - dt < ai.regroupUntil));
+      if (transition) u.think = 0;
+      // A committed volley cannot retarget or march. Only tracking weapons
+      // need the locked contact, and it must pass the usual live sight tests.
+      // Tanks still traverse their hull and stale tracks still update routes.
+      if (s.front && u.combat.mode !== "idle" && u.kind !== "tank" &&
+          ai.seen && s.t - ai.seenAt < 8) {
+        const tracking = u.kind === "rocket" || u.kind === "runner" ||
+          (u.kind === "flamer" && u.combat.mode === "fire");
+        const prey = tracking && opponents.find(v => v.id === u.target?.id &&
+          E.targetable(s, u, v) && E.inRange(u, v, awareness, balanced) &&
+          E.clear(u, v) && E.visible(s, 1, v, u));
+        battle(s, u, dt, prey ? [prey] : []);
+        return;
+      }
       const visible = [];
       for (const v of opponents)
         if (E.targetable(s, u, v) && E.inRange(u, v, awareness, balanced) &&
@@ -2126,17 +2148,8 @@
           !(ai.regroupUntil > s.t) &&
           !(ai.seen && s.t - ai.seenAt < 8),
         march = marching ? marchPoint(s, u, squad) : null;
-      // Retry blocked orders at the normal decision cadence, not every frame.
-      // Only actual route/state transitions bypass that cadence.
-      if (
-        modern &&
-        ai.raid &&
-        ((s.t >= ai.assembleUntil && s.t - dt < ai.assembleUntil) ||
-          (s.t >= ai.regroupUntil && s.t - dt < ai.regroupUntil))
-      )
-        u.think = 0;
       if (combat(s)) {
-        def = E.stats(s, u, target);
+        if (u.kind === "bastion" && target) def = E.stats(s, u, target);
         const a = u.combat;
         if (u.kind === "tank") {
           // A blocked shot needs a new firing lane. Facing the target while
@@ -2178,7 +2191,11 @@
         }
         return;
       }
-      if (u.think <= 0) {
+      const escape = s.front?.revision === 2 && tactics.evade(s, frame, u, def);
+      if (escape) {
+        if (u.path[0] !== escape) u.path = [escape];
+        u.think = 0;
+      } else if (u.think <= 0) {
         u.think = 0.55 + (u.id % 3) * 0.11;
         if (target && !precise) record(s, u, target);
         // Nearby visible scouts share observed stationary infrastructure, not hidden unit positions.
@@ -2328,10 +2345,9 @@
         }
       }
       if (
-        target &&
+        !escape && target && u.cool === 0 &&
         E.rangeDistance(u, target) < def.range &&
-        E.fireClear(u, target) &&
-        u.cool === 0
+        E.fireClear(u, target)
       ) {
         if (combat(s)) {
           if (beginAttack(s, u, target, frame, def)) return;
@@ -2384,8 +2400,9 @@
             other.hp > 0 &&
             E.C[other.kind].speed
           ) {
-            const d = E.dist(u, other),
-              gap = def.r + E.C[other.kind].r + 5;
+            const gap = def.r + E.C[other.kind].r + 5;
+            if (Math.abs(u.x - other.x) >= gap || Math.abs(u.y - other.y) >= gap) continue;
+            const d = E.dist(u, other);
             if (d > 0 && d < gap)
               E.move(
                 u,

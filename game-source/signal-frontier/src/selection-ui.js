@@ -303,6 +303,10 @@
       this.el = el; this.options = options; this.page = 0; this.producer = 0; this.membersKey = ""; this.memberIds = new Set(); this.careView = null;
       this.feedback = null;
       this.rosterView = "auto";
+      // Damage and reload refreshes do not change the size of the dock.
+      // Avoid forcing layout between HUD writes on every combat update.
+      this.size = null;
+      new ResizeObserver(() => { this.size = null; }).observe(el);
       this.pages = el.closest(".command-dock")?.querySelector("#squad-pages");
       this.pages?.addEventListener("click", (e) => {
         const button = e.target.closest("[data-roster-page]");
@@ -391,10 +395,11 @@
       const pager = buildings.length > 1 ? `<div class="production-pager"><button data-production-page="-1" aria-label="Предыдущее производство">‹</button><span>${buildings.indexOf(u) + 1}/${buildings.length}</span><button data-production-page="1" aria-label="Следующее производство">›</button></div>` : "";
       patch(el, `<div class="production-heading"><span title="${names[u.kind]} №${u.id}">${names[u.kind]}</span>${pager}<small title="Занято мест в очереди">${actions.length ? (full ? "Очередь заполнена · " : "") + slots + "/3" : ""}</small></div><div class="production-grid${actions.length > 2 ? " multi" : ""}">${cards || '<span class="production-empty">Это здание не выпускает войска</span>'}</div>${actions.length ? queue(s, u, true) : ""}<p class="production-feedback" role="status" aria-live="polite">${escape(message)}</p>`);
     }
-    render() {
+    render(periodic = false) {
       const E = root.SignalEngine, s = this.options.state(), members = this.options.members(),
         key = members.map((u) => u.id).join(","), dock = this.el.closest(".command-dock");
       if (key !== this.membersKey) {
+        this.size = null;
         if (members.length <= 1 || members.length >= this.memberIds.size || !members.every((u) => this.memberIds.has(u.id))) this.page = 0;
         this.producer = 0; this.rosterView = "auto"; this.membersKey = key; this.memberIds = new Set(members.map((u) => u.id));
       }
@@ -409,8 +414,10 @@
       if (squad) for (const u of members) kinds.set(u.kind,(kinds.get(u.kind) || 0) + 1);
       const filters = kinds.size > 1;
       if (dock?.hasAttribute("data-mixed") !== filters) dock?.toggleAttribute("data-mixed",filters);
-      const width = this.el.clientWidth || dock?.clientWidth || 300,
-        height = this.el.clientHeight || 136, compact = width < 430,
+      if (!periodic || !this.size) {
+        this.size = { width: this.el.clientWidth || dock?.clientWidth || 300, height: this.el.clientHeight || 136 };
+      }
+      const { width, height } = this.size, compact = width < 430,
         tabs = members.length > 1 && buildings.length,
         columns = Math.max(1, Math.min(16, Math.floor((width - 20) / 48))),
         // Reserve the page controls only when the full set will not fit.
@@ -420,8 +427,10 @@
         size = columns * rows, pages = Math.max(1, Math.ceil(members.length / size));
       dock?.toggleAttribute("data-one-row", squad && members.length <= columns);
       this.page = Math.max(0, Math.min(pages - 1, this.page));
-      this.el.dataset.single = String(!!single || !members.length); this.el.dataset.compact = String(compact);
-      this.el.dataset.detail = String(showDetail);
+      const data = this.el.dataset, one = String(!!single || !members.length);
+      if (data.single !== one) data.single = one;
+      if (data.compact !== String(compact)) data.compact = String(compact);
+      if (data.detail !== String(showDetail)) data.detail = String(showDetail);
       const health = (u) => Math.max(0, Math.min(100, Math.ceil(u.hp / E.C[u.kind].hp * 100))),
         hp = (u) => '<i class="roster-health" style="--health:' + health(u) + '%;--health-color:' + (health(u) > 55 ? 'var(--accent)' : health(u) > 25 ? 'var(--amber)' : 'var(--danger)') + '"></i>',
         labelled = members.length > 1 && members.length <= 5 && (squad ? width >= members.length * 111 + 22 : width >= Math.max(490, members.length * 164 + 24)),

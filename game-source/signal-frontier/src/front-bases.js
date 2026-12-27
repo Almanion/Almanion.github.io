@@ -41,24 +41,56 @@
   }
   const building = (s,camp,i) => camp.modules.length>i &&
     s.units.some(u=>u.id===camp.modules[i] && u.hp>0);
+  const same=(a,b)=>a && a.x===b.x && a.y===b.y;
+  function post(f,goal) {
+    if (f.revision!==2 || !goal) return false;
+    return f.stage===4 ? same(goal,M.beacon) :
+      f.stage===3 ? same(goal,M.jammer) || same(goal,M.terminal) :
+      f.stage===2 && M.array.some(p=>same(goal,p));
+  }
+  // An active transmitter gives away its position. At the curtain the
+  // garrison instead needs a recent sighting, never the player's orders.
+  function alarm(s,E) {
+    const f=s.front;
+    if (f.revision!==2) return null;
+    if (f.stage===2 && f.sync>0) return M.array;
+    if (f.stage===4) return [M.beacon,M.beacon];
+    if (f.stage!==3) return null;
+    const seen=p=>s.units.some(u=>u.hp>0 && u.team && u.ai?.seen &&
+      s.t-u.ai.seenAt<8 && E.dist(u.ai.seen,p)<1080);
+    const north=!s.terminal.alarm && seen(M.terminal) && M.terminal,
+      south=E.living(s,"jammer") && seen(M.jammer) && M.jammer;
+    return north || south ? [north || south,south || north] : null;
+  }
   function composition(s, camp, index) {
     const power=building(s,camp,0), heavy=building(s,camp,2),
       first=camp.waves===0 && index<2, lane=index%2;
+    // The local column has a screening pair ahead of the heavy weapons.
+    // Cutting the workshop removes the armour and indirect fire.
+    if (post(s.front,camp.target)) {
+      const relief = heavy ? (lane
+        ? ["warden","flamer","tank","rocket","runner","tank","bomber","rocket"]
+        : ["warden","sentinel","rocket","tank","mortar","flamer","warden","rocket"]) :
+        power ? ["warden","runner","rocket","flamer","sentinel"] :
+        ["sentinel","runner","sentinel","runner"];
+      return relief.slice(0,Math.min(4+s.front.stage,Math.floor(camp.reserve)));
+    }
     const lineup = first ? ["sentinel","runner"] :
       heavy ? (lane
         ? ["warden","flamer","tank","rocket","bomber","sentinel","tank","runner","rocket"]
         : ["warden","rocket","tank","sentinel","mortar","warden","flamer","sentinel","rocket"]) :
       power ? ["warden",lane?"flamer":"rocket","sentinel","runner","bomber","sentinel"] :
       ["sentinel","runner","sentinel","runner"];
-    const size = first ? 2 : 3 + Math.min(3,camp.waves) + (heavy?2:0) + (index>=6?1:0);
+    const size = first ? 2 : (s.front.revision===2 ? 4 : 3) +
+      Math.min(3,camp.waves) + (heavy?2:0) + (index>=6?1:0);
     return lineup.slice(0,Math.min(size,Math.floor(camp.reserve)));
   }
   function chooseTarget(s,E,index,camp) {
     const source=M.bases[index], base=E.living(s,"base");
     // A broadcast gives away the position of a transmitting antenna. All
     // other forward targets must have been scouted by a real unit.
-    if (s.front.stage===4 && s.front.upload>0 && source.zone===4) return coords(M.beacon);
-    if (s.front.stage===2 && s.front.sync>0 && source.zone===2) return coords(M.array[index%2]);
+    if (s.front.revision!==2 && s.front.stage===4 && s.front.upload>0 && source.zone===4) return coords(M.beacon);
+    if (s.front.revision!==2 && s.front.stage===2 && s.front.sync>0 && source.zone===2) return coords(M.array[index%2]);
     if (s.front.stage===0 && s.front.link>0 && source.zone===0) return coords(M.relay);
     if (s.campaign.squadSeq%3===2) {
       let best, weight=Infinity;
@@ -109,7 +141,7 @@
     // A power cut slows production even if the factory is already online.
     // Damaged supply lines never replace a demolished building.
     const powered=building(s,camp,0), dt=.5;
-    camp.reserve=Math.min(MAX_STOCK,camp.reserve+dt/(powered?19:36));
+    camp.reserve=Math.min(MAX_STOCK,camp.reserve+dt/(powered?(s.front.revision===2?18:19):36));
     camp.cooldown=Math.max(0,camp.cooldown-dt);
     if (level>=moduleTimes.length) return 0;
     camp.work=Math.min(moduleTimes[level],camp.work+dt*(level && !powered ? .45 : 1));
@@ -140,13 +172,18 @@
     if (Math.round(s.t/E.DT)%30!==0) return;
     const base=E.living(s,"base");
     if (!base) return;
-    const active=new Set();
+    const active=new Set(), calls=alarm(s,E);
+    const cover=[0,0];
     let attackers=0;
     for (const u of s.units) if (u.hp>0 && u.ai?.raid) {
       active.add(u.ai.squad);
       attackers++;
       // A column that has cleared a forward objective continues west.
       const g=u.ai.goal;
+      if (post(f,g)) {
+        if (calls) for (let j=0;j<2;j++) if (same(g,calls[j])) cover[j]++;
+        continue;
+      }
       if (g && g.x!==base.x && E.dist(u,g)<160 &&
           !s.units.some(v=>!v.team && v.hp>0 && !v.care?.inside && E.dist(v,g)<480)) {
         u.ai.goal=coords(base);
@@ -155,7 +192,8 @@
       }
     }
     const slots=Math.min(room, 24+5*Math.min(4,f.stage)-attackers);
-    let next=-1, due=-1;
+    const limit=3+Math.min(2,f.stage);
+    let next=-1, due=-1, response=null;
     for (const [i,camp] of camps.entries()) {
       const source=s.units.find(u=>u.id===camp.source);
       if (!source.hp) {
@@ -170,7 +208,10 @@
         if (!camp.warning) {
           const n=launch(s,E,camp,i,source,spawn,Math.min(room,slots));
           room-=n;
-          camp.cooldown=n ? (camp.waves===1?210:building(s,camp,0)?150:225) : 18;
+          const powered=building(s,camp,0);
+          camp.cooldown=!n ? 18 : post(f,camp.target) ? (powered?78:142) : f.revision===2
+            ? (camp.waves===1?190:powered?132:205)
+            : (camp.waves===1?210:powered?150:225);
           f.radio=n ? {index:i,at:s.t,count:n,goal:camp.target} : null;
           if(n){
             const reports=f.reports ||= [];
@@ -184,26 +225,33 @@
       if (!camp.active || camp.cooldown>0 || camp.reserve<2 || !canMarch(s,E,i,source)) continue;
       // Round-robin within a priority band prevents an older factory starving
       // an eastern yard. Each column consumes a real, slowly replenished stock.
-      const signal=M.bases[i].zone===f.stage &&
+      const local=M.bases[i].zone===f.stage;
+      // Western marches can last several minutes. Reserve a formation
+      // for a local response, still within the same unit and supply caps.
+      const relief=local && calls &&
+        cover[i%2]<(f.stage===4 && f.upload>0 ? 8 : 3) ? calls[i%2] : null;
+      if (active.size>=limit+(relief?1:0)) continue;
+      const signal=local && f.revision!==2 &&
         ((f.stage===2 && f.sync>0) || (f.stage===4 && f.upload>0));
-      const priority=(i-f.cursor+camps.length)%camps.length - (signal?camps.length:0);
-      if (next<0 || priority<due) { next=i; due=priority; }
+      const priority=(i-f.cursor+camps.length)%camps.length - (signal||relief?camps.length:0);
+      if (next<0 || priority<due) { next=i; due=priority; response=relief; }
     }
     if (f.radio && s.t>f.radio.at+30) f.radio=null;
-    if ((f.radio && (!f.radio.count || f.radio.at>s.t-6)) || s.t<f.nextRaid || next<0 || slots<3 || room<3 || active.size>=3+Math.min(2,f.stage)) return;
-    const camp=camps[next], goal=chooseTarget(s,E,next,camp);
+    if ((f.radio && (!f.radio.count || f.radio.at>s.t-6)) || s.t<f.nextRaid || next<0 || slots<3 || room<3) return;
+    const camp=camps[next], goal=response ? coords(response) : chooseTarget(s,E,next,camp);
     camp.warning=WARNING;
     camp.target=goal;
     f.radio={index:next,at:s.t+WARNING,count:0,goal};
     f.cursor=(next+1)%camps.length;
-    f.nextRaid=s.t+Math.max(58,115-11*f.stage-Math.min(15,Math.floor(s.t/240)));
+    const acceleration=Math.min(15,Math.floor(s.t/240));
+    f.nextRaid=s.t+(f.revision===2 ? Math.max(52,102-10*f.stage-acceleration)
+      : Math.max(58,115-11*f.stage-acceleration));
     E.emit(s,"front-warning",goal.x,goal.y,{index:next});
   }
   function validate(s,E) {
     const f=s.front, c=s.campaign, byId=new Map(s.units.map(u=>[u.id,u]));
     const num=(v,max)=>Number.isFinite(v) && v>=0 && v<=max;
     const int=(v,max)=>Number.isInteger(v) && num(v,max);
-    const same=(a,b)=>a && a.x===b.x && a.y===b.y;
     const at=(u,p)=>same(u,p) && u.kind===p.kind && u.team===1;
     const point=p=>p && num(p.x,M.W) && num(p.y,M.H);
     let waves=0, pending=0;

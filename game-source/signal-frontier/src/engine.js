@@ -208,14 +208,20 @@
   let activeSpatial = null, traffic = null, pace = null;
   function spatial(s) {
     const cells = new Map(), order = new Map(), teams = [[], []];
+    const bounds = teams.map(() => ({ left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity }));
     for (let i = 0; i < s.units.length; i++) {
       const u = s.units[i];
       if (u.hp <= 0) continue;
-      const key = Math.floor(u.x / 384) + 65536 * Math.floor(u.y / 384);
+      const x = Math.floor(u.x / 384), y = Math.floor(u.y / 384), key = x + 65536 * y;
+      const box = bounds[u.team];
+      box.left = Math.min(box.left, x);
+      box.right = Math.max(box.right, x);
+      box.top = Math.min(box.top, y);
+      box.bottom = Math.max(box.bottom, y);
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push(u); order.set(u.id, i); teams[u.team].push(u);
     }
-    return { state: s, cells, order, teams };
+    return { state: s, cells, order, teams, bounds };
   }
   function nearby(s, team, p, radius) {
     if (activeSpatial?.state !== s)
@@ -223,12 +229,15 @@
     const out = [], r = radius + 144, { cells, order, teams } = activeSpatial,
       left = Math.floor((p.x - r) / 384), right = Math.floor((p.x + r) / 384),
       top = Math.floor((p.y - r) / 384), bottom = Math.floor((p.y + r) / 384);
+    const box = activeSpatial.bounds[team];
+    if (box && (left > box.right || right < box.left || top > box.bottom || bottom < box.top)) return out;
     if (team != null && (right - left + 1) * (bottom - top + 1) > teams[team].length)
       return teams[team].filter((u) => u.hp > 0);
     for (let y = top; y <= bottom; y++)
       for (let x = left; x <= right; x++)
         for (const u of cells.get(x + 65536 * y) || [])
           if (u.hp > 0 && (team == null || u.team === team)) out.push(u);
+    if (out.length < 2 || (left === right && top === bottom)) return out;
     return out.sort((a, b) => order.get(a.id) - order.get(b.id));
   }
   function targetable(s, u, v) {
@@ -328,7 +337,10 @@
     // Recon descriptors have stable ids but are recreated for each observation.
     // Keep their bounded ray tables with the immutable world, so perception
     // can reuse unit targets without building coordinate strings every time.
-    const observer = !a.kind && a.id != null && a.radius > 0 && b.kind && b.id != null;
+    // Static mine, cache and relay records also have stable, namespaced
+    // keys. Keep them out of the coordinate-string cache on every tick.
+    const observer = !a.kind && a.id != null && a.radius > 0 &&
+      ((b.kind && b.id != null) || b.key != null);
     let observerSources;
     if (observer) {
       observerSources = observerSight.get(world);
@@ -336,7 +348,7 @@
     }
     const actors = a.kind && b.kind || observer,
       source = observer ? observerSources.get(a.id) : actors ? actorSight.get(a) : null,
-      targetKey = observer ? b.id : b,
+      targetKey = observer ? (b.kind ? b.id : b.key) : b,
       previous = source?.rays?.get(targetKey);
     if (previous && (observer || previous.target === b) && previous.world === world &&
         previous.revision === world.revision && previous.r === r &&
@@ -1230,7 +1242,23 @@
       }
       return list;
     };
-    const grid = { cols, rows, points, point, link, edges };
+    // A sighting stores only coordinates. When a scout loses sight of a
+    // building its centre can be farther from every walkable cell than a
+    // melee weapon reaches. Prove a grid goal exists before a costly search.
+    function hasGoal(target, range, goal) {
+      const box = target.construction ? construction.rect(target) : null,
+        left = Math.max(0, Math.floor(((box?.x ?? target.x) - range) / 40)),
+        right = Math.min(cols - 1, Math.floor(((box ? box.x + box.w : target.x) + range) / 40)),
+        top = Math.max(0, Math.floor(((box?.y ?? target.y) - range) / 40)),
+        bottom = Math.min(rows - 1, Math.floor(((box ? box.y + box.h : target.y) + range) / 40));
+      for (let y = top; y <= bottom; y++)
+        for (let x = left; x <= right; x++) {
+          const p = point(y * cols + x);
+          if (p && goal(p)) return true;
+        }
+      return false;
+    }
+    const grid = { cols, rows, points, point, link, edges, hasGoal };
     cache.set(radius, grid);
     if (cache.size > 16) cache.delete(cache.keys().next().value);
     return grid;
@@ -1255,8 +1283,10 @@
       };
     if (goal(direct) && travelClear(from, direct, def.r, world))
       return [direct];
-    const { cols, rows, points, point, edges } = attackGrid(world, def.r);
-    const work=world.id==="districts-front" ? routeScratch(points.length) : null,
+    const { cols, rows, points, point, edges, hasGoal } = attackGrid(world, def.r);
+    const front = world.id === "districts-front";
+    if (front && range <= 100 && !hasGoal(target, range, goal)) return [];
+    const work=front ? routeScratch(points.length) : null,
       costs = work?.costs || new Float64Array(points.length).fill(Infinity),
       prev = work?.prev || new Int32Array(points.length).fill(-2),
       heap = [];
@@ -1303,9 +1333,13 @@
           push(k, costs[k]);
         }
       }
+    // Long-range units usually have an immediate solution. Only inspect
+    // their larger target area if the local search cannot find one.
+    let budget = front && range > 100 ? 256 : -1;
     while (heap.length) {
       const { k, cost } = pop();
       if (cost > costs[k] + 1e-7) continue;
+      if (--budget === 0 && !hasGoal(target, range, goal)) return [];
       if (goal(points[k])) {
         const route = [];
         for (let n = k; n >= 0; n = prev[n]) route.push({ ...points[n] });
@@ -2006,7 +2040,7 @@
       campaign.combat(s) &&
       (u.kind === "citadel" ||
         (u.kind === "bastion" &&
-          (target || s.units.find((v) => v.id === u.target?.id))?.kind ===
+          (target || (u.target && s.units.find((v) => v.id === u.target.id)))?.kind ===
             "artillery"))
     )
       return balanced(s) ? siegeStats[u.kind] : { ...C[u.kind], range: 610, damage: 54, rate: 6.4, siege: true };
@@ -2197,6 +2231,9 @@
       if (u.hp <= 0 || u.care?.inside || u.team === b.team) continue;
       const point = grenade && s.east ? East.contact(mapFor(s), b, u) : u;
       const distance = rangeDistance(b, point);
+      // A clipped blast cannot reach past its circle. Measure to the near
+      // building edge and leave contact at the rim to the exact polygon.
+      if (distance > radius + 1e-7) continue;
       if ((area ? insideArea(area, point) : distance < radius) && clear(b, point))
         hits.push([u, b.damage * (1 - distance / (b.radius ? radius * 2 : 100))]);
     }
@@ -2210,6 +2247,28 @@
     const angle = current + clamp(delta, -limit, limit);
     return Math.atan2(Math.sin(angle), Math.cos(angle));
   }
+  // Only cover intersecting the bounding square can clip a ray or supply a
+  // corner. This is especially important during a continuous flame sweep.
+  function impactWalls(s, point, radius) {
+    const world = mapFor(s), walls = [];
+    function collect(list) {
+      for (const w of list)
+        if (w.x <= point.x + radius && w.x + w.w >= point.x - radius &&
+            w.y <= point.y + radius && w.y + w.h >= point.y - radius) walls.push(w);
+    }
+    collect(localWalls(world, point.x, radius));
+    if (hasRelief(world.id)) {
+      const terrain = geometryFor(s);
+      collect(terrain.visionWalls(terrain.height(point.x, point.y) + 6));
+    }
+    return walls;
+  }
+  // All full sight and impact circles share these directions. Keep the
+  // closing ray as well, including its original floating-point angle.
+  const circleRays = Array.from({ length: 65 }, (_, i) => {
+    const a = (Math.PI * 2 * i) / 64;
+    return { a, x: Math.cos(a), y: Math.sin(a) };
+  });
   function areaArc(
     s,
     origin,
@@ -2217,17 +2276,13 @@
     start,
     end,
     steps,
-    walls = [
-      ...mapFor(s).walls,
-      ...(hasRelief(mapFor(s).id)
-        ? geometryFor(s).visionWalls(geometryFor(s).height(origin.x, origin.y) + 6)
-        : []),
-    ],
+    walls = impactWalls(s, origin, radius),
   ) {
-    const angles = [],
-      centre = (start + end) / 2;
-    for (let i = 0; i <= steps; i++)
-      angles.push(start + ((end - start) * i) / steps);
+    const angles = [], centre = (start + end) / 2;
+    const rays = start === 0 && end === Math.PI * 2 && steps === 64 ? circleRays : [];
+    if (!rays.length)
+      for (let i = 0; i <= steps; i++)
+        angles.push(start + ((end - start) * i) / steps);
     // Rays on both sides of a cover corner preserve its sharp shadow boundary.
     for (const w of walls)
       for (const x of [w.x, w.x + w.w])
@@ -2240,23 +2295,31 @@
           for (const offset of [-1e-6, 0, 1e-6])
             if (a + offset > start && a + offset < end) angles.push(a + offset);
         }
-    return angles
-      .sort((a, b) => a - b)
-      .map((a) => {
-        const end = {
-          x: origin.x + Math.cos(a) * radius,
-          y: origin.y + Math.sin(a) * radius,
-        };
-        let t = 1;
-        for (const wall of walls) {
-          const hit = segmentRect(origin.x, origin.y, end.x, end.y, wall);
-          if (hit !== null) t = Math.min(t, hit);
-        }
-        return {
-          x: origin.x + (end.x - origin.x) * t,
-          y: origin.y + (end.y - origin.y) * t,
-        };
-      });
+    // Merge the already ordered circle with the extra corner rays.
+    // Fan attacks keep their own start and end angles.
+    angles.sort((a, b) => a - b);
+    const points = new Array(angles.length + rays.length);
+    let i = 0, j = 0;
+    for (let k = 0; k < points.length; k++) {
+      const ray = rays[i];
+      let x, y;
+      if (ray && (j === angles.length || ray.a <= angles[j])) {
+        x = origin.x + ray.x * radius;
+        y = origin.y + ray.y * radius;
+        i++;
+      } else {
+        const a = angles[j++];
+        x = origin.x + Math.cos(a) * radius;
+        y = origin.y + Math.sin(a) * radius;
+      }
+      let t = 1;
+      for (const wall of walls) {
+        const hit = segmentRect(origin.x, origin.y, x, y, wall);
+        if (hit !== null) t = Math.min(t, hit);
+      }
+      points[k] = { x: origin.x + (x - origin.x) * t, y: origin.y + (y - origin.y) * t };
+    }
+    return points;
   }
   const visionAreas = new Map();
   function visionArea(s, point, radius) {
@@ -2293,11 +2356,7 @@
   function impactArea(s, point, radius) {
     const world = mapFor(s), key = `${world.id}:${world.revision || 0}:${point.x}:${point.y}:${radius}`;
     if (impactAreas.has(key)) return impactAreas.get(key);
-    const walls = [...world.walls, ...(hasRelief(world.id)
-      ? geometryFor(s).visionWalls(geometryFor(s).height(point.x, point.y) + 6) : [])].filter(w =>
-      w.x <= point.x + radius && w.x + w.w >= point.x - radius &&
-      w.y <= point.y + radius && w.y + w.h >= point.y - radius);
-    const points = areaArc(s, point, radius, 0, Math.PI * 2, 64, walls);
+    const points = areaArc(s, point, radius, 0, Math.PI * 2, 64);
     const area = Object.freeze({
       kind: "circle",
       x: point.x,
@@ -2527,7 +2586,10 @@
           );
           s.ammo--;
           s.shots++;
-          if (s.ammo === 0) s.reload = 1.1;
+          if (s.ammo === 0) {
+            s.reload = 1.1;
+            emit(s, "reload", h.x, h.y);
+          }
         }
         continue;
       }
@@ -2817,7 +2879,7 @@
       }
       let hit = null,
         first = 1;
-      for (const wall of mapFor(s).walls) {
+      for (const wall of localWalls(mapFor(s), b.x, 2, next.x)) {
         const t = segmentRect(b.x, b.y, next.x, next.y, wall, 2);
         if (
           t !== null &&

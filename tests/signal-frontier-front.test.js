@@ -60,6 +60,79 @@ test("long front is a separate profile with five times the traversable span", ()
   }
 });
 
+test("the new front defends each district while preserving the original deposit ledger on load", () => {
+  const s=fresh(), world=E.navigation(s);
+  const stores=(state,matter)=>state.campaign.mines.reduce((n,m)=>n+(!!m.resource===matter?m.stock:0),0);
+  assert.equal(s.front.revision,2);
+  assert.equal(stores(s,false),49600);
+  assert.equal(stores(s,true),8680);
+  assert.equal(s.economy.alloy,180);
+  assert.ok(F.veins.every(v=>v.stock>=F.ORE));
+  const mobiles=s.units.filter(u=>u.team && E.C[u.kind].speed);
+  assert.equal(mobiles.length,52);
+  assert.equal(mobiles.filter(u=>E.dist(u,E.hero(s))<E.sightRange(s,E.hero(s))).length,2);
+  for(const u of mobiles)assert.ok(E.free(u.x,u.y,E.C[u.kind].r,world),u.id+" on solid ground");
+  for(let i=0;i<5;i++)
+    assert.ok(mobiles.filter(u=>Math.floor(u.x/4400)===i).length>=8,"covered district "+i);
+  saved(s);
+  const old=E.snapshot(s);
+  delete old.front.revision;
+  for(const original of F.originalMines){
+    const mine=old.campaign.mines.find(m=>m.id===original.id);
+    mine.stock=mine.remaining=original.stock;
+  }
+  E.refreshRecon(old);
+  const restored=saved(old);
+  assert.equal(stores(restored,false),56600);
+  assert.equal(stores(restored,true),9680);
+  const mining = E.snapshot(restored);
+  mining.front.stage = 1;
+  assert.equal(F.progress(mining,E).value, 0);
+  mining.campaign.mines.find(m => m.id === "kiln").remaining -= 640;
+  assert.equal(F.progress(mining,E).value, 640, "measure extraction from this operation's stock");
+  restored.front.revision=2;
+  assert.equal(E.restore(restored),null,"do not mix resource tables");
+  const invalid=E.snapshot(s);
+  invalid.front.revision=99;
+  assert.equal(E.restore(invalid),null);
+
+  // Isolate production and launch timing. Remove every column at its origin
+  // so an old active squad cannot take up a dispatch slot in either run.
+  function dispatches(state) {
+    const waves = [];
+    for (let i = 0; i < 1200; i++) {
+      state.t += .5;
+      E.development.operation(state, {}, E.DT);
+      const column = state.units.filter(u => u.hp > 0 && u.ai?.raid);
+      if (column.length) waves.push([state.t, column.length]);
+      for (const u of column) destroy(state, u);
+    }
+    return waves;
+  }
+  assert.deepEqual(dispatches(old), [[159,2], [274,2], [388,4], [502,4]]);
+  assert.deepEqual(dispatches(s), [[159,2], [261,2], [363,5], [465,5], [566,6]]);
+});
+
+test("an unseen roof cannot trigger a front-wide melee search, a visible edge is reachable", () => {
+  const s = fresh(), site = findSite(s, "barracks"), result = E.purchase(s, "barracks", site);
+  assert.ok(result.allowed);
+  const target = byId(s, result.buildingId);
+  for (const kind of ["runner", "bomber"]) {
+    const u = s.units.find(v => v.kind === kind);
+    Object.assign(u, { x: target.x + 400, y: target.y + 100 });
+    assert.ok(E.free(u.x, u.y, E.C[kind].r, E.navigation(s)));
+    // A sighting persists coordinates and id, never a live building footprint.
+    // Count work, not wall-clock milliseconds on the machine running the test.
+    let reads = 0;
+    const seen = { id: target.id, y: target.y, get x() { reads++; return target.x; } };
+    assert.deepEqual(E.firingPath(u, seen), []);
+    assert.ok(reads < 100, kind + " exhausted the map looking for a firing cell");
+    const route = E.firingPath(u, target), stand = route.at(-1);
+    assert.ok(stand && E.rangeDistance(stand, target) < E.stats(s, u, target).range);
+    assert.ok(E.fireClear({ ...stand, map: u.map, kind }, target));
+  }
+});
+
 test("roads, ramps and new construction admit two-way heavy convoys with independent endpoints", () => {
   const s = fresh(), start = E.hero(s);
   const plot = findSite(s,"barracks",start);
@@ -126,6 +199,103 @@ test("mobilisation is staggered, announced and saved, and a real column leaves i
   saved(stop);
 });
 
+test("manual and last-round reloads each send one cue and never replay it after loading", () => {
+  for (const fire of [true,false]) {
+    const s=fresh(), h=E.hero(s);
+    s.ammo=fire ? 1 : 7;
+    E.step(s,{fire,aim:{x:h.x+420,y:h.y+48},reload:!fire});
+    assert.equal(s.ammo,0);
+    assert.equal(s.reload,1.1);
+    assert.deepEqual(E.knownEvents(s).filter(e=>e.type==="reload"),[{type:"reload",x:h.x,y:h.y}]);
+    const loaded=saved(s);
+    for(let i=0;i<67;i++){
+      E.step(loaded,{});
+      assert.equal(E.knownEvents(loaded).some(e=>e.type==="reload"),false);
+    }
+    assert.equal(loaded.ammo,12);
+  }
+});
+
+test("five distant columns leave room for a real local reserve, without duplicating a dispatch", () => {
+  const s=fresh(), f=s.front;
+  // Isolate the half-second director. Let all industry finish first,
+  // then leave its five western columns alive and on the march.
+  f.stage=3;
+  f.nextRaid=2000;
+  clock(s,4700);
+  assert.equal(s.campaign.squadSeq,5);
+  const old=s.units.filter(u=>u.ai?.raid);
+  assert.equal(new Set(old.map(u=>u.ai.squad)).size,5);
+  assert.ok(old.every(u=>u.ai.goal.x<1320));
+  const waves=s.campaign.camps[8].waves;
+  f.stage=4;
+  clock(s,1);
+  assert.deepEqual(f.radio,{index:8,at:s.t+14,count:0,goal:F.beacon});
+  assert.equal(E.knownEvents(s).findLast(e=>e.type==="front-warning").radio,true);
+  assert.equal(F.targetName(f.radio.goal,E.living(s,"base")),"Станция");
+  const camp=s.campaign.camps[8], before=camp.reserve;
+  assert.equal(camp.modules.length,3);
+  assert.ok(F.Bases.validate(s,E));
+  const cancel=structuredClone(s);
+  destroy(cancel,source(cancel,8));
+  assert.equal(cancel.front.radio,null);
+  clock(cancel,28);
+  assert.equal(cancel.campaign.squadSeq,5);
+  assert.equal(cancel.campaign.camps[8].reserve,before);
+
+  const cut=structuredClone(s);
+  destroy(cut,byId(cut,camp.modules[2]));
+  clock(cut,28);
+  const column=q=>q.units.filter(u=>u.ai?.squad===6);
+  assert.ok(column(cut).length>0);
+  assert.ok(column(cut).every(u=>!["mortar","tank"].includes(u.kind)));
+  clock(s,28);
+  const relief=column(s);
+  assert.equal(relief.length,8);
+  assert.equal(f.radio.count,relief.length);
+  assert.equal(camp.reserve,before-relief.length);
+  assert.equal(camp.waves,waves+1);
+  assert.ok(relief.some(u=>u.kind==="mortar"));
+  assert.ok(relief.some(u=>u.kind==="tank"));
+  assert.ok(relief.every(u=>E.dist(u,source(s,8))<220));
+  assert.ok(relief.length+old.length<=44);
+  assert.ok(old.every(u=>u.ai.goal.x<1320));
+  visit(s,relief[0],F.beacon);
+  clock(s,320);
+  assert.deepEqual(relief[0].ai.goal,F.beacon,"the screen holds while the station is empty");
+  assert.equal(s.campaign.squadSeq,6,"no stacking a seventh group");
+  assert.ok(F.Bases.validate(s,E));
+});
+
+test("antenna broadcasts and recent sightings divert local yards, hidden orders do not", () => {
+  const dispatch=(stage, point, age=0, sync=0, legacy=false)=>{
+    const s=fresh();
+    s.t=100;
+    Object.assign(s.front,{stage,sync});
+    if (legacy) delete s.front.revision;
+    for (const camp of s.campaign.camps) camp.cooldown=0;
+    if (point) {
+      // The defender only knows this recorded contact. The scout himself
+      // is back at HQ when the dispatch decision is made.
+      const observer=s.units.find(u=>u.team && u.ai && u.hp>0);
+      observer.ai.seen={...point,id:s.heroId};
+      observer.ai.seenAt=s.t-age;
+    }
+    clock(s,1);
+    return s.front.radio;
+  };
+  const home=E.living(fresh(),"base");
+  assert.equal(F.targetName(dispatch(2).goal,home),"Штаб");
+  assert.deepEqual(dispatch(2,null,0,1).goal,F.array[0]);
+  assert.equal(dispatch(3,F.terminal).index,6);
+  assert.deepEqual(dispatch(3,F.terminal).goal,F.terminal);
+  assert.deepEqual(dispatch(3,F.jammer).goal,F.jammer);
+  assert.equal(F.targetName(dispatch(3,F.jammer,9).goal,home),"Штаб");
+  assert.equal(F.targetName(dispatch(3,null).goal,home),"Штаб");
+  assert.equal(F.targetName(dispatch(4,null,0,0,true).goal,home),"Штаб");
+  assert.deepEqual(dispatch(4).goal,F.beacon);
+});
+
 test("intercepts expire from the HUD but retain the last four launches without spying through fog", () => {
   const s=fresh();
   assert.deepEqual(F.intelligence(s).map(b=>b.index),[0,1]);
@@ -143,7 +313,9 @@ test("intercepts expire from the HUD but retain the last four launches without s
   assert.ok(reports.every((p,i)=>p.count>0 && (!i || p.at>reports[i-1].at)));
   const last=reports.at(-1);
   assert.ok(last.index>=2);
-  assert.deepEqual(F.intelligence(s).map(b=>b.index),[0,1,last.index]);
+  // Faster waves can include more than one previously unknown launch site.
+  const announced=[...new Set([0,1,...reports.map(p=>p.index)])].sort((a,b)=>a-b);
+  assert.deepEqual(F.intelligence(s).map(b=>b.index),announced);
   assert.ok(F.intelligence(s).every(b=>b.seenAt===undefined && !b.modules.length));
   const hero=E.hero(s), home={x:hero.x,y:hero.y};
   visit(s,hero,F.bases[0],-140);

@@ -170,24 +170,68 @@ export class BabylonView extends Legacy {
   resize(){this.zoomAnchor=null;super.resize();if(this.engine)this.resizeWorld();}
   reset(s){super.reset(s);this.maskKey=null;this.fogPaths={};this.resetInterpolation();this.previousUnits.clear();this.previousBullets=new WeakMap();}
   fogPath(fog,kind) {
-    const sources=fog.observers.map(u=>[u.id,u.x,u.y,u.radius].join(":")),
-      code=this.mapId+":"+(fog.geometryRevision||"")+":"+fog[kind+"Code"]+(kind==="visible"?":"+sources.join(","):""),old=this.fogPaths[kind];
+    const prefix=this.mapId+":"+(fog.geometryRevision||"")+":",
+      sources=kind==="visible"&&fog.observers.map(u=>[u.id,u.x,u.y,u.radius].join(":")),
+      code=prefix+fog[kind+"Code"]+(sources?":"+sources.join(","):""),old=this.fogPaths[kind];
     if(old?.code===code)return old.path;
+    const empty=()=>({left:Infinity,top:Infinity,right:-Infinity,bottom:-Infinity});
+    const maskPath=new Path2D(),bounds=empty();
+    const include=(box,x,y)=>{
+      box.left=Math.min(box.left,x);box.top=Math.min(box.top,y);
+      box.right=Math.max(box.right,x);box.bottom=Math.max(box.bottom,y);
+    };
+    const append=entry=>{
+      include(bounds,entry.box.left,entry.box.top);
+      include(bounds,entry.box.right,entry.box.bottom);
+      maskPath.addPath(entry.path);
+    };
     let polygons;
-    if(kind==="explored")polygons=Legacy.fogContours(fog,this.contourMemo ||= {});
-    else {
-      const previous=this.sightPaths||new Map();this.sightPaths=new Map();
+    if(sources){
+      // A sprite moving on one side of the front must not rebuild each
+      // stationary unit's outline on the other. Keep one generation only,
+      // with exact world coordinates and the original nonzero winding order.
+      const previous=this.sightPaths;
+      this.sightPaths=new Map();
       polygons=fog.observers.map((u,i)=>{
-        const key=this.mapId+":"+(fog.geometryRevision||"")+":"+sources[i],polygon=previous.get(key)?.polygon||E.visionArea(fog.world || this.mapId,u,u.radius).points.map(p=>[p.x,p.y]);
-        this.sightPaths.set(key,{polygon});return polygon;
+        const key=prefix+sources[i];
+        let entry=previous?.get(key);
+        if(!entry){
+          const path=new Path2D(),polygon=[],box=empty();
+          for(const p of E.visionArea(fog.world||this.mapId,u,u.radius).points){
+            if(polygon.length)path.lineTo(p.x,p.y);
+            else path.moveTo(p.x,p.y);
+            include(box,p.x,p.y);
+            polygon.push([p.x,p.y]);
+          }
+          path.closePath();
+          entry={polygon,path,box};
+        }
+        this.sightPaths.set(key,entry);
+        append(entry);
+        return entry.polygon;
       });
-    }
-    const maskPath=new Path2D(),bounds={left:Infinity,top:Infinity,right:-Infinity,bottom:-Infinity};
-    for(const polygon of polygons){
-      polygon.forEach(([x,y],i)=>{i?maskPath.lineTo(x,y):maskPath.moveTo(x,y);
-        bounds.left=Math.min(bounds.left,x);bounds.top=Math.min(bounds.top,y);
-        bounds.right=Math.max(bounds.right,x);bounds.bottom=Math.max(bounds.bottom,y);});
-      maskPath.closePath();
+    }else{
+      polygons=Legacy.fogContours(fog,this.contourMemo ||= {});
+      // A small discovery can leave dozens of holes and islands intact.
+      // The contour builder shares immutable points. Reuse a closed path
+      // only if all of its points are identical and in the same order.
+      const previous=this.exploredPaths;
+      this.exploredPaths=new Map();
+      for(const polygon of polygons){
+        let entry=previous?.get(polygon[0]);
+        if(!entry||entry.polygon.length!==polygon.length||polygon.some((p,i)=>p!==entry.polygon[i])){
+          const path=new Path2D(),box=empty();
+          for(let i=0;i<polygon.length;i++){
+            const p=polygon[i];
+            if(i)path.lineTo(p[0],p[1]);else path.moveTo(p[0],p[1]);
+            include(box,p[0],p[1]);
+          }
+          path.closePath();
+          entry={polygon,path,box};
+        }
+        this.exploredPaths.set(polygon[0],entry);
+        append(entry);
+      }
     }
     // Rays stop at the facade. Reuse Canvas knowledge of the near faces for
     // the whole roof, without granting sight of the ground beyond it. Keep

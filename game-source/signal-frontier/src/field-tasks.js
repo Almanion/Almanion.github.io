@@ -27,25 +27,37 @@
   }
   function create(choose){
     let tracked=null,mainTitle="",mainHint="";
-    function update(s,title,hint,tactical){
+    const compact=matchMedia("(max-width:970px), (pointer:coarse)");
+    function update(s,title,hint,tactical,contested){
       const on=!!s.arc || !!s.front;
       const button=$("field-journal");
       if(button.hidden!==!on) button.hidden=!on;
       if(s.front){
-        const count=Math.min(5,s.front.stage+1)+"/5";
-        if($("field-count").textContent!==count || !button.hasAttribute("data-front")){
+        const {stage,radio}=s.front, count=Math.min(5,stage+1)+"/5";
+        const eta=radio&&!radio.count ? Math.max(1,Math.ceil(radio.at-s.t))+" с" : "";
+        // The narrow bar hides the subtitle. Reuse its existing flag for
+        // the countdown, without displacing the map, orders or resources.
+        const countdown=compact.matches && !!eta, badge=countdown?eta:count;
+        if(!button.hasAttribute("data-front")){
           button.dataset.front="";
-          $("field-group").textContent="Район";
           button.dataset.tracked="";
-          $("field-count").textContent=count;
-          button.setAttribute("aria-label","Маршрут операции · район "+count);
         }
-        const radio=s.front.radio;
+        if($("field-count").textContent!==badge) $("field-count").textContent=badge;
+        const group=countdown?"Выход":"Район";
+        if($("field-group").textContent!==group) $("field-group").textContent=group;
         if(button.hasAttribute("data-raid")!==!!radio) button.toggleAttribute("data-raid",!!radio);
-        if(radio){
-          const from=E.front.bases[radio.index].name;
-          hint=from+" · "+(radio.count?"колонна в пути":"выход через "+Math.max(1,Math.ceil(radio.at-s.t))+" с");
+        let label="Маршрут операции · район "+count;
+        if(radio&&(!radio.count||s.t-radio.at<5)){
+          const target=E.front.targetName(radio.goal,E.living(s,"base"));
+          const alert=E.front.bases[radio.index].name+" → "+target+" · "+
+            (radio.count?radio.count+" ед.":"через "+eta);
+          if(!contested) hint=alert;
+          label+=" · "+alert;
         }
+        if(button.getAttribute("aria-label")!==label) button.setAttribute("aria-label",label);
+        if(compact.matches && contested) title=stage===2
+          ? (contested.x===E.front.array[0].x?"Бой · север":"Бой · юг")
+          : stage===4?"Бой у станции":"Бой у створа";
       }else if(on){
         if(button.hasAttribute("data-front")){
           delete button.dataset.front;
@@ -98,16 +110,16 @@
       // A dispatch describes a launch, never the live position of a column.
       function dispatch(report,live){
         const origin=F.bases[report.index], alert=element("div","front-alert");
-        const home=destination && report.goal.x===destination.x && report.goal.y===destination.y;
+        const target=F.targetName(report.goal,destination);
         const copy=element("span","task-copy");
         const when=report.count ? (live ? "В пути" : clock(report.at))+" · "+report.count+" ед." :
           "Выход через "+Math.max(1,Math.ceil(report.at-s.t))+" с";
-        copy.append(element("b","",origin.name+" → "+(home?"Штаб":"Передовая")),element("span","",when));
+        copy.append(element("b","",origin.name+" → "+target),element("span","",when));
         alert.append(copy,
           mapButton("Откуда",{...origin,marker:origin.name}),mapButton("Куда",{...report.goal,marker:"Цель атаки"}));
         const [from,to]=alert.querySelectorAll("button");
         from.setAttribute("aria-label","Откуда · "+origin.name+" · "+clock(report.at));
-        to.setAttribute("aria-label","Куда · "+(home?"Штаб":"Передовая")+" · "+clock(report.at));
+        to.setAttribute("aria-label","Куда · "+target+" · "+clock(report.at));
         return alert;
       }
       if(f.radio) $("primary-task").append(dispatch(f.radio,true));

@@ -323,7 +323,7 @@ body[data-mode="menu"] :is(#field, .vignette) { visibility:hidden; }
   flex:none;
   width:clamp(80px,7vw,104px);
   aspect-ratio:2;
-  background:url("assets/interface/operations.png?v=0.45.0") 0 0 / 100% 300% no-repeat;
+  background:url("assets/interface/operations.png?v=0.47.0") 0 0 / 100% 300% no-repeat;
   image-rendering:pixelated;
 }
 #start-east .mission-art { background-position:0 50%; }
@@ -586,7 +586,7 @@ svg {
 
 /* Each cell is 32 × 32. See art/interface.cjs for the row order. */
 .hud-art [data-glyph]:not([data-glyph="node"]) {
-  background-image:url("assets/interface/commands.png?v=0.45.0");
+  background-image:url("assets/interface/commands.png?v=0.47.0");
   background-position:var(--gx) var(--gy);
   background-size:800% 400%;
   background-repeat:no-repeat;
@@ -1002,88 +1002,6 @@ body[data-mode="tactical"] #dash {
     --stick-tint: #ffba68;
     --stick-core: #53392f;
   }
-  .stick::before,
-  .stick::after {
-    content: "";
-    position: absolute;
-    left: var(--base-x);
-    top: var(--base-y);
-    border-radius: 50%;
-    pointer-events: none;
-    transform: translate(-50%, -50%);
-  }
-  .stick::before {
-    width: 92px;
-    height: 92px;
-    border: 1px solid color-mix(in srgb, var(--stick-tint) 48%, transparent);
-    background:
-      radial-gradient(transparent 62%, #09162b20 63%, #09162b66),
-      radial-gradient(#0b173096 0 42%, #14223e70 43% 68%, #09162ba6 69%);
-    box-shadow: inset 0 0 0 3px #0e162854, 0 2px 6px #050d2140;
-  }
-  .stick::after {
-    width: calc(2 * var(--track, 44px));
-    height: calc(2 * var(--track, 44px));
-    border-radius: 50%;
-    background: repeating-conic-gradient(from -2deg, var(--stick-ink) 0deg 4deg, transparent 4deg 45deg);
-    mask: radial-gradient(closest-side, transparent calc(100% - 5px), black calc(100% - 4px));
-    opacity: .8;
-  }
-  .stick span {
-    display: grid;
-    place-items: center;
-    position: absolute;
-    left: var(--base-x);
-    top: var(--base-y);
-    width: 42px;
-    height: 42px;
-    color: var(--stick-ink);
-    border: 1px solid var(--stick-tint);
-    background: color-mix(in srgb, var(--stick-core) 80%, transparent);
-    border-radius: 50%;
-    pointer-events: none;
-    transform: translate(calc(-50% + var(--stick-x)),calc(-50% + var(--stick-y)));
-    box-shadow: 0 2px 6px #030b215c, inset 0 0 0 2px #0b152855;
-  }
-  .stick svg {
-    width: 23px;
-    height: 23px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linejoin: bevel;
-    pointer-events: none;
-  }
-  .stick.engaged { --track: var(--stick-range, 38px); }
-  .stick.engaged::before {
-    width: calc(2 * var(--track, 44px));
-    height: calc(2 * var(--track, 44px));
-    border-color: var(--stick-tint);
-    background: #0c19395c;
-  }
-  .stick.active span { background:var(--stick-core); color:white; }
-  #aim-stick.active:not(.firing) { --stick-tint:var(--sky); --stick-ink:#d3f0ff; --stick-core:#224569; }
-  #aim-stick.firing span {
-    background:#86502b;
-    box-shadow:0 0 0 4px #ffae5230, inset 0 0 0 2px #23151455;
-  }
-  #aim-guide {
-    position:fixed; top:0; left:0; width:0; height:0;
-    color:var(--sky); pointer-events:none;
-  }
-  #aim-guide.firing { color:var(--amber); }
-  #aim-guide.locked { color:#ffb49a; }
-  #aim-guide i {
-    position:absolute; width:1px; height:2px; left:0; top:-1px;
-    transform-origin:left center; background:currentColor; opacity:.64;
-    box-shadow:0 1px 0 #020914a8;
-  }
-  #aim-guide svg {
-    position:absolute; top:-14px; left:-14px; width:28px; height:28px;
-    filter:drop-shadow(0 1px 1px #030b18);
-  }
-  #aim-guide.locked svg { width:36px; height:36px; left:-18px; top:-18px; }
-  #aim-guide:not(.locked) path:first-child { opacity:.62; }
   #interact {
     position: absolute;
     right: 8px;

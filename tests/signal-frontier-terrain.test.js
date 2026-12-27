@@ -27,6 +27,19 @@ test("new operation has three heights and seven connected districts; old profile
     assert.equal(E.elevation(3100, 1900, E.map(old)), 0);
   }
 });
+test("ramp occlusion uses the observer's height regardless of cache warm-up order", () => {
+  const x = 2260, y = 500;
+  for (const order of [[96, 98], [98, 96]]) {
+    const terrain = T.create(), ridge = terrain.height(x, y);
+    assert(ridge > 96 && ridge < 98);
+    for (const eye of [...order, ridge, ridge - .001, ...order]) {
+      const covered = terrain.visionWalls(eye).some(b =>
+        b.x <= x && x < b.x + b.w && b.y <= y && y < b.y + b.h);
+      assert.equal(covered, ridge > eye);
+    }
+    assert.equal(terrain.visionWalls(96), terrain.visionWalls(96.01));
+  }
+});
 test("every required objective, resource and production pad is reachable by the largest chassis", () => {
   const s = E.make("frontier-7"),
     h = E.hero(s),

@@ -117,6 +117,7 @@
       for (const key of ["visible", "explored"])
         for (let t = 0; t < 2; t++)
           if (c.codes[key + t] !== s.recon[key][t]) {
+            c.paths.clear();
             c.codes[key + t] = s.recon[key][t];
             c[key][t] = decode(s.recon[key][t]);
           }
@@ -177,9 +178,12 @@
       return k >= 0 && !!(s.fog ? s.fog.explored : cache(s).explored[team])[k];
     }
     const teamKey = (u) => u.id + ":" + u.radius;
-    function raster(s, list) {
+    // The scanline intersections are temporary. Keep one small array per
+    // world row instead of allocating a new row set for every moving unit.
+    const crossings = [];
+    function raster(s, list, cached, changed) {
       const { cols, rows, count } = size(s),
-        mask = new Uint8Array(count), cached = cache(s), revision = E.map(s).revision;
+        layers = [], revision = E.map(s).revision;
       for (const u of list) {
         const key = teamKey(u),
           stored = cached.paths.get(key);
@@ -190,30 +194,42 @@
           stored.y === u.y &&
           stored.radius === u.radius
         ) {
-          for (let i = 0; i < stored.runs.length; i += 2)
-            mask.fill(1, stored.runs[i], stored.runs[i + 1]);
+          layers.push(stored.runs);
           continue;
         }
-        const runs = [];
+        changed = true;
+        const runs = stored?.runs || [];
+        runs.length = 0;
         const polygon = E.visionArea(s, u, u.radius).points;
         const first = Math.max(0, Math.floor((u.y - u.radius) / CELL)),
           last = Math.min(rows - 1, Math.floor((u.y + u.radius) / CELL));
         // Visit only rows crossed by an edge. This is the same scan conversion
         // and arithmetic as the reference, without rows × all polygon edges.
-        const crossings = Array.from({ length: last - first + 1 }, () => []);
+        for (let y = first; y <= last; y++) (crossings[y] ||= []).length = 0;
+        let row = Math.ceil((polygon[polygon.length - 1].y - CELL / 2) / CELL);
         for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-          const a = polygon[i], b = polygon[j];
-          const lo = Math.max(first, Math.ceil((Math.min(a.y, b.y) - CELL / 2) / CELL)),
-            hi = Math.min(last, Math.ceil((Math.max(a.y, b.y) - CELL / 2) / CELL) - 1);
+          const a = polygon[i], b = polygon[j], previous = row;
+          row = Math.ceil((a.y - CELL / 2) / CELL);
+          if (previous === row) continue;
+          const lo = Math.max(first, Math.min(row, previous)),
+            hi = Math.min(last, Math.max(row, previous) - 1);
           for (let y = lo; y <= hi; y++) {
             const yy = y * CELL + CELL / 2;
             if (a.y > yy !== b.y > yy)
-              crossings[y - first].push(a.x + ((yy - a.y) * (b.x - a.x)) / (b.y - a.y));
+              crossings[y].push(a.x + ((yy - a.y) * (b.x - a.x)) / (b.y - a.y));
           }
         }
         for (let y = first; y <= last; y++) {
-          const edges = crossings[y - first];
-          edges.sort((a, b) => a - b);
+          const edges = crossings[y];
+          if (edges.length < 2) continue;
+          // Most rows cross the outline exactly twice. Only cover can
+          // split that span and require a general sort.
+          if (edges.length > 2) edges.sort((a, b) => a - b);
+          else if (edges[0] > edges[1]) {
+            const x = edges[0];
+            edges[0] = edges[1];
+            edges[1] = x;
+          }
           for (let i = 0; i + 1 < edges.length; i += 2) {
             const left = Math.max(0, Math.ceil((edges[i] - CELL / 2) / CELL)),
               right = Math.min(
@@ -232,10 +248,39 @@
           radius: u.radius,
           runs,
         });
+        layers.push(runs);
+      }
+      if (!changed) return null;
+      const mask = new Uint8Array(count);
+      for (const runs of layers)
         for (let i = 0; i < runs.length; i += 2)
           mask.fill(1, runs[i], runs[i + 1]);
-      }
       return mask;
+    }
+    function updateMasks(s, team, list, cached, changed) {
+      const mask = raster(s, list, cached, changed);
+      if (!mask) return;
+      // Each hex digit stores four cells. Compare and union four bytes at
+      // once, keeping the byte masks, the save strings and the LOS cadence.
+      // A moving source often changes its outline without crossing a cell.
+      const now = new Uint32Array(mask.buffer),
+        old = new Uint32Array(cached.visible[team].buffer),
+        known = new Uint32Array(cached.explored[team].buffer);
+      let moved = false, discovered = false;
+      for (let i = 0; i < now.length; i++) {
+        const cells = now[i];
+        if (cells !== old[i]) moved = true;
+        if (cells & ~known[i]) {
+          known[i] |= cells;
+          discovered = true;
+        }
+      }
+      if (moved) {
+        cached.visible[team] = mask;
+        cached.codes["visible" + team] = s.recon.visible[team] = encode(mask);
+      }
+      if (discovered)
+        cached.codes["explored" + team] = s.recon.explored[team] = encode(cached.explored[team]);
     }
     function records(s, watch = posts(s)) {
       const units = s.units
@@ -338,21 +383,10 @@
       for (let team = 0; team < 2; team++) {
         const list = lists[team],
           key = keys[team];
-        if (force || frame % 3 === 0 || s.recon.sources[team] !== key) {
-          const mask = raster(s, list),
-            known = cached.explored[team];
-          let changed = false;
-          for (let i = 0; i < mask.length; i++)
-            if (mask[i] && !known[i]) {
-              known[i] = 1;
-              changed = true;
-            }
-          s.recon.visible[team] = encode(mask);
-          cached.codes["visible" + team] = s.recon.visible[team];
-          cached.visible[team] = mask;
+        const changed = force || s.recon.sources[team] !== key;
+        if (changed || frame % 3 === 0) {
+          updateMasks(s, team, list, cached, changed);
           s.recon.sources[team] = key;
-          if (changed) s.recon.explored[team] = encode(known);
-          cached.codes["explored" + team] = s.recon.explored[team];
         }
         const mask = cached.visible[team],
           known = new Map(s.recon.memory[team].map((p) => [p.key, p])),

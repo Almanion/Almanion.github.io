@@ -28,7 +28,7 @@
 }
 #hud .command-dock[data-quick] #plan-advance[aria-pressed="true"] { background:#623e30; }
 #hud .command-dock[data-quick] #plan-advance :is(small,kbd) { display:none; }
-#hud .command-dock[data-quick] #plan-advance svg { stroke:#ffb17c; }
+#hud .command-dock[data-strip="compact"][data-quick] #plan-advance svg { color:#ffb17c; stroke:currentColor; }
 #hud .command-dock[data-strip="compact"] :is(.dock-header,.dock-tabs,.dock-workspace,.dock-orders,.dock-order-actions) {
   display:contents;
 }
@@ -229,6 +229,19 @@ body[data-mode="playing"] #hud[data-left-hand] .actions #interact-panel { right:
 }
 #order-preview[data-kind="attack"] { color:#ffb1a3; }
 #order-preview[data-kind="worker"] { color:var(--amber); }
+/* Action marks are shared by the dock and the compact battle strip. */
+#hud .solid { fill:currentColor; stroke:none; }
+#tactical[aria-pressed="false"] .play-mark, #tactical[aria-pressed="true"] .plan-mark,
+#order-cancel[data-done] .clear-mark, #order-cancel:not([data-done]) .done-mark { display:none; }
+#hud :is(#tactical,#menu-button,#reload,#dash) svg { stroke-width:2; }
+#hud #dash svg, #hud #menu-button svg { color:var(--sky); }
+#hud #reload:enabled svg { color:var(--amber); }
+#hud .actions :is(#reload,#dash) svg { stroke:currentColor; }
+@media (pointer:coarse) {
+  #hud .actions :is(#reload,#dash) svg { width:21px; height:21px; }
+  #hud .actions #reload:enabled { border-color:#c89e61; }
+  #hud .actions #dash:enabled { border-color:#79bfdc; }
+}
 #order-move { touch-action:none; }
 #order-move[data-drag="target"] { outline:2px solid var(--accent); outline-offset:-2px; }
 #order-move[data-drag="cancel"] { outline:2px solid #ff978a; outline-offset:-2px; }
@@ -310,13 +323,16 @@ body[data-mode="tactical"] .command-dock[data-formation="force"][data-mixed] { -
 .squad-types button > svg { width:26px; height:26px; fill:none; stroke:var(--sky); stroke-width:2; }
 .squad-types button > b { color:var(--accent); font-weight:700; font-size:13px; }
 .command-dock[data-view="selection"] .roster-caption { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-body[data-mode="tactical"] .command-dock[data-view="selection"] #order-move:enabled {
-  background:var(--lit); color:var(--accent); border-color:#417a88;
+#hud .command-dock[data-view="selection"]:not([data-strip="compact"]) #order-move:enabled {
+  background:#163847; color:var(--accent); border-color:#39757c;
 }
-body[data-mode="tactical"] .command-dock[data-view="selection"] #order-move:enabled svg { stroke:currentColor; }
-body[data-mode="tactical"] .command-dock[data-view="selection"] #order-move[aria-pressed="true"] {
+#hud .command-dock[data-view="selection"] #order-move:enabled svg { stroke:currentColor; color:inherit; }
+#hud .command-dock[data-view="selection"]:not([data-strip="compact"]) #order-move:enabled[aria-pressed="true"],
+#hud .command-dock[data-view="selection"] #order-cancel[data-done]:enabled {
   background:var(--accent); border-color:var(--accent); color:#102842;
 }
+#hud .command-dock #order-cancel[data-done] svg { color:inherit; stroke:currentColor; }
+#hud .command-dock #order-cancel:not([data-done]) svg { color:#b5c6e1; stroke:currentColor; }
 @media (min-width:951px) and (min-height:501px) and (pointer:fine) {
   body[data-mode="tactical"] .command-dock[data-formation="force"][data-one-row] { --dock-height:148px; }
   body[data-mode="tactical"] .command-dock[data-formation="force"][data-one-row][data-mixed] { --dock-height:166px; }
@@ -444,8 +460,8 @@ body[data-mode="tactical"] .command-dock[data-view="selection"] #order-move[aria
   position:relative; min-width:0; min-height:44px; display:flex; align-items:center; justify-content:center;
   flex:1 1 calc((100% + var(--key-gap)) / var(--key-cols) - var(--key-gap) - .1px);
   gap:4px; padding:1px; border:1px solid var(--line); border-radius:3px;
-  box-shadow:var(--bevel); background:var(--raised); color:var(--ink);
-  font-size:11px; line-height:1.08; font-weight:550; flex-direction:column; white-space:nowrap;
+  box-shadow:var(--bevel); background:linear-gradient(#223554,#192a47); color:var(--ink);
+  font-size:11px; line-height:1.08; font-weight:600; flex-direction:column; white-space:nowrap;
 }
 #hud .command-dock[data-plans] .dock-order-actions :is(small,kbd) {
   font-size:10px; height:auto; line-height:1.1; color:var(--muted);
@@ -454,13 +470,23 @@ body[data-mode="tactical"] .command-dock[data-view="selection"] #order-move[aria
   display:block; position:absolute; top:3px; padding:0; border:0; min-width:0; background:none;
 }
 #hud .command-dock[data-plans] .dock-order-actions small { right:3px; color:var(--accent); }
-#hud .command-dock[data-plans] .dock-order-actions kbd { left:3px; }
+#hud .command-dock[data-plans] .dock-order-actions kbd {
+  left:3px; padding:1px 3px; border-radius:2px; color:#c6d6f0;
+  background:#08142791; border:1px solid #b1cdf92b; font-size:9px; font-weight:600;
+}
 #hud .command-dock[data-plans] .dock-order-actions svg {
-  width:19px; height:19px; color:var(--sky); stroke:currentColor; stroke-width:1.7;
+  width:20px; height:20px; color:var(--sky); stroke:currentColor; stroke-width:2;
   stroke-linejoin:round; stroke-linecap:round; fill:none;
 }
 #hud .command-dock[data-plans] :is(#plan-treat,#plan-auto,#plan-repair,#plan-mine) svg { color:var(--accent); }
 #hud .command-dock[data-plans] #plan-stop svg { color:#ffb5a8; }
+#hud .command-dock[data-plans] #plan-chain svg { color:var(--violet); }
+#hud .command-dock[data-plans] #select-army svg { color:var(--accent); }
+@media (min-height:501px) and (min-width:951px) {
+  #hud .command-dock[data-plans]:not([data-pointing]) .dock-order-actions svg { width:23px; height:23px; }
+}
+#hud .dock-order-actions button:enabled:active { box-shadow:inset 0 0 0 2px currentColor; }
+#hud .dock-order-actions button:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
 #hud .command-dock[data-plans] .dock-order-actions button:disabled {
   opacity:.64; background:var(--well); box-shadow:none; color:var(--muted);
 }

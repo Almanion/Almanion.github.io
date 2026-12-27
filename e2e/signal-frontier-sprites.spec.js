@@ -444,6 +444,51 @@ test("home menu buttons wait for slow GPU artwork and accept the first click",as
   expect(await page.evaluate(()=>SignalGame.renderer().active)).toBe("pixel");
 });
 
+test("moving and losing a front observer preserves the exact compound sprite mask",async({page})=>{
+  const errors=await capture(page);
+  await page.goto(route);
+  await page.locator("#start-front").click();
+  await page.waitForFunction(()=>window.pixelView?.fogPaths.visible && SignalGame.mode()==="tactical");
+  const checks=await page.evaluate(()=>{
+    const v=pixelView,E=SignalEngine,s=E.restore(SignalGame.snapshot()),h=E.hero(s);
+    const canvas=document.createElement("canvas"),world=E.map(s);
+    canvas.width=1024;canvas.height=Math.ceil(canvas.width*world.H/world.W);
+    const c=canvas.getContext("2d",{willReadFrequently:true});
+    const pixels=path=>{
+      c.resetTransform();c.clearRect(0,0,canvas.width,canvas.height);
+      c.scale(canvas.width/world.W,canvas.height/world.H);
+      c.fill(path,"nonzero");
+      return c.getImageData(0,0,canvas.width,canvas.height).data;
+    };
+    const rifle=s.units.find(u=>u.kind==="rifle");
+    return [()=>{},()=>{h.x+=.125;},()=>Object.assign(rifle,E.front.beacon),()=>{rifle.hp=0;}].map(change=>{
+      change();E.refreshRecon(s);
+      const fog=E.observe(s).fog,reference=new Path2D();
+      v.fogPath(fog,"visible");
+      for(const u of fog.observers){
+        const points=E.visionArea(world,u,u.radius).points;
+        points.forEach((p,i)=>i?reference.lineTo(p.x,p.y):reference.moveTo(p.x,p.y));
+        reference.closePath();
+      }
+      const a=pixels(reference),b=pixels(v.fogPaths.visible.maskPath);
+      const old=v.exploredPaths,explored=new Path2D();
+      v.fogPath(fog,"explored");
+      for(const polygon of SignalView.fogContours(fog)){
+        polygon.forEach(([x,y],i)=>i?explored.lineTo(x,y):explored.moveTo(x,y));
+        explored.closePath();
+      }
+      const cold=pixels(explored),warm=pixels(v.fogPaths.explored.maskPath);
+      return {exact:a.every((value,i)=>value===b[i])&&cold.every((value,i)=>value===warm[i]),
+        reused:old!==v.exploredPaths&&[...v.exploredPaths].some(([key,p])=>old?.get(key)===p),
+        count:v.sightPaths.size,live:fog.observers.length};
+    });
+  });
+  for(const entry of checks)expect(entry).toMatchObject({exact:true,count:entry.live});
+  expect(checks.at(-1).live).toBe(checks[0].live-1);
+  expect(checks.some(frame=>frame.reused)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test("the cooling fan only moves on a currently visible warehouse roof",async({page})=>{
   const errors=await capture(page);await start(page);
   const result=await page.evaluate(()=>{
@@ -625,3 +670,4 @@ for(const [width,height] of [[1440,900],[390,844]]){
     expect(errors).toEqual([]);
   });
 }
+

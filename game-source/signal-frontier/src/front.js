@@ -13,6 +13,13 @@
     {name:"Горизонт", action:"Передать сигнал", detail:"Уничтожьте цитадель артиллерией или обойдите её после взлома. Удерживайте станцию тремя бойцами 120 с."},
   ];
   const stops = [M.relay,M.veins[0],M.array[0],M.jammer,M.beacon];
+  const targets=[[M.relay,"Створ"],[M.array[0],"Сев. антенна"],[M.array[1],"Юж. антенна"],
+    [M.jammer,"Глушитель"],[M.terminal,"Терминал"],[M.beacon,"Станция"]];
+  function targetName(goal,base) {
+    if (base && goal.x===base.x && goal.y===base.y) return "Штаб";
+    for (const [p,name] of targets) if (p.x===goal.x && p.y===goal.y) return name;
+    return "Передовая";
+  }
   const footholds = ["wind","rift"].map(id=>M.mines.find(m=>m.id===id));
   const fieldBase = (s,live=true)=>s.units.find(u=>!u.team && (!live || u.hp>0) &&
     u.x>=13200 && u.construction && !u.build && !u.construction.cancelled &&
@@ -58,7 +65,7 @@
   function seed(s,spawn) {
     s.version=16;
     s.campaign.id=M.profile;
-    s.front={stage:0,marks:[],link:0,sync:0,upload:0,approach:null,cursor:0,nextRaid:0,radio:null,reports:[]};
+    s.front={revision:2,stage:0,marks:[],link:0,sync:0,upload:0,approach:null,cursor:0,nextRaid:0,radio:null,reports:[]};
     for (const u of s.units) u.map=M.id;
     Object.assign(s.relay,M.relay);
     Object.assign(s.terminal,M.terminal);
@@ -81,7 +88,10 @@
   const standing=(s,index)=>s.units.some(u=>u.id===s.campaign.camps[index].source && u.hp>0);
   const firstDown=s=>!standing(s,0)||!standing(s,1);
   const secured=(s,stage)=>!standing(s,2*stage) && !standing(s,2*stage+1);
-  const extracted=s=>M.veins.reduce((n,m)=>n+m.stock-s.campaign.mines.find(v=>v.id===m.id).remaining,0);
+  const extracted=s=>M.veins.reduce((n,m)=>{
+    const vein=s.campaign.mines.find(v=>v.id===m.id);
+    return n+vein.stock-vein.remaining;
+  },0);
   function occupation(s,E,p) {
     let count=0, contested=false;
     for (const u of s.units) {
@@ -102,6 +112,12 @@
       s.phase=3;
       s.checkpoint=2;
       Object.assign(s.relay,{online:true,charge:1,stability:1,started:s.t});
+    }
+    if (f.revision===2 && f.stage===4) {
+      // The final link is public even before the first upload.
+      // Leave space for the link confirmation before the first intercept.
+      for (const camp of s.campaign.camps.slice(2*f.stage)) camp.cooldown=Math.min(camp.cooldown,8);
+      f.nextRaid=s.t+8;
     }
     // Link completion is a radio event. It reveals a waypoint, never the
     // garrison, current health or industry in an unobserved district.
@@ -185,18 +201,22 @@
     }
     if (stage===4 && p.blocked)
       return task("Прорвать заслон","Артиллерия по цитадели или взлом северного терминала",[M.bases[9],M.terminal],66,M.bases[9]);
-    const pts=rings[stage], i=Math.max(0,p.held.findIndex(v=>!v.ready)),
+    const disputed=p.held.findIndex(v=>v.contested);
+    const pts=rings[stage], i=disputed>=0?disputed:Math.max(0,p.held.findIndex(v=>!v.ready)),
       point=pts[i], hold=p.held[i], count=Math.min(point.need,hold.count)+"/"+point.need;
-    const hint=hold.contested ? "Враг в зоне · зачистите круг" :
+    const hint=hold.contested ? (stage===2 ? (i?"Южная":"Северная")+" антенна · враг в круге" :
+      "Враг в зоне · зачистите круг") :
       stage===2 ? "Север "+Math.min(2,p.held[0].count)+"/2 · Юг "+Math.min(2,p.held[1].count)+"/2 · одновременно" :
       "Бойцы в круге · "+count+(hold.ready?" · удерживайте":" · без зондов");
     const time=Math.floor(p.value)+"/"+p.need+" с"+(secured(s,stage)?" ×3":"");
-    return task((stage===0?"Створ":stage===2?"Антенны":"Передача")+" · "+time,hint,pts,point.r,point);
+    const result=task((stage===0?"Створ":stage===2?"Антенны":"Передача")+" · "+time,hint,pts,point.r,point);
+    if (hold.contested) result.contested=true;
+    return result;
   }
   function validate(s,E) {
     const f=s.front, c=s.campaign;
     if (s.version!==16 || c.id!==M.profile || c.balance!==1 || c.resources!==2 ||
-        !f || !Number.isInteger(f.stage) || f.stage<0 || f.stage>5 ||
+        !f || (f.revision!==undefined && f.revision!==2) || !Number.isInteger(f.stage) || f.stage<0 || f.stage>5 ||
         !Array.isArray(f.marks) || f.marks.length!==f.stage ||
         f.marks.some((t,i)=>!Number.isFinite(t) || t<0 || t>s.t || (i && t<=f.marks[i-1])) ||
         !Bases.validate(s,E)) return false;
@@ -219,7 +239,7 @@
     return true;
   }
   const api = {...M,Bases,stages,stops,rings,HOLD,ORE,SYNC,UPLOAD,seed,tick,protectedPoints,
-    occupation,progress,objective,destinations,intelligence,fieldBase,footholds,complete,validate};
+    occupation,progress,objective,destinations,targetName,intelligence,fieldBase,footholds,complete,validate};
   if (common) module.exports=api;
   else root.SignalFront=api;
 })(typeof globalThis !== "undefined" ? globalThis : window);

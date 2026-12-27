@@ -747,20 +747,32 @@
       if (samples) samples.push(bit ? i + 1 : -i - 1);
       return bit;
     };
+    function unchanged(entry, points, start, count) {
+      if (!entry || entry.vertices.length !== count) return false;
+      for (let i = 0; i < count; i++) {
+        const a = entry.vertices[i], b = points[(start + i) % points.length];
+        if (a[0] !== b[0] || a[1] !== b[1]) return false;
+      }
+      for (const k of entry.cells)
+        if (!!explored[Math.abs(k) - 1] !== (k > 0)) return false;
+      return true;
+    }
     function reuse(table, points, start, count, compute) {
       if (!current) return compute();
-      const p = points[start], key = p[0] + ":" + p[1],
-        entry = previous?.[table].get(key),
-        at = (i) => points[(start + i) % points.length];
-      if (entry && entry.vertices.length === count &&
-          entry.vertices.every(([x,y], i) => x === at(i)[0] && y === at(i)[1]) &&
-          entry.cells.every(k => !!explored[Math.abs(k) - 1] === (k > 0))) {
+      // Inset corners lie in separate half-cells. The number only locates
+      // a candidate. Its vertices and sampled cells must still match exactly.
+      const p = points[start],
+        key = Math.floor(2 * p[0] / cell) + (2 * cols + 2) * Math.floor(2 * p[1] / cell),
+        entry = previous?.[table].get(key);
+      if (unchanged(entry, points, start, count)) {
         current[table].set(key, entry);
         return entry.value;
       }
       samples = [];
       const value = compute();
-      current[table].set(key, { value, cells: samples, vertices: Array.from({ length: count }, (_, i) => at(i)) });
+      const vertices = new Array(count);
+      for (let i = 0; i < count; i++) vertices[i] = points[(start + i) % points.length];
+      current[table].set(key, { value, cells: samples, vertices });
       samples = null;
       return value;
     }
@@ -830,38 +842,31 @@
     for (let i = 0; i < starts.length;) {
       const start = Math.floor(starts[i] / 4);
       if (!edges[start]) { i++; continue; }
-      const loop = [];
-      let key = start, direction = starts[i] % 4;
+      // Only a change of axis creates a corner. On long straight facades
+      // keep walking the grid without allocating a vertex for each cell.
+      const turns = [];
+      let key = start, direction = starts[i] % 4, first;
       do {
-        loop.push([(key % stride) * cell, Math.floor(key / stride) * cell]);
+        const incoming = direction;
         // Try right, straight, left and back at a diagonal contact.
         direction = (direction + 1) % 4;
         while (!(edges[key] & (1 << direction))) direction = (direction + 3) % 4;
+        if (key === start) first = direction;
+        else if ((direction ^ incoming) & 1) turns.push(key);
         edges[key] ^= 1 << direction;
         key += steps[direction];
       } while (key !== start);
-      const corners = loop
-          .filter((p, i) => {
-            const a = loop[(i + loop.length - 1) % loop.length],
-              b = loop[(i + 1) % loop.length];
-            return (
-              (p[0] - a[0]) * (b[1] - p[1]) !== (p[1] - a[1]) * (b[0] - p[0])
-            );
-          })
-          .map((p, i, list) => {
-            const a = list[(i + list.length - 1) % list.length],
-              b = list[(i + 1) % list.length],
-              da = Math.hypot(p[0] - a[0], p[1] - a[1]),
-              db = Math.hypot(b[0] - p[0], b[1] - p[1]),
-              inset = fog.cell * (list.length > 6 ? 0.35 : 0.22);
-            // A small inset gives diagonal chords and concave curves room inside
-            // explored cells; one-cell corridors and isolated islands remain open.
-            return [
-              p[0] - inset * ((p[1] - a[1]) / da + (b[1] - p[1]) / db),
-              p[1] + inset * ((p[0] - a[0]) / da + (b[0] - p[0]) / db),
-            ];
-          }),
-        smooth = [];
+      if ((direction ^ first) & 1) turns.unshift(start);
+      // The adjacent edges are perpendicular. Move a little into explored
+      // ground on both axes to preserve narrow corridors and isolated islands.
+      const inset = cell * (turns.length > 6 ? 0.35 : 0.22), smooth = [],
+        corners = turns.map((k, i) => {
+          const a = turns[(i + turns.length - 1) % turns.length], b = turns[(i + 1) % turns.length];
+          return [
+            (k % stride) * cell - inset * Math.sign(Math.floor(b / stride) - Math.floor(a / stride)),
+            Math.floor(k / stride) * cell + inset * Math.sign((b % stride) - (a % stride)),
+          ];
+        });
       // Replace a run of cell steps with a conservative chord. Check every
       // crossed cell interval, not sparse samples: even a tiny unknown corner
       // must remain black. The inset also lets concave stair steps straighten.
@@ -2366,19 +2371,23 @@
           ? this.frameWalls?.[kind]
           : null;
       if (cached?.has(w)) return cached.get(w);
-      const observers =
-        kind === "visible"
-          ? fog.observers.filter(
-              (u) =>
-                Math.hypot(
-                  u.x - E.clamp(u.x, w.x - 1, w.x + w.w + 1),
-                  u.y - E.clamp(u.y, w.y - 1, w.y + w.h + 1),
-                ) <= u.radius,
-            )
-          : [];
-      if (kind === "visible" && !observers.length) {
-        cached?.set(w, false);
-        return false;
+      // Most observers are many screens away on the long front. Reject
+      // those before measuring the exact distance to a facade or tracing rays.
+      let observers;
+      if (kind === "visible") {
+        const left = w.x - 1, right = w.x + w.w + 1,
+          top = w.y - 1, bottom = w.y + w.h + 1;
+        for (const u of fog.observers) {
+          const dx = u.x - E.clamp(u.x, left, right);
+          if (Math.abs(dx) > u.radius) continue;
+          const dy = u.y - E.clamp(u.y, top, bottom);
+          if (Math.abs(dy) <= u.radius && Math.hypot(dx, dy) <= u.radius)
+            (observers ||= []).push(u);
+        }
+        if (!observers) {
+          cached?.set(w, false);
+          return false;
+        }
       }
       for (let side = 0; side < 4; side++) {
         const horizontal = side % 2 === 0,
@@ -2476,7 +2485,7 @@
       if (cliffs) c.restore();
     }
     fogPath(fog, kind) {
-      const sources = fog.observers.map((u) =>
+      const sources = kind === "visible" && fog.observers.map((u) =>
           [u.id, u.x, u.y, u.radius].join(":"),
         ),
         maskCode = this.mapId + ":" + (fog.geometryRevision||"") + ":" + fog[kind + "Code"],

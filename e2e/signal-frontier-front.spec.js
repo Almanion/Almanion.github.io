@@ -74,6 +74,45 @@ for(const [width,height] of [[1440,900],[390,844],[844,390],[320,568],[568,320]]
   });
 }
 
+test("the small touch HUD fits an intercept, pauses the countdown and restores the district",async({browser})=>{
+  const s=E.make(F.profile);
+  for(let i=1;i<=289;i++){
+    s.t=i*.5;
+    E.development.operation(s,{},E.DT);
+  }
+  E.refreshRecon(s);
+  const context=await browser.newContext({viewport:{width:320,height:568},hasTouch:true,isMobile:true,reducedMotion:"reduce"});
+  try {
+    const page=await context.newPage();
+    await page.addInitScript(save=>{
+      localStorage.setItem("signal-frontier-v1",JSON.stringify({save,settings:{volume:40,reduced:true}}));
+    },E.snapshot(s));
+    await page.goto(url);
+    await page.locator("#continue").tap();
+    const clock=page.locator("#field-count");
+    await expect(clock).toHaveText(/\d+ с/);
+    await expect(page.locator("#notice")).toContainText("Кварц → Штаб");
+    await expect(page.locator("#field-journal")).toHaveAccessibleName(/район 1\/5 · Кварц → Штаб/);
+    expect(await page.evaluate(()=>["#notice","#field-count"].every(id=>{
+      const el=document.querySelector(id), r=el.getBoundingClientRect();
+      return r.width>0 && r.left>=0 && r.right<=innerWidth && el.scrollWidth<=el.clientWidth+1;
+    }))).toBe(true);
+    await page.locator("#field-journal").tap();
+    await expect(page.locator(".front-alert")).toContainText("Кварц → Штаб");
+    const frozen=await clock.textContent();
+    await page.locator(".front-alert button").last().tap();
+    await settled(page);
+    await expect(clock).toHaveText(frozen);
+    await page.setViewportSize({width:844,height:390});
+    await expect(clock).toHaveText(frozen);
+    await page.locator("#tactical").tap();
+    await expect(clock).toHaveText("1/5",{timeout:35000});
+    const snapshot=await page.evaluate(()=>SignalGame.snapshot());
+    expect(snapshot.campaign.squadSeq).toBe(1);
+    expect(snapshot.front.radio.count).toBe(2);
+  } finally { await context.close(); }
+});
+
 test("a saved radio message keeps its countdown in tactical view and the launch is not duplicated",async({page})=>{
   const s=E.make(F.profile);
   for(let i=1;i<=310;i++){
