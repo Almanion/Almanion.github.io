@@ -14,9 +14,5 @@
 #cursor{width:36px;height:44px;transform-origin:2px 2px;filter:drop-shadow(0 2px 3px #0007)!important}
 #cursor svg{overflow:visible}
 .physics-portal{position:absolute;overflow:hidden;z-index:11;pointer-events:none;background:#fafaff;border:1px solid #a6caff;border-radius:20px;box-shadow:0 0 0 1px #a8d3ff20,0 0 65px #89bfff33,0 32px 100px #0006;transform-origin:center}
-.portal-card{position:absolute;inset:0;z-index:2;overflow:hidden;background:#fafaff}
-.portal-document{position:absolute;inset:0;opacity:0;overflow:hidden;background:#fafaff}
-.portal-chrome{position:absolute;inset:0 0 auto;height:42px;display:flex;align-items:center;justify-content:center;font-size:17px;letter-spacing:.2px;color:#bfd4ed;background:#152137;z-index:3}
-.portal-document iframe{opacity:1!important;transform-origin:0 0;left:0;top:42px}
 #stage[data-step="0"] #caption,#stage[data-step="1"] #caption{display:none!important}
 #stage[data-step="0"] #hint,#stage[data-step="1"] #hint{opacity:0}

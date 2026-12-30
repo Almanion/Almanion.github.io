@@ -6,10 +6,15 @@ const out=path.resolve(__dirname,'../..'),ev=path.join(out,'evidence-v2');
  const snap=()=>p.evaluate(()=>({step:DEMO.step,pose:DEMO.pose,cursor:DEMO.cursor,visible:getComputedStyle($('site')).visibility,ending:getComputedStyle($('pulsar-ending')).visibility,opacity:$('cursor').style.opacity,cursorVisibility:$('cursor').style.visibility,final:$('stage').dataset.pulsarFinal,sky:$('cosmos').toDataURL(),pulsar:$('pulsar').toDataURL(),shards:$('cursor-fragments').toDataURL(),page:currentPage,scroll:doc().defaultView.scrollY}));
  for(const width of [1920,1366]){
   await p.setViewportSize({width,height:width===1920?1080:768});await p.goto('file:///'+path.join(out,'Almanion.html').replace(/\\/g,'/'));await p.waitForFunction(()=>window.DEMO);await p.evaluate(()=>DEMO.setReduced(true));
-  const journey=await p.evaluate(()=>DEMO.order.map(s=>({s,...PulsarScene.viewFor(s)})));assert.equal(journey[0].x,960);for(const v of journey.slice(0,-1))assert(Math.abs(v.x-960)<100,'landmark stays ahead, not at the screen edge');
+  const journey=await p.evaluate(()=>DEMO.order.map(s=>({s,...PulsarScene.viewFor(s)})));assert.equal(journey[0].x,960);const sideViews=await p.evaluate(()=>LEARNING_ORDER.slice(1));
+  for(const v of journey.slice(0,-1)){
+   assert(Math.abs(v.x-960)<(sideViews.includes(v.s)?510:100),'pulsar in the field of view '+v.s);
+   assert(v.y>0&&v.y<1080,'pulsar within frame');
+  }
   assert.equal(await p.evaluate(()=>PulsarScene.reconstructionError()),0,'all source pixels survive the initial handoff');
   await p.evaluate(()=>DEMO.setReduced(false));
-  const sync=[];for(const s of [33,1,2,1,20,29]){
+  const sync=[];for(const [from,s] of [[0,33],[33,1],[1,2],[2,1],[15,16],[17,35],[18,19],[41,43],[28,29]]){
+   if(await p.evaluate(()=>DEMO.step)!==from)await go(from,{instant:true});
    await p.waitForTimeout(280);await p.evaluate(s=>{window.syncFrames=[];window.syncRun=DEMO.go(s);function take(){const v=PulsarScene.stats,c=Cosmos.telemetry.camera,w=Cosmos.volume.pulsar,d=w.z-c.z;syncFrames.push({error:Math.max(Math.abs(v.center.x-(960+1100*(w.wx-c.x)/d)),Math.abs(v.center.y-(540+1100*(w.wy-c.y)/d)),Math.abs(v.radius-1100*w.radius/d)),camera:c});if(DEMO.busy)requestAnimationFrame(take)}requestAnimationFrame(take)},s);await p.evaluate(()=>syncRun);const frames=await p.evaluate(()=>syncFrames);assert(frames.length>5);assert(frames.every(f=>f.error<1e-7),'same camera in every rendered frame '+s);sync.push({s,frames:frames.length,maxError:Math.max(...frames.map(f=>f.error))});
   }
   await p.evaluate(()=>DEMO.setReduced(true));await go(0);
@@ -18,7 +23,7 @@ const out=path.resolve(__dirname,'../..'),ev=path.join(out,'evidence-v2');
   await go(29);await p.evaluate(()=>DEMO.setReduced(false));await p.waitForTimeout(280);
   await p.evaluate(()=>{window.framesP=[];window.pulsarRun=DEMO.go(34);window.rejected=DEMO.go(1);function take(t){framesP.push({t,...PulsarScene.stats,opacity:Number($('cursor').style.opacity||1),visible:getComputedStyle($('cursor')).visibility==='visible',cursor:DEMO.cursor,star:Cosmos.telemetry});if(DEMO.busy)requestAnimationFrame(take)}requestAnimationFrame(take)});
   assert.equal(await p.evaluate(()=>rejected),false);
-  for(const q of [.20,.30,.36,.43,.62,.77]){await p.waitForFunction(q=>Number(document.getElementById('stage').dataset.pulsarProgress)>=q,q);if(width===1920)await p.screenshot({path:path.join(ev,`pulsar-flight-${Math.round(q*100)}.png`)});}
+  // Filmstrip captured independently by verify-frames.cjs.
   await p.evaluate(()=>pulsarRun);assert.equal(await p.evaluate(()=>DEMO.step),34);assert(await p.evaluate(()=>PulsarScene.active));assert(await p.locator('#next').isDisabled());
   const frames=await p.evaluate(()=>framesP),travel=frames.filter(f=>f.flight),fracturing=travel.filter(f=>f.flight.replaced);
   assert(travel.at(-1).t-travel[0].t>=6400);assert(travel.every(f=>f.opacity===1),'the arrow never fades');assert(fracturing.some(f=>f.fragments.attached>0&&f.fragments.detached>0),'some source pieces leave while others remain');assert(fracturing.some(f=>f.fragments.material>0&&f.fragments.stars>0),'original material turns into stars');assert(fracturing.some(f=>f.fragments.material===0&&f.fragments.stars>0),'all material transferred');assert(travel[0].fragmentCount>100);

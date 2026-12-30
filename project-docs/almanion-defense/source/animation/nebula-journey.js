@@ -11,7 +11,7 @@ window.NebulaJourney=(()=>{
  const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*x*(10+x*(-15+6*x))},mix=(a,b,t)=>a+(b-a)*t;
  const owns=s=>LEARNING_ORDER.includes(s)||s===NEBULA_RETURN;
  function cameraAt(s){if(isOverview(s))return{...entry};return LEARNING_ORDER.includes(s)?{...cameras[learningGroup(s)]}:null;}
- const pointerAt=()=>({x:1856,y:976});
+ const pointerAt=s=>LearningMotion.pointer(s);
  async function init(){
   const image=new Image();image.src=NEBULA_IMAGE;await image.decode();
   for(const hue of [0,32,-28]){
@@ -39,51 +39,107 @@ window.NebulaJourney=(()=>{
  }
  function paint(camera){const count=visibleClouds(camera).length;stats={...stats,clouds:count,camera:{...camera},amount:count?1:0};}
  function decorate(s){
-  if(!owns(s))return;const group=learningGroup(s),ids=LEARNING_CHAPTERS[group];
-  $('panel').querySelector('.eyebrow').textContent=isOverview(s)?'УЧИТЬ · ТРИ РАЗДЕЛА':`УЧИТЬ · РАЗДЕЛ ${group+1} / 3 · ${ids.indexOf(s)+1} / ${ids.length}`;
+  if(s===35&&DefenseRoute.answerPass)s=18;
+  if(!owns(s))return;
+  const group=learningGroup(s);
+  // Public labels explain which part is provided by the project. Ordinal
+  // numbers and the two run lengths belong only on the presenter's controls.
+  const source={
+   16:'ALMANION · ОТБОР БЛОКОВ',17:'ALMANION · СОЗДАНИЕ КАРТОЧКИ',
+   35:'ALMANION · СВЯЗЬ С КОНСПЕКТОМ',18:'УЧЕНИК · САМООЦЕНКА',
+   19:'УЧЕБНЫЙ ПРИМЕР · 12 ОКТЯБРЯ',20:'FSRS‑6 · МОДЕЛЬ ПАМЯТИ',
+   21:'FSRS‑6 · КРИВАЯ ЗАБЫВАНИЯ',22:'FSRS‑6 · КРИВАЯ ЗАБЫВАНИЯ',
+   23:'FSRS‑6 · ЦЕЛЕВАЯ ВЕРОЯТНОСТЬ',24:'ALMANION → FSRS‑6 · ОТВЕТ',
+   25:'FSRS‑6 → ALMANION · РЕЗУЛЬТАТ',26:'FSRS‑6 · НОВЫЙ ИНТЕРВАЛ',
+   27:'ALMANION · ДРУГОЙ ИСХОД',36:'FSRS‑6 · РАСЧЁТ',37:'FSRS‑6 · ВЫБОР ЦЕЛИ',
+   38:'FSRS‑6 · УСТОЙЧИВОСТЬ',39:'FSRS‑6 · ТРУДНОСТЬ',
+   40:'FSRS‑6 · СРАВНЕНИЕ ОЦЕНОК',41:'ALMANION · ОЧЕРЕДЬ',
+   42:'FSRS‑6 · ДРУГОЙ ИСХОД'
+  };
+  $('panel').querySelector('.eyebrow').textContent=source[s]||'УЧИТЬ · КАК ЭТО РАБОТАЕТ';
   $('model-route').innerHTML=LEARNING_GROUPS.map((name,i)=>`<span class="${i===group?'current':i<group?'passed':''}">${name}</span>`).join('');
  }
- function checkpoint(s){if(travel)return;active=owns(s);position=s;stage.dataset.nebulaActive=String(active);decorate(s);Cosmos.paintFlight();}
+ function checkpoint(s){
+  if(travel)return;
+  active=owns(s);position=s;stage.dataset.nebulaActive=String(active);
+  decorate(s);
+  // The text row is part of the final measurement. This also handles a
+  // direct jump to the question, when the chapter breadcrumb was empty.
+  if(s===17)LearningMotion.mark(s);
+  Cosmos.paintFlight();
+ }
  const handles=(from,to)=>owns(from)&&owns(to);
  async function turnPage(from,target){
-  // The selection is an actual cursor sequence in the captured Учить menu.
-  // Keep the site visible throughout; only the explanation has a transition.
+  // Keep the site, page heading and star field in the same coordinate
+  // system. Animate only the changed rows; no full-frame screenshot wipe.
   Cosmos.holdFlight(from);
-  if(from===16&&target===17){
-   ensureVisible('.kc-type-chip[data-kind="definition"]');await click('.kc-type-chip[data-kind="definition"]');
-   const topic='.kc-deck[data-topic="'+TOPIC+'"]';ensureVisible(topic);await click(topic,()=>selection(true));await click('#kcStart');
+  await LearningMotion.act(from,target);
+  const html=document.documentElement,source={...cursor},outgoing=LearningMotion.layers(from,target);
+  const clip=await LearningMotion.prepareWindow(from,target),launch=LearningMotion.startPlot(from,target);
+  const reverse=LEARNING_ORDER.indexOf(target)<LEARNING_ORDER.indexOf(from);
+  travel=true;position=from;stage.dataset.nebulaKind='page';html.classList.add('nebula-page-turn');
+  function record(p){
+   flight={from,to:target,kind:'page',progress:p,camera:{...Cosmos.telemetry.camera},cursor:{...cursor},copy:1,offset:{x:0,y:0},scale:1,amount:1,clouds:stats.clouds,scene:position};
+   stage.dataset.nebulaProgress=p.toFixed(4);
   }
-  const source={...cursor},end=pointerAt(target),html=document.documentElement;
-  travel=true;position=from;stage.dataset.nebulaKind='page';html.classList.add('nebula-page-turn');html.classList.toggle('nebula-page-back',LEARNING_ORDER.indexOf(target)<LEARNING_ORDER.indexOf(from));
-  const swap=async()=>{await direct(target);position=target;decorate(target);Object.assign(cursor,source);paintCursor();};
-  const record=p=>{Cosmos.setFlight(p,1340,530,false,{from,to:target,start:0,span:1,duration:.55,external:true});Cosmos.paintFlight();flight={from,to:target,kind:'page',progress:p,camera:{...Cosmos.telemetry.camera},cursor:{...cursor},copy:1,offset:{x:0,y:0},scale:1,amount:1,clouds:stats.clouds,scene:position};stage.dataset.nebulaProgress=p.toFixed(4);};
   try{
-   record(0);
-   if(document.startViewTransition){const view=document.startViewTransition(swap);await view.updateCallbackDone;await view.ready.catch(()=>{});await Promise.all([view.finished.catch(()=>{}),tween(550,record,true)]);}
-   else{await swap();await Promise.all([$('panel').animate([{transform:'translateY(10px)'},{transform:'translateY(0)'}],{duration:400,easing:'cubic-bezier(.22,.7,.2,1)'}).finished,tween(400,record,true)]);}
-   await moveCursor(end,380);
-  }finally{html.classList.remove('nebula-page-turn','nebula-page-back');travel=false;delete stage.dataset.nebulaKind;delete stage.dataset.nebulaProgress;await direct(target);Cosmos.finishFlight();checkpoint(target);}
+   Cosmos.setFlight(0,1340,530,false,{from,to:target,start:0,span:1,external:true});
+   Cosmos.paintFlight();record(0);
+   await tween(155,p=>{
+    const f=1-smooth(p);
+    LearningMotion.fade(outgoing,f,reverse?8:-8);
+    if(from===17)$('connector').style.opacity=String(f);
+    if([24,38,39,25,26,42,27].includes(from)&&![24,38,39,25,26,42,27].includes(target))$('focus').style.opacity=f;
+    record(.13*p);
+   },true);
+   LearningMotion.fade(outgoing,1);
+   await direct(target);position=target;decorate(target);Object.assign(cursor,source);paintCursor();
+   const change=LearningMotion.frames(from,target),connect=launch?.connect();
+   try{
+    clip?.paint(0);change.frame(0);connect?.(0);record(.13);
+    await tween(change.timing,p=>{clip?.paint(p);change.frame(p);connect?.(p);record(.13+.87*p)},true);
+   }finally{change.release()}
+  }finally{
+   launch?.release();clip?.release();html.classList.remove('nebula-page-turn');travel=false;
+   delete stage.dataset.nebulaKind;delete stage.dataset.nebulaProgress;
+   await direct(target);Cosmos.finishFlight();checkpoint(target);
+  }
  }
  async function transition(target){
   if(reduced){await direct(target);return;}
   const from=step,bothInside=!isOverview(from)&&!isOverview(target),kind=bothInside?(learningGroup(from)===learningGroup(target)?'page':'pan'):!isOverview(target)?'enter':'exit';
   if(kind==='page'){await turnPage(from,target);return;}
-  const a=Cosmos.volume.at(from),b=Cosmos.volume.at(target),source={...cursor};let end=pointerAt(target);Cosmos.holdFlight(from);
-  if(isOverview(target)){const motion=reduced;reduced=true;try{await direct(target);end={...cursor};await direct(from);}finally{reduced=motion;}}
-  if(from===15&&target===16){await OpeningGuidance.press('#knowledgeCheckBtn');Object.assign(source,cursor);}
+  const a=Cosmos.volume.at(from),b=Cosmos.volume.at(target),source={...cursor};let end;Cosmos.holdFlight(from);
+  $('connector').style.opacity=0;
+  // Resolve the real destination after layout. Both snapshots are prepared
+  // in the same task so the audience always sees the outgoing checkpoint.
+  await direct(target);end=from===15&&target===16?LearningMotion.landing():{...cursor};await direct(from);
+  if(from===15&&target===16){await OpeningGuidance.press(LEARN_CONTROL);Object.assign(source,cursor);}
   travel=true;active=true;position=from;stage.dataset.nebulaActive='true';stage.dataset.nebulaTravel='true';stage.dataset.nebulaKind=kind;
-  const duration=kind==='pan'?2400:2800,dx=b.x-a.x,dy=b.y-a.y;
+  const duration=kind==='pan'?2130:2530,dx=b.x-a.x,dy=b.y-a.y;
   function frameAt(p){
    const q=Cosmos.volume.flightProgress(p),incoming=p>=.5;
    Cosmos.setFlight(p,1340,530,false,{from,to:target,start:0,span:1,duration:duration/1000,external:true});Cosmos.paintFlight();const camera=Cosmos.telemetry.camera,anchor=incoming?b:a;
-   const copy=kind==='pan'?(incoming?smooth((q-.63)/.22):1-smooth((q-.15)/.22)):(incoming?smooth((p-.66)/.34):1-smooth(p/.30));
-   const x=kind==='pan'?F*(anchor.x-camera.x)/(slideZ-camera.z):0,y=kind==='pan'?F*(anchor.y-camera.y)/(slideZ-camera.z):0;
+   const copy=kind==='pan'?(incoming?smooth((q-.515)/.29):1-smooth((q-.195)/.29)):(incoming?smooth((p-.515)/.405):1-smooth((p-.08)/.405));
+   // The text floats slightly nearer than the nebula centre. Limit
+   // lateral parallax so its last line leaves only once its ink has faded.
+   const depth=kind==='pan'?Math.max(.92,slideZ-camera.z):Math.max(1.7,slideZ-camera.z);
+   const x=F*(anchor.x-camera.x)/depth,y=F*(anchor.y-camera.y)/depth;
    stage.style.setProperty('--nebula-copy',copy);stage.style.setProperty('--nebula-x',x+'px');stage.style.setProperty('--nebula-y',y+'px');stage.style.setProperty('--nebula-panel','1');
    const arc=Math.sin(Math.PI*p);Object.assign(cursor,{x:Math.max(40,Math.min(1868,mix(source.x,end.x,smooth(p))+Math.sign(dx)*75*arc)),y:Math.max(45,Math.min(1000,mix(source.y,end.y,smooth(p))+Math.sign(dy)*95*arc))});paintCursor();
-   if(incoming&&copy>0){const t=smooth((p-.5)/.5);if(target===21)graph(5*t);if(target===22)graph(5+5*t);if(target===26)graph(GOOD.stability*t,true);if(target===25){$('sv').textContent=fmt(10+(GOOD.stability-10)*t);$('dv').textContent=fmt(5+(GOOD.difficulty-5)*t);}}
+
    flight={from,to:target,kind,progress:p,camera:{...camera},cursor:{...cursor},copy,offset:{x,y},scale:1,amount:1,clouds:stats.clouds,scene:position};stage.dataset.nebulaProgress=p.toFixed(4);
   }
-  try{frameAt(0);await tween(duration*.5,t=>frameAt(t*.5),true);await direct(target);position=target;decorate(target);frameAt(.5);await tween(duration*.5,t=>frameAt(.5+t*.5),true);}
+  try{
+   frameAt(0);await tween(duration*.5,t=>frameAt(t*.5),true);
+   await direct(target);position=target;decorate(target);
+   if(from===15&&target===16)LearningMotion.landing();
+   frameAt(.5);await tween(duration*.5,t=>frameAt(.5+t*.5),true);
+   if(from===15&&target===16){
+    stage.dataset.nebulaTravel='false';Cosmos.finishFlight();
+    await LearningMotion.pick();
+   }
+  }
   finally{travel=false;stage.dataset.nebulaTravel='false';delete stage.dataset.nebulaProgress;delete stage.dataset.nebulaKind;for(const key of ['copy','x','y','panel'])stage.style.removeProperty('--nebula-'+key);await direct(target);Cosmos.finishFlight();checkpoint(target);}
  }
  return{init,owns,handles,cameraAt,pointerAt,checkpoint,paint,paintBackdrop,transition,backdropKey:'world',get travelling(){return travel},get stats(){return{...stats,flight}},get nodes(){return nodes.map(n=>({...n,camera:{...n.camera}}))}};

@@ -1,3 +1,26 @@
-const {chromium}=require('playwright'),path=require('path');
-(async()=>{const b=await chromium.launch({channel:'msedge'}),p=await b.newPage({viewport:{width:1920,height:1080}});p.on('pageerror',e=>console.log(e.message));await p.goto('file:///'+path.resolve(__dirname,'../../Almanion.html').replace(/\\/g,'/'));await p.waitForFunction(()=>window.DEMO);
-for(let s=15;s<=27;s++){await p.waitForTimeout(250);await p.evaluate(s=>DEMO.go(s,{instant:true}),s);await p.screenshot({path:path.resolve(__dirname,`../../evidence-v2/fsrs-${s}.png`)});console.log(s,await p.evaluate(()=>{const p=document.getElementById('panel'),r=p.getBoundingClientRect();return[...p.children].filter(n=>getComputedStyle(n).display!=='none').map(n=>[n.id,Math.round(n.getBoundingClientRect().top-r.top),Math.round(n.getBoundingClientRect().height),Math.round(n.getBoundingClientRect().bottom-r.top)])}));}await b.close()})().catch(e=>{console.error(e);process.exit(1)});
+/* Contact sheet inputs for every lesson stop, in actual presentation order. */
+'use strict';
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const out=path.resolve(__dirname,'../..');
+const dir=path.resolve(process.argv[2]||path.join(out,'evidence-v2','lesson'));
+fs.mkdirSync(dir,{recursive:true});
+(async()=>{
+ const b=await chromium.launch({channel:'msedge'});
+ try{
+  const p=await b.newPage({viewport:{width:1920,height:1080},reducedMotion:'reduce'});
+  await p.context().setOffline(true);
+  await p.goto(pathToFileURL(path.resolve(out,'Almanion.html')).href+'?mode=full');
+  await p.waitForFunction(()=>window.DEMO);
+  const items=await p.evaluate(()=>DEMO.stops.map((s,i)=>[s,i]).filter(([s])=>NebulaJourney.owns(s)));
+  for(const [s,i] of items){
+   const state=await p.evaluate(async s=>{
+    gate=0;await DEMO.go(s,{instant:true});
+    const panel=$('panel'),box=panel.getBoundingClientRect();
+    return {title:$('panel-title').textContent,extent:Math.round(box.height),padding:Math.round(box.bottom-Math.max(...[...panel.children].filter(n=>n.getClientRects().length).map(n=>n.getBoundingClientRect().bottom)))};
+   },s);
+   console.log(i,state);
+   await p.screenshot({path:path.join(dir,`lesson-${i}.png`)});
+  }
+ }finally{await b.close()}
+})().catch(err=>{console.error(err);process.exit(1)});

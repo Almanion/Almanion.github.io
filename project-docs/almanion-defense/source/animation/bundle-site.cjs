@@ -1,8 +1,50 @@
-const fs=require('fs'),path=require('path'),crypto=require('crypto');
-const root=path.resolve(__dirname,'../../../..'),base=__dirname,cache=new Map(),used=[];
-const mime=p=>/\.svg(?:\?|$)/i.test(p)?'image/svg+xml':/\.woff2(?:\?|$)/i.test(p)?'font/woff2':/\.woff(?:\?|$)/i.test(p)?'font/woff':/\.ttf(?:\?|$)/i.test(p)?'font/ttf':/\.png(?:\?|$)/i.test(p)?'image/png':/\.webp(?:\?|$)/i.test(p)?'image/webp':'image/jpeg';
-function canonical(p){return p.replace(/\.[0-9a-f]{16}(?=\.)/g,'').replace('styles/releases/style-new.css','style-new.css')}
-async function data(src,owner){if(src.startsWith('data:')||src.startsWith('#'))return src;let key=src;if(!/^https?:/.test(src))key=path.resolve(path.dirname(owner),src.split('?')[0]);if(cache.has(key))return cache.get(key);let bytes;if(/^https?:/.test(key)){const r=await fetch(key);if(!r.ok)throw Error(key+' '+r.status);bytes=Buffer.from(await r.arrayBuffer())}else bytes=fs.readFileSync(key);used.push({resource:key.replace(root,'REPO'),sha256:crypto.createHash('sha256').update(bytes).digest('hex')});const value='data:'+mime(key)+';base64,'+bytes.toString('base64');cache.set(key,value);return value}
-async function css(file,seen=new Set()){file=canonical(file);if(seen.has(file))return '';seen.add(file);let s=fs.readFileSync(file,'utf8');used.push({resource:path.relative(root,file),sha256:crypto.createHash('sha256').update(s).digest('hex')});for(const match of [...s.matchAll(/@import\s+(?:url\()?['"]([^'"]+)['"]\)?\s*;/g)])s=s.replace(match[0],await css(path.resolve(path.dirname(file),match[1].split('?')[0]),seen));for(const match of [...s.matchAll(/url\(\s*['"]?([^'"\)]+)['"]?\s*\)/g)]){if(match[1].startsWith('data:')||match[1].startsWith('#'))continue;s=s.replace(match[0],`url("${await data(match[1],file)}")`)}return s}
-(async()=>{for(const name of ['home','physics']){const snapshot=JSON.parse(fs.readFileSync(path.join(base,name+'.json')));let styles='';for(const raw of snapshot.styles){const file=raw.startsWith('npm/katex')?path.join(root,'node_modules/katex/dist/katex.min.css'):path.join(root,canonical(raw));if(fs.existsSync(file))styles+=await css(file);else throw Error('Missing CSS '+file)}for(const x of snapshot.inlineStyles)styles+=x;let body=snapshot.body;for(const match of [...body.matchAll(/(<img\b[^>]*\bsrc=")([^"]+)(")/g)]){let src=match[2];if(src.startsWith('data:'))continue;if(src.startsWith('https://almanion.github.io/'))src=src.slice('https://almanion.github.io/'.length);body=body.replace(match[0],match[1]+await data(src,path.join(root,'index.html'))+match[3])}body=body.replace(/\s(?:srcset|loading|decoding)="[^"]*"/g,'');
-fs.writeFileSync(path.join(base,name+'-offline.json'),JSON.stringify({body,css:styles,classes:snapshot.classes,search:snapshot.search,selection:snapshot.selection,card:snapshot.card}));console.log(name,body.length,styles.length)}fs.writeFileSync(path.join(base,'site-resource-manifest.json'),JSON.stringify(used,null,2))})().catch(e=>{console.error(e);process.exit(1)});
+/* Inline every request from the generated stylesheets, including fragment
+   targets inside winter-skyline.svg. All input paths are local. */
+const path=require('node:path'),fs=require('node:fs');
+const {site,sha,read,write,host,revision}=require('./release.cjs');
+const used=new Map(),assets=new Map();
+const types={svg:'image/svg+xml',woff2:'font/woff2',woff:'font/woff',ttf:'font/ttf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif'};
+function relative(src,owner){
+ const url=new URL(src,new URL(owner,host));
+ if(url.origin+'/'===host)return decodeURIComponent(url.pathname.slice(1));
+ if(url.hostname==='fonts.gstatic.com'&&/\/onest\/v11\//.test(url.pathname))return url.href;
+ throw Error('Unsupported asset '+url.href);
+}
+function data(src,owner){
+ if(/^(?:data:|#)/.test(src))return src;
+ const [name,fragment]=src.split('#'),file=relative(name,owner);
+ if(!assets.has(file)){
+  const font=file.startsWith('https:'),target=font?path.join(__dirname,'../reference',path.basename(file)):path.join(site,file);
+  const bytes=fs.readFileSync(target),mime=types[path.extname(target).slice(1)];
+  if(!mime)throw Error('Unknown MIME '+target);
+  used.set(file,sha(bytes));
+  assets.set(file,'data:'+mime+';base64,'+bytes.toString('base64'));
+ }
+ return assets.get(file)+(fragment?'#'+fragment:'');
+}
+function css(file,seen){
+ if(seen.has(file))return '';
+ seen.add(file);
+ const source=read(path.join(site,file));used.set(file,sha(source));
+ // All supported browsers have WOFF2. Do not ship duplicate KaTeX glyphs
+ // in the two older fallback formats when a WOFF2 face is present.
+ const raw=file.endsWith('/katex.min.css')?source.replace(/(url\([^)]+\.woff2\)\s*format\(["']?woff2["']?\)),url\([^)]+\.woff\)[^}]+?(?=;|})/g,'$1'):source;
+ // Resolve URLs in the owning file before substituting imported CSS.
+ const imports=[];
+ const body=raw.replace(/@import\s+(?:url\()?['"]([^'"]+)['"]\)?\s*;/g,(_,src)=>'/*include'+(imports.push(relative(src,file))-1)+'*/');
+ return body.replace(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g,(_,src)=>'url("'+data(src,file)+'")')
+  .replace(/\/\*include(\d+)\*\//g,(_,i)=>css(imports[+i],seen));
+}
+function inlineImages(raw){
+ return raw.replace(/(<img\b[^>]*\bsrc=")([^"]+)(")/g,(_,a,s,b)=>a+data(s,'index.html')+b);
+}
+for(const name of ['home','physics']){
+ const snap=JSON.parse(read(path.join(__dirname,name+'.json'))),seen=new Set();
+ if(snap.revision!==revision)throw Error('Wrong capture version');
+ const styles=snap.styles.map(file=>css(file,seen)).concat(snap.inlineStyles).join('\n');
+ const body=inlineImages(snap.body);
+ const extra=name==='home'?{after:snap.after,defaults:snap.defaults,quick:snap.quick,prior:snap.prior,visited:snap.visited}:{tools:snap.tools,grades:snap.grades,test:snap.test};
+ write(name+'-offline.json',{body,css:styles,classes:snap.classes,attributes:snap.attributes,...extra});
+ console.log(name,body.length,styles.length);
+}
+write('site-resource-manifest.json',JSON.stringify([...used].map(([resource,sha256])=>({resource,sha256})),null,2)+'\n');

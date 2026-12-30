@@ -1,0 +1,88 @@
+{
+  "htmlSha256": "c59f0f3f0b9a1ff91d5f1cb25045120296ef007590fd41d3a2390f59a9192ad4",
+  "offline": true,
+  "cases": [
+    {
+      "name": "chromium",
+      "network": "HTTP blocked and offline before navigation",
+      "version": "153.0.8010.12",
+      "viewport": [
+        1366,
+        768
+      ],
+      "timezoneId": "Europe/Moscow",
+      "stops": 44,
+      "overflow": [],
+      "graph": true,
+      "ink": true,
+      "model": [
+        32.02672948,
+        4.99022837,
+        32,
+        "2026-11-13T04:00:00.000Z"
+      ]
+    },
+    {
+      "name": "firefox",
+      "network": "HTTP blocked and offline before navigation",
+      "version": "155.0",
+      "viewport": [
+        1280,
+        800
+      ],
+      "timezoneId": "America/Los_Angeles",
+      "stops": 44,
+      "overflow": [],
+      "graph": true,
+      "ink": true,
+      "model": [
+        32.02672948,
+        4.99022837,
+        32,
+        "2026-11-13T04:00:00.000Z"
+      ]
+    },
+    {
+      "name": "webkit",
+      "network": "HTTP blocked before file navigation, offline emulation after read",
+      "version": "26.6",
+      "viewport": [
+        1600,
+        900
+      ],
+      "timezoneId": "Asia/Tokyo",
+      "stops": 44,
+      "overflow": [],
+      "graph": true,
+      "ink": true,
+      "model": [
+        32.02672948,
+        4.99022837,
+        32,
+        "2026-11-13T04:00:00.000Z"
+      ]
+    },
+    {
+      "name": "msedge",
+      "network": "HTTP blocked and offline before navigation",
+      "version": "159.0.4402.78",
+      "viewport": [
+        1024,
+        768
+      ],
+      "timezoneId": "Europe/Moscow",
+      "stops": 44,
+      "overflow": [],
+      "graph": true,
+      "ink": true,
+      "model": [
+        32.02672948,
+        4.99022837,
+        32,
+        "2026-11-13T04:00:00.000Z"
+      ]
+    }
+  ],
+  "errors": [],
+  "requests": []
+}

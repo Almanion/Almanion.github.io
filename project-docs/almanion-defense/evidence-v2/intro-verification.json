@@ -1,5 +1,5 @@
 {
-  "htmlSha256": "a0d5a39848ed342f0767b0b97dd3211b3f0a1ac8ca1079145caf77a12e1e1985",
+  "htmlSha256": "c59f0f3f0b9a1ff91d5f1cb25045120296ef007590fd41d3a2390f59a9192ad4",
   "route": [
     0,
     33,
@@ -26,66 +26,66 @@
     {
       "width": 1920,
       "target": 33,
-      "flightMs": 3006.5,
-      "foregroundClearedAtMs": 944.3000000000002,
+      "flightMs": 3027.3999999999996,
+      "foregroundClearedAtMs": 923.6000000000004,
       "distantApproach": true,
       "worldDistance": 6.000000000000001,
       "crossedForegroundLayers": [
         6,
         7
       ],
-      "peakForegroundSpeed": 98099.15457199143,
-      "peakStreaks": 4410,
-      "drawP95": 23.09999990463257,
-      "samples": 258
+      "peakForegroundSpeed": 90686.63806404965,
+      "peakStreaks": 4411,
+      "drawP95": 14.5,
+      "samples": 152
     },
     {
       "width": 1920,
       "target": 1,
-      "flightMs": 3103.699999999999,
-      "foregroundClearedAtMs": 958.1999999999989,
+      "flightMs": 3013.600000000002,
+      "foregroundClearedAtMs": 909.6000000000004,
       "distantApproach": true,
       "worldDistance": 4.8999999999999995,
       "crossedForegroundLayers": [
         4,
         5
       ],
-      "peakForegroundSpeed": 70337.94432120444,
-      "peakStreaks": 3787,
-      "drawP95": 13.199999809265137,
-      "samples": 326
+      "peakForegroundSpeed": 56207.28217070443,
+      "peakStreaks": 3854,
+      "drawP95": 11.800000071525574,
+      "samples": 132
     },
     {
       "width": 1366,
       "target": 33,
-      "flightMs": 3006.3999999999996,
-      "foregroundClearedAtMs": 992.7999999999993,
+      "flightMs": 3006.5999999999995,
+      "foregroundClearedAtMs": 895.6999999999998,
       "distantApproach": true,
       "worldDistance": 6.000000000000001,
       "crossedForegroundLayers": [
         6,
         7
       ],
-      "peakForegroundSpeed": 94101.49678484388,
-      "peakStreaks": 4409,
-      "drawP95": 37.299999952316284,
-      "samples": 206
+      "peakForegroundSpeed": 97146.12912022433,
+      "peakStreaks": 4410,
+      "drawP95": 12.299999952316284,
+      "samples": 168
     },
     {
       "width": 1366,
       "target": 1,
-      "flightMs": 3103.9000000000015,
-      "foregroundClearedAtMs": 958.3000000000011,
+      "flightMs": 3013.5,
+      "foregroundClearedAtMs": 902.6999999999989,
       "distantApproach": true,
       "worldDistance": 4.8999999999999995,
       "crossedForegroundLayers": [
         4,
         5
       ],
-      "peakForegroundSpeed": 74958.799882861,
-      "peakStreaks": 3787,
-      "drawP95": 18.299999952316284,
-      "samples": 296
+      "peakForegroundSpeed": 75679.28311749101,
+      "peakStreaks": 3855,
+      "drawP95": 11.299999952316284,
+      "samples": 145
     }
   ]
 }

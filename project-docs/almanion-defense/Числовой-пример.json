@@ -1,5 +1,16 @@
 {
+  "description": "Учебный пример. История карточки синтетическая. Четыре оценки даны независимо из одной точки Review. Поле state после выбора описывает результат project(). Поле session дополнительно учитывает правила Almanion.",
+  "revision": "e313dd69cc59f5dd9f2d638b0a6d21253f21fab1",
+  "card": {
+    "subject": "Физика · 10 класс",
+    "topic": "temperatura-i-uravnenie-sostoyaniya",
+    "term": "Термостат",
+    "answer": "Термостат — устройство, которое поддерживает одинаковую температуру внутри.",
+    "id": "kc:physics-10-html:1fw8b3r:definition:qdtql2",
+    "sourceId": "thermostat-definition"
+  },
   "now": 1791777600000,
+  "fixedTime": "2026-10-12T04:00:00.000Z",
   "state": {
     "v": 3,
     "phase": "review",
@@ -15,11 +26,90 @@
     "due": 1791777600000,
     "pendingConfirmations": 0
   },
+  "fsrsInput": {
+    "state": 2,
+    "due": "2026-10-12T04:00:00.000Z",
+    "stability": 10,
+    "difficulty": 5,
+    "elapsed_days": 0,
+    "scheduled_days": 10,
+    "reps": 5,
+    "lapses": 0,
+    "learning_steps": 0,
+    "last_review": "2026-10-02T04:00:00.000Z"
+  },
+  "elapsedDays": 10,
+  "elapsedNote": "Входное elapsed_days описывает прошлое состояние. Десять полных дней до ответа получаются из last_review и now.",
+  "model": {
+    "library": "fsrs-6@5.4.2",
+    "options": {
+      "request_retention": 0.9,
+      "maximum_interval": 36500,
+      "enable_fuzz": true,
+      "enable_short_term": true,
+      "learning_steps": [
+        "1m",
+        "5m"
+      ],
+      "relearning_steps": [
+        "1m",
+        "5m"
+      ]
+    },
+    "a": 0.1542,
+    "b": 0.98034649,
+    "forgetting": "R(t,S) = (1 + b · t/S)^(−a)",
+    "interval": "I(r,S) = S/b · (r^(−1/a) − 1)",
+    "precision": "Фактор и результат в ts-fsrs округляются до 8 знаков. Гладкая линия иллюстрирует модель. Для Review берутся полные дни.",
+    "controls": [
+      {
+        "target": 0.95,
+        "idealDays": 4.02558694
+      },
+      {
+        "target": 0.9,
+        "idealDays": 10.00000005
+      },
+      {
+        "target": 0.8,
+        "idealDays": 33.15959801
+      }
+    ]
+  },
   "R": 0.9,
+  "points": [
+    {
+      "t": 0,
+      "R": 1,
+      "percent": 100
+    },
+    {
+      "t": 5,
+      "R": 0.94034429,
+      "percent": 94.034429
+    },
+    {
+      "t": 10,
+      "R": 0.9,
+      "percent": 90
+    },
+    {
+      "t": 20,
+      "R": 0.84588465,
+      "percent": 84.588465
+    },
+    {
+      "t": 30,
+      "R": 0.8093881,
+      "percent": 80.93881
+    }
+  ],
   "grades": [
     {
       "grade": 1,
+      "name": "Снова",
       "label": "1 мин",
+      "dueISO": "2026-10-12T04:01:00.000Z",
       "state": {
         "v": 3,
         "fresh": false,
@@ -45,23 +135,33 @@
         "contentHash": "",
         "contentChangedAt": 0,
         "revision": 6,
-        "updatedAt": 1791777600000,
-        "reviewEvents": [
-          {
-            "id": "demo-grade-1-0",
-            "cardId": "",
-            "grade": 1,
-            "at": 1791777600000,
-            "mode": "schedule",
-            "scheduler": "fsrs-6@5.4.2"
-          }
-        ]
+        "updatedAt": 1791777600000
       },
-      "dueISO": "2026-10-12T04:01:00.000Z"
+      "session": {
+        "mode": "schedule",
+        "grade": 1,
+        "at": "2026-10-12T04:00:00.000Z",
+        "phase": "relearning",
+        "stability": 1.39198697,
+        "difficulty": 8.34176237,
+        "reps": 6,
+        "lapses": 1,
+        "pending": 2,
+        "ready": "2026-10-12T04:01:00.000Z",
+        "due": "2026-10-12T04:01:00.000Z",
+        "remaining": [
+          "Постоянная Больцмана",
+          "Температура (с точки зрения молекулярно-кинетической теории)",
+          "Термостат",
+          "Уравнение состояния макроскопической (термодинамической) системы"
+        ]
+      }
     },
     {
       "grade": 2,
+      "name": "Трудно",
       "label": "23 дн",
+      "dueISO": "2026-11-04T04:00:00.000Z",
       "state": {
         "v": 3,
         "fresh": false,
@@ -87,23 +187,33 @@
         "contentHash": "",
         "contentChangedAt": 0,
         "revision": 6,
-        "updatedAt": 1791777600000,
-        "reviewEvents": [
-          {
-            "id": "demo-grade-2-0",
-            "cardId": "",
-            "grade": 2,
-            "at": 1791777600000,
-            "mode": "schedule",
-            "scheduler": "fsrs-6@5.4.2"
-          }
-        ]
+        "updatedAt": 1791777600000
       },
-      "dueISO": "2026-11-04T04:00:00.000Z"
+      "session": {
+        "mode": "schedule",
+        "grade": 2,
+        "at": "2026-10-12T04:00:00.000Z",
+        "phase": "review",
+        "stability": 23.24687511,
+        "difficulty": 6.66599536,
+        "reps": 6,
+        "lapses": 0,
+        "pending": 1,
+        "ready": "2026-10-12T04:01:00.000Z",
+        "due": "2026-11-04T04:00:00.000Z",
+        "remaining": [
+          "Постоянная Больцмана",
+          "Температура (с точки зрения молекулярно-кинетической теории)",
+          "Уравнение состояния макроскопической (термодинамической) системы",
+          "Термостат"
+        ]
+      }
     },
     {
       "grade": 3,
+      "name": "Хорошо",
       "label": "1 мес",
+      "dueISO": "2026-11-13T04:00:00.000Z",
       "state": {
         "v": 3,
         "fresh": false,
@@ -129,23 +239,32 @@
         "contentHash": "",
         "contentChangedAt": 0,
         "revision": 6,
-        "updatedAt": 1791777600000,
-        "reviewEvents": [
-          {
-            "id": "demo-grade-3-0",
-            "cardId": "",
-            "grade": 3,
-            "at": 1791777600000,
-            "mode": "schedule",
-            "scheduler": "fsrs-6@5.4.2"
-          }
-        ]
+        "updatedAt": 1791777600000
       },
-      "dueISO": "2026-11-13T04:00:00.000Z"
+      "session": {
+        "mode": "schedule",
+        "grade": 3,
+        "at": "2026-10-12T04:00:00.000Z",
+        "phase": "review",
+        "stability": 32.02672948,
+        "difficulty": 4.99022837,
+        "reps": 6,
+        "lapses": 0,
+        "pending": 0,
+        "ready": null,
+        "due": "2026-11-13T04:00:00.000Z",
+        "remaining": [
+          "Постоянная Больцмана",
+          "Температура (с точки зрения молекулярно-кинетической теории)",
+          "Уравнение состояния макроскопической (термодинамической) системы"
+        ]
+      }
     },
     {
       "grade": 4,
+      "name": "Легко",
       "label": "2 мес",
+      "dueISO": "2026-12-02T04:00:00.000Z",
       "state": {
         "v": 3,
         "fresh": false,
@@ -171,56 +290,152 @@
         "contentHash": "",
         "contentChangedAt": 0,
         "revision": 6,
-        "updatedAt": 1791777600000,
-        "reviewEvents": [
-          {
-            "id": "demo-grade-4-0",
-            "cardId": "",
-            "grade": 4,
-            "at": 1791777600000,
-            "mode": "schedule",
-            "scheduler": "fsrs-6@5.4.2"
-          }
+        "updatedAt": 1791777600000
+      },
+      "session": {
+        "mode": "schedule",
+        "grade": 4,
+        "at": "2026-10-12T04:00:00.000Z",
+        "phase": "review",
+        "stability": 51.25386165,
+        "difficulty": 3.31446137,
+        "reps": 6,
+        "lapses": 0,
+        "pending": 0,
+        "ready": null,
+        "due": "2026-12-02T04:00:00.000Z",
+        "remaining": [
+          "Постоянная Больцмана",
+          "Температура (с точки зрения молекулярно-кинетической теории)",
+          "Уравнение состояния макроскопической (термодинамической) системы"
+        ]
+      }
+    }
+  ],
+  "afterGood": {
+    "t0": "2026-10-12T04:00:00.000Z",
+    "stability": 32.02672948,
+    "difficulty": 4.99022837,
+    "idealDays": 32.02672948,
+    "modelAtStability": 0.9,
+    "assignedDays": 32,
+    "display": "1 мес",
+    "assignedDate": "2026-11-13T04:00:00.000Z",
+    "RatAssignedDate": 0.90005735
+  },
+  "session": {
+    "priority": 1.2,
+    "queue": [
+      {
+        "term": "Термостат",
+        "type": "review"
+      },
+      {
+        "term": "Постоянная Больцмана",
+        "type": "new"
+      },
+      {
+        "term": "Температура (с точки зрения молекулярно-кинетической теории)",
+        "type": "new"
+      },
+      {
+        "term": "Уравнение состояния макроскопической (термодинамической) системы",
+        "type": "new"
+      }
+    ],
+    "next": "Постоянная Больцмана",
+    "branch": "Отдельная ветка «Снова». Две короткие проверки показаны в момент доступности карточки. Другие вопросы очереди между ними опущены.",
+    "confirmations": [
+      {
+        "mode": "schedule",
+        "grade": 1,
+        "at": "2026-10-12T04:00:00.000Z",
+        "phase": "relearning",
+        "stability": 1.39198697,
+        "difficulty": 8.34176237,
+        "reps": 6,
+        "lapses": 1,
+        "pending": 2,
+        "ready": "2026-10-12T04:01:00.000Z",
+        "due": "2026-10-12T04:01:00.000Z",
+        "remaining": [
+          "Постоянная Больцмана",
+          "Температура (с точки зрения молекулярно-кинетической теории)",
+          "Термостат",
+          "Уравнение состояния макроскопической (термодинамической) системы"
         ]
       },
-      "dueISO": "2026-12-02T04:00:00.000Z"
-    }
-  ],
-  "points": [
-    {
-      "t": 0,
-      "R": 1
-    },
-    {
-      "t": 5,
-      "R": 0.94034429
-    },
-    {
-      "t": 10,
-      "R": 0.9
-    },
-    {
-      "t": 20,
-      "R": 0.84588465
-    },
-    {
-      "t": 30,
-      "R": 0.8093881
-    }
-  ],
-  "revision": "f7f708a3b7266700b8a9ce2df9070e681e875654",
-  "description": "Синтетический учебный пример; альтернативы из одного исходного состояния",
-  "fixedTime": "2026-10-12T04:00:00.000Z",
-  "fsrsInput": {
-    "due": "2026-10-12T04:00:00.000Z",
-    "stability": 10,
-    "difficulty": 5,
-    "elapsed_days": 0,
-    "scheduled_days": 10,
-    "reps": 5,
-    "lapses": 0,
-    "learning_steps": 0,
-    "state": 2,
-    "last_review": "2026-10-02T04:00:00.000Z"
+      {
+        "mode": "confirmation",
+        "grade": 3,
+        "at": "2026-10-12T04:01:00.000Z",
+        "phase": "relearning",
+        "stability": 1.39198697,
+        "difficulty": 8.34176237,
+        "reps": 6,
+        "lapses": 1,
+        "pending": 1,
+        "ready": "2026-10-12T04:02:00.000Z",
+        "due": "2026-10-12T04:01:00.000Z",
+        "remaining": [
+          "Постоянная Больцмана",
+          "Температура (с точки зрения молекулярно-кинетической теории)",
+          "Уравнение состояния макроскопической (термодинамической) системы",
+          "Термостат"
+        ]
+      },
+      {
+        "mode": "confirmation",
+        "grade": 3,
+        "at": "2026-10-12T04:02:00.000Z",
+        "phase": "review",
+        "stability": 1.39198697,
+        "difficulty": 8.34176237,
+        "reps": 6,
+        "lapses": 1,
+        "pending": 0,
+        "ready": null,
+        "due": "2026-10-13T13:26:27.674Z",
+        "remaining": [
+          "Постоянная Больцмана",
+          "Температура (с точки зрения молекулярно-кинетической теории)",
+          "Уравнение состояния макроскопической (термодинамической) системы"
+        ]
+      }
+    ]
+  },
+  "newQuestion": {
+    "name": "Постоянная Больцмана",
+    "grades": [
+      {
+        "grade": 1,
+        "name": "Снова",
+        "label": "1 мин",
+        "intervalDays": 0.0006944444444444445,
+        "dueISO": "2026-10-12T04:01:00.000Z"
+      },
+      {
+        "grade": 2,
+        "name": "Трудно",
+        "label": "3 мин",
+        "intervalDays": 0.0020833333333333333,
+        "dueISO": "2026-10-12T04:03:00.000Z"
+      },
+      {
+        "grade": 3,
+        "name": "Хорошо",
+        "label": "5 мин",
+        "intervalDays": 0.003472222222222222,
+        "dueISO": "2026-10-12T04:05:00.000Z"
+      },
+      {
+        "grade": 4,
+        "name": "Легко",
+        "label": "8 дн",
+        "intervalDays": 8,
+        "dueISO": "2026-10-20T04:00:00.000Z"
+      }
+    ],
+    "description": "Отдельный пример новой карточки с рукописным черновиком. Вопрос ещё не повторялся."
   }
 }

@@ -1,0 +1,20 @@
+{
+  "htmlSha256": "c59f0f3f0b9a1ff91d5f1cb25045120296ef007590fd41d3a2390f59a9192ad4",
+  "png": {
+    "width": 1024,
+    "height": 1024,
+    "zero": 805568,
+    "partial": 220924,
+    "corner": 0,
+    "center": 255,
+    "fill": [
+      2,
+      3,
+      5,
+      255
+    ]
+  },
+  "stableSkyAll44": true,
+  "perspectiveViewpoints": 18,
+  "restingCursorScale": true
+}

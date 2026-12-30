@@ -44,3 +44,61 @@
 #alternative{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:30px}#alternative>div{padding:16px 0;border-top:1px solid #33445c}#alternative b{font-size:29px;font-weight:500;color:#d8eaff}#alternative span{display:block;margin-top:8px;color:#9fb5cf;font-size:23px}
 .confirmation-path>div{display:flex;align-items:center;gap:22px;margin:18px 0}.confirmation-path b{font-size:43px;font-weight:500;color:#d8eaff}.confirmation-path span{font-size:23px;color:#aac7e4}.confirmation-path p{font-size:24px;color:#9fb5cf;margin:12px 0}
 #formula .math-emphasis{color:#fff;text-shadow:0 0 18px #b0dfff80}
+
+/* The veil is soft at the edges, so the sky continues beneath the evidence. */
+#panel:not([data-phase="15"])::before,#account-story::before{
+ content:"";position:absolute;inset:-100px -115px -72px -105px;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse closest-side at 46% 46%,rgba(4,10,20,.82),rgba(4,10,20,.68) 63%,rgba(4,10,20,.32) 87%,transparent 116%);
+}
+#panel,#account-story{isolation:isolate}
+#panel h2,#panel.model-wide h2{line-height:1.13}
+#panel .eyebrow,#coeff,#model-owner,#code .code-source{color:#a1bbd5}
+#panel:is([data-phase="21"],[data-phase="22"]) #context{min-height:80px;margin-bottom:16px}
+#panel:is([data-phase="21"],[data-phase="22"]) #formula{font-size:41px!important;padding:0!important}
+#panel:is([data-phase="21"],[data-phase="22"]) #graph{height:333px}
+#panel[data-phase="26"] #graph{height:320px}
+#graph text{font:23px Onest,'Segoe UI',sans-serif;fill:#bdd2e8;font-variant-numeric:tabular-nums}
+#graph .axislabel{font-size:23px;fill:#cfdef0}
+#graph .point-label,#graph .cross-label{fill:#e2f2ff;paint-order:stroke;stroke:#0a1422;stroke-width:6px;stroke-linejoin:round}
+#graph .point-label{font-size:26px;font-weight:550}
+#graph .past-curve{stroke:#94a9c0;stroke-width:3;stroke-dasharray:8 7}
+#graph .live-curve{stroke:#9ed4ff;stroke-width:4.7;stroke-linecap:round}
+#graph .future-curve{stroke:#86bae6;stroke-opacity:.38;stroke-width:2.6;stroke-dasharray:4 6}
+#graph [data-halo]{fill:#8acbff;opacity:.22;stroke:none}
+#graph [data-point]{fill:#fff;stroke:#609bd5}
+#curve-clock{font-variant-numeric:tabular-nums;font-size:28px;padding:0 31px 0 74px}
+#curve-clock strong{font-size:31px;color:#c1e4ff}
+#panel[data-phase="26"] #curve-key{margin-left:0;margin-right:0;font-size:23px}
+#panel[data-phase="26"] #scene-body{margin-top:12px}
+#panel[data-phase="26"] .schedule-result{padding:10px 0}
+#panel[data-phase="26"] #insight{margin-top:9px}
+#panel[data-phase="22"] #scene-body{margin-top:8px}
+#panel[data-phase="21"] #insight{margin-top:20px}
+#panel[data-phase="22"] #insight{margin-top:9px}
+#panel[data-phase="25"] #params strong{font-variant-numeric:tabular-nums}
+#panel[data-phase="17"] .extraction b{line-height:1.35}
+#panel[data-phase="17"] .extraction em{align-self:center;white-space:nowrap}
+#panel[data-phase="17"] .hidden-answer{display:flex;align-items:center;gap:12px;color:#c0d8f1;font-weight:410}
+#panel[data-phase="17"] .hidden-answer svg{width:24px;height:24px;color:#9fc4e8}
+#panel[data-phase="20"] #formula .math-emphasis{color:#92d2ff;text-shadow:0 0 21px #60b4ffb0}
+#panel[data-phase="25"] .body-note{font-size:24px}
+#panel[data-phase="25"] #code code+.code-source{margin-top:20px}
+#panel[data-phase="25"] #code .code-source{margin-bottom:6px}
+#panel[data-phase="23"] #interval small{color:#adcae6}
+/* The same hue follows each model quantity from the equation to the plot. */
+#panel [data-quantity="t"]{--ink:#9bd5fc}
+#panel [data-quantity="S"]{--ink:#c6c1ff}
+#panel [data-quantity="R"]{--ink:#e0f6ff}
+#panel:is([data-phase="20"],[data-phase="21"],[data-phase="22"]) #formula mi[data-quantity],
+#panel #legend span b,#panel #legend span em,
+#panel #curve-clock [data-quantity],#panel #curve-clock b{color:var(--ink)}
+#panel[data-phase="20"] #formula mi.math-emphasis{color:#fff;text-shadow:0 0 23px var(--ink)}
+#panel #legend span em{display:flex;align-items:center;gap:14px;font-style:normal;font-weight:510;
+ font-size:30px;font-variant-numeric:tabular-nums;margin-top:20px;white-space:nowrap}
+#panel #legend span.is-reading{border-color:var(--ink)}
+#panel[data-phase="20"] #legend{font-size:21px}
+#panel[data-phase="20"] #insight{margin-top:24px}
+.initial-sample,.travelling-sample{display:inline-block;width:15px;height:15px;border-radius:50%;
+ border:2px solid #609bd5;background:white;box-shadow:0 0 0 8px #8acbff36,0 0 25px #82c7fc94}
+.travelling-sample{position:absolute;z-index:12;pointer-events:none;left:-7.5px;top:-7.5px;will-change:transform,opacity}
+#graph .cross-label{fill:#d7d4ff}

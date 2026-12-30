@@ -4,13 +4,35 @@ const HomeBackground=(()=>{
  let canvas,surface,ctx,win,stars=[],edges=[],color,active=false,lastTime=0,lastDraw=-Infinity;
  let encoding=false,generation=0,bitmapURL=null,staticColor=null;
  const width=1440,height=810,api=window.DEMO_HOME_STARS;
- function init(frame){
+ async function init(frame){
   win=frame.contentWindow;canvas=win.document.createElement('canvas');canvas.width=width;canvas.height=height;ctx=canvas.getContext('2d');
   // A bitmap surface avoids Edge's cross-document Canvas repaint issue in
   // sandboxed srcdoc frames. The source renderer remains a detached Canvas.
   surface=win.document.createElement('img');surface.className='home-starfield';surface.alt='';surface.setAttribute('aria-hidden','true');win.document.body.prepend(surface);
   let seed=20261012;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-  stars=api.createStars(width,height,rand);edges=api.createConnections(stars,width,height,120);surface.dataset.count=stars.length;refresh();draw();return surface.decode();
+  stars=api.createStars(width,height,rand);edges=api.createConnections(stars,width,height,120);surface.dataset.count=stars.length;refresh();draw();
+  await Promise.all([surface.decode(),prepareSkyline()]);
+ }
+ // The new waterfront is an intricate SVG. Rasterise the two original colour
+ // variants once at 2×, before takeoff. The reader and the interactive stars
+ // remain live. A failed decode leaves the native CSS untouched.
+ async function prepareSkyline(){
+  const url=SITE.home.css.match(/data:image\/svg\+xml;base64,[A-Za-z0-9+\/=]{32768,}/)?.[0];
+  if(!url)return;
+  const values=await Promise.all(['','#night'].map(async fragment=>{
+   try{
+    const img=new Image();img.src=url+fragment;await img.decode();
+    const sheet=document.createElement('canvas');sheet.width=3072;sheet.height=128;
+    sheet.getContext('2d').drawImage(img,0,0,sheet.width,sheet.height);
+    const encoded=sheet.toDataURL(),ready=new Image();ready.src=encoded;await ready.decode();
+    return encoded;
+   }catch{return ''}
+  }));
+  if(values.every(Boolean)){
+   const s=win.document.createElement('style');s.dataset.skyline='precomputed';
+   s.textContent='#demo-offline .home-skyline{background-image:url("'+values[0]+'")!important}#demo-offline.exp-dark .home-skyline{background-image:url("'+values[1]+'")!important}';
+   win.document.head.append(s);
+  }
  }
  function refresh(){if(surface)color=win.getComputedStyle(surface).color;}
  function draw(elapsed=0,pointer={active:false},energy=0){

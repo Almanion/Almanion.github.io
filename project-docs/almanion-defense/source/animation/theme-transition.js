@@ -1,62 +1,52 @@
-/* Animate computed native colors with the browser's color engine. In particular,
-   color(srgb ...) from color-mix must not be parsed as 0..255 RGB components. */
+/* The captured reader disables site animations, including its legacy themes.
+   A short scoped rule temporarily enables native color transitions only for
+   the visible part of this page. CSS handles color(srgb), !important values
+   and pseudo-elements without a per-node style read/write loop in JS. */
 async function animateDemoTheme(dark=true){
- const d=doc(),w=d.defaultView;
  if(reduced){theme(dark);return;}
- const keys=['backgroundColor','color','borderTopColor','borderRightColor','borderBottomColor','borderLeftColor','boxShadow','textShadow','outlineColor','fill','stroke','opacity'];
- const origin=find(`[data-exp-theme="${dark?'dark':'light'}"]`).getBoundingClientRect();
+ const d=doc(),win=d.defaultView;
+ const origin=find('[data-exp-theme="'+(dark?'dark':'light')+'"]').getBoundingClientRect();
  const cx=origin.x+origin.width/2,cy=origin.y+origin.height/2;
- const layers=[];
- for(const n of [d.documentElement,d.body,...d.body.querySelectorAll('*')]){
+ const style=d.createElement('style'),nodes=[];
+ // The softened reader behind the modal is one composited layer. Animating
+ // hundreds of barely visible formula elements cost more than the modal.
+ const prior=await navigationSurface(),layer=prior.root;
+ const card=find('.settings-modal-content'),r=card.getBoundingClientRect();
+ const x=r.left*pose.z+pose.tx+1,y=42+r.top*pose.z+pose.ty+1;
+ const right=x+r.width*pose.z,bottom=y+r.height*pose.z,round=16*pose.z;
+ layer.style.boxShadow='none';layer.style.background='transparent';layer.style.borderColor='transparent';
+ layer.querySelector('.navigation-chrome').style.visibility='hidden';
+ layer.style.willChange='opacity';
+ layer.style.clipPath=`path(evenodd, "M1 43 H${pose.w-1} V${pose.h-1} H1 Z M${x+round} ${y} H${right-round} Q${right} ${y} ${right} ${y+round} V${bottom-round} Q${right} ${bottom} ${right-round} ${bottom} H${x+round} Q${x} ${bottom} ${x} ${bottom-round} V${y+round} Q${x} ${y} ${x+round} ${y} Z")`;
+ const properties='background-color,color,border-color,fill,stroke,opacity';
+ const scope=':is(#demo-offline#demo-offline#demo-offline,#demo-offline#demo-offline#demo-offline *)';
+ const groups=Array.from({length:11},(_,i)=>'html[data-illumination="'+i+'"],'+[ '', '::before', '::after' ].map(p=>scope+'[data-illumination="'+i+'"]'+p).join(',')+
+  '{transition-property:'+properties+'!important;transition-duration:850ms!important;transition-delay:'+(17*i)+'ms!important;transition-timing-function:cubic-bezier(.36,.06,.18,1)!important}').join('\n');
+ // Only collect visible boxes. The offscreen KaTeX documents must never
+ // be walked on each frame (or have thousands of CSS transitions started).
+ for(const n of d.querySelectorAll('.settings-modal-content,.settings-modal-content *')){
   const r=n.getBoundingClientRect();
-  if(!r.width||!r.height||r.bottom<0||r.top>w.innerHeight||r.right<0||r.left>w.innerWidth)continue;
-  const read=pseudo=>{const c=w.getComputedStyle(n,pseudo);return Object.fromEntries(keys.map(k=>[k,c[k]]));};
-  layers.push({n,read,before:read(null),delay:Math.min(170,Math.hypot(r.x+r.width/2-cx,r.y+r.height/2-cy)*.19)});
-  for(const pseudo of ['::before','::after']){
-   const c=w.getComputedStyle(n,pseudo);
-   if(c.content==='none'||c.content==='normal'||c.display==='none')continue;
-   layers.push({n,pseudo,read:()=>read(pseudo),before:read(pseudo),delay:layers.at(-1).delay});
-  }
+  if(!r.width||!r.height||r.bottom<0||r.top>win.innerHeight||r.right<0||r.left>win.innerWidth)continue;
+  const delay=Math.min(10,Math.round(Math.hypot(r.x+r.width/2-cx,r.y+r.height/2-cy)/92));
+  nodes.push({n,delay});
  }
- theme(dark);
- // Read the target palette as one batch before inserting animation proxies or
- // pseudo-element rules. Interleaving these reads/writes forced a full style
- // recalculation for almost every visible element.
- for(const l of layers)l.after=l.read(null);
- // Isolated interpolation targets avoid native !important theme rules winning
- // over Web Animations. The browser still computes all colors and shadows.
- const holder=d.createElement('div');holder.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;pointer-events:none';
- const shadow=holder.attachShadow({mode:'open'});d.body.appendChild(holder);
- const pseudoStyle=d.createElement('style');d.head.appendChild(pseudoStyle);
- const animations=[],restores=[];
  try{
-  for(const l of layers){
-   const after=l.after,from={},to={};
-   for(const k of keys)if(l.before[k]!==after[k]){from[k]=l.before[k];to[k]=after[k];}
-   if(!Object.keys(from).length)continue;
-   const proxy=d.createElement('div');shadow.appendChild(proxy);
-   const a=proxy.animate([from,to],{duration:880,delay:l.delay,fill:'both',easing:'cubic-bezier(.4,0,.15,1)'});
-   let dest=l.n.style;
-   if(l.pseudo){
-    const id='theme-'+animations.length,attr='data-demo-theme-'+animations.length;l.n.setAttribute(attr,id);
-    const selector=Array(12).fill('['+attr+']').join('')+l.pseudo;
-    const i=pseudoStyle.sheet.insertRule(selector+'{}',pseudoStyle.sheet.cssRules.length);dest=pseudoStyle.sheet.cssRules[i].style;
-    restores.push(()=>l.n.removeAttribute(attr));
-   }
-   const properties=Object.keys(from).map(k=>({js:k,css:k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())}));
-   if(!l.pseudo)for(const k of properties){const value=dest.getPropertyValue(k.css),priority=dest.getPropertyPriority(k.css);restores.push(()=>value?dest.setProperty(k.css,value,priority):dest.removeProperty(k.css));}
-   a.pause();a.currentTime=0;animations.push({a,proxy,dest,properties});
-  }
+  for(const {n,delay} of nodes)n.setAttribute('data-illumination',delay);
+  style.textContent=groups+'#settingsModal .settings-modal-content{isolation:isolate;will-change:transform;contain:paint}';d.head.append(style);
+  // One flush records the start palette before we change the native classes.
+  void d.documentElement.offsetWidth;
   $('stage').dataset.themeTransition=dark?'dark':'light';
+  theme(dark);
+  void d.documentElement.offsetWidth;
   await tween(1050,t=>{
-   animations.forEach(x=>x.a.currentTime=t*1050);
-   const values=animations.map(x=>{const c=w.getComputedStyle(x.proxy);return x.properties.map(k=>c[k.js]);});
-   animations.forEach((x,i)=>x.properties.forEach((k,j)=>x.dest.setProperty(k.css,values[i][j],'important')));
+   layer.style.opacity=String(1-Cosmos.volume.smooth((t-.05)/.84));
    Cosmos.themeProgress(t);
   },true);
  }finally{
-  animations.forEach(x=>x.a.cancel());restores.forEach(f=>f());holder.remove();pseudoStyle.remove();
-  delete $('stage').dataset.themeTransition;
-  Cosmos.themeProgress(null);
+  style.remove();
+  layer.querySelector('.navigation-chrome').style.visibility='';
+  prior.release();
+  for(const {n} of nodes)n.removeAttribute('data-illumination');
+  delete $('stage').dataset.themeTransition;Cosmos.themeProgress(null);
  }
 }

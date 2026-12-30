@@ -3,7 +3,7 @@ const out=path.resolve(__dirname,'../..');
 (async()=>{const b=await chromium.launch({channel:'msedge'}),p=await b.newPage({viewport:{width:1920,height:1080}}),errors=[];p.on('pageerror',e=>errors.push(e.stack));await p.context().setOffline(true);await p.goto('file:///'+path.join(out,'Almanion.html').replace(/\\/g,'/'));await p.waitForFunction(()=>window.DEMO);await p.evaluate(()=>DEMO.go(1,{instant:true}));await p.waitForTimeout(270);
 await p.screenshot({path:path.join(out,'evidence-v2/flight-ready.png')});
 await p.evaluate(()=>{window.flightRun=DEMO.go(2);window.flightFrames=[];function sample(t){const portal=document.querySelector('.physics-portal');flightFrames.push({t,p:Number(portal?.dataset.progress||0),phase:portal?.dataset.phase,...Cosmos.telemetry});if(DEMO.busy)requestAnimationFrame(sample)}requestAnimationFrame(sample)});
-for(const t of [.2,.43,.66,.87]){await p.waitForFunction(t=>Number(document.querySelector('.physics-portal')?.dataset.progress)>=t,t);await p.screenshot({path:path.join(out,`evidence-v2/flight-${Math.round(t*100)}.png`)});}
+// See verify-frames.cjs for images. This run measures the uninterrupted flight.
 await p.evaluate(()=>flightRun);await p.screenshot({path:path.join(out,'evidence-v2/flight-arrival.png')});
 const frames=await p.evaluate(()=>flightFrames),peak=Math.max(...frames.map(s=>s.speed));assert(peak>.9,'visible acceleration');assert(frames.some(s=>s.p>.85&&s.speed<.02),'deceleration');assert(frames.some(s=>s.streaks>500),'stars form travel streaks');assert.equal(await p.locator('.physics-portal').count(),0);
 const travel=frames.filter(s=>s.phase),cruise=travel.filter(s=>s.speed>.98),flightMs=travel.at(-1).t-travel[0].t,cruiseMs=cruise.at(-1).t-cruise[0].t;

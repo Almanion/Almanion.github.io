@@ -29,6 +29,11 @@ if (process.env.ALMANION_TEST_SITE) {
         }
     }
     assert.deepStrictEqual([...gameFiles], [], 'Missing game assets in site build');
+    const presentation = 'presentation/index.html';
+    const defense = fs.readFileSync(path.join(process.env.ALMANION_TEST_SITE, presentation));
+    assert.ok(defense.equals(BuildSite.normalizePublicText(presentation, fs.readFileSync(path.join(root, presentation)))),
+        'The published presentation must match the verified standalone demo');
+    assert.ok(!defense.includes('/single-visit.js'), 'The demo must never open the site-wide visit overlay');
     for (const [page, script] of [
         ['forecast.html', 'account.js?v=20261220-1'],
         ['index.html', 'note-runtime.js?v=20261226-1'],

@@ -1,0 +1,1599 @@
+{
+  "htmlSha256": "c59f0f3f0b9a1ff91d5f1cb25045120296ef007590fd41d3a2390f59a9192ad4",
+  "errors": [],
+  "requests": [],
+  "cases": [
+    {
+      "width": 1366,
+      "height": 768,
+      "model": {
+        "points": [
+          [
+            0,
+            100,
+            100
+          ],
+          [
+            5,
+            94.03442891076492,
+            94.034429
+          ],
+          [
+            10,
+            90.00000003092907,
+            90
+          ],
+          [
+            20,
+            84.58846455383114,
+            84.588465
+          ],
+          [
+            30,
+            80.93881039924786,
+            80.93881
+          ]
+        ],
+        "b": 0.98034649,
+        "id": "kc:physics-10-html:1fw8b3r:definition:qdtql2",
+        "due": 1794542400000,
+        "newS": 32.02672948,
+        "newD": 4.99022837,
+        "scheduled": 32,
+        "branch": [
+          [
+            2,
+            1.39198697,
+            8.34176237
+          ],
+          [
+            1,
+            1.39198697,
+            8.34176237
+          ],
+          [
+            0,
+            1.39198697,
+            8.34176237
+          ]
+        ],
+        "hard": 1
+      },
+      "observed": [
+        {
+          "idx": 1,
+          "src": 0,
+          "dest": 33,
+          "width": 1366,
+          "frames": 75,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [
+            [
+              0,
+              1,
+              0,
+              0.178571
+            ],
+            [
+              0.125,
+              1,
+              0,
+              0.179762
+            ],
+            [
+              0.25,
+              0.312767,
+              0,
+              0.199964
+            ],
+            [
+              0.375,
+              0,
+              1,
+              0.242933
+            ],
+            [
+              0.5,
+              0,
+              1,
+              0.309692
+            ],
+            [
+              0.625,
+              0,
+              1,
+              0.427046
+            ],
+            [
+              0.75,
+              0,
+              1,
+              0.682004
+            ],
+            [
+              0.875,
+              0,
+              1,
+              0.986003
+            ],
+            [
+              1,
+              0,
+              1,
+              1
+            ]
+          ],
+          "cursorMax": 53,
+          "notes": [],
+          "clicks": [],
+          "departure": 0.28125
+        },
+        {
+          "idx": 2,
+          "src": 33,
+          "dest": 1,
+          "width": 1366,
+          "frames": 73,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [
+            [
+              0,
+              1,
+              0,
+              0.178571
+            ],
+            [
+              0.125,
+              1,
+              0,
+              0.179762
+            ],
+            [
+              0.25,
+              0.312767,
+              0,
+              0.199964
+            ],
+            [
+              0.375,
+              0,
+              1,
+              0.242933
+            ],
+            [
+              0.5,
+              0,
+              1,
+              0.309692
+            ],
+            [
+              0.625,
+              0,
+              1,
+              0.427046
+            ],
+            [
+              0.75,
+              0,
+              1,
+              0.682004
+            ],
+            [
+              0.875,
+              0,
+              1,
+              0.986003
+            ],
+            [
+              1,
+              0,
+              1,
+              1
+            ]
+          ],
+          "cursorMax": 28,
+          "notes": [],
+          "clicks": [],
+          "departure": 0.28125
+        },
+        {
+          "idx": 3,
+          "src": 1,
+          "dest": 2,
+          "width": 1366,
+          "frames": 65,
+          "passes": 1,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 36,
+          "notes": [],
+          "minPhysicsFace": 0.43544,
+          "clicks": [
+            "#gradePanel10 a[href=\"physics-10.html\"]"
+          ]
+        },
+        {
+          "idx": 4,
+          "src": 2,
+          "dest": 3,
+          "width": 1366,
+          "frames": 57,
+          "passes": 4,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 134,
+          "notes": [],
+          "titleChecks": 16,
+          "minWordGap": 2.68,
+          "topicChecks": 23,
+          "clicks": [
+            "a[href=\"#temperatura-i-uravnenie-sostoyaniya\"]"
+          ]
+        },
+        {
+          "idx": 5,
+          "src": 3,
+          "dest": 4,
+          "width": 1366,
+          "frames": 67,
+          "passes": 4,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 112,
+          "notes": [],
+          "titleChecks": 15,
+          "minWordGap": 8.44,
+          "clicks": [
+            ".sidebar-collapse-btn"
+          ]
+        },
+        {
+          "idx": 6,
+          "src": 4,
+          "dest": 5,
+          "width": 1366,
+          "frames": 68,
+          "passes": 7,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 164,
+          "notes": [],
+          "clicks": [
+            ".sidebar-expand-btn",
+            "#searchInput",
+            "[data-search-scope=\"page\"]"
+          ]
+        },
+        {
+          "idx": 7,
+          "src": 5,
+          "dest": 6,
+          "width": 1366,
+          "frames": 28,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 28,
+          "notes": [],
+          "searchSamples": 20,
+          "clicks": [
+            ".search-result-item"
+          ]
+        },
+        {
+          "idx": 8,
+          "src": 6,
+          "dest": 8,
+          "width": 1366,
+          "frames": 80,
+          "passes": 6,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 170,
+          "notes": [],
+          "searchDrift": 0.0625,
+          "clicks": [
+            "#settingsButtonSidebar",
+            "[data-exp-theme=\"dark\"]"
+          ]
+        },
+        {
+          "idx": 9,
+          "src": 8,
+          "dest": 10,
+          "width": 1366,
+          "frames": 96,
+          "passes": 5,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 146,
+          "notes": [],
+          "searchDrift": 0.0625,
+          "clicks": [
+            "#settingsDoneBtn",
+            ".sidebar-header a"
+          ]
+        },
+        {
+          "idx": 10,
+          "src": 10,
+          "dest": 30,
+          "width": 1366,
+          "frames": 90,
+          "passes": 4,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 45,
+          "notes": [],
+          "accountSamples": 20,
+          "accountGap": 0,
+          "clicks": [
+            "#homeQuickGrid [data-quick-id=\"physics-10\"]",
+            "#accountBtn"
+          ]
+        },
+        {
+          "idx": 11,
+          "src": 30,
+          "dest": 32,
+          "width": 1366,
+          "frames": 123,
+          "passes": 14,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 117,
+          "notes": [],
+          "accountSamples": 123,
+          "accountGap": 0,
+          "clicks": [
+            "#accToggle",
+            "#accEmail",
+            "#accPass",
+            "#accPassConfirm",
+            "#accSubmit"
+          ]
+        },
+        {
+          "idx": 12,
+          "src": 32,
+          "dest": 13,
+          "width": 1366,
+          "frames": 123,
+          "passes": 9,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 100,
+          "notes": [],
+          "accountSamples": 65,
+          "accountGap": 0,
+          "topicChecks": 23,
+          "clicks": [
+            "#registrationLater",
+            "a[href=\"#temperatura-i-uravnenie-sostoyaniya\"]",
+            "[data-kc-id=\"thermostat-definition\"] .personal-note-btn"
+          ]
+        },
+        {
+          "idx": 13,
+          "src": 13,
+          "dest": 15,
+          "width": 1366,
+          "frames": 109,
+          "passes": 9,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 174,
+          "notes": [
+            "draft",
+            "saved"
+          ],
+          "titleChecks": 32,
+          "minWordGap": 7.96,
+          "clicks": [
+            "[data-note-save]",
+            "#personalNotesButton",
+            "[data-note-navigate]"
+          ]
+        },
+        {
+          "idx": 14,
+          "src": 15,
+          "dest": 16,
+          "width": 1366,
+          "frames": 132,
+          "passes": 4,
+          "labels": [
+            "initial",
+            "clear",
+            "empty",
+            "allKinds",
+            "noFormula",
+            "picked"
+          ],
+          "counts": [
+            348,
+            0,
+            11,
+            6,
+            4
+          ],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 98,
+          "notes": [],
+          "clicks": [
+            "#readerRail [data-reader-tool=\"learn\"]",
+            "#kcSelectAll",
+            "#kcTopicSearch",
+            ".kc-deck[data-topic=\"temperatura-i-uravnenie-sostoyaniya\"]",
+            ".kc-type-chip[data-kind=\"formula\"]",
+            ".kc-type-chip[data-kind=\"derivation\"]"
+          ]
+        },
+        {
+          "idx": 15,
+          "src": 16,
+          "dest": 17,
+          "width": 1366,
+          "frames": 32,
+          "passes": 3,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 15,
+          "notes": [],
+          "clicks": [
+            "#kcStart"
+          ]
+        },
+        {
+          "idx": 16,
+          "src": 17,
+          "dest": 18,
+          "width": 1366,
+          "frames": 80,
+          "passes": 5,
+          "labels": [],
+          "counts": [],
+          "headings": [
+            "Сначала вспомнить, затем оценить"
+          ],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 19,
+          "notes": [],
+          "clicks": [
+            "#kcFront"
+          ]
+        },
+        {
+          "idx": 17,
+          "src": 18,
+          "dest": 19,
+          "width": 1366,
+          "frames": 48,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 8,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 18,
+          "src": 19,
+          "dest": 20,
+          "width": 1366,
+          "frames": 41,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 19,
+          "src": 20,
+          "dest": 21,
+          "width": 1366,
+          "frames": 46,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [
+            0,
+            0.0047747,
+            0.0428,
+            0.1409784,
+            0.3146978,
+            0.5693518,
+            0.9018724,
+            1.3022628,
+            1.7551305,
+            2.24122,
+            2.7389459,
+            3.2259257,
+            3.6805124,
+            4.0833282,
+            4.4187964,
+            4.6766751,
+            4.8535897,
+            4.9545658,
+            4.9945622,
+            5
+          ],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 20,
+          "src": 21,
+          "dest": 22,
+          "width": 1366,
+          "frames": 36,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [
+            5,
+            5.0025654,
+            5.0193439,
+            5.0614327,
+            5.1367848,
+            5.2504896,
+            5.4050541,
+            5.6006833,
+            5.8355608,
+            6.1061298,
+            6.4073738,
+            6.733097,
+            7.0762057,
+            7.4289881,
+            7.783396,
+            8.1313247,
+            8.4648943,
+            8.77673,
+            9.0602433,
+            9.3099123,
+            9.5215625,
+            9.6926478,
+            9.8225309,
+            9.9127642,
+            9.9673706,
+            9.9931239,
+            9.99983,
+            10
+          ],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 21,
+          "src": 22,
+          "dest": 23,
+          "width": 1366,
+          "frames": 28,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 22,
+          "src": 23,
+          "dest": 24,
+          "width": 1366,
+          "frames": 28,
+          "passes": 3,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 65,
+          "notes": [],
+          "clicks": [
+            ".kc-grade[data-g=\"3\"]"
+          ]
+        },
+        {
+          "idx": 23,
+          "src": 24,
+          "dest": 25,
+          "width": 1366,
+          "frames": 31,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 24,
+          "src": 25,
+          "dest": 26,
+          "width": 1366,
+          "frames": 40,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [
+            0,
+            0.0096324,
+            0.1460453,
+            0.5592656,
+            1.3468709,
+            2.5586326,
+            4.2027778,
+            6.2522502,
+            8.6509719,
+            11.3201046,
+            14.1643111,
+            17.078017,
+            19.9516716,
+            22.6780098,
+            25.1583132,
+            27.308672,
+            29.0662456,
+            30.3955251,
+            31.2945938,
+            31.8013892,
+            31.9999642,
+            32.0267295
+          ],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 25,
+          "src": 26,
+          "dest": 27,
+          "width": 1366,
+          "frames": 58,
+          "passes": 5,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 47,
+          "notes": [],
+          "branchFrames": 27,
+          "reviewAtClick": true,
+          "clicks": [
+            ".kc-grade[data-g=\"1\"]"
+          ]
+        },
+        {
+          "idx": 26,
+          "src": 27,
+          "dest": 41,
+          "width": 1366,
+          "frames": 37,
+          "passes": 3,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 79,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 27,
+          "src": 41,
+          "dest": 28,
+          "width": 1366,
+          "frames": 88,
+          "passes": 3,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 100,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 28,
+          "src": 28,
+          "dest": 29,
+          "width": 1366,
+          "frames": 50,
+          "passes": 1,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 50,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 29,
+          "src": 29,
+          "dest": 34,
+          "width": 1366,
+          "frames": 71,
+          "passes": 1,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 24,
+          "notes": [],
+          "clicks": []
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "model": {
+        "points": [
+          [
+            0,
+            100,
+            100
+          ],
+          [
+            5,
+            94.03442891076492,
+            94.034429
+          ],
+          [
+            10,
+            90.00000003092907,
+            90
+          ],
+          [
+            20,
+            84.58846455383114,
+            84.588465
+          ],
+          [
+            30,
+            80.93881039924786,
+            80.93881
+          ]
+        ],
+        "b": 0.98034649,
+        "id": "kc:physics-10-html:1fw8b3r:definition:qdtql2",
+        "due": 1794542400000,
+        "newS": 32.02672948,
+        "newD": 4.99022837,
+        "scheduled": 32,
+        "branch": [
+          [
+            2,
+            1.39198697,
+            8.34176237
+          ],
+          [
+            1,
+            1.39198697,
+            8.34176237
+          ],
+          [
+            0,
+            1.39198697,
+            8.34176237
+          ]
+        ],
+        "hard": 1
+      },
+      "observed": [
+        {
+          "idx": 1,
+          "src": 0,
+          "dest": 33,
+          "width": 1920,
+          "frames": 75,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [
+            [
+              0,
+              1,
+              0,
+              0.178571
+            ],
+            [
+              0.125,
+              1,
+              0,
+              0.179762
+            ],
+            [
+              0.25,
+              0.312767,
+              0,
+              0.199964
+            ],
+            [
+              0.375,
+              0,
+              1,
+              0.242933
+            ],
+            [
+              0.5,
+              0,
+              1,
+              0.309692
+            ],
+            [
+              0.625,
+              0,
+              1,
+              0.427046
+            ],
+            [
+              0.75,
+              0,
+              1,
+              0.682004
+            ],
+            [
+              0.875,
+              0,
+              1,
+              0.986003
+            ],
+            [
+              1,
+              0,
+              1,
+              1
+            ]
+          ],
+          "cursorMax": 53,
+          "notes": [],
+          "clicks": [],
+          "departure": 0.28125
+        },
+        {
+          "idx": 2,
+          "src": 33,
+          "dest": 1,
+          "width": 1920,
+          "frames": 73,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [
+            [
+              0,
+              1,
+              0,
+              0.178571
+            ],
+            [
+              0.125,
+              1,
+              0,
+              0.179762
+            ],
+            [
+              0.25,
+              0.312767,
+              0,
+              0.199964
+            ],
+            [
+              0.375,
+              0,
+              1,
+              0.242933
+            ],
+            [
+              0.5,
+              0,
+              1,
+              0.309692
+            ],
+            [
+              0.625,
+              0,
+              1,
+              0.427046
+            ],
+            [
+              0.75,
+              0,
+              1,
+              0.682004
+            ],
+            [
+              0.875,
+              0,
+              1,
+              0.986003
+            ],
+            [
+              1,
+              0,
+              1,
+              1
+            ]
+          ],
+          "cursorMax": 28,
+          "notes": [],
+          "clicks": [],
+          "departure": 0.28125
+        },
+        {
+          "idx": 3,
+          "src": 1,
+          "dest": 2,
+          "width": 1920,
+          "frames": 65,
+          "passes": 1,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 36,
+          "notes": [],
+          "minPhysicsFace": 0.43544,
+          "clicks": [
+            "#gradePanel10 a[href=\"physics-10.html\"]"
+          ]
+        },
+        {
+          "idx": 4,
+          "src": 2,
+          "dest": 3,
+          "width": 1920,
+          "frames": 57,
+          "passes": 4,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 134,
+          "notes": [],
+          "titleChecks": 16,
+          "minWordGap": 2.68,
+          "topicChecks": 23,
+          "clicks": [
+            "a[href=\"#temperatura-i-uravnenie-sostoyaniya\"]"
+          ]
+        },
+        {
+          "idx": 5,
+          "src": 3,
+          "dest": 4,
+          "width": 1920,
+          "frames": 67,
+          "passes": 4,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 112,
+          "notes": [],
+          "titleChecks": 15,
+          "minWordGap": 8.44,
+          "clicks": [
+            ".sidebar-collapse-btn"
+          ]
+        },
+        {
+          "idx": 6,
+          "src": 4,
+          "dest": 5,
+          "width": 1920,
+          "frames": 68,
+          "passes": 7,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 164,
+          "notes": [],
+          "clicks": [
+            ".sidebar-expand-btn",
+            "#searchInput",
+            "[data-search-scope=\"page\"]"
+          ]
+        },
+        {
+          "idx": 7,
+          "src": 5,
+          "dest": 6,
+          "width": 1920,
+          "frames": 28,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 28,
+          "notes": [],
+          "searchSamples": 20,
+          "clicks": [
+            ".search-result-item"
+          ]
+        },
+        {
+          "idx": 8,
+          "src": 6,
+          "dest": 8,
+          "width": 1920,
+          "frames": 80,
+          "passes": 6,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 170,
+          "notes": [],
+          "searchDrift": 0.0625,
+          "clicks": [
+            "#settingsButtonSidebar",
+            "[data-exp-theme=\"dark\"]"
+          ]
+        },
+        {
+          "idx": 9,
+          "src": 8,
+          "dest": 10,
+          "width": 1920,
+          "frames": 96,
+          "passes": 5,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 146,
+          "notes": [],
+          "searchDrift": 0.0625,
+          "clicks": [
+            "#settingsDoneBtn",
+            ".sidebar-header a"
+          ]
+        },
+        {
+          "idx": 10,
+          "src": 10,
+          "dest": 30,
+          "width": 1920,
+          "frames": 90,
+          "passes": 4,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 45,
+          "notes": [],
+          "accountSamples": 20,
+          "accountGap": 0,
+          "clicks": [
+            "#homeQuickGrid [data-quick-id=\"physics-10\"]",
+            "#accountBtn"
+          ]
+        },
+        {
+          "idx": 11,
+          "src": 30,
+          "dest": 32,
+          "width": 1920,
+          "frames": 123,
+          "passes": 14,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 117,
+          "notes": [],
+          "accountSamples": 123,
+          "accountGap": 0,
+          "clicks": [
+            "#accToggle",
+            "#accEmail",
+            "#accPass",
+            "#accPassConfirm",
+            "#accSubmit"
+          ]
+        },
+        {
+          "idx": 12,
+          "src": 32,
+          "dest": 13,
+          "width": 1920,
+          "frames": 123,
+          "passes": 9,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 100,
+          "notes": [],
+          "accountSamples": 65,
+          "accountGap": 0,
+          "topicChecks": 23,
+          "clicks": [
+            "#registrationLater",
+            "a[href=\"#temperatura-i-uravnenie-sostoyaniya\"]",
+            "[data-kc-id=\"thermostat-definition\"] .personal-note-btn"
+          ]
+        },
+        {
+          "idx": 13,
+          "src": 13,
+          "dest": 15,
+          "width": 1920,
+          "frames": 109,
+          "passes": 9,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 174,
+          "notes": [
+            "draft",
+            "saved"
+          ],
+          "titleChecks": 32,
+          "minWordGap": 7.96,
+          "clicks": [
+            "[data-note-save]",
+            "#personalNotesButton",
+            "[data-note-navigate]"
+          ]
+        },
+        {
+          "idx": 14,
+          "src": 15,
+          "dest": 16,
+          "width": 1920,
+          "frames": 132,
+          "passes": 4,
+          "labels": [
+            "initial",
+            "clear",
+            "empty",
+            "allKinds",
+            "noFormula",
+            "picked"
+          ],
+          "counts": [
+            348,
+            0,
+            11,
+            6,
+            4
+          ],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 98,
+          "notes": [],
+          "clicks": [
+            "#readerRail [data-reader-tool=\"learn\"]",
+            "#kcSelectAll",
+            "#kcTopicSearch",
+            ".kc-deck[data-topic=\"temperatura-i-uravnenie-sostoyaniya\"]",
+            ".kc-type-chip[data-kind=\"formula\"]",
+            ".kc-type-chip[data-kind=\"derivation\"]"
+          ]
+        },
+        {
+          "idx": 15,
+          "src": 16,
+          "dest": 17,
+          "width": 1920,
+          "frames": 32,
+          "passes": 3,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 15,
+          "notes": [],
+          "clicks": [
+            "#kcStart"
+          ]
+        },
+        {
+          "idx": 16,
+          "src": 17,
+          "dest": 18,
+          "width": 1920,
+          "frames": 80,
+          "passes": 5,
+          "labels": [],
+          "counts": [],
+          "headings": [
+            "Сначала вспомнить, затем оценить"
+          ],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 19,
+          "notes": [],
+          "clicks": [
+            "#kcFront"
+          ]
+        },
+        {
+          "idx": 17,
+          "src": 18,
+          "dest": 19,
+          "width": 1920,
+          "frames": 48,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 8,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 18,
+          "src": 19,
+          "dest": 20,
+          "width": 1920,
+          "frames": 41,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 19,
+          "src": 20,
+          "dest": 21,
+          "width": 1920,
+          "frames": 46,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [
+            0,
+            0.0047747,
+            0.0428,
+            0.1409784,
+            0.3146978,
+            0.5693518,
+            0.9018724,
+            1.3022628,
+            1.7551305,
+            2.24122,
+            2.7389459,
+            3.2259257,
+            3.6805124,
+            4.0833282,
+            4.4187964,
+            4.6766751,
+            4.8535897,
+            4.9545658,
+            4.9945622,
+            5
+          ],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 20,
+          "src": 21,
+          "dest": 22,
+          "width": 1920,
+          "frames": 36,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [
+            5,
+            5.0025654,
+            5.0193439,
+            5.0614327,
+            5.1367848,
+            5.2504896,
+            5.4050541,
+            5.6006833,
+            5.8355608,
+            6.1061298,
+            6.4073738,
+            6.733097,
+            7.0762057,
+            7.4289881,
+            7.783396,
+            8.1313247,
+            8.4648943,
+            8.77673,
+            9.0602433,
+            9.3099123,
+            9.5215625,
+            9.6926478,
+            9.8225309,
+            9.9127642,
+            9.9673706,
+            9.9931239,
+            9.99983,
+            10
+          ],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 21,
+          "src": 22,
+          "dest": 23,
+          "width": 1920,
+          "frames": 28,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 22,
+          "src": 23,
+          "dest": 24,
+          "width": 1920,
+          "frames": 28,
+          "passes": 3,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 65,
+          "notes": [],
+          "clicks": [
+            ".kc-grade[data-g=\"3\"]"
+          ]
+        },
+        {
+          "idx": 23,
+          "src": 24,
+          "dest": 25,
+          "width": 1920,
+          "frames": 31,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 24,
+          "src": 25,
+          "dest": 26,
+          "width": 1920,
+          "frames": 40,
+          "passes": 2,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [
+            0,
+            0.0096324,
+            0.1460453,
+            0.5592656,
+            1.3468709,
+            2.5586326,
+            4.2027778,
+            6.2522502,
+            8.6509719,
+            11.3201046,
+            14.1643111,
+            17.078017,
+            19.9516716,
+            22.6780098,
+            25.1583132,
+            27.308672,
+            29.0662456,
+            30.3955251,
+            31.2945938,
+            31.8013892,
+            31.9999642,
+            32.0267295
+          ],
+          "jump": [],
+          "cursorMax": 0,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 25,
+          "src": 26,
+          "dest": 27,
+          "width": 1920,
+          "frames": 58,
+          "passes": 5,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 47,
+          "notes": [],
+          "branchFrames": 27,
+          "reviewAtClick": true,
+          "clicks": [
+            ".kc-grade[data-g=\"1\"]"
+          ]
+        },
+        {
+          "idx": 26,
+          "src": 27,
+          "dest": 41,
+          "width": 1920,
+          "frames": 37,
+          "passes": 3,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 79,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 27,
+          "src": 41,
+          "dest": 28,
+          "width": 1920,
+          "frames": 88,
+          "passes": 3,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 100,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 28,
+          "src": 28,
+          "dest": 29,
+          "width": 1920,
+          "frames": 50,
+          "passes": 1,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 50,
+          "notes": [],
+          "clicks": []
+        },
+        {
+          "idx": 29,
+          "src": 29,
+          "dest": 34,
+          "width": 1920,
+          "frames": 71,
+          "passes": 1,
+          "labels": [],
+          "counts": [],
+          "headings": [],
+          "curve": [],
+          "jump": [],
+          "cursorMax": 24,
+          "notes": [],
+          "clicks": []
+        }
+      ]
+    }
+  ]
+}

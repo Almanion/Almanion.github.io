@@ -6,22 +6,24 @@
 #stage[data-nebula-travel="true"] #site{opacity:var(--nebula-copy,0)!important}
 #stage[data-nebula-travel="true"] :is(#connector,#focus){visibility:hidden!important}
 html.nebula-page-turn{view-transition-name:none}
-#stage[data-nebula-kind="page"] #panel{view-transition-name:learning-panel}
-::view-transition-group(learning-panel){animation:none}
-::view-transition-image-pair(learning-panel){isolation:normal}
-::view-transition-old(learning-panel),::view-transition-new(learning-panel){animation-duration:.55s;animation-timing-function:cubic-bezier(.22,.7,.2,1);animation-fill-mode:both;mix-blend-mode:normal;opacity:1}
-::view-transition-old(learning-panel){animation-name:nebula-page-out}
-::view-transition-new(learning-panel){animation-name:nebula-page-in}
-.nebula-page-back::view-transition-old(learning-panel){animation-name:nebula-page-back-out}
-.nebula-page-back::view-transition-new(learning-panel){animation-name:nebula-page-back-in}
-@keyframes nebula-page-out{from{clip-path:inset(0)}to{clip-path:inset(100% 0 0)}}
-@keyframes nebula-page-in{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
-@keyframes nebula-page-back-out{from{clip-path:inset(0)}to{clip-path:inset(0 0 100%)}}
-@keyframes nebula-page-back-in{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}
 #panel[data-phase="15"] #model-route{display:none}
 #panel[data-phase="15"] #model-owner{display:none}
 #stage[data-nebula-active="true"] #panel[data-phase="15"]{height:940px}
-#panel[data-phase="15"] #panel-title{margin-top:35px}
+#panel[data-phase="15"] #panel-title{margin:26px 0 16px}
+#panel[data-phase="15"] #context{margin:0 0 12px}
+#panel[data-phase="15"] #formula{font-size:48px!important;padding:9px 0 4px!important;color:#d7eaff}
+#panel[data-phase="15"] #scene-body{margin:0}
+.navigation-surface.reader-sheet{pointer-events:none;z-index:5!important;background:transparent!important;box-shadow:none;border-color:transparent;clip-path:inset(42px 0 0)}
+.reader-sheet .navigation-chrome{opacity:0}
+.reader-sheet .navigation-viewport{transform-origin:50% 50%}
+#panel[data-phase="16"] .selection-explainer{margin-top:22px;border-top:1px solid #33445c;padding-top:16px}
+#panel[data-phase="16"] .selection-explainer h3{font-size:29px;font-weight:510;margin:5px 0 16px;line-height:1.26}
+#panel[data-phase="16"] .selection-explainer small{display:block;color:#9ebbd6;letter-spacing:1.35px;font-size:18px}
+#panel[data-phase="16"] [data-pick-topic]{min-height:74px}
+#panel[data-phase="16"] [data-pick-total]{display:block;color:#b5ddff;font-weight:510;font-size:43px;letter-spacing:-.02em;line-height:1.16;font-variant-numeric:tabular-nums}
+#panel[data-phase="16"] [data-pick-tip]{margin:8px 0 0;color:#c0d0e3;font-size:24px}
+#panel[data-phase="15"] #formula math{filter:drop-shadow(0 1px 5px #07101f)}
+#connector .overview-join{stroke:#99cfff;stroke-opacity:.71;stroke-width:2;fill:none;stroke-linecap:round}
 #nebula-map{position:absolute;left:0;top:300px;width:744px;height:620px;font-size:23px;color:#c9dff4}
 #nebula-map span{position:absolute;white-space:nowrap;font-weight:450;letter-spacing:.3px}
 #nebula-map span:nth-child(1){left:35px;top:305px}#nebula-map span:nth-child(2){left:480px;top:305px}#nebula-map span:nth-child(3){left:260px;top:582px}

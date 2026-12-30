@@ -1,0 +1,248 @@
+{
+  "htmlSha256": "c59f0f3f0b9a1ff91d5f1cb25045120296ef007590fd41d3a2390f59a9192ad4",
+  "states": 44,
+  "forward": true,
+  "backward": true,
+  "replay": true,
+  "viewports": [
+    1920,
+    1366
+  ],
+  "offline": true,
+  "requests": [],
+  "errors": [],
+  "repeatGuard": true,
+  "doubleClickGuard": true,
+  "outline": true,
+  "fullscreen": true,
+  "smoothThemeTransition": true,
+  "alternativeRestores": true,
+  "checkedClicks": 34,
+  "model": {
+    "good": {
+      "v": 3,
+      "fresh": false,
+      "schedulerVersion": "fsrs-6@5.4.2",
+      "step": 6,
+      "phase": "review",
+      "fsrsState": 2,
+      "stability": 32.02672948,
+      "difficulty": 4.99022837,
+      "intervalDays": 32,
+      "due": 1794542400000,
+      "last": 1791777600000,
+      "lastReview": 1791777600000,
+      "elapsedDays": 10,
+      "scheduledDays": 32,
+      "learningSteps": 0,
+      "reps": 6,
+      "lapses": 0,
+      "learning": false,
+      "lastGrade": 3,
+      "pendingConfirmations": 0,
+      "confirmationDue": 0,
+      "contentHash": "",
+      "contentChangedAt": 0,
+      "revision": 6,
+      "updatedAt": 1791777600000,
+      "reviewEvents": [
+        {
+          "id": "device-nftxwj70xvmyam3mfl:mv4q4cg0:6o7a5f",
+          "cardId": "",
+          "grade": 3,
+          "at": 1791777600000,
+          "mode": "schedule",
+          "scheduler": "fsrs-6@5.4.2"
+        }
+      ]
+    },
+    "points": [
+      [
+        0,
+        100
+      ],
+      [
+        5,
+        94.03442891076492
+      ],
+      [
+        10,
+        90.00000003092907
+      ],
+      [
+        20,
+        84.58846455383114
+      ],
+      [
+        30,
+        80.93881039924786
+      ]
+    ]
+  },
+  "timings": [
+    [
+      2,
+      2839
+    ],
+    [
+      3,
+      3117
+    ],
+    [
+      4,
+      3850
+    ],
+    [
+      5,
+      5195
+    ],
+    [
+      6,
+      1829
+    ],
+    [
+      7,
+      2260
+    ],
+    [
+      8,
+      2998
+    ],
+    [
+      9,
+      1706
+    ],
+    [
+      10,
+      3640
+    ],
+    [
+      11,
+      3102
+    ],
+    [
+      30,
+      1670
+    ],
+    [
+      31,
+      3842
+    ],
+    [
+      32,
+      2821
+    ],
+    [
+      12,
+      3520
+    ],
+    [
+      13,
+      3009
+    ],
+    [
+      14,
+      2620
+    ],
+    [
+      15,
+      3573
+    ],
+    [
+      16,
+      7904
+    ],
+    [
+      17,
+      2162
+    ],
+    [
+      35,
+      3276
+    ],
+    [
+      18,
+      1702
+    ],
+    [
+      19,
+      2455
+    ],
+    [
+      20,
+      1873
+    ],
+    [
+      36,
+      1383
+    ],
+    [
+      21,
+      1700
+    ],
+    [
+      22,
+      1612
+    ],
+    [
+      23,
+      1274
+    ],
+    [
+      37,
+      909
+    ],
+    [
+      24,
+      1409
+    ],
+    [
+      38,
+      945
+    ],
+    [
+      39,
+      914
+    ],
+    [
+      25,
+      1381
+    ],
+    [
+      26,
+      1838
+    ],
+    [
+      40,
+      883
+    ],
+    [
+      42,
+      2324
+    ],
+    [
+      27,
+      1342
+    ],
+    [
+      41,
+      2332
+    ],
+    [
+      43,
+      3333
+    ],
+    [
+      28,
+      2239
+    ],
+    [
+      29,
+      3172
+    ],
+    [
+      34,
+      8756
+    ]
+  ]
+}

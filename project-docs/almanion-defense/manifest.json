@@ -1,7 +1,9 @@
 {
-  "revision": "f7f708a3b7266700b8a9ce2df9070e681e875654",
-  "accountRevision": "e727813d614d6b4ff3fc63f2683ffa1ab1ceacb3",
+  "revision": "e313dd69cc59f5dd9f2d638b0a6d21253f21fab1",
+  "accountRevision": "e313dd69cc59f5dd9f2d638b0a6d21253f21fab1",
   "format": "continuous-site-demo",
   "states": 44,
-  "sha256": "513559e71dd7b2659a1c09f003547a797dd1853e166bdfd2a9929d9f5d08315b"
+  "defenseStops": 30,
+  "publicSha256": "8f0eda15ac1995924749698bfacf190e9b939f6147745b040cfd872a2ca5aee4",
+  "sha256": "c59f0f3f0b9a1ff91d5f1cb25045120296ef007590fd41d3a2390f59a9192ad4"
 }

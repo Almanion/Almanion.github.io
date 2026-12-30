@@ -1,0 +1,105 @@
+{
+  "htmlSha256": "c59f0f3f0b9a1ff91d5f1cb25045120296ef007590fd41d3a2390f59a9192ad4",
+  "geometry": {
+    "counts": [
+      {
+        "name": "cloud",
+        "count": 2400,
+        "min": 95,
+        "max": 180
+      },
+      {
+        "name": "far",
+        "count": 1800,
+        "min": 25,
+        "max": 60
+      },
+      {
+        "name": "middle",
+        "count": 850,
+        "min": 8,
+        "max": 18
+      },
+      {
+        "name": "near",
+        "count": 250,
+        "min": 3.2,
+        "max": 6.8
+      },
+      {
+        "name": "approach-inner",
+        "count": 180,
+        "min": -1.1,
+        "max": -0.2
+      },
+      {
+        "name": "approach-outer",
+        "count": 180,
+        "min": -3.7,
+        "max": -2.8
+      },
+      {
+        "name": "departure-inner",
+        "count": 180,
+        "min": -6.6,
+        "max": -5.7
+      },
+      {
+        "name": "departure-outer",
+        "count": 180,
+        "min": -8.6,
+        "max": -7.9
+      }
+    ],
+    "reverseError": 1.7208456881689926e-15,
+    "points": [
+      {
+        "x": 1693.3333333333335,
+        "y": 906.6666666666667,
+        "size": 1.3333333333333333
+      },
+      {
+        "x": 1160,
+        "y": 640,
+        "size": 1.0909090909090908
+      },
+      {
+        "x": 1016.4102564102564,
+        "y": 568.2051282051282,
+        "size": 1.0256410256410255
+      },
+      {
+        "x": 977.0542635658915,
+        "y": 548.5271317829457,
+        "size": 1.0077519379844961
+      }
+    ]
+  },
+  "peakLayerSpeedPxPerSecond": [
+    2.582578190937847,
+    13.278865577014418,
+    46.118304625703004,
+    159.34430005498606,
+    0,
+    0,
+    0,
+    0
+  ],
+  "peakStreaks": 1691,
+  "renderP95Ms": 14.800000071525574,
+  "renderMaxMs": 21.200000047683716,
+  "continuousCamera": true,
+  "noBackdropCrossfade": true,
+  "reverse": true,
+  "replay": true,
+  "stationaryStops": true,
+  "frameRateIndependent": true,
+  "reducedMotion": true,
+  "offline": true,
+  "viewports": [
+    1920,
+    1366
+  ],
+  "errors": [],
+  "requests": []
+}

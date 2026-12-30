@@ -1,21 +1,20 @@
 /* Eight depth bands, a deterministic perspective camera and shutter trails.
    Every checkpoint has a stable pose; reverse travel retraces the same route. */
 window.Cosmos=(()=>{
- const sky=document.getElementById('cosmos'),fx=document.getElementById('cosmos-fx');
+ const site=document.getElementById('site'),sky=document.getElementById('cosmos'),fx=document.getElementById('cosmos-fx');
  const bg=sky.getContext('2d'),fg=fx.getContext('2d'),stage=document.getElementById('stage'),pointer=document.getElementById('cursor');
  const nightSky=createNightSky(),volume=createStarVolume(nightSky);
  const flightTiming=Object.freeze({openingMs:2500,navigationMs:2350,start:.08,span:.80});
  let frame=0,started=0,destination=0,mode='drift',bursts=[],quiet=true,flight=null,motion=null,focus={x:960,y:510};
  const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
- let themePhase=null;
- let camera=volume.at(0),route=null,lastStats=null;
+  let camera=volume.at(0),route=null,lastStats=null;
  let paintedStill=null;
  let telemetry={speed:0,travel:0,centerX:960,centerY:540,streaks:0,layers:[]};
  function opaqueWindows(){
   if(window.NebulaJourney?.travelling)return[];
   const windows=[],portal=document.querySelector('.physics-portal,.navigation-portal');
   if(portal&&portal.style.visibility!=='hidden')windows.push(portal.flightBounds||{x:parseFloat(portal.style.left),y:parseFloat(portal.style.top),w:parseFloat(portal.style.width),h:parseFloat(portal.style.height)});
-  const site=document.getElementById('site');
+
   if(window.DEMO&&site.style.visibility!=='hidden'&&Number(site.style.opacity||1)===1&&!site.style.transform)windows.push({x:pose.x,y:pose.y,w:pose.w,h:pose.h});
   return windows;
  }
@@ -37,12 +36,13 @@ window.Cosmos=(()=>{
   const moving=Math.hypot(camera.x-previous.x,camera.y-previous.y,camera.z-previous.z)>.0000001;
   const key=[camera.x,camera.y,camera.z,window.NebulaJourney?.backdropKey??'0'].join(',');
   const stats=moving?volume.render(bg,camera,previous,shutter,opaqueWindows()):
-   paintedStill===key&&themePhase===null?lastStats:volume.still(bg,camera);
-  paintedStill=moving||themePhase!==null?null:key;lastStats=stats;
+   paintedStill===key?lastStats:volume.still(bg,camera);
+  paintedStill=moving?null:key;lastStats=stats;
   telemetry={speed:moving?speed:0,travel:camera.z,centerX:cx,centerY:cy,shutterMs:shutter*1000,...stats,camera:{...camera}};
   window.PulsarScene?.paintSpace(camera);window.NebulaJourney?.paint(camera);
  }
  function particles(now){
+  if(!bursts.length)return;
   fg.clearRect(0,0,1920,1080);bursts=bursts.filter(b=>now-b.at<760);
   for(const b of bursts){const t=clamp((now-b.at)/760),alpha=Math.min(1,t/.055)*Math.pow(1-t,1.6),g=fg.createRadialGradient(b.x,b.y,0,b.x,b.y,43);
    g.addColorStop(0,'rgba(166,197,233,'+(alpha*.19)+')');g.addColorStop(1,'rgba(133,165,203,0)');fg.fillStyle=g;fg.fillRect(b.x-43,b.y-43,86,86);
@@ -58,8 +58,8 @@ window.Cosmos=(()=>{
   const newest=bursts.at(-1),ms=newest?now-newest.at:1000;
   pointer.style.scale=String(ms<80?1-.07*Math.sin(ms/80*Math.PI/2):ms<520?1-.07*Math.exp(-(ms-80)/105)*Math.cos((ms-80)/82):1);
  }
- function tick(now){if(!flight?.external)scenery(now);if(themePhase!==null){bg.globalAlpha=Math.sin(Math.PI*themePhase)*.24;bg.globalCompositeOperation='screen';bg.drawImage(sky,0,0);bg.globalAlpha=1;bg.globalCompositeOperation='source-over';}particles(now);if(currentPage==='home'&&!flight){const t=now-started;HomeBackground.tick(t,(cursor.x-pose.x-pose.tx)/pose.z,(cursor.y-pose.y-42-pose.ty)/pose.z,Math.min(1,t/260));}frame=requestAnimationFrame(tick);}
- function stop(s=destination){HomeBackground.stop();cancelAnimationFrame(frame);frame=0;destination=s;flight=null;motion=null;route=null;camera=volume.at(s);themePhase=null;bursts=[];fg.clearRect(0,0,1920,1080);pointer.style.scale='1';pointer.style.rotate='0deg';stage.style.setProperty('--space-pulse','0');scenery();stage.dataset.spaceMoving='false';stage.dataset.flight='false';}
+ function tick(now){if(!flight?.external&&(route||flight||paintedStill===null))scenery(now);particles(now);if(currentPage==='home'&&!flight&&site.style.visibility!=='hidden'&&step!==0&&step!==33){const t=now-started;HomeBackground.tick(t,(cursor.x-pose.x-pose.tx)/pose.z,(cursor.y-pose.y-42-pose.ty)/pose.z,Math.min(1,t/260));}frame=requestAnimationFrame(tick);}
+ function stop(s=destination){HomeBackground.stop();cancelAnimationFrame(frame);frame=0;destination=s;flight=null;motion=null;route=null;camera=volume.at(s);sky.style.opacity='';bursts=[];fg.clearRect(0,0,1920,1080);pointer.style.scale='1';pointer.style.rotate='0deg';stage.style.setProperty('--space-pulse','0');scenery();stage.dataset.spaceMoving='false';stage.dataset.flight='false';}
  function begin(from,to,reduced){stop(from);window.PulsarScene?.begin(from,to,reduced);destination=to;quiet=reduced;mode=[2,10,14,28,29].includes(to)?'warp':[15,16,19,20,23,26].includes(to)?'orbit':'drift';stage.dataset.spaceMode=mode;if(quiet)return;started=performance.now();
   const a=volume.at(from),b=volume.at(to),distance=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
   if(distance>.00001&&pageForStep(from)===pageForStep(to)&&!([3,6].includes(to)&&to===from+1))route={from:a,to:b,start:started,duration:Math.min(1350,520+distance*580)};
@@ -73,5 +73,5 @@ window.Cosmos=(()=>{
  function setFlight(progress,x,y,reverse=false,options={}){if(quiet)return;route=null;flight={progress,x,y,reverse,...options};stage.dataset.flight='true';}
  function finishFlight(){flight=null;route=null;camera=volume.at(destination);scenery();stage.dataset.flight='false';}
  function steer(){pointer.style.rotate='0deg';}
- stop(0);return{themeProgress:p=>{themePhase=p},begin,stop,press,settle,steer,cameraMove,holdFlight,setFlight,finishFlight,paintFlight:scenery,flightTiming,get active(){return !!frame},get particleCount(){return bursts.reduce((n,b)=>n+b.stars.length,0)},get burstState(){return bursts.map(b=>({x:b.x,y:b.y,age:performance.now()-b.at,count:b.stars.length}))},get mode(){return mode},get telemetry(){return {...telemetry}},volume};
+ stop(0);return{themeProgress:p=>{sky.style.opacity=p===null?'':String(1-.125*Math.sin(Math.PI*p))},begin,stop,press,settle,steer,cameraMove,holdFlight,setFlight,finishFlight,paintFlight:scenery,flightTiming,get active(){return !!frame},get particleCount(){return bursts.reduce((n,b)=>n+b.stars.length,0)},get burstState(){return bursts.map(b=>({x:b.x,y:b.y,age:performance.now()-b.at,count:b.stars.length}))},get mode(){return mode},get telemetry(){return {...telemetry}},volume};
 })();

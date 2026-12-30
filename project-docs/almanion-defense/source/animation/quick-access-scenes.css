@@ -1,9 +1,15 @@
-/* Temporary, semantic copies connect the actual editor to the actual cards. */
-.quick-flight-item{position:absolute;left:0;top:0;z-index:18;pointer-events:none;overflow:hidden;box-shadow:0 16px 45px #0005;will-change:transform;contain:layout paint;font-family:Onest,'Segoe UI',sans-serif}
-.quick-flight-skin{position:absolute;inset:0;border:1.3px solid;border-radius:inherit}
-.quick-flight-icon,.quick-flight-copy,.quick-flight-order,.quick-flight-arrow{position:absolute;box-sizing:border-box}
-.quick-flight-copy{display:flex;align-items:center;white-space:nowrap;line-height:1.2}
-.quick-flight-icon{padding:7px;border-radius:12px;background:#8ab6df0d}
-.quick-flight-order{display:grid;place-items:center;border-radius:50%;font-size:18px;font-weight:700}
-.quick-flight-arrow{color:#a0a5b8}
-.navigation-flight-title{position:absolute;z-index:14;pointer-events:none;white-space:nowrap;font-family:Onest,'Segoe UI',sans-serif;line-height:1.2}
+#recent-visit{position:absolute;left:168px;right:168px;top:66px;color:#e5f1ff;display:flex;align-items:center;justify-content:space-between;font-family:Onest,'Segoe UI',sans-serif;z-index:6;pointer-events:none}
+#recent-visit[hidden]{display:none}
+#recent-visit h2{margin:0;font-size:43px;letter-spacing:-.03em;font-weight:510}
+#recent-visit p{margin:0;color:#b9cee8;font-size:26px}
+#stage #route-copy{top:66px}
+#project-result{position:absolute;left:1320px;top:184px;width:522px;z-index:4;font:27px/1.35 Onest,'Segoe UI',sans-serif;color:#c5d6e8}
+#project-result[hidden]{display:none}
+#project-result small{display:block;color:#9ebbd6;letter-spacing:1.75px;font-size:19px}
+#project-result h2{color:#f1f7ff;margin:21px 0 42px;font-size:60px;font-weight:520;letter-spacing:-.04em;line-height:1.08}
+#project-result dl{margin:0}
+#project-result dl div{border-top:1px solid #8aadd246;padding:21px 0;display:grid;grid-template-columns:145px 1fr;align-items:center}
+#project-result dt{font-size:64px;color:#c1e0ff;font-weight:510;letter-spacing:-.04em;line-height:1.15;font-variant-numeric:tabular-nums}
+#project-result dd{font-size:26px;margin:0;color:#cbdbed}
+#project-result p{margin:0;border-top:1px solid #8aadd246;padding-top:24px;color:#a6bfd9;font-size:22px}
+#project-result::before{content:'';position:absolute;inset:-170px -100px -180px -150px;z-index:-1;background:radial-gradient(ellipse at 48% 49%,#050b15f7 0%,#050b15ce 39%,transparent 73%);pointer-events:none}

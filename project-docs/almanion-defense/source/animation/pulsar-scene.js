@@ -3,7 +3,7 @@
 window.PulsarScene=(()=>{
  const FINAL=34,BEACON_TIME=1.6,END_TIME=8.5,DURATION=6600,BREAK=.27,SHATTER=.25,CAPTURE=.94,clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*x*(10+x*(-15+6*x))},mix=(a,b,t)=>a+(b-a)*t;
  let renderer,shards,frame=0,epoch=0,clock=END_TIME,lastPaint=0,paused=false,quiet=false,current=0,travel=false,flightFrame=null,spaceKey='',spaceCamera=null;
- const finalView={...Cosmos.volume.pulsar.arrival},layers=['site','panel','opening','caption','final','connector','focus','account-story','account-site-label','math-site-label','intro-cue'];
+ const finalView={...Cosmos.volume.pulsar.arrival},layers=['site','project-result','panel','opening','caption','final','connector','focus','account-story','account-site-label','math-site-label','intro-cue'];
  function viewAt(camera){const world=Cosmos.volume.pulsar,p=Cosmos.volume.project(world,camera);return{x:p.x,y:p.y,r:Cosmos.volume.focal*world.radius/(world.z-camera.z)};}
  const viewFor=s=>viewAt(Cosmos.volume.at(s));
  function halt(){cancelAnimationFrame(frame);frame=0;}

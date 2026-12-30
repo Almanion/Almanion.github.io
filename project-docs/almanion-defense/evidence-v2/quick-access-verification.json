@@ -1,40 +1,140 @@
 {
-  "htmlSha256": "a0d5a39848ed342f0767b0b97dd3211b3f0a1ac8ca1079145caf77a12e1e1985",
-  "displayedStops": [
-    14,
-    15,
-    16,
-    17,
-    18
+  "htmlSha256": "c59f0f3f0b9a1ff91d5f1cb25045120296ef007590fd41d3a2390f59a9192ad4",
+  "revision": "e313dd69cc59f5dd9f2d638b0a6d21253f21fab1",
+  "tests": [
+    "animated",
+    "back",
+    "replay",
+    "reduced",
+    "outline",
+    "clickTarget"
   ],
-  "viewports": [
-    1920,
-    1366
-  ],
-  "nativeDraftAndSave": true,
-  "threeDistinctPaths": true,
-  "transfers": [
+  "cases": [
     {
       "width": 1920,
-      "maxOverlap": 0,
-      "frames": 102
+      "step": 1,
+      "display": 2,
+      "clicks": []
+    },
+    {
+      "width": 1920,
+      "step": 9,
+      "display": 10,
+      "clicks": [
+        "#settingsDoneBtn"
+      ]
+    },
+    {
+      "width": 1920,
+      "step": 10,
+      "display": 11,
+      "clicks": [
+        ".sidebar-header a"
+      ]
+    },
+    {
+      "width": 1920,
+      "step": 11,
+      "display": 12,
+      "clicks": [
+        "#homeQuickGrid [data-quick-id=\"physics-10\"]"
+      ]
+    },
+    {
+      "width": 1920,
+      "step": 12,
+      "display": 16,
+      "clicks": [
+        "#registrationLater",
+        "a[href=\"#temperatura-i-uravnenie-sostoyaniya\"]"
+      ]
+    },
+    {
+      "width": 1920,
+      "step": 13,
+      "display": 17,
+      "clicks": [
+        "[data-kc-id=\"thermostat-definition\"] .personal-note-btn"
+      ]
+    },
+    {
+      "width": 1920,
+      "step": 14,
+      "display": 18,
+      "clicks": [
+        "[data-note-save]",
+        "#personalNotesButton"
+      ]
+    },
+    {
+      "width": 1920,
+      "step": 29,
+      "display": 42,
+      "clicks": []
     },
     {
       "width": 1366,
-      "maxOverlap": 0,
-      "frames": 126
+      "step": 1,
+      "display": 2,
+      "clicks": []
+    },
+    {
+      "width": 1366,
+      "step": 9,
+      "display": 10,
+      "clicks": [
+        "#settingsDoneBtn"
+      ]
+    },
+    {
+      "width": 1366,
+      "step": 10,
+      "display": 11,
+      "clicks": [
+        ".sidebar-header a"
+      ]
+    },
+    {
+      "width": 1366,
+      "step": 11,
+      "display": 12,
+      "clicks": [
+        "#homeQuickGrid [data-quick-id=\"physics-10\"]"
+      ]
+    },
+    {
+      "width": 1366,
+      "step": 12,
+      "display": 16,
+      "clicks": [
+        "#registrationLater",
+        "a[href=\"#temperatura-i-uravnenie-sostoyaniya\"]"
+      ]
+    },
+    {
+      "width": 1366,
+      "step": 13,
+      "display": 17,
+      "clicks": [
+        "[data-kc-id=\"thermostat-definition\"] .personal-note-btn"
+      ]
+    },
+    {
+      "width": 1366,
+      "step": 14,
+      "display": 18,
+      "clicks": [
+        "[data-note-save]",
+        "#personalNotesButton"
+      ]
+    },
+    {
+      "width": 1366,
+      "step": 29,
+      "display": 42,
+      "clicks": []
     }
   ],
-  "sharedPhysicsTitle": true,
-  "unobscuredFooter": true,
-  "forward": true,
-  "backward": true,
-  "replay": true,
-  "reducedMotion": true,
-  "outline": true,
-  "doubleClickGuard": true,
-  "stationaryStops": true,
-  "offline": true,
   "errors": [],
   "requests": []
 }

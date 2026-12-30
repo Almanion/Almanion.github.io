@@ -1,6 +1,6 @@
 /* The departure/arrival surfaces use the actual captured DOM, including
    viewport, theme and every scroll offset. No live site/network is involved. */
-const pageForStep=s=>s<=1||s===33||s===34||s>=10&&s<=13||s===29?'home':'physics';
+const pageForStep=s=>s<=1||s===33||s===34||s===10||s===29?'home':'physics';
 const navigationCache={};
 async function initNavigationCache(){
  // Keep the frame roots attached: reparenting an iframe reloads its document.
@@ -17,20 +17,59 @@ async function initNavigationCache(){
   await ready;await copy.contentDocument.fonts.ready;navigationCache[name]={root,content,copy,chrome};
  }
 }
-async function navigationSurface(){
- const original=doc(),f=frames[currentPage],saved={...pose},{root,content,copy,chrome}=navigationCache[currentPage];
- const offsets=[...original.querySelectorAll('*')].map(n=>[n.scrollLeft,n.scrollTop]);
+// The KaTeX markup is immutable and already present in the spare reader.
+ // Synchronise only the chrome, overlays and active article. Cloning the
+ // whole body for every gesture invalidated thousands of typeset glyphs.
+function syncReaderSurface(original,target){
+ const sync=(src,dest)=>{
+  for(const a of [...dest.attributes])if(!src.hasAttribute(a.name))dest.removeAttribute(a.name);
+  for(const a of src.attributes)if(dest.getAttribute(a.name)!==a.value)dest.setAttribute(a.name,a.value);
+ };
+ sync(original.documentElement,target.documentElement);sync(original.body,target.body);
+ const replace=['#readerRail','.sidebar','.note-reader-controls','.exp-reader-footer','#accountOverlay',ReaderStates.saved];
+ for(const key of ['#settingsModal','#kcReviewOverlay','#kcSelectOverlay','#demo-note']){
+  if(!original.querySelector(key)?.hidden)replace.push(key);
+ }
+ for(const selector of replace){
+  const src=original.querySelector(selector),dest=target.querySelector(selector);
+  if(!src||!dest)continue;
+  const n=target.importNode(src,true);dest.replaceWith(n);
+  for(const control of n.querySelectorAll('input[id],textarea[id]')){
+   const input=original.getElementById(control.id);if(input)control.value=input.value;
+  }
+ }
+ for(const selector of ['#demo-note','#kcReviewOverlay','#kcSelectOverlay','#settingsModal','.sidebar-expand-btn','.main-content']){
+  const a=original.querySelector(selector),b=target.querySelector(selector);if(a&&b)sync(a,b);
+ }
+ const from=original.querySelectorAll('.topic,.content-section'),to=target.querySelectorAll('.topic,.content-section');
+ from.forEach((s,i)=>sync(s,to[i]));
+ SearchLanding.mark(target,original.documentElement.hasAttribute('data-search-hit'));
+}
+async function navigationSurface(name=currentPage,saved={...pose},address=$('address').textContent){
+ const f=frames[name],original=f.contentDocument,{root,content,copy,chrome}=navigationCache[name];
+ // Only the containers tracked by the viewer can have moved. Reading
+ // scrollTop for every math glyph forced a layout before each launch.
+ const offsets=[];
+ for(const n of scrolled){
+  if(n.ownerDocument!==original||!n.isConnected||(!n.scrollLeft&&!n.scrollTop))continue;
+  const path=[];let child=n;
+  while(child&&child!==original.body){const parent=child.parentElement;if(!parent)break;path.unshift(Array.prototype.indexOf.call(parent.children,child));child=parent}
+  if(child===original.body)offsets.push([path,n.scrollLeft,n.scrollTop]);
+ }
  const target=copy.contentDocument;
- for(const a of [...target.documentElement.attributes])target.documentElement.removeAttribute(a.name);
- for(const a of original.documentElement.attributes)target.documentElement.setAttribute(a.name,a.value);
- target.body.replaceWith(target.importNode(original.body,true));
+ if(name==='physics')syncReaderSurface(original,target);
+ else{
+  for(const a of [...target.documentElement.attributes])target.documentElement.removeAttribute(a.name);
+  for(const a of original.documentElement.attributes)target.documentElement.setAttribute(a.name,a.value);
+  target.body.replaceWith(target.importNode(original.body,true));
+ }
  root.className='navigation-surface';root.style.cssText='';Object.assign(root.style,{left:saved.x+'px',top:saved.y+'px',width:saved.w+'px',height:saved.h+'px',visibility:'hidden'});
  content.style.cssText='';Object.assign(content.style,{width:saved.w+'px',height:saved.h+'px'});
- chrome.children[chrome.children.length-2].textContent=$('address').textContent;
+ chrome.children[chrome.children.length-2].textContent=address;
  Object.assign(copy.style,{width:f.style.width||'1440px',height:f.style.height||'810px',opacity:1,transformOrigin:'0 0',transform:`translate(${saved.tx}px,${saved.ty}px) scale(${saved.z})`});
- const nodes=target.querySelectorAll('*');offsets.forEach(([x,y],i)=>{if(x)nodes[i].scrollLeft=x;if(y)nodes[i].scrollTop=y});copy.contentWindow.scrollTo(original.defaultView.scrollX,original.defaultView.scrollY);
+ for(const [path,x,y] of offsets){const n=path.reduce((parent,i)=>parent?.children[i],target.body);if(n)n.scrollTo(x,y)}copy.contentWindow.scrollTo(original.defaultView.scrollX,original.defaultView.scrollY);
  root.style.visibility='visible';
- const release=()=>{root.querySelector('.navigation-face')?.remove();root.className='navigation-cache';root.style.cssText='position:absolute;visibility:hidden;pointer-events:none';content.style.visibility='';content.style.transform='';};
+ const release=()=>{root.querySelector('.navigation-face')?.remove();root.className='navigation-cache';root.style.cssText='position:absolute;visibility:hidden;pointer-events:none';content.style.visibility='';content.style.transform='';delete root.flightBounds;delete root.dataset.phase;delete root.dataset.progress;delete root.dataset.direction;};
  return{root,content,copy,pose:saved,release};
 }
 function navigationHeading(node,p){
@@ -44,18 +83,30 @@ function navigationCard(){
 }
 async function navigationFlight(target){
  const from=step,entering=currentPage==='home',clamp=x=>Math.max(0,Math.min(1,x)),soft=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
- const guided=(from===13&&target===14)||(from===14&&target===13);
+ const comparing=from===28||target===28;
+ const guided=(from===10&&target===11)||(from===11&&target===10);
  Cosmos.holdFlight(from);
  // UI clicks belong to the ordinary route only; outline navigation has no fake click.
- if(target===14&&from===13){await prepareTarget(anchors[14]);await OpeningGuidance.press(anchors[14],OpeningGuidance.hit(anchors[14]),null,360)}
- if(target===10&&(from===9||from===32)){await prepareTarget('.sidebar-header a');await click('.sidebar-header a',null,330)}
+ if(target===11&&from===10){await prepareTarget(anchors[11]);await OpeningGuidance.press(anchors[11],OpeningGuidance.hit(anchors[11]),null,360)}
+ if(target===10&&from===9){
+  const logo='.sidebar-header a';
+  await prepareTarget(logo);
+  const r=box(logo);
+  await OpeningGuidance.press(logo,{x:r.x+r.w*.58,y:r.y+r.h*.55},null,495);
+ }
  const cursorDeparture={...cursor};
  let card=entering?navigationCard():null,old=await navigationSurface(),arrival=null,portal=null,sharedTitle=null;
- const hide=['panel','math-site-label','opening','cursor','connector','final','account-story','account-site-label'];
+ const hide=['panel','math-site-label','opening','connector','final','account-story','account-site-label'];
  const restoreLayers=()=>hide.forEach(id=>$(id).style.visibility=id.startsWith('account-')?(isAccountScene(target)?'visible':'hidden'):'');
  try{
   hide.forEach(id=>$(id).style.visibility='hidden');$('site').style.visibility='hidden';
-  step=target;resetUI(target);mathState(target);await layout(target,false);if(guided){Object.assign(cursor,QuickAccess.point(target));paintCursor()}else await endCursor(target);const cursorArrival={...cursor};linkScene(target);readingFocus(target);hide.forEach(id=>$(id).style.visibility='hidden');
+  const quiet=reduced;reduced=true;
+  try{step=target;resetUI(target);mathState(target);await layout(target,false);await endCursor(target);}
+  finally{reduced=quiet}
+  $('site').style.visibility='hidden';const cursorArrival={...cursor};Object.assign(cursor,cursorDeparture);paintCursor();linkScene(target);readingFocus(target);
+  hide.forEach(id=>$(id).style.visibility='hidden');
+  if(target===10||from===10){$('recent-visit').hidden=false;$('recent-visit').style.opacity=target===10?'0':'1';}
+  if(comparing)QuickAccess.closing(entering?1:0);
   if(!entering)card=navigationCard();
   arrival=await navigationSurface();arrival.root.style.zIndex='9';old.root.style.zIndex='10';
   const foreground=entering?arrival:old,background=entering?old:arrival,full=foreground.pose;
@@ -66,35 +117,78 @@ async function navigationFlight(target){
   portal.append(face);$('stage').dataset.flight='true';Cosmos.holdFlight(from);
   let headingTarget=null;
   if(guided&&card.heading){
-   const heading=foreground.copy.contentDocument.querySelector('h1');headingTarget=navigationHeading(heading,foreground.pose);heading.style.visibility='hidden';face.querySelector('h2').style.visibility='hidden';
-   sharedTitle=document.createElement('div');sharedTitle.className='navigation-flight-title';sharedTitle.textContent='Физика';sharedTitle.style.fontFamily=headingTarget.family;sharedTitle.style.color=headingTarget.color;$('stage').append(sharedTitle);
+   const heading=foreground.copy.contentDocument.querySelector('.reader-subject');headingTarget=navigationHeading(heading,foreground.pose);heading.style.visibility='hidden';face.querySelector('h2').style.visibility='hidden';
+   sharedTitle=document.createElement('div');sharedTitle.className='navigation-flight-title';sharedTitle.innerHTML='Физика<span> · 10 класс</span>';sharedTitle.style.fontFamily=headingTarget.family;sharedTitle.style.color=headingTarget.color;$('stage').append(sharedTitle);
    $('cursor').style.visibility='';Object.assign(cursor,cursorDeparture);paintCursor();
   }
   await tween(Cosmos.flightTiming.navigationMs,raw=>{
-   const p=entering?raw:1-raw,g=Cosmos.volume.flightProgress(clamp((p-Cosmos.flightTiming.start)/Cosmos.flightTiming.span)),show=soft((p-.40)/.43),r=card.r;
-   const x=mix(r.x,full.x,g),y=mix(r.y,full.y,g),w=mix(r.w,full.w,g),h=mix(r.h,full.h,g);
-   portal.dataset.progress=raw.toFixed(4);portal.flightBounds={x,y,w,h};Object.assign(portal.style,{transform:`translate(${x}px,${y}px) scale(${w/full.w},${h/full.h})`,borderRadius:`${mix(18,23,g)*full.w/w}px / ${mix(18,23,g)*full.h/h}px`});
-   foreground.content.style.visibility=p<.40?'hidden':'visible';
-   face.style.opacity=String(1-show);face.firstElementChild.style.opacity=String(1-soft((p-.26)/.20));background.root.style.opacity=String(1-soft((p-.10)/.50));
-   const center={x:r.x+r.w/2,y:r.y+r.h/2};background.root.style.transformOrigin=(center.x-background.pose.x)+'px '+(center.y-background.pose.y)+'px';background.root.style.transform=`scale(${1+.12*soft(p/.6)})`;
-   if(sharedTitle){const a=card.heading,b=headingTarget;Object.assign(sharedTitle.style,{left:mix(a.x,b.x,g)+'px',top:mix(a.y,b.y,g)+'px',fontSize:mix(a.size,b.size,g)+'px',fontWeight:Math.round(mix(a.weight,b.weight,g)),lineHeight:mix(a.line,b.line,g)+'px'});Object.assign(cursor,OpeningGuidance.path(cursorDeparture,cursorArrival,raw,-58));paintCursor();$('cursor').style.opacity=1-.64*Math.sin(Math.PI*raw);}
-   Cosmos.setFlight(raw,mix(center.x,full.x+full.w/2,g),mix(center.y,full.y+full.h/2,g),!entering,{from,to:target,duration:Cosmos.flightTiming.navigationMs/1000});
+   const p=entering?raw:1-raw,g=Cosmos.volume.flightProgress(clamp((p-Cosmos.flightTiming.start)/Cosmos.flightTiming.span)),show=soft((p-.162)/.292),r=card.r;
+   const k=mix(r.w/full.w,1,g);
+   const x=mix(r.x,full.x,g),y=mix(r.y,full.y,g),w=mix(r.w,full.w,g);
+   // As the card expands we uncover the portrait / desktop viewport. Its
+   // contents always have square pixels, including the first legible frame.
+   const h=mix(r.h,full.h,g),visibleHeight=Math.min(full.h,h/k);
+   portal.dataset.progress=raw.toFixed(4);portal.flightBounds={x,y,w,h};
+   Object.assign(portal.style,{transform:`translate(${x}px,${y}px) scale(${k})`,height:visibleHeight+'px',borderRadius:mix(18,23,g)/k+'px'});
+   face.style.transform=`scale(${full.w/r.w})`;face.style.height=(visibleHeight*r.w/full.w)+'px';
+   foreground.content.style.visibility=show?'visible':'hidden';
+   face.style.opacity=String(1-show);face.firstElementChild.style.opacity=String(1-soft((p-.185)/.24));
+   background.root.style.opacity=String(1-soft((p-.12)/.345));
+   const center={x:r.x+r.w/2,y:r.y+r.h/2};background.root.style.transformOrigin=(center.x-background.pose.x)+'px '+(center.y-background.pose.y)+'px';background.root.style.transform=`scale(${1+.052*soft(p/.50)})`;
+   if(sharedTitle){
+    const a=card.heading,b=headingTarget,l=soft((p-.152)/.25);
+    sharedTitle.firstElementChild.style.opacity=String(soft((p-.293)/.24));
+    Object.assign(sharedTitle.style,{left:(x+mix(a.x-r.x,(b.x-full.x)*k,l))+'px',top:(y+mix(a.y-r.y,(b.y-full.y)*k,l))+'px',
+     fontSize:mix(a.size,b.size*k,l)+'px',fontWeight:Math.round(mix(a.weight,b.weight,l)),lineHeight:mix(a.line,b.line*k,l)+'px'});
+   }
+   if(comparing){ScreenAdaptation.presence(soft((p-.57)/.36));QuickAccess.closing(1-p)}
+   if(target===10||from===10)$('recent-visit').style.opacity=String(1-soft(p/.285));
+   Object.assign(cursor,OpeningGuidance.path(cursorDeparture,cursorArrival,raw,entering?-62:62));paintCursor();
+   Cosmos.setFlight(raw,mix(center.x,full.x+full.w/2,g),mix(center.y,full.y+full.h/2,g),!entering,{from,to:target,duration:Cosmos.flightTiming.navigationMs/1000,external:true});Cosmos.paintFlight();
   },true);
-  $('site').style.visibility='';sharedTitle?.remove();$('cursor').style.opacity='';old.release();arrival.release();Cosmos.finishFlight();
-  restoreLayers();
-  if(target>=15&&target<=27){await animateMathScene(target);mathState(target);linkScene(target);}
  }finally{
-  sharedTitle?.remove();$('cursor').style.opacity='';old.release();arrival?.release();$('site').style.visibility='';restoreLayers();$('stage').dataset.flight='false';Cosmos.finishFlight();
+  sharedTitle?.remove();old.release();arrival?.release();$('site').style.visibility='';restoreLayers();
+  await direct(target);Cosmos.finishFlight();
  }
 }
-// A topic result travels into the reader plane rather than fading vertically.
-async function topicFlight(id){
- const old=find('.exp-reader-current');if(!old)return;
- const from=step,to=id===SEARCH_TOPIC?6:3;Cosmos.holdFlight(from);
- const wrap=old.parentElement;wrap.style.perspective='1300px';
- await tween(220,t=>{old.style.opacity=1-t;old.style.transform=`translateZ(${t*170}px) scale(${1+t*.035})`;Cosmos.setFlight(t*.24,960,500,false,{from,to,duration:.9,start:0,span:1,jump:false})});
- old.style.opacity='';old.style.transform='';topic(id);doc().defaultView.scrollTo(0,0);const next=find('#'+id);
- await tween(680,t=>{next.style.opacity=softTopic(t);next.style.transform=`translateZ(${-380*(1-t)}px) translateY(${24*(1-t)}px)`;Cosmos.setFlight(.24+t*.76,960,500,false,{from,to,duration:.9,start:0,span:1,jump:false})});
- next.style.opacity='';next.style.transform='';wrap.style.perspective='';Cosmos.finishFlight();
+// The long 1.6 article used to inherit the focal point of a 4360px parent.
+// Keep both headings in the visible pane and uncover the lesson from its
+// title down. The real sidebar, controls and saved scroll stay in the shot.
+async function topicFlight(id,destination=null){
+ const prior=find('.exp-reader-current');
+ if(!prior||prior.id===id)return;
+ const from=step,to=destination??(id===SEARCH_TOPIC?6:3);
+ const source={...cursor},smooth=Cosmos.volume.smooth,area=await navigationSurface();
+ const old=area.copy.contentDocument.querySelector('.exp-reader-current'),next=find('#'+id);
+ const saved=[old,next].map(n=>n.getAttribute('style'));
+ const wipe=CSS.supports('mask-image','linear-gradient(transparent,black)');
+ Cosmos.holdFlight(from);
+ try{
+  Object.assign(area.root.style,{zIndex:7,boxShadow:'none',willChange:'opacity'});
+  if(wipe)Object.assign(area.root.style,{
+   maskImage:'linear-gradient(to bottom,transparent 49.35%,#000 50.65%)',
+   maskRepeat:'no-repeat',maskSize:'100% 235%'
+  });
+  topic(id);doc().defaultView.scrollTo(0,0);
+  const end=destination===12?QuickAccess.point(12):OpeningGuidance.point(to);
+  for(const n of [old,next]){
+   const h=n.querySelector('.topic-title').getBoundingClientRect(),r=n.getBoundingClientRect();
+   n.style.transformOrigin=(h.x-r.x)+'px '+(h.y-r.y+h.height*.5)+'px';
+   n.style.willChange='transform';
+  }
+  function approach(p){
+   const q=smooth(p),u=1-q,progress=smooth((p-.045)/.55);
+   old.style.transform='translate3d(0,'+(-12*progress)+'px,0) scale('+(1+.038*progress)+')';
+   next.style.transform='translate3d(0,'+(12*u)+'px,0) scale('+(1-.085*u)+')';
+   if(wipe)area.root.style.maskPosition='0 '+(100*(1-progress))+'%';
+   else area.root.style.opacity=String(1-progress);
+   Object.assign(cursor,OpeningGuidance.path(source,end,p,53));paintCursor();
+   Cosmos.setFlight(p,960,500,false,{from,to,duration:1.04,start:0,span:1,jump:false,external:true});
+   Cosmos.paintFlight();
+  }
+  approach(0);await tween(1040,approach,true);
+ }finally{
+  [old,next].forEach((n,i)=>saved[i]===null?n.removeAttribute('style'):n.setAttribute('style',saved[i]));
+  area.release();Cosmos.finishFlight();
+ }
 }
-function softTopic(t){return Math.min(1,t*2.5)}

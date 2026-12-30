@@ -1,0 +1,68 @@
+{
+  "revision": "e313dd69cc59f5dd9f2d638b0a6d21253f21fab1",
+  "hashes": {
+    "index.html": "82d789810ae813d8da3d3a1b7293ece0a2ca35fa0a9ab075acf882f643a37dc8",
+    "physics-10.html": "610e465ee3650183ce454394ea6d2098c65c4d8cf451541f8119527090f3f2f0",
+    "chemistry-10.html": "395c8b0bff4f5dfee3baa71d1db049107e83f1ef8e18393ededbca9553371198",
+    "note-filter.js": "739db83896ffd944ed55973d6ad5c9a73e0a11564ccd7bf88299513f00c0d660",
+    "offline-library.js": "bc02bdf00dc9fa865cb2d1f30de7fdfaa8446428e2ec00e6380e04812b7577b7",
+    "tools/build-offline.js": "b9ddbeb6901c5c31651560e8de2b2c1740ad384e55c7456469980ff64f290294",
+    "study-ink.js": "8dd911789563107f411ad305047f1f6968c24a5735116bf733c60308b14ac7a1",
+    "account.js": "fa86da947438c71cd79d2692a57066da2b27e17afbb33b444723a72d1e05ab94",
+    "home-stars.js": "2bede5d15449bd9d338a679679e5445f1824196a4d17d2661f78eac18bd206dc",
+    "home-dashboard.js": "6351b5df023fdff1e0d4680b6513afd7017dc1d7b5a4b3415bcd2ed6cfc60e21",
+    "page-transitions.js": "7311bc775664f97e0f96f29f02e31af7dc19c2185e88c6ec51f9616a7c00f5f7",
+    "personal-notes.js": "02b95a26f2785f8f66e55f104492203fb3852abd6f4acad4b8b4dfa5dbf7ec97",
+    "bookmarks.js": "c4470d68fffb69ec9365081719f061485d163258b51362f9fd4e30dc69de5d5b",
+    "note-runtime.js": "6dabf305732870ceb0cbbb582eed4b6252d4ca01b51ae7ac33760e747633b695",
+    "experimental-reader.js": "a012d472b6a5d78a16c29e9d243874185bf75fe368cb1dcaf0df56d4e662e774",
+    "search.js": "54e4cd083f51558105b047d516e424728b70bdaf7757fa6443f74d015fe8ea30",
+    "knowledge-check.js": "44ec1f5662e62f2b85e19832e4199e62643bd474035cee0d64c1440ac129e648",
+    "kc-storage.js": "53d076771c84f55cb4e8b6ed1682cc2ea3aedee5468bb8f6c340ab60542c6af7",
+    "vendor/ts-fsrs.umd.js": "adb8018fb01085a07668c22f67ebf7969b9bde96530cf5092d8fbd679876983b",
+    "settings.js": "1016655d3f2a4ec10ee0de5c10c6a3bca174486b3b2674594b38bbb5805bd191",
+    "firebase-config.js": "5a9d5231fdebdd35d54e5fb44648a5c8a6f315627e3277f34b6b83c35ae2e601",
+    "content/physics-10/manifest.json": "e6e7fde894a97a75cb23cddfc3662b4e23d6f575a35a0fb88ff556d32737c02e",
+    "content/physics-10/sections/molekulyarnaya-fizika.json": "1124cb04958585fa353d628a60a45765cf6f3c92f55e69cfb5f06a770a57d6d2",
+    "content/physics-10/sections/izmereniya-i-pogreshnosti.json": "28bf58ed961eef67082da70bd2ebe44f5419ae4fa713090f6a89e24e22fdd746",
+    "content/chemistry-10/manifest.json": "079b6a22cc19d44c1c0a3d097694d3536f31cbdbc5c3088686187ae5895d36d8",
+    "content/chemistry-10/sections/alkany.json": "464d570b0363735e81845cc43da520a28fd8d8c48fc64c570e0a029a57f11d4b",
+    "content/chemistry-10/sections/elektronnyy-pasport.json": "88d2d100323b6f6b913e2f4eee3f41feec5e547c14e54ed9be6a5702b0839a35",
+    "content/chemistry-10/sections/himicheskaya-svyaz.json": "c1da445c539f139a064a215466a7834b5565157f7312d0b35bd872ad963c5f40",
+    "content/chemistry-10/sections/organicheskaya-himiya.json": "de705e97d717b65bdb15dd7045da91faa7d241775cc6cd9671ec3a4972f02db5"
+  },
+  "generator": {
+    "subjects": 10,
+    "sections": 23,
+    "search": {
+      "entries": 500,
+      "bytes": 997630,
+      "version": "fadc6d28bbd0184a"
+    },
+    "serviceWorker": {
+      "version": "71c5b8cf3fa43ba6b52e",
+      "shellEntries": 32
+    }
+  },
+  "now": 1791777600000,
+  "topic": "temperatura-i-uravnenie-sostoyaniya",
+  "initial": {
+    "v": 3,
+    "phase": "review",
+    "fsrsState": 2,
+    "stability": 10,
+    "difficulty": 5,
+    "reps": 5,
+    "lapses": 0,
+    "learningSteps": 0,
+    "scheduledDays": 10,
+    "last": 1790913600000,
+    "lastReview": 1790913600000,
+    "due": 1791777600000,
+    "pendingConfirmations": 0
+  },
+  "note": "Почему термос не является термостатом?",
+  "referenceOverrides": {
+    "home-dashboard.js": "ad7978d74acaab43bed6c95c65fb826277c8edda9e304978b0b44d8a9ad7a08f"
+  }
+}

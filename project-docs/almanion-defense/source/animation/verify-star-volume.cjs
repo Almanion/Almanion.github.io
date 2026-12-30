@@ -8,7 +8,7 @@ const pixels=p=>p.evaluate(()=>document.getElementById('cosmos').toDataURL());
  assert.deepEqual(geometry.counts.map(x=>x.count),[2400,1800,850,250,180,180,180,180]);assert(geometry.reverseError<1e-12);for(let i=1;i<4;i++)assert(geometry.points[i-1].x>geometry.points[i].x,'near objects project farther from center');
  await go(p,1,{instant:true});const start=await pixels(p);
  await p.waitForTimeout(270);await p.evaluate(()=>{window.samples=[];window.run=DEMO.go(2);function sample(t){samples.push({t,p:document.querySelector('.physics-portal')?.dataset.progress,...Cosmos.telemetry});if(DEMO.busy)requestAnimationFrame(sample);}requestAnimationFrame(sample);});
- for(const t of [.22,.44,.65,.88]){await p.waitForFunction(t=>Number(document.querySelector('.physics-portal')?.dataset.progress)>=t,t);await p.screenshot({path:path.join(ev,`depth-flight-${Math.round(t*100)}.png`)});}
+ // Filmstrip is captured in verify-frames.cjs, independently of the clock.
  await p.evaluate(()=>run);const forward=await p.evaluate(()=>samples),peak=forward.reduce((a,b)=>a.speed>b.speed?a:b),speeds=peak.layers.map(x=>x.meanSpeed);
  for(let i=1;i<4;i++)assert(speeds[i]>speeds[i-1]*1.7,'distinct projected depth speeds');assert(peak.speed>.9);assert(peak.streaks>100);assert(forward.some(x=>Number(x.p)>.86&&x.speed<.01));
  const arrival=await pixels(p);assert.notEqual(arrival,start,'flight advances to a new viewpoint');await p.waitForTimeout(500);assert.equal(await pixels(p),arrival,'no drift while speaking');assert.equal(await p.evaluate(()=>Cosmos.active),false);

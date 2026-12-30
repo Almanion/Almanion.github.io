@@ -1,0 +1,14 @@
+{
+  "htmlSha256": "c59f0f3f0b9a1ff91d5f1cb25045120296ef007590fd41d3a2390f59a9192ad4",
+  "viewports": [
+    1920,
+    1366
+  ],
+  "opening": true,
+  "physicsPortal": true,
+  "replay": true,
+  "backward": true,
+  "reducedMotion": true,
+  "offline": true,
+  "errors": []
+}

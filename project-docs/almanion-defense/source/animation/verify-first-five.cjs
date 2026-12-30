@@ -9,7 +9,7 @@ const out=path.resolve(__dirname,'../..'),ev=path.join(out,'evidence-v2');
   await p.setViewportSize({width,height:width===1920?1080:768});await p.goto('file:///'+path.join(out,'Almanion.html').replace(/\\/g,'/'));await p.waitForFunction(()=>window.DEMO);
   const expected={};for(let s=1;s<=5;s++){
    await go(s,{instant:true});expected[s]=await snapshot();
-   const geometry=await p.evaluate(()=>{const s=DEMO.step,c=DEMO.cursor,p=DEMO.pose,r=s===1?box('#gradePanel10 a[href="physics-10.html"]'):s===2||s===3?OpeningGuidance.ink(s===2?'h1':'#'+TOPIC+' h3'):s===4?box(FORMULA+' .base'):box('.search-result-item');return{s,c,p,r,formula:s===5?box(FORMULA+' .base'):null}});
+   const geometry=await p.evaluate(()=>{const s=DEMO.step,c=DEMO.cursor,p=DEMO.pose,r=s===1?box('#gradePanel10 a[href="physics-10.html"]'):s===2||s===3?OpeningGuidance.ink(s===2?'.exp-reader-current .topic-title':'#'+TOPIC+' h3'):s===4?box(FORMULA+' .base'):box('.search-result-item');return{s,c,p,r,formula:s===5?box(FORMULA+' .base'):null}});
    assert(geometry.c.x>geometry.p.x&&geometry.c.x<geometry.p.x+geometry.p.w&&geometry.c.y>geometry.p.y+42&&geometry.c.y<geometry.p.y+geometry.p.h,'cursor stays in the presentation window');
    if(s===1)assert(geometry.c.x>geometry.r.x+geometry.r.w*.75&&geometry.c.x<geometry.r.x+geometry.r.w,'card whitespace');
    else assert(geometry.c.x>geometry.r.x+geometry.r.w+20,'cursor leaves the text/result clear '+s);
@@ -19,7 +19,8 @@ const out=path.resolve(__dirname,'../..'),ev=path.join(out,'evidence-v2');
   await go(33,{instant:true});
   for(let s=1;s<=5;s++){
    await p.waitForTimeout(270);await p.evaluate(s=>{window.guidedFrames=[];window.guidedRun=DEMO.go(s);function sample(t){guidedFrames.push({t,...DEMO.cursor,opacity:Number($('cursor').style.opacity||1)});if(DEMO.busy)requestAnimationFrame(sample)}requestAnimationFrame(sample)},s);
-   await p.waitForTimeout(s===2?1200:700);await p.screenshot({path:path.join(ev,`guided-${s}-mid-${width}.png`)});await p.evaluate(()=>guidedRun);
+   // Intermediate rasters are captured by verify-frames without stalling RAF here.
+   await p.evaluate(()=>guidedRun);
    assert.deepEqual(await snapshot(),expected[s],'animated/restored state '+s);
    const frames=await p.evaluate(()=>guidedFrames),jumps=frames.slice(1).filter((f,i)=>f.t-frames[i].t<25&&f.opacity>.4&&frames[i].opacity>.4&&Math.hypot(f.x-frames[i].x,f.y-frames[i].y)>90);
    assert.deepEqual(jumps,[],'no visible teleport '+s);

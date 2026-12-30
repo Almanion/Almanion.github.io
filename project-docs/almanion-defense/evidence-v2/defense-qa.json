@@ -1,0 +1,129 @@
+{
+  "site": "e313dd69cc59f5dd9f2d638b0a6d21253f21fab1",
+  "htmlSha256": "c59f0f3f0b9a1ff91d5f1cb25045120296ef007590fd41d3a2390f59a9192ad4",
+  "publicSha256": "8f0eda15ac1995924749698bfacf190e9b939f6147745b040cfd872a2ca5aee4",
+  "tests": 23,
+  "reports": [
+    "verification.json",
+    "intro-verification.json",
+    "first-five-verification.json",
+    "search-theme-verification.json",
+    "reading-verification.json",
+    "account-verification.json",
+    "quick-access-verification.json",
+    "card-hint-verification.json",
+    "fsrs-navigation-verification.json",
+    "opening-verification.json",
+    "flight-verification.json",
+    "cursor-verification.json",
+    "star-volume-verification.json",
+    "cosmos-verification.json",
+    "pulsar-verification.json",
+    "nebula-verification.json",
+    "explanations-verification.json",
+    "extras-verification.json",
+    "lab-verification.json",
+    "ink-verification.json",
+    "frames-verification.json",
+    "defense-verification.json",
+    "browsers-verification.json"
+  ],
+  "stops": {
+    "defense": 30,
+    "full": 44
+  },
+  "controls": {
+    "home": 2,
+    "next": 58,
+    "replay": 60,
+    "back": 58,
+    "end": 2,
+    "outline": 2,
+    "resize": 2
+  },
+  "animatedAndReduced": true,
+  "replay": true,
+  "offline": true,
+  "frames": [
+    {
+      "width": 1366,
+      "height": 768,
+      "transitions": 29,
+      "samples": 1900,
+      "clicks": 34,
+      "counts": [
+        348,
+        0,
+        11,
+        6,
+        4
+      ]
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "transitions": 29,
+      "samples": 1900,
+      "clicks": 34,
+      "counts": [
+        348,
+        0,
+        11,
+        6,
+        4
+      ]
+    }
+  ],
+  "search": {
+    "query": "погрешности",
+    "count": 4,
+    "landing": "absolyutnaya-pogreshnost-definition",
+    "selection": "погрешность"
+  },
+  "introduction": [
+    {
+      "width": 1920,
+      "to": 33,
+      "durationMs": 3027,
+      "priorPlaneGoneMs": 924,
+      "layerCount": 2,
+      "starDrawP95Ms": 14.5
+    },
+    {
+      "width": 1920,
+      "to": 1,
+      "durationMs": 3014,
+      "priorPlaneGoneMs": 910,
+      "layerCount": 2,
+      "starDrawP95Ms": 11.8
+    },
+    {
+      "width": 1366,
+      "to": 33,
+      "durationMs": 3007,
+      "priorPlaneGoneMs": 896,
+      "layerCount": 2,
+      "starDrawP95Ms": 12.3
+    },
+    {
+      "width": 1366,
+      "to": 1,
+      "durationMs": 3014,
+      "priorPlaneGoneMs": 903,
+      "layerCount": 2,
+      "starDrawP95Ms": 11.3
+    }
+  ],
+  "model": {
+    "initialR": 0.9,
+    "stability": 32.02672948,
+    "difficulty": 4.99022837,
+    "due": "2026-11-13T04:00:00.000Z",
+    "confirmations": [
+      2,
+      1,
+      0
+    ]
+  },
+  "caveat": "Счётчик samples обозначает выборки управляемой временной шкалы. Это не частота кадров. Измерения времени относятся к локальному прогону."
+}

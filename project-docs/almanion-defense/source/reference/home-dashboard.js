@@ -9,28 +9,28 @@
 }(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const SETTINGS_KEY = 'homeQuickAccessByUser';
-    const MAX_ITEMS = 5;
-    const DEFAULT_PUBLIC = ['physics-10', 'russian-ege', 'duty-10-1'];
-    const DEFAULT_WITH_ENGLISH = ['english', 'physics-10', 'russian-ege'];
+    const MAX_ITEMS = 3;
+    const DEFAULT_PUBLIC = ['physics-10', 'matcenter', 'duty-10-1'];
     const CATALOG = [
         { id: 'physics-10', href: 'physics-10.html', title: 'Физика', context: '10 класс', subject: 'physics', icon: 'academic-physics', category: 'grade-10' },
         { id: 'chemistry-10', href: 'chemistry-10.html', title: 'Химия', context: '10 класс', subject: 'chemistry', icon: 'academic-chemistry', category: 'grade-10' },
         { id: 'literature-10', href: 'literature-10.html', title: 'Литература', context: '10 класс', subject: 'literature', icon: 'academic-literature', category: 'grade-10' },
-        { id: 'russian-ege', href: 'russian-ege.html', title: 'Русский язык ЕГЭ', context: '10–11 классы', subject: 'russian', icon: 'academic-russian', category: 'grade-10-11' },
+        { id: 'russian-ege', href: 'russian-ege.html', title: 'Русский язык ЕГЭ', pinTitle: 'Русский ЕГЭ', context: '10–11 классы', subject: 'russian', icon: 'academic-russian', category: 'grade-10-11' },
+        { id: 'physics-8', href: 'physics-8.html', title: 'Физика', context: '8 класс', subject: 'physics', icon: 'academic-physics', category: 'archive' },
         { id: 'physics-9', href: 'physics.html', title: 'Физика', context: '9 класс', subject: 'physics', icon: 'academic-physics', category: 'grade-9' },
         { id: 'chemistry-9', href: 'chemistry.html', title: 'Химия', context: '9 класс', subject: 'chemistry', icon: 'academic-chemistry', category: 'grade-9' },
         { id: 'math-9', href: 'math.html', title: 'Алгебра', context: '9 класс', subject: 'math', icon: 'academic-algebra', category: 'grade-9' },
         { id: 'geometry-9', href: 'geometry.html', title: 'Геометрия', context: '9 класс', subject: 'geometry', icon: 'academic-geometry', category: 'grade-9' },
-        { id: 'physics-exam-9', href: 'physics-exam.html', title: 'Физика: билеты', context: '9 класс', subject: 'physics-exam', icon: 'academic-physics-exam', category: 'grade-9' },
+        { id: 'physics-exam-9', href: 'physics-exam.html', title: 'Физика: билеты', pinTitle: 'Билеты', context: '9 класс', subject: 'physics-exam', icon: 'academic-physics-exam', category: 'grade-9' },
         { id: 'matcenter', href: 'matcenter.html', title: 'МатЦентр', context: 'Задачи', subject: 'matcenter', icon: 'academic-matcenter', category: 'services' },
         { id: 'likbez', href: 'likbez.html', title: 'Ликбезы', context: '', subject: 'likbez', icon: 'academic-likbez', category: 'services' },
+        { id: 'games', href: 'games/', title: 'Игры', context: '', subject: 'games', icon: 'academic-games', category: 'services' },
+        { id: 'geography', href: 'geography/', title: 'География', context: 'Страны и столицы', subject: 'geography', icon: 'academic-geography', category: 'services', restricted: true },
+        { id: 'contests', href: 'contests.html', title: 'Контесты', context: '', subject: 'contests', icon: 'academic-contests', category: 'services', restricted: true },
         { id: 'english', href: 'english.html', title: 'Английский', context: 'Vocabulary', subject: 'english', icon: 'academic-english', category: 'services', requiresEnglish: true },
         { id: 'duty-10-1', href: 'duty-10-1.html', title: 'Дежурство', context: '10‑1', subject: 'duty', icon: 'academic-duty', category: 'class-10-1' },
-        { id: 'tour-10-1', href: 'tour-10-1.html', title: 'Туристический слёт', context: 'Архив', subject: 'tour', icon: 'academic-tour', category: 'archive' }
+        { id: 'tour-10-1', href: 'tour-10-1.html', title: 'Туристический слёт', pinTitle: 'Турслёт', context: 'Архив', subject: 'tour', icon: 'academic-tour', category: 'archive' }
     ];
-
-    let controller = null;
 
     function surnames(people) {
         return (people || []).map(function (person) {
@@ -72,35 +72,33 @@
     }
 
     function availableItems(englishAllowed) {
-        return CATALOG.filter(function (item) { return !item.requiresEnglish || englishAllowed; });
-    }
-
-    function selectionFromSettings(settings, uid, englishAllowed) {
-        const allowed = availableItems(englishAllowed).map(function (item) { return item.id; });
-        const map = settings && settings[SETTINGS_KEY];
-        const stored = uid && map && typeof map === 'object' && !Array.isArray(map) ? map[uid] : null;
-        const selected = normalizeSelection(stored, allowed);
-        return selected.length ? selected : normalizeSelection(englishAllowed ? DEFAULT_WITH_ENGLISH : DEFAULT_PUBLIC, allowed);
+        return CATALOG.filter(function (item) { return !item.restricted && (!item.requiresEnglish || englishAllowed); });
     }
 
     function init(win) {
         const doc = win.document;
+        // The permanent link lives in the subject. Removing expired shortcuts
+        // keeps the grid's last/odd card rules correct on narrow screens.
+        function updateExamCards(today = schoolDate()) {
+            doc.querySelectorAll('.grade-panel [data-exam-until]').forEach(card => {
+                if (today > card.dataset.examUntil) card.remove();
+                else card.hidden = false;
+            });
+        }
+        updateExamCards();
         doc.querySelectorAll('.grade-panel > .subjects-grid').forEach(function (subjects) {
             const cards = Array.from(subjects.children);
             cards.sort((a, b) => Number(!!b.querySelector('.status-active')) - Number(!!a.querySelector('.status-active')));
             cards.forEach(card => subjects.append(card));
         });
         const grid = doc.getElementById('homeQuickGrid');
-        const customize = doc.getElementById('homeQuickCustomize');
-        if (!grid || !customize || grid.dataset.dashboardReady === 'true') return;
+        if (!grid || grid.dataset.dashboardReady === 'true') return;
         grid.dataset.dashboardReady = 'true';
 
         let user = null;
         let englishAllowed = false;
-        let englishKnown = false;
         let accessGeneration = 0;
-        let editorPromise = null;
-        let renderedSelection = '';
+        let renderedSelection = null;
         let dutySchedule = null;
         let dutyRef = null;
         let dutyHandler = null;
@@ -149,14 +147,18 @@
             if (win.AlmanionDuty) ready();
             else {
                 const script = doc.createElement('script');
-                script.src = 'duty.js?v=20261009-2';
+                script.src = 'duty.js?v=20261114-2';
                 script.onload = ready;
                 doc.head.appendChild(script);
             }
             win.addEventListener('almanion-account-ready', watchDuty);
-            doc.addEventListener('visibilitychange', function () { if (!doc.hidden) renderDuty(); });
+            doc.addEventListener('visibilitychange', function () {
+                if (!doc.hidden) { updateExamCards(); renderDuty(); }
+            });
             win.setInterval(function () {
-                if (!doc.hidden && dutyDate !== schoolDate(new Date())) renderDuty();
+                if (doc.hidden) return;
+                const today = schoolDate();
+                if (dutyDate !== today) { updateExamCards(today); renderDuty(); }
             }, 60000);
             win.addEventListener('pagehide', function () {
                 if (dutyRef) dutyRef.off('value', dutyHandler);
@@ -165,65 +167,129 @@
             win.addEventListener('pageshow', function (event) { if (event.persisted) { renderDuty(); watchDuty(); } });
         }
 
-        function settingsApi() {
-            return win.AlmanionSettings && win.AlmanionSettings.ready ? win.AlmanionSettings : null;
+        const phoneNav = doc.getElementById('homePhoneNav');
+        const contestsLink = doc.querySelector('.home-additional-grid [data-contests-link]');
+
+        function visibleItems() {
+            const items = availableItems(englishAllowed);
+            if (canSeeGeography(user)) items.push(CATALOG.find(item => item.id === 'geography'));
+            if (user && contestsLink && !contestsLink.hidden) items.push(CATALOG.find(item => item.id === 'contests'));
+            return items;
         }
 
-        function readSettings() {
-            const api = settingsApi();
-            return api && typeof api.get === 'function' ? api.get() : (win.siteSettings || {});
-        }
-
-        function selected() {
-            if (user && !englishKnown) return DEFAULT_PUBLIC.slice();
-            return user
-                ? selectionFromSettings(readSettings(), user.uid, englishAllowed)
-                : DEFAULT_PUBLIC.slice();
+        function selected(items) {
+            const allowed = items.map(item => item.id);
+            const recent = win.AlmanionHomeRecents?.read(user?.uid, allowed) || [];
+            const onPhone = phoneNav && !phoneNav.hidden;
+            return normalizeSelection(!onPhone && !recent.length ? DEFAULT_PUBLIC : recent, allowed);
         }
 
         function quickCard(item) {
             const card = doc.createElement('a');
             card.href = item.href;
+            card.tabIndex = 0;
             card.className = 'subject-card home-quick-card';
             card.dataset.subject = item.subject;
             card.dataset.quickId = item.id;
+            card.title = [item.title, item.context].filter(Boolean).join(' · ');
+            let title = item.title;
+            if (item.pinTitle) {
+                card.setAttribute('aria-label', card.title);
+                title = '<span class="home-full-title">' + item.title + '</span><span class="home-pin-title">' + item.pinTitle + '</span>';
+            }
             const context = item.id === 'duty-10-1'
                 ? '<span class="home-quick-context home-duty-summary" data-duty-summary hidden></span>'
                 : item.context ? '<span class="home-quick-context">' + item.context + '</span>' : '';
             card.innerHTML = '<div class="card-header"><div class="subject-icon">' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#' + item.icon + '"/></svg>' +
-                '</div></div><div class="card-body"><div class="home-quick-copy"><h2>' + item.title +
+                '</div></div><div class="card-body"><div class="home-quick-copy"><h2>' + title +
                 '</h2>' + context +
                 '</div><svg class="home-quick-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>';
             return card;
         }
 
+        function canSeeGeography(account) {
+            return !!(account?.uid && String(account.email || '').trim().toLowerCase() === 'demo@example.invalid');
+        }
+
+        function renderGeographyLink(account) {
+            const card = doc.getElementById('homeAdditionalGeography');
+            if (!card) return;
+            const allowed = canSeeGeography(account);
+            card.hidden = !allowed;
+            if (allowed) card.href = 'geography/';
+            else card.removeAttribute('href');
+        }
+
+        const additionalGrid = doc.getElementById('homeAdditionalGrid');
+        const additionalToggle = doc.getElementById('homeAdditionalToggle');
+
+        function updateAdditional() {
+            if (!additionalGrid || !additionalToggle) return;
+            const cards = Array.from(additionalGrid.children).filter(card => !card.hidden);
+            const hasMore = cards.length > 4;
+            const expanded = hasMore && additionalToggle.getAttribute('aria-expanded') === 'true';
+            cards.forEach((card, index) => {
+                card.classList.toggle('home-additional-folded', !expanded && index >= 4);
+            });
+            additionalToggle.hidden = !hasMore;
+            additionalToggle.setAttribute('aria-expanded', String(expanded));
+            additionalToggle.firstElementChild.textContent = expanded ? 'Скрыть' : 'Показать все';
+        }
+
+        additionalToggle?.addEventListener('click', function (event) {
+            const firstNewLink = additionalGrid.querySelector('.home-additional-folded:not([hidden])');
+            additionalToggle.setAttribute('aria-expanded', String(!!firstNewLink));
+            updateAdditional();
+            if (event.detail === 0) firstNewLink?.focus();
+        });
+
         function render() {
-            const byId = new Map(availableItems(englishAllowed).map(function (item) { return [item.id, item]; }));
-            const ids = selected().filter(function (id) { return byId.has(id); });
+            const available = visibleItems();
+            const byId = new Map(available.map(item => [item.id, item]));
+            const ids = selected(available);
             const selectionKey = ids.join(',');
             if (renderedSelection !== selectionKey) {
-                const fragment = doc.createDocumentFragment();
-                ids.forEach(function (id) { fragment.appendChild(quickCard(byId.get(id))); });
-                grid.replaceChildren(fragment);
+                phoneNav?.setAttribute('aria-label', ids.length ? 'Быстрый доступ и выбор класса' : 'Выбор класса');
+                const previous = new Map(Array.from(grid.children, card => [card.dataset.quickId, card]));
+                const focused = grid.contains(doc.activeElement) ? doc.activeElement.dataset.quickId : null;
+                const items = ids.map(id => byId.get(id));
+                items.forEach((item, index) => {
+                    const card = previous.get(item.id) || quickCard(item);
+                    const sharedIcon = items.some(other => other !== item && other.icon === item.icon);
+                    const grade = card.querySelector('.home-quick-grade');
+                    if (sharedIcon && !grade) {
+                        const badge = doc.createElement('span');
+                        badge.className = 'home-quick-grade';
+                        badge.setAttribute('aria-hidden', 'true');
+                        badge.textContent = item.context.split(' ')[0];
+                        card.appendChild(badge);
+                    } else if (!sharedIcon) grade?.remove();
+                    if (grid.children[index] !== card) grid.insertBefore(card, grid.children[index] || null);
+                });
+                while (grid.childElementCount > ids.length) grid.lastElementChild.remove();
+                if (focused && !grid.contains(doc.activeElement)) {
+                    const nextFocus = Array.from(grid.children).find(card => card.dataset.quickId === focused);
+                    const target = nextFocus || grid.firstElementChild || phoneNav?.querySelector('[role="tab"][aria-selected="true"]');
+                    target?.focus({ preventScroll: true });
+                }
                 renderedSelection = selectionKey;
             }
             grid.dataset.count = String(grid.childElementCount);
             renderDuty();
+            renderGeographyLink(user);
             const englishCard = doc.getElementById('homeAdditionalEnglish');
             if (englishCard) {
                 englishCard.hidden = !englishAllowed;
                 if (englishAllowed) englishCard.href = byId.get('english').href;
                 else englishCard.removeAttribute('href');
             }
+            updateAdditional();
         }
 
         function setAccount(account) {
-            user = account || null;
+            user = account?.uid && !account.isAnonymous ? account : null;
             englishAllowed = false;
-            englishKnown = !user;
-            customize.hidden = !user;
-            if (!user && win.AlmanionHomeQuickEditor) win.AlmanionHomeQuickEditor.close();
             render();
             const generation = ++accessGeneration;
             const accountApi = win.AlmanionAccount;
@@ -231,61 +297,30 @@
             Promise.resolve(accountApi.hasEnglishAccess(user)).then(function (allowed) {
                 if (generation !== accessGeneration || !user || user.uid !== account.uid) return;
                 englishAllowed = allowed === true;
-                englishKnown = true;
                 render();
             }).catch(function () {
                 if (generation !== accessGeneration) return;
-                englishKnown = true;
                 render();
             });
         }
 
-        function saveSelection(ids) {
-            const api = settingsApi();
-            if (!user || !api || typeof api.update !== 'function') return false;
-            const settings = api.get();
-            const oldMap = settings[SETTINGS_KEY];
-            const map = oldMap && typeof oldMap === 'object' && !Array.isArray(oldMap) ? { ...oldMap } : {};
-            map[user.uid] = normalizeSelection(ids, availableItems(englishAllowed).map(function (item) { return item.id; }));
-            if (!map[user.uid].length) return false;
-            api.update({ [SETTINGS_KEY]: map }, { apply: false });
-            render();
-            return true;
-        }
-
-        function loadEditor() {
-            if (win.AlmanionHomeQuickEditor) return Promise.resolve(win.AlmanionHomeQuickEditor);
-            if (editorPromise) return editorPromise;
-            editorPromise = new Promise(function (resolve, reject) {
-                const script = doc.createElement('script');
-        script.src = 'home-quick-editor.js?v=20260920-2';
-                script.onload = function () { resolve(win.AlmanionHomeQuickEditor); };
-                script.onerror = function () { editorPromise = null; reject(new Error('Quick access editor failed to load')); };
-                doc.head.appendChild(script);
-            });
-            return editorPromise;
-        }
-
-        customize.addEventListener('click', function () {
-            if (!user) return;
-            loadEditor().then(function (editor) { if (editor) editor.open(); }).catch(function () {
-                if (win.AlmanionToast) win.AlmanionToast.show('Не удалось открыть настройку. Обновите страницу.', { type: 'error' });
-            });
-        });
         win.addEventListener('almanion-account-ready', function (event) { setAccount(event && event.detail && event.detail.user); });
-        win.addEventListener('almanion-settings-changed', render);
-        win.addEventListener('almanion-settings-applied', render);
+        win.addEventListener('storage', event => {
+            if (event.key === null || win.AlmanionHomeRecents?.isVisitKey(event.key)) render();
+        });
+        const visibilityObserver = new MutationObserver(render);
+        for (const element of [phoneNav, contestsLink]) {
+            if (element) visibilityObserver.observe(element, { attributes: true, attributeFilter: ['hidden'] });
+        }
+        win.addEventListener('pagehide', function () { renderGeographyLink(null); });
         win.addEventListener('pageshow', function (event) {
-            if (!event.persisted) return;
-            const api = win.AlmanionAccount;
-            setAccount(api && api.getUser ? api.getUser() : null);
+            if (event.persisted) {
+                updateExamCards();
+                const api = win.AlmanionAccount;
+                setAccount(api && api.getUser ? api.getUser() : null);
+            } else render();
         });
 
-        controller = {
-            getState: function () { return { user: user, englishAllowed: englishAllowed, selection: selected() }; },
-            getAvailableItems: function () { return availableItems(englishAllowed).slice(); },
-            saveSelection: saveSelection
-        };
         const accountApi = win.AlmanionAccount;
         setAccount(accountApi && accountApi.getUser ? accountApi.getUser() : null);
         initDuty();
@@ -298,10 +333,6 @@
         surnames: surnames,
         schoolDate: schoolDate,
         weekDuty: weekDuty,
-        normalizeSelection: normalizeSelection,
-        selectionFromSettings: selectionFromSettings,
-        getState: function () { return controller && controller.getState(); },
-        getAvailableItems: function () { return controller ? controller.getAvailableItems() : []; },
-        saveSelection: function (ids) { return !!(controller && controller.saveSelection(ids)); }
+        normalizeSelection: normalizeSelection
     };
 }));

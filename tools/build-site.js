@@ -228,6 +228,9 @@ function build(options) {
     // may still hold earlier query-versioned copies during a deployment.
     const transitionStyle = fs.readFileSync(path.join(output, 'styles/page-transitions.css'), 'utf8');
     for (const file of walkFiles(output).filter(file => file.endsWith('.html'))) {
+        // The defense is a self-contained recording. Extra scripts or rewrites
+        // inside the captured reader would change the verified performance.
+        if (file === 'presentation/index.html') continue;
         const absolute = path.join(output, file);
         const html = fs.readFileSync(absolute, 'utf8');
         const updated = html.replace(/((?:src|href)=["'](?:(?:note-runtime|settings|bookmarks|script|print-export|experimental-reader|home-dashboard)\.js|constructor\/(?:index|publication)\.(?:js|css)|styles\/(?:copy-blocks|home-dashboard|print)\.css|styles\/site\/(?:reader|index)\.css))(?:\?[^"']*)?(["'])/g, '$1?v=20261006-1$2')
