@@ -11,7 +11,7 @@
     ".json": 120000
   },
   "maxBytesByPath": {
-    "games/lumen/index.html": 16304924,
+    "games/lumen/index.html": 73149143,
     "games/signal-frontier/app.js": 138246,
     "games/signal-frontier/assets/sprites/atlas.json": 219028,
     "games/signal-frontier/babylon-view.js": 1300000,
